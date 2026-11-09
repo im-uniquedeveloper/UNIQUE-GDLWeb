@@ -1,0 +1,37 @@
+---
+// Numbered worked calculation with its final result (Maths lessons).
+//   <Steps rows={[{ step: 'Scale', calc: '2 × (1, 0)', value: '(2, 0)' }]} result="(4, 3)" />
+interface Props { rows: { step: string; calc: string; value: string }[]; result?: string; title?: string }
+const { rows, result, title = 'Worked steps' } = Astro.props;
+---
+<div class="steps-box">
+  <span class="s-label">{title}</span>
+  <ol class="s-list">
+    {rows.map((r, i) => (
+      <li>
+        <span class="s-num" aria-hidden="true">{i + 1}</span>
+        <span class="s-step">{r.step}</span>
+        <span class="s-calc">{r.calc}</span>
+        <span class="s-value">{r.value}</span>
+      </li>
+    ))}
+  </ol>
+  {result && <p class="s-result"><span>Result</span> {result}</p>}
+</div>
+
+<style>
+  .steps-box { margin: 0 0 16px; padding: 12px 16px; border: 1px solid var(--border); border-radius: 8px; background: var(--bg-elev); }
+  .s-label { display: block; margin-bottom: 4px; font-size: 10.5px; font-weight: 700; letter-spacing: .1em; text-transform: uppercase; color: var(--text-muted); }
+  .s-list { list-style: none; margin: 0 !important; padding: 0 !important; }
+  .s-list li { display: grid; grid-template-columns: 24px minmax(90px, 1fr) minmax(0, 1.6fr) minmax(70px, auto); gap: 4px 10px; align-items: baseline; margin: 0 !important; padding: 7px 0; border-bottom: 1px solid var(--border); font-size: 14px; }
+  .s-num { font: 600 12px var(--font-mono); color: var(--text-muted); }
+  .s-step { font-weight: 600; }
+  .s-calc { font: 13px/1.5 var(--font-mono); color: var(--text-muted); overflow-wrap: anywhere; }
+  .s-value { font: 600 13px/1.5 var(--font-mono); text-align: right; }
+  .s-result { margin: 10px 0 0 !important; font: 700 15px var(--font-mono); }
+  .s-result span { margin-right: 8px; font: 700 10.5px var(--font-sans); letter-spacing: .1em; text-transform: uppercase; color: color-mix(in srgb, var(--accent) 80%, var(--text)); }
+  @media (max-width: 600px) {
+    .s-list li { grid-template-columns: 24px minmax(0, 1fr) auto; }
+    .s-calc { grid-column: 2 / -1; grid-row: 2; }
+  }
+</style>

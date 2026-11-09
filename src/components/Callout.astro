@@ -1,0 +1,22 @@
+---
+type Kind = 'definition' | 'tip' | 'warning' | 'unity' | 'later' | 'interview' | 'analogy';
+interface Props { type?: Kind; title?: string }
+const { type = 'tip', title } = Astro.props;
+const preset: Record<Kind, { icon: string; label: string }> = {
+  definition: { icon: '📘', label: 'Simple definition' },
+  tip: { icon: '💡', label: 'Tip' },
+  warning: { icon: '⚠️', label: 'Watch out' },
+  unity: { icon: '🎮', label: 'In Unity' },
+  later: { icon: '🔁', label: 'Coming later' },
+  interview: { icon: '🎯', label: 'Interview question' },
+  analogy: { icon: '🧩', label: 'Think of it like this' },
+};
+const p = preset[type];
+---
+<div class={`callout ${type}`} role="note">
+  <span class="ic" aria-hidden="true">{p.icon}</span>
+  <div class="body">
+    <span class="label">{title ?? p.label}</span>
+    <slot />
+  </div>
+</div>

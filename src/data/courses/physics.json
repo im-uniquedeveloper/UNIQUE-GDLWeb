@@ -1,0 +1,134 @@
+{
+  "$comment": "Learner-facing chapter grouping for the Physics course, proposed from the roadmap order. Chapters list roadmap topic IDs in roadmap order and never change them. Topic summaries are not stored here: the overview shows each topic's roadmap subtopic titles. Validated at build time by src/lib/courses.ts.",
+  "chapters": [
+    {
+      "title": "Physics Concepts, Rigidbodies and Colliders",
+      "description": "How the physics engine sees the world: bodies, colliders and triggers.",
+      "topics": [
+        "stage-06-physics/concepts",
+        "stage-06-physics/bodies",
+        "stage-06-physics/colliders"
+      ]
+    },
+    {
+      "title": "Callbacks and Moving Bodies",
+      "description": "Reacting to collisions and triggers, and moving physics objects correctly.",
+      "topics": [
+        "stage-06-physics/callbacks",
+        "stage-06-physics/moving-bodies"
+      ]
+    },
+    {
+      "title": "Simulation Step, Materials and Layers",
+      "description": "When physics runs, how surfaces behave, and which objects interact.",
+      "topics": [
+        "stage-06-physics/simulation",
+        "stage-06-physics/materials",
+        "stage-06-physics/layers"
+      ]
+    },
+    {
+      "title": "Queries, Character Movement and Cost",
+      "description": "Raycasts and other queries, choosing a character movement approach, and keeping physics cheap.",
+      "topics": [
+        "stage-06-physics/queries",
+        "stage-06-physics/character-choice",
+        "stage-06-physics/tools-cost"
+      ]
+    }
+  ],
+  "topics": {
+    "stage-06-physics/concepts": {
+      "parts": [
+        {
+          "title": "Describing motion",
+          "intro": "How fast, which way, and how that changes.",
+          "subtopics": [
+            "motion"
+          ]
+        },
+        {
+          "title": "Forces",
+          "intro": "Why motion changes.",
+          "subtopics": [
+            "newton"
+          ]
+        },
+        {
+          "title": "Quick pushes",
+          "intro": "Momentum, and what a short force does.",
+          "subtopics": [
+            "impulse"
+          ]
+        },
+        {
+          "title": "Pulling down and rubbing",
+          "intro": "The two forces every game feels.",
+          "subtopics": [
+            "friction-gravity"
+          ]
+        },
+        {
+          "title": "Turning",
+          "intro": "Forces that make things rotate.",
+          "subtopics": [
+            "torque"
+          ]
+        }
+      ]
+    },
+    "stage-06-physics/bodies": {
+      "parts": [
+        {
+          "title": "Body types",
+          "intro": "Who moves the object: physics, your code, or nothing.",
+          "subtopics": [
+            "body-types",
+            "body-type-2d"
+          ]
+        },
+        {
+          "title": "Mass and gravity",
+          "intro": "How heavy an object is, and how gravity pulls it.",
+          "subtopics": [
+            "mass-gravity"
+          ]
+        },
+        {
+          "title": "Constraints",
+          "intro": "Stop an object moving or turning on chosen axes.",
+          "subtopics": [
+            "constraints"
+          ]
+        }
+      ]
+    },
+    "stage-06-physics/colliders": {
+      "parts": [
+        {
+          "title": "3D collider shapes",
+          "intro": "Pick the simplest shape that fits the object.",
+          "subtopics": [
+            "primitives",
+            "mesh-collider",
+            "compound"
+          ]
+        },
+        {
+          "title": "2D collider shapes",
+          "intro": "The same idea, with flat shapes.",
+          "subtopics": [
+            "colliders-2d"
+          ]
+        },
+        {
+          "title": "Triggers",
+          "intro": "Detect overlaps without blocking movement.",
+          "subtopics": [
+            "triggers"
+          ]
+        }
+      ]
+    }
+  }
+}

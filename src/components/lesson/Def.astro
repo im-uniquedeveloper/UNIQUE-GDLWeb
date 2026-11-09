@@ -1,0 +1,14 @@
+---
+// Short definition: 1–2 plain-English sentences.
+---
+<div class="lb lb-def">
+  <span class="lb-label">Definition</span>
+  <div class="lb-body"><slot /></div>
+</div>
+
+<style>
+  .lb-def { margin: 0 0 12px; padding: 11px 14px; border-left: 3px solid var(--accent); border-radius: 0 8px 8px 0; background: var(--bg-soft); }
+  .lb-label { display: block; margin-bottom: 3px; font-size: 10.5px; font-weight: 700; letter-spacing: .1em; text-transform: uppercase; color: var(--accent); }
+  .lb-body { font-size: 15px; line-height: 1.65; color: var(--text); }
+  .lb-body :global(p) { margin: 0 !important; }
+</style>

@@ -1,0 +1,17 @@
+{
+  "name": "unique-gdl-unity-roadmap",
+  "type": "module",
+  "version": "0.1.0",
+  "private": true,
+  "description": "Unity Development Roadmap learning website (Unity 6.3 LTS, URP).",
+  "scripts": {
+    "dev": "astro dev",
+    "check:coverage": "node tools/check-coverage.mjs",
+    "build": "node tools/check-coverage.mjs && astro build",
+    "preview": "astro preview"
+  },
+  "dependencies": {
+    "@astrojs/mdx": "^4.2.0",
+    "astro": "^5.7.0"
+  }
+}

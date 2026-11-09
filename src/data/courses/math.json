@@ -1,0 +1,91 @@
+{
+  "$comment": "Learner-facing chapter grouping for the Mathematics course, proposed from the roadmap order. Chapters list roadmap topic IDs in roadmap order and never change them. Topic summaries are not stored here: the overview shows each topic's roadmap subtopic titles. Validated at build time by src/lib/courses.ts.",
+  "chapters": [
+    {
+      "title": "Coordinate Spaces and Vectors",
+      "description": "Where things are and how they move: spaces, and vectors in them.",
+      "topics": [
+        "stage-05-maths/spaces",
+        "stage-05-maths/vectors"
+      ]
+    },
+    {
+      "title": "Dot, Cross, Projection and Reflection",
+      "description": "The vector operations behind facing checks, normals, sliding and bouncing.",
+      "topics": [
+        "stage-05-maths/dot",
+        "stage-05-maths/cross",
+        "stage-05-maths/project-reflect"
+      ]
+    },
+    {
+      "title": "Angles, Trigonometry and Interpolation",
+      "description": "Working with angles, and moving smoothly between values.",
+      "topics": [
+        "stage-05-maths/angles-trig",
+        "stage-05-maths/interpolation"
+      ]
+    },
+    {
+      "title": "Mathf, Quaternions and Randomness",
+      "description": "Unity’s maths helpers, rotation with quaternions, and controlled randomness.",
+      "topics": [
+        "stage-05-maths/mathf",
+        "stage-05-maths/quaternions",
+        "stage-05-maths/randomness"
+      ]
+    }
+  ],
+  "topics": {
+    "stage-05-maths/spaces": {
+      "parts": [
+        {
+          "title": "The four spaces",
+          "intro": "What each space measures, and where it starts.",
+          "subtopics": [
+            "four-spaces"
+          ]
+        },
+        {
+          "title": "Converting with Transform",
+          "intro": "Move points and directions between local and world space.",
+          "subtopics": [
+            "transform-point"
+          ]
+        },
+        {
+          "title": "Screen and world",
+          "intro": "Move between pixels and positions in the scene.",
+          "subtopics": [
+            "screen-world"
+          ]
+        }
+      ]
+    },
+    "stage-05-maths/vectors": {
+      "parts": [
+        {
+          "title": "Vector arithmetic",
+          "intro": "Add, subtract and scale vectors.",
+          "subtopics": [
+            "vector-ops"
+          ]
+        },
+        {
+          "title": "Length and unit vectors",
+          "intro": "Measure a vector, and reduce it to a pure direction.",
+          "subtopics": [
+            "magnitude"
+          ]
+        },
+        {
+          "title": "Directions between points",
+          "intro": "Find the way from one position to another.",
+          "subtopics": [
+            "direction"
+          ]
+        }
+      ]
+    }
+  }
+}

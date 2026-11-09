@@ -1,0 +1,118 @@
+---
+// Interactive lab for Topic 6.2: predict, then drop a body for one second with chosen mass and gravity scale.
+// Controls are native, so they work by keyboard. Without JavaScript the explanation is simply visible.
+---
+<section class="drop-lab" data-drop-lab aria-label="Interactive lab">
+  <span class="l-label">Try it</span>
+  <fieldset class="l-choice">
+    <legend>Predict: if you raise Mass and leave gravity alone, the object falls…</legend>
+    <label><input type="radio" name="drop-predict" value="faster" /> faster</label>
+    <label><input type="radio" name="drop-predict" value="same" /> at the same rate</label>
+    <label><input type="radio" name="drop-predict" value="slower" /> slower</label>
+  </fieldset>
+  <svg viewBox="0 0 400 160" aria-hidden="true">
+    <rect x="0" y="0" width="400" height="160" class="frame" />
+    <line x1="0" y1="152" x2="400" y2="152" class="ground" />
+    <rect data-body x="180" y="10" width="40" height="30" rx="4" class="body" />
+  </svg>
+  <div class="l-sliders">
+    <label>Mass <output data-out="m">1</output> kg<input type="range" data-in="m" min="1" max="10" step="1" value="1" /></label>
+    <label>Gravity Scale <output data-out="s">1</output><input type="range" data-in="s" min="0" max="3" step="0.5" value="1" /></label>
+  </div>
+  <div class="l-buttons">
+    <button type="button" data-act="run">Drop</button>
+    <button type="button" data-act="step">Step 0.1 s</button>
+    <button type="button" data-act="reset">Reset</button>
+  </div>
+  <dl class="l-values" role="status">
+    <div><dt>Time</dt><dd data-v="t">0 s</dd></div>
+    <div><dt>Weight</dt><dd data-v="w">9.81 N</dd></div>
+    <div><dt>Acceleration</dt><dd data-v="a">9.81 m/s²</dd></div>
+    <div><dt>Velocity</dt><dd data-v="v">0 m/s</dd></div>
+  </dl>
+  <p class="l-feedback" data-feedback hidden></p>
+  <p class="l-reveal" data-reveal>More mass means more weight, but also more resistance to acceleration, so the two cancel out. Gravity Scale changes the acceleration; Mass does not.</p>
+</section>
+
+<script>
+  const fmt = (n: number) => { const r = Math.round(n * 100) / 100; return String(r === 0 ? 0 : r); };
+  document.querySelectorAll<HTMLElement>('[data-drop-lab]').forEach((root) => {
+    const q = <T extends Element>(s: string) => root.querySelector<T>(s)!;
+    const val = (k: string) => Number(q<HTMLInputElement>(`input[data-in="${k}"]`).value);
+    const reveal = q<HTMLElement>('[data-reveal]');
+    const feedback = q<HTMLElement>('[data-feedback]');
+    const DT = 0.02, TICKS = 50, G = 9.81, PX_PER_M = 7.2;
+    let n = 0, v = 0, d = 0, raf = 0, last = 0;
+    const show = (k: string, t: string) => { q(`[data-v="${k}"]`).textContent = t; };
+
+    function render() {
+      const m = val('m'), s = val('s');
+      show('t', `${fmt(n * DT)} s`);
+      show('w', `${fmt(m * G * s)} N`);
+      show('a', `${fmt(G * s)} m/s²`);
+      show('v', `${fmt(v)} m/s`);
+      q('[data-body]').setAttribute('y', String(10 + d * PX_PER_M));
+      if (n >= TICKS) {
+        reveal.hidden = false;
+        const pick = root.querySelector<HTMLInputElement>('input[name="drop-predict"]:checked');
+        if (pick) {
+          feedback.hidden = false;
+          feedback.textContent = pick.value === 'same' ? 'Your prediction was right.' : 'Not quite. Read why below.';
+        }
+      }
+    }
+    function tick() { v += G * val('s') * DT; d += v * DT; n++; }
+    const finished = () => n >= TICKS;
+    function stop() { cancelAnimationFrame(raf); raf = 0; last = 0; }
+    function reset() { stop(); n = 0; v = 0; d = 0; reveal.hidden = true; feedback.hidden = true; render(); }
+    function loop(ts: number) {
+      const due = last ? Math.min(15, Math.max(1, Math.round((ts - last) / (DT * 1000)))) : 1;
+      last = ts;
+      for (let i = 0; i < due && !finished(); i++) tick();
+      render();
+      raf = finished() ? 0 : requestAnimationFrame(loop);
+    }
+    root.addEventListener('click', (e) => {
+      const act = (e.target as HTMLElement).closest<HTMLElement>('[data-act]')?.dataset.act;
+      if (act === 'reset') reset();
+      if (act === 'step') { stop(); for (let i = 0; i < 5 && !finished(); i++) tick(); render(); }
+      if (act === 'run') {
+        if (finished()) reset();
+        if (matchMedia('(prefers-reduced-motion: reduce)').matches) { while (!finished()) tick(); render(); }
+        else if (!raf) raf = requestAnimationFrame(loop);
+      }
+    });
+    root.addEventListener('input', (e) => {
+      const el = e.target as HTMLInputElement;
+      if (el.dataset.in) { q(`output[data-out="${el.dataset.in}"]`).textContent = el.value; reset(); }
+    });
+    reset();
+  });
+</script>
+
+<style>
+  .drop-lab { margin: 4px 0 18px; padding: 14px 16px; border: 1px solid color-mix(in srgb, var(--accent) 35%, var(--border)); border-radius: 10px; background: var(--bg-elev); }
+  .l-label { display: block; font-size: 10.5px; font-weight: 700; letter-spacing: .1em; text-transform: uppercase; color: color-mix(in srgb, var(--accent) 80%, var(--text)); }
+  .drop-lab svg { display: block; width: 100%; max-width: 480px; height: auto; margin: 0 auto 12px; border-radius: 6px; }
+  .frame { fill: var(--bg-soft); stroke: var(--border-strong); }
+  .ground { stroke: var(--border-strong); stroke-width: 2; }
+  .body { fill: var(--accent-soft); stroke: var(--accent); stroke-width: 2; }
+  .l-choice { margin: 4px 0 10px; padding: 0; border: 0; font-size: 14px; }
+  .l-choice legend { margin-bottom: 4px; padding: 0; font-weight: 600; }
+  .l-choice label { display: inline-flex; align-items: center; gap: 5px; min-height: 28px; margin-right: 14px; cursor: pointer; }
+  .l-choice input { accent-color: var(--accent); }
+  .l-sliders { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px 18px; font-size: 14px; font-weight: 600; }
+  .l-sliders input { display: block; width: 100%; min-height: 28px; accent-color: var(--accent); }
+  .l-sliders output { font-family: var(--font-mono); color: color-mix(in srgb, var(--accent) 80%, var(--text)); }
+  .l-buttons { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 8px; }
+  .l-buttons button { min-height: 34px; padding: 0 14px; border: 1px solid var(--border-strong); border-radius: 7px; background: var(--bg-soft); color: var(--text); font: 600 13.5px var(--font-sans); cursor: pointer; }
+  .l-buttons button:first-child { background: var(--accent); border-color: var(--accent); color: var(--accent-ink); }
+  .l-values { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 8px; margin: 10px 0 0 !important; }
+  .l-values div { padding: 8px 10px; border-radius: 6px; background: var(--bg-soft); }
+  .l-values dt { font-size: 11px; font-weight: 700; letter-spacing: .05em; text-transform: uppercase; color: var(--text-muted); }
+  .l-values dd { margin: 2px 0 0; font: 600 14px var(--font-mono); overflow-wrap: anywhere; }
+  .l-feedback { margin: 10px 0 0 !important; font-size: 14px; font-weight: 700; }
+  .l-reveal { margin: 8px 0 0 !important; padding: 9px 12px; border-left: 3px solid var(--accent); background: var(--bg-soft); font-size: 14px; line-height: 1.55; }
+  @media (max-width: 600px) { .l-values { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
+  @media (max-width: 480px) { .l-sliders { grid-template-columns: minmax(0, 1fr); } }
+</style>

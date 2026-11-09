@@ -1,0 +1,91 @@
+---
+// Static diagrams for Topic 5.2. Each has a text description and a visible caption.
+//   <VectorFigure kind="add" />   kind: add | subtract | scale | unit
+interface Props { kind: 'add' | 'subtract' | 'scale' | 'unit' }
+const { kind } = Astro.props;
+const info = {
+  add: {
+    caption: 'Place the second vector at the end of the first. The sum goes from the start to the final end.',
+    alt: 'Arrow a goes from the start to (2, 1). Arrow b continues from there to (3, 4). A third arrow, the sum, goes straight from the start to (3, 4).',
+  },
+  subtract: {
+    caption: 'B minus A is the arrow that goes from A to B.',
+    alt: 'Point A at (2, 1) and point B at (5, 5). An arrow goes from A to B and is labelled B minus A equals (3, 4).',
+  },
+  scale: {
+    caption: 'Multiplying changes the length. A negative number also reverses the direction.',
+    alt: 'Three arrows along one line: the vector v, a twice-as-long arrow 2v, and an arrow in the opposite direction, minus v.',
+  },
+  unit: {
+    caption: 'A normalized vector keeps its direction and has a length of exactly 1.',
+    alt: 'A long arrow of length 5, and along it a short arrow of length 1 labelled normalized.',
+  },
+}[kind];
+const S = 30, X0 = 40, Y0 = 170;
+const px = (x: number) => X0 + x * S;
+const py = (y: number) => Y0 - y * S;
+const grid = Array.from({ length: 7 }, (_, i) => i);
+---
+<figure class="vf-figure">
+  <svg viewBox="0 0 420 190" role="img" aria-label={info.alt}>
+    <defs>
+      <marker id="vf-a" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0 0L10 5L0 10z" class="tip-a" /></marker>
+      <marker id="vf-b" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0 0L10 5L0 10z" class="tip-b" /></marker>
+    </defs>
+    {(kind === 'add' || kind === 'subtract') && grid.slice(0, 6).map((i) => <line x1={px(0)} y1={py(i)} x2={px(6)} y2={py(i)} class="grid" />)}
+    {(kind === 'add' || kind === 'subtract') && grid.map((i) => <line x1={px(i)} y1={py(0)} x2={px(i)} y2={py(5)} class="grid" />)}
+    {kind === 'add' && (
+      <>
+        <line x1={px(0)} y1={py(0)} x2={px(2)} y2={py(1)} class="line-b" marker-end="url(#vf-b)" />
+        <line x1={px(2)} y1={py(1)} x2={px(3)} y2={py(4)} class="line-b" marker-end="url(#vf-b)" />
+        <line x1={px(0)} y1={py(0)} x2={px(3)} y2={py(4)} class="line-a" marker-end="url(#vf-a)" />
+        <text x={px(1.3)} y={py(0.2)} class="lbl">a</text>
+        <text x={px(2.7)} y={py(2.3)} class="lbl">b</text>
+        <text x={px(0.3)} y={py(2.9)} class="lbl">a + b</text>
+      </>
+    )}
+    {kind === 'subtract' && (
+      <>
+        <circle cx={px(2)} cy={py(1)} r="5" class="dot" />
+        <circle cx={px(5)} cy={py(5)} r="5" class="dot" />
+        <line x1={px(2)} y1={py(1)} x2={px(5)} y2={py(5)} class="line-a" marker-end="url(#vf-a)" />
+        <text x={px(1.6)} y={py(0.3)} class="lbl">A (2, 1)</text>
+        <text x={px(3.3)} y={py(4.6)} class="lbl" text-anchor="end">B (5, 5)</text>
+        <text x={px(6.4)} y={py(2.5)} class="lbl">B − A = (3, 4)</text>
+      </>
+    )}
+    {kind === 'scale' && (
+      <>
+        <line x1="210" y1="50" x2="290" y2="50" class="line-a" marker-end="url(#vf-a)" />
+        <text x="300" y="55" class="lbl">v</text>
+        <line x1="210" y1="100" x2="370" y2="100" class="line-a" marker-end="url(#vf-a)" />
+        <text x="378" y="105" class="lbl">2v</text>
+        <line x1="210" y1="150" x2="130" y2="150" class="line-b" marker-end="url(#vf-b)" />
+        <text x="104" y="155" class="lbl">−v</text>
+        <line x1="210" y1="30" x2="210" y2="170" class="grid" />
+      </>
+    )}
+    {kind === 'unit' && (
+      <>
+        <line x1="40" y1="130" x2="360" y2="130" class="line-b" marker-end="url(#vf-b)" />
+        <text x="360" y="118" text-anchor="end" class="lbl">Length 5</text>
+        <line x1="40" y1="70" x2="104" y2="70" class="line-a" marker-end="url(#vf-a)" />
+        <text x="114" y="75" class="lbl">Normalized: length 1</text>
+      </>
+    )}
+  </svg>
+  <figcaption>{info.caption}</figcaption>
+</figure>
+
+<style>
+  .vf-figure { margin: 4px 0 16px; padding: 12px 14px; border: 1px solid var(--border); border-radius: 8px; background: var(--bg-elev); }
+  .vf-figure svg { display: block; width: 100%; max-width: 500px; height: auto; margin: 0 auto; }
+  .vf-figure figcaption { margin-top: 8px; font-size: 13px; line-height: 1.5; color: var(--text-muted); }
+  .grid { stroke: var(--border); stroke-width: 1; }
+  .line-a { stroke: var(--accent); stroke-width: 3; }
+  .line-b { stroke: var(--text-muted); stroke-width: 2.5; }
+  .tip-a { fill: var(--accent); }
+  .tip-b { fill: var(--text-muted); }
+  .dot { fill: var(--bad); }
+  .lbl { fill: var(--text); font: 600 13px var(--font-sans); }
+</style>

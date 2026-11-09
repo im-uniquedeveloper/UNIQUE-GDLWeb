@@ -1,0 +1,82 @@
+---
+// Static diagrams for Topic 6.3. Each has a text description and a visible caption.
+//   <ColliderFigure kind="shapes" />   kind: shapes | convex | compound | shapes2d
+interface Props { kind: 'shapes' | 'convex' | 'compound' | 'shapes2d' }
+const { kind } = Astro.props;
+const info = {
+  shapes: {
+    caption: 'A collider is an invisible shape for physics. It does not have to match the visible model exactly.',
+    alt: 'Three outlines: a box around a crate, a circle around a ball, and a capsule around a character.',
+  },
+  convex: {
+    caption: 'Convex wraps the mesh with no dents, so the inside of a bowl shape is filled in.',
+    alt: 'Left: a U shaped mesh outline with a hollow. Right: the same shape with a dashed outline that covers the hollow.',
+  },
+  compound: {
+    caption: 'Several simple colliders on child objects act as one shape for a single Rigidbody.',
+    alt: 'A table shape covered by one wide box for the top and two narrow boxes for the legs.',
+  },
+  shapes2d: {
+    caption: 'Edge is an open line. The other four shapes enclose an area.',
+    alt: 'Five shapes in a row: a box, a circle, a capsule, an irregular polygon and an open zigzag line.',
+  },
+}[kind];
+---
+<figure class="cl-figure">
+  <svg viewBox="0 0 420 160" role="img" aria-label={info.alt}>
+    {kind === 'shapes' && (
+      <>
+        <rect x="50" y="40" width="80" height="80" class="col" />
+        <circle cx="210" cy="80" r="42" class="col" />
+        <rect x="320" y="20" width="50" height="115" rx="25" class="col" />
+        <text x="90" y="150" text-anchor="middle" class="lbl">Box</text>
+        <text x="210" y="150" text-anchor="middle" class="lbl">Sphere</text>
+        <text x="345" y="152" text-anchor="middle" class="lbl">Capsule</text>
+      </>
+    )}
+    {kind === 'convex' && (
+      <>
+        <path d="M50 30 L80 30 L80 90 L140 90 L140 30 L170 30 L170 130 L50 130 Z" class="col" />
+        <text x="110" y="152" text-anchor="middle" class="lbl">Mesh</text>
+        <path d="M250 30 L280 30 L280 90 L340 90 L340 30 L370 30 L370 130 L250 130 Z" class="mesh" />
+        <path d="M250 30 L370 30 L370 130 L250 130 Z" class="dash" />
+        <text x="310" y="152" text-anchor="middle" class="lbl">Convex</text>
+      </>
+    )}
+    {kind === 'compound' && (
+      <>
+        <path d="M110 50 H310 V70 H280 V130 H260 V70 H160 V130 H140 V70 H110 Z" class="mesh" />
+        <rect x="106" y="46" width="208" height="28" class="col" />
+        <rect x="136" y="74" width="28" height="58" class="col" />
+        <rect x="256" y="74" width="28" height="58" class="col" />
+        <text x="210" y="152" text-anchor="middle" class="lbl">One Rigidbody, three colliders</text>
+      </>
+    )}
+    {kind === 'shapes2d' && (
+      <>
+        <rect x="20" y="50" width="56" height="56" class="col" />
+        <circle cx="122" cy="78" r="30" class="col" />
+        <rect x="178" y="40" width="36" height="76" rx="18" class="col" />
+        <polygon points="250,100 268,46 310,54 322,96 290,116" class="col" />
+        <polyline points="340,100 360,60 382,96 408,58" class="edge" />
+        <text x="48" y="146" text-anchor="middle" class="lbl">Box</text>
+        <text x="122" y="146" text-anchor="middle" class="lbl">Circle</text>
+        <text x="196" y="146" text-anchor="middle" class="lbl">Capsule</text>
+        <text x="286" y="146" text-anchor="middle" class="lbl">Polygon</text>
+        <text x="374" y="146" text-anchor="middle" class="lbl">Edge</text>
+      </>
+    )}
+  </svg>
+  <figcaption>{info.caption}</figcaption>
+</figure>
+
+<style>
+  .cl-figure { margin: 4px 0 16px; padding: 12px 14px; border: 1px solid var(--border); border-radius: 8px; background: var(--bg-elev); }
+  .cl-figure svg { display: block; width: 100%; max-width: 500px; height: auto; margin: 0 auto; }
+  .cl-figure figcaption { margin-top: 8px; font-size: 13px; line-height: 1.5; color: var(--text-muted); }
+  .col { fill: var(--accent-soft); stroke: var(--accent); stroke-width: 2; }
+  .mesh { fill: var(--bg-soft); stroke: var(--border-strong); stroke-width: 2; }
+  .dash { fill: none; stroke: var(--bad); stroke-width: 2; stroke-dasharray: 6 4; }
+  .edge { fill: none; stroke: var(--accent); stroke-width: 3; }
+  .lbl { fill: var(--text); font: 600 13px var(--font-sans); }
+</style>

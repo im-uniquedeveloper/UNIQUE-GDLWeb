@@ -1,0 +1,21 @@
+---
+// depth 2 = lesson section · depth 3 = subtopic (or a part heading when part: true)
+// depth 4 = subtopic nested under a part
+export interface TocItem { id: string; text: string; depth: 2 | 3 | 4; num?: string; progressId?: string; part?: boolean }
+interface Props { items: TocItem[] }
+const { items } = Astro.props;
+const cls = (it: TocItem) => (it.part ? 'part' : it.depth === 4 ? 'sub sub2' : it.depth === 3 ? 'sub' : undefined);
+---
+<nav class="toc" aria-label="On this page">
+  <ol>
+    {items.map((it) => (
+      <li class={cls(it)}>
+        <a href={`#${it.id}`} data-toc-link={it.id} data-progress-ref={it.progressId}>
+          {it.num && <span class="n">{it.num}</span>}
+          <span>{it.text}</span>
+          {it.progressId && <span class="tick" aria-label="done">✓</span>}
+        </a>
+      </li>
+    ))}
+  </ol>
+</nav>

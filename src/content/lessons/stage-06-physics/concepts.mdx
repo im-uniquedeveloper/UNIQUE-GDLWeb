@@ -1,0 +1,626 @@
+---
+topic: stage-06-physics/concepts
+minutes: 50
+description: Understand velocity, forces, impulse, friction, gravity and torque, and where each appears in Unity.
+level: beginner
+---
+import Callout from '../../../components/Callout.astro';
+import Subtopic from '../../../components/Subtopic.astro';
+import Part from '../../../components/Part.astro';
+import Mistake from '../../../components/Mistake.astro';
+import Exercise from '../../../components/Exercise.astro';
+import Quiz from '../../../components/Quiz.astro';
+import Question from '../../../components/Question.astro';
+import Concept from '../../../components/lesson/Concept.astro';
+import Def from '../../../components/lesson/Def.astro';
+import Points from '../../../components/lesson/Points.astro';
+import Why from '../../../components/lesson/Why.astro';
+import More from '../../../components/lesson/More.astro';
+import ChapterNav from '../../../components/lesson/ChapterNav.astro';
+import Formula from '../../../components/lesson/Formula.astro';
+import Steps from '../../../components/lesson/Steps.astro';
+import InspectorCard from '../../../components/lesson/InspectorCard.astro';
+import PhysicsFigure from '../../../components/lesson/PhysicsFigure.astro';
+import PhysicsLab from '../../../components/lesson/PhysicsLab.astro';
+
+<ChapterNav groups={[
+  { label: "Overview", ids: ["what-youll-learn"] },
+  { label: "Concepts", ids: ["learn-it-step-by-step"] },
+  { label: "Worked Example", ids: ["worked-example"] },
+  { label: "In Unity", ids: ["in-unity"] },
+  { label: "Practice", ids: ["common-mistakes", "practice-exercises", "quick-check"] },
+  { label: "Recap", ids: ["recap", "cheat-sheet", "official-docs"] },
+]} />
+
+## What you'll learn
+
+- **Motion:** the difference between speed, velocity and acceleration.
+- **Forces:** what Newton's three laws mean in a game.
+- **Quick pushes:** how momentum and impulse work.
+- **Friction and gravity:** why things slow down and fall.
+- **Turning:** how torque makes objects rotate.
+
+This lesson explains the ideas. Later topics show how to control them in Unity.
+
+## Learn it step by step
+
+<Part topic="stage-06-physics/concepts" n={1}>
+
+<Subtopic id="stage-06-physics/concepts/motion" flat>
+
+<Concept title="Velocity">
+
+<Def>Velocity is how fast something moves and in which direction.</Def>
+
+<Points>
+
+- Speed is only "how fast". Velocity also includes direction.
+- It is a vector, measured in metres per second (m/s).
+- In Unity, 1 unit is treated as 1 metre.
+
+</Points>
+
+<PhysicsFigure kind="velocity" />
+
+<Formula expr="velocity = distance ÷ time" />
+
+<Steps rows={[
+  { step: "Divide", calc: "12 m ÷ 3 s", value: "4 m/s" },
+]} result="4 m/s" title="A player moves 12 m in 3 s" />
+
+</Concept>
+
+<Concept title="Acceleration">
+
+<Def>Acceleration is how quickly velocity changes.</Def>
+
+<Points>
+
+- Getting faster, getting slower and changing direction are all acceleration.
+- It is measured in metres per second, per second (m/s²).
+
+</Points>
+
+<Why>A car that builds up speed feels different from one that is instantly at top speed.</Why>
+
+<Formula expr="acceleration = change in velocity ÷ time" />
+
+<Steps rows={[
+  { step: "Change in velocity", calc: "10 m/s − 0 m/s", value: "10 m/s" },
+  { step: "Divide by time", calc: "10 m/s ÷ 2 s", value: "5 m/s²" },
+]} result="5 m/s²" title="A car goes from 0 to 10 m/s in 2 s" />
+
+</Concept>
+
+</Subtopic>
+
+</Part>
+
+<Part topic="stage-06-physics/concepts" n={2}>
+
+<Subtopic id="stage-06-physics/concepts/newton" flat>
+
+<Concept title="Mass and force">
+
+<Def>Mass is how much an object resists changes to its motion. A force is a push or pull that can change an object's motion.</Def>
+
+<Points>
+
+- Mass is measured in kilograms (kg), and force in newtons (N).
+- Net force is all the forces on an object added together.
+
+</Points>
+
+</Concept>
+
+<Concept title="Newton's first law">
+
+<Def>With no net force, an object keeps its velocity.</Def>
+
+<Points>
+
+- A moving object does not need a force to keep moving.
+- Things slow down in real life because friction and air push against them.
+
+</Points>
+
+<Why>A puck glides across ice for a long time, because very little force acts against it.</Why>
+
+<PhysicsLab kind="cart" />
+
+</Concept>
+
+<Concept title="Newton's second law">
+
+<Def>A net force makes an object accelerate. More mass means less acceleration from the same force.</Def>
+
+<Formula expr="force = mass × acceleration" symbols={[
+  { s: "force", d: "the net force, in newtons" },
+  { s: "mass", d: "in kilograms" },
+  { s: "acceleration", d: "in m/s²" },
+]} />
+
+<Steps rows={[
+  { step: "Rearrange", calc: "acceleration = force ÷ mass", value: "" },
+  { step: "Divide", calc: "20 N ÷ 4 kg", value: "5 m/s²" },
+]} result="5 m/s²" title="20 N pushes a 4 kg crate" />
+
+</Concept>
+
+<Concept title="Newton's third law">
+
+<Def>When one object pushes another, the second pushes back with an equal force in the opposite direction.</Def>
+
+<Points>
+
+- The two forces act on **different** objects, so they do not cancel.
+- Recoil is the third law: the bullet is pushed forward, and the gun is pushed back.
+
+</Points>
+
+<PhysicsFigure kind="third" />
+
+</Concept>
+
+</Subtopic>
+
+</Part>
+
+<Part topic="stage-06-physics/concepts" n={3}>
+
+<Subtopic id="stage-06-physics/concepts/impulse" flat>
+
+<Concept title="Momentum">
+
+<Def>Momentum is an object's mass multiplied by its velocity.</Def>
+
+<Points>
+
+- A heavy or fast object has a lot of momentum, and is harder to stop.
+- It has a direction, like velocity.
+
+</Points>
+
+<Formula expr="momentum = mass × velocity" />
+
+<Steps rows={[
+  { step: "Multiply", calc: "2 kg × 3 m/s", value: "6 kg·m/s" },
+]} result="6 kg·m/s" title="A 2 kg ball at 3 m/s" />
+
+</Concept>
+
+<Concept title="Impulse">
+
+<Def>An impulse is a force applied over a period of time. It changes an object's momentum.</Def>
+
+<Points>
+
+- It is the idea behind a jump, a hit or an explosion.
+- A short hard push can equal a long gentle one.
+
+</Points>
+
+<PhysicsFigure kind="impulse" />
+
+<Formula expr="impulse = force × time = mass × change in velocity" />
+
+<Steps rows={[
+  { step: "Impulse", calc: "20 N × 0.5 s", value: "10 N·s" },
+  { step: "Change in velocity", calc: "10 N·s ÷ 2 kg", value: "5 m/s" },
+]} result="The 2 kg object gains 5 m/s" title="20 N for 0.5 s on a 2 kg object" />
+
+<Callout type="later">
+You'll choose between continuous forces and impulses in <a href="/learn/stage-06-physics/moving-bodies/">6.5 Moving bodies correctly</a>.
+</Callout>
+
+</Concept>
+
+</Subtopic>
+
+</Part>
+
+<Part topic="stage-06-physics/concepts" n={4}>
+
+<Subtopic id="stage-06-physics/concepts/friction-gravity" flat>
+
+<Concept title="Gravity">
+
+<Def>Gravity pulls objects downwards and gives every object the same acceleration.</Def>
+
+<Points>
+
+- Near the Earth this is about 9.81 m/s².
+- Weight is the force of gravity on an object. Mass stays the same anywhere.
+- Heavy objects feel more force, but they also resist it more, so they fall at the same rate.
+
+</Points>
+
+<PhysicsFigure kind="gravity" />
+
+<Formula expr="weight = mass × gravity" />
+
+<Steps rows={[
+  { step: "Weight", calc: "2 kg × 9.81 m/s²", value: "19.62 N" },
+  { step: "Speed after 2 s", calc: "9.81 m/s² × 2 s", value: "19.62 m/s" },
+]} result="19.62 N of weight, falling at 19.62 m/s after 2 s" title="A 2 kg object, dropped from rest, with no air" />
+
+</Concept>
+
+<Concept title="Friction">
+
+<Def>Friction is a force that resists sliding between two surfaces.</Def>
+
+<Points>
+
+- The friction coefficient, written μ, describes how grippy two surfaces are.
+- N is the normal force: how hard the surfaces press together.
+- On flat ground, N equals the object's weight.
+
+</Points>
+
+<Why>Ice, carpet and mud feel different in a game because their friction is different.</Why>
+
+<PhysicsFigure kind="friction" />
+
+<Formula expr="friction = μ × N" symbols={[
+  { s: "μ", d: "friction coefficient, usually 0 to 1" },
+  { s: "N", d: "normal force, in newtons" },
+]} />
+
+<Steps rows={[
+  { step: "Normal force", calc: "10 kg × 9.81 m/s²", value: "98.1 N" },
+  { step: "Friction", calc: "0.5 × 98.1 N", value: "49.05 N" },
+]} result="About 49 N of friction" title="A 10 kg box on flat ground, μ = 0.5" />
+
+</Concept>
+
+</Subtopic>
+
+</Part>
+
+<Part topic="stage-06-physics/concepts" n={5}>
+
+<Subtopic id="stage-06-physics/concepts/torque" flat>
+
+<Concept title="Torque">
+
+<Def>Torque is the turning effect of a force. It depends on the force and on how far from the pivot it is applied.</Def>
+
+<Points>
+
+- The same force turns an object more when it is further from the pivot.
+- That is why door handles are far from the hinges.
+
+</Points>
+
+<Formula expr="torque = force × distance" symbols={[
+  { s: "force", d: "applied at a right angle, in newtons" },
+  { s: "distance", d: "from the pivot, in metres" },
+]} />
+
+<PhysicsLab kind="lever" />
+
+</Concept>
+
+<Concept title="Angular motion">
+
+<Def>Angular velocity is how fast something rotates. Torque changes it, just as force changes velocity.</Def>
+
+<Points>
+
+- It is usually measured in radians per second.
+- An object keeps spinning unless a torque, such as friction, slows it.
+
+</Points>
+
+<More title="Why are some shapes harder to spin?">
+
+Rotational inertia is the turning version of mass. An object with its mass far from the pivot is harder to spin. Unity works this out for you from the object's colliders and mass.
+
+</More>
+
+</Concept>
+
+</Subtopic>
+
+</Part>
+
+## Worked example
+
+A 2 kg crate sits at rest on flat ground, with a friction coefficient of 0.5. You push it with 20 N. How fast is it moving after 2 seconds?
+
+<Steps rows={[
+  { step: "Weight", calc: "2 kg × 9.81 m/s²", value: "19.62 N" },
+  { step: "Friction", calc: "0.5 × 19.62 N", value: "9.81 N" },
+  { step: "Net force", calc: "20 N − 9.81 N", value: "10.19 N" },
+  { step: "Acceleration", calc: "10.19 N ÷ 2 kg", value: "5.095 m/s²" },
+  { step: "Velocity", calc: "5.095 m/s² × 2 s", value: "10.19 m/s" },
+]} result="About 10.2 m/s" title="Push, friction and motion together" />
+
+Each step uses one idea from this lesson. A physics engine repeats this kind of calculation many times per second.
+
+## In Unity
+
+You rarely type these formulas. You set the values, and Unity's physics engine does the calculations. Unity's results are a game approximation, so they won't always match the real-world formulas exactly.
+
+<InspectorCard component="Rigidbody (3D)" fields={[
+  { name: "Mass", value: "1", hot: true },
+  { name: "Linear Damping", value: "0" },
+  { name: "Angular Damping", value: "0.05" },
+  { name: "Use Gravity", value: "On", hot: true },
+  { name: "Is Kinematic", value: "Off" },
+]} note="Mass sets how much a force accelerates the object. Use Gravity switches gravity on or off for this object." />
+
+<InspectorCard component="Rigidbody 2D" fields={[
+  { name: "Mass", value: "1", hot: true },
+  { name: "Linear Damping", value: "0" },
+  { name: "Angular Damping", value: "0.05" },
+  { name: "Gravity Scale", value: "1", hot: true },
+]} note="Gravity Scale multiplies gravity for this object. 2 means twice the pull." />
+
+<InspectorCard component="Physics Material" fields={[
+  { name: "Dynamic Friction", value: "0.6", hot: true },
+  { name: "Static Friction", value: "0.6", hot: true },
+  { name: "Bounciness", value: "0" },
+]} note="Dynamic friction applies while sliding, and static friction applies when starting to slide. A Physics Material 2D has one Friction value." />
+
+| Concept | 3D | 2D | Game use |
+|---|---|---|---|
+| Mass | Rigidbody: Mass | Rigidbody 2D: Mass | Heavy crates resist pushes |
+| Gravity | Use Gravity, and Gravity in Physics settings | Gravity Scale, and Gravity in Physics 2D settings | Falling and jump arcs |
+| Slowing over time | Linear Damping | Linear Damping | Floaty or heavy movement |
+| Friction | Physics Material | Physics Material 2D | Ice and rough ground |
+| Slowing rotation | Angular Damping | Angular Damping | Spinning doors and props |
+| Impulse | A jump or knockback | A jump or knockback | Sudden pushes |
+
+Next: <a href="/learn/stage-06-physics/bodies/">6.2 Rigidbodies</a> and <a href="/learn/stage-06-physics/materials/">6.7 Physics materials</a> cover these settings in detail.
+
+## Common mistakes
+
+<Mistake n={1} title="Thinking moving objects need a constant force">
+<div slot="wrong">
+
+```text
+No force means it stops.
+```
+
+</div>
+<div slot="right">
+
+```text
+No net force means its
+velocity stays the same.
+```
+
+</div>
+Objects usually stop because friction or damping acts on them.
+</Mistake>
+
+<Mistake n={2} title="Confusing mass and weight">
+<div slot="wrong">
+
+```text
+Mass and weight are the same.
+```
+
+</div>
+<div slot="right">
+
+```text
+Mass is in kg.
+Weight is a force, in newtons.
+```
+
+</div>
+Weight depends on gravity, and mass does not.
+</Mistake>
+
+<Mistake n={3} title="Thinking heavier objects fall faster">
+<div slot="wrong">
+
+```text
+10 kg falls faster than 1 kg.
+```
+
+</div>
+<div slot="right">
+
+```text
+Without air, both accelerate
+at the same rate.
+```
+
+</div>
+In Unity, raising Mass alone won't make an object fall faster. Damping and gravity settings change that.
+</Mistake>
+
+<Mistake n={4} title="Mixing up force and impulse">
+<div slot="wrong">
+
+```text
+A jump is a steady force.
+```
+
+</div>
+<div slot="right">
+
+```text
+A jump is one quick impulse.
+Thrust is a steady force.
+```
+
+</div>
+A force acts over time. An impulse is a complete push, applied all at once in a game.
+</Mistake>
+
+<Mistake n={5} title="Treating speed and velocity as the same">
+<div slot="wrong">
+
+```text
+Turning at a steady speed
+means velocity is the same.
+```
+
+</div>
+<div slot="right">
+
+```text
+The direction changed,
+so velocity changed.
+```
+
+</div>
+Velocity includes direction, so turning is a kind of acceleration.
+</Mistake>
+
+## Practice exercises
+
+Work these on paper first. Use g = 9.81 m/s².
+
+<Exercise n={1} tier="warmup" title="Motion">
+
+1. A drone flies 30 m in 5 s. What is its speed?
+2. A car goes from 2 m/s to 14 m/s in 4 s. What is its acceleration?
+
+<div slot="hints">
+
+- Acceleration uses the **change** in velocity.
+
+</div>
+<div slot="solution">
+
+1. `30 ÷ 5 = 6 m/s`
+2. `(14 − 2) ÷ 4 = 3 m/s²`
+
+</div>
+</Exercise>
+
+<Exercise n={2} tier="warmup" title="Force and mass">
+
+1. What force gives a 3 kg object an acceleration of 4 m/s²?
+2. What acceleration does 30 N give a 6 kg object?
+
+<div slot="hints">
+
+- `force = mass × acceleration`
+
+</div>
+<div slot="solution">
+
+1. `3 × 4 = 12 N`
+2. `30 ÷ 6 = 5 m/s²`
+
+</div>
+</Exercise>
+
+<Exercise n={3} tier="apply" title="Which push is bigger?">
+
+Push A is 50 N for 0.1 s. Push B is 5 N for 2 s. Which has the larger impulse? How much velocity does it give a 2 kg object at rest?
+
+<div slot="hints">
+
+- `impulse = force × time`
+- `change in velocity = impulse ÷ mass`
+
+</div>
+<div slot="solution">
+
+A is 5 N·s and B is 10 N·s, so B is larger. It gives `10 ÷ 2 = 5 m/s`.
+
+</div>
+</Exercise>
+
+<Exercise n={4} tier="apply" title="Friction on a box">
+
+A 5 kg box is on flat ground with μ = 0.4. What is the friction force?
+
+<div slot="hints">
+
+- On flat ground, the normal force equals the weight.
+
+</div>
+<div slot="solution">
+
+The weight is `5 × 9.81 = 49.05 N`, so friction is `0.4 × 49.05 = 19.62 N`.
+
+</div>
+</Exercise>
+
+<Exercise n={5} tier="challenge" title="Opening a door">
+
+A door needs a torque of 5 N·m to open.
+
+1. Does 12 N applied 0.25 m from the hinge open it?
+2. Does 6 N applied 1 m from the hinge open it?
+3. What is the smallest force that opens it, applied at 1 m?
+
+<div slot="hints">
+
+- `torque = force × distance`
+
+</div>
+<div slot="solution">
+
+1. `12 × 0.25 = 3 N·m`: no.
+2. `6 × 1 = 6 N·m`: yes.
+3. `5 ÷ 1 = 5 N`.
+
+</div>
+</Exercise>
+
+## Quick check
+
+<Quiz>
+<Question n={1} q="What does velocity include that speed doesn't?" options={["Mass", "Direction", "Time", "Force"]} answer={1}>
+Velocity is speed with a direction.
+</Question>
+<Question n={2} q="With no net force, a moving object will…" options={["stop at once", "keep the same velocity", "slowly stop", "speed up"]} answer={1}>
+This is Newton's first law.
+</Question>
+<Question n={3} q="What acceleration does 20 N give a 4 kg crate?" options={["80 m/s²", "16 m/s²", "5 m/s²", "0.2 m/s²"]} answer={2}>
+Acceleration is force divided by mass.
+</Question>
+<Question n={4} q="What is impulse?" options={["Mass times distance", "Force multiplied by time", "A kind of friction", "Speed divided by mass"]} answer={1}>
+An impulse changes momentum.
+</Question>
+<Question n={5} q="Without air, how do a 10 kg and a 1 kg object fall?" options={["10 kg falls faster", "1 kg falls faster", "At the same rate", "Neither falls"]} answer={2}>
+They have the same acceleration.
+</Question>
+<Question n={6} q="Which increases friction on flat ground?" options={["A larger μ or more weight", "More speed only", "A lower mass", "Less gravity"]} answer={0}>
+Friction is `μ × N`, and N equals the weight on flat ground.
+</Question>
+<Question n={7} q="Where should you push a door to turn it most easily?" options={["At the hinge", "In the middle", "Far from the hinge", "It makes no difference"]} answer={2}>
+A longer distance gives more torque from the same force.
+</Question>
+</Quiz>
+
+## Recap
+
+- Velocity is speed with direction. Acceleration is how quickly velocity changes.
+- With no net force, velocity stays the same.
+- Net force causes acceleration, and more mass means less of it.
+- Forces come in equal and opposite pairs, on different objects.
+- Impulse is force over time, and it changes momentum.
+- Everything falls at the same rate without air. Weight is mass times gravity.
+- Friction resists sliding.
+- Torque depends on force and distance from the pivot.
+
+**You'll use this again in:** <a href="/learn/stage-06-physics/bodies/">6.2 Rigidbodies</a> · <a href="/learn/stage-06-physics/moving-bodies/">6.5 Moving bodies correctly</a> · <a href="/learn/stage-06-physics/materials/">6.7 Physics materials</a>
+
+## Cheat sheet
+
+| Quantity | Formula | Unit |
+|---|---|---|
+| Velocity | distance ÷ time | m/s |
+| Acceleration | change in velocity ÷ time | m/s² |
+| Force | mass × acceleration | N |
+| Momentum | mass × velocity | kg·m/s |
+| Impulse | force × time | N·s |
+| Weight | mass × gravity | N |
+| Friction | μ × N | N |
+| Torque | force × distance | N·m |
+
+## Official docs
+
+- Unity: [Rigidbody](https://docs.unity3d.com/Manual/class-Rigidbody.html), [Rigidbody 2D](https://docs.unity3d.com/Manual/class-Rigidbody2D.html) and [Physics Material](https://docs.unity3d.com/Manual/class-PhysicsMaterial.html)
+- Unity: [Physics Material 2D](https://docs.unity3d.com/Manual/class-PhysicsMaterial2D.html) and [Physics settings](https://docs.unity3d.com/Manual/class-PhysicsManager.html)

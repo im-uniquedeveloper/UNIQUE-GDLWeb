@@ -1,0 +1,25 @@
+---
+// Usage: <Exercise n={1} tier="warmup" title="..."> task <div slot="hints">…</div> <div slot="solution">…</div> </Exercise>
+interface Props { n: number; tier: 'warmup' | 'apply' | 'challenge'; title: string }
+const { n, tier, title } = Astro.props;
+const tierLabel = { warmup: 'Warm-up', apply: 'Apply', challenge: 'Challenge' }[tier];
+---
+<article class="exercise" id={`exercise-${n}`}>
+  <header>
+    <span class={`tier ${tier}`}>{tierLabel}</span>
+    <h3>Exercise {n}: {title}</h3>
+  </header>
+  <div class="ex-body"><slot /></div>
+  {Astro.slots.has('hints') && (
+    <details>
+      <summary>💡 Hints</summary>
+      <div><slot name="hints" /></div>
+    </details>
+  )}
+  {Astro.slots.has('solution') && (
+    <details>
+      <summary>✅ Show solution</summary>
+      <div><slot name="solution" /></div>
+    </details>
+  )}
+</article>

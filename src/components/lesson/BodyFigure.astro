@@ -1,0 +1,59 @@
+---
+// Static diagrams for Topic 6.2. Each has a text description and a visible caption.
+//   <BodyFigure kind="types" />   kind: types | constraints
+interface Props { kind: 'types' | 'constraints' }
+const { kind } = Astro.props;
+const info = {
+  types: {
+    caption: 'Dynamic bodies are moved by physics, kinematic bodies by your code, and static bodies stay where they are.',
+    alt: 'Three boxes. Dynamic has a downward gravity arrow. Kinematic has a sideways arrow labelled your code. Static is fixed to the ground with no arrow.',
+  },
+  constraints: {
+    caption: 'Without a rotation constraint, a capsule character can tip over. Freezing rotation keeps it upright.',
+    alt: 'Two capsule shapes. The first leans over and is labelled free rotation. The second stands upright and is labelled freeze rotation.',
+  },
+}[kind];
+---
+<figure class="bd-figure">
+  <svg viewBox="0 0 420 180" role="img" aria-label={info.alt}>
+    <defs>
+      <marker id="bf-a" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path d="M0 0L10 5L0 10z" class="tip" /></marker>
+    </defs>
+    <line x1="10" y1="140" x2="410" y2="140" class="ground" />
+    {kind === 'types' && (
+      <>
+        <rect x="40" y="20" width="60" height="50" rx="4" class="box" />
+        <line x1="70" y1="74" x2="70" y2="124" class="arrow" marker-end="url(#bf-a)" />
+        <text x="70" y="164" text-anchor="middle" class="lbl">Dynamic</text>
+        <rect x="175" y="60" width="60" height="50" rx="4" class="box" />
+        <line x1="240" y1="85" x2="290" y2="85" class="arrow" marker-end="url(#bf-a)" />
+        <text x="242" y="74" class="muted">your code</text>
+        <text x="205" y="164" text-anchor="middle" class="lbl">Kinematic</text>
+        <rect x="320" y="90" width="60" height="50" rx="4" class="fixed" />
+        <text x="350" y="164" text-anchor="middle" class="lbl">Static</text>
+      </>
+    )}
+    {kind === 'constraints' && (
+      <>
+        <g transform="rotate(35 120 130)"><rect x="96" y="30" width="48" height="100" rx="24" class="box" /></g>
+        <text x="110" y="164" text-anchor="middle" class="lbl">Free rotation</text>
+        <rect x="286" y="40" width="48" height="100" rx="24" class="box" />
+        <text x="310" y="164" text-anchor="middle" class="lbl">Freeze rotation</text>
+      </>
+    )}
+  </svg>
+  <figcaption>{info.caption}</figcaption>
+</figure>
+
+<style>
+  .bd-figure { margin: 4px 0 16px; padding: 12px 14px; border: 1px solid var(--border); border-radius: 8px; background: var(--bg-elev); }
+  .bd-figure svg { display: block; width: 100%; max-width: 500px; height: auto; margin: 0 auto; }
+  .bd-figure figcaption { margin-top: 8px; font-size: 13px; line-height: 1.5; color: var(--text-muted); }
+  .ground { stroke: var(--border-strong); stroke-width: 2; }
+  .box { fill: var(--accent-soft); stroke: var(--accent); stroke-width: 2; }
+  .fixed { fill: var(--bg-soft); stroke: var(--border-strong); stroke-width: 2; }
+  .arrow { stroke: var(--accent); stroke-width: 3; }
+  .tip { fill: var(--accent); }
+  .lbl { fill: var(--text); font: 600 13px var(--font-sans); }
+  .muted { fill: var(--text-muted); font: 500 13px var(--font-sans); }
+</style>

@@ -1,0 +1,75 @@
+{
+  "$comment": "Learner-facing chapter grouping for the Career & Beyond course, proposed from the roadmap order. Chapters list roadmap topic IDs in roadmap order and never change them. Topic summaries are not stored here: the overview shows each topic's roadmap subtopic titles. Validated at build time by src/lib/courses.ts.",
+  "chapters": [
+    {
+      "title": "Team Git Workflow and Code Quality",
+      "description": "Git as a team uses it, and code others can read and maintain.",
+      "topics": [
+        "stage-10-professional/team-git",
+        "stage-10-professional/code-quality"
+      ]
+    },
+    {
+      "title": "Testing and Profiling",
+      "description": "Automated tests, and finding and fixing performance problems.",
+      "topics": [
+        "stage-10-professional/testing",
+        "stage-10-professional/profiling"
+      ]
+    },
+    {
+      "title": "Shipping, Mobile and Teamwork",
+      "description": "Shipping builds, mobile basics, and working on a team.",
+      "topics": [
+        "stage-10-professional/shipping",
+        "stage-10-professional/mobile",
+        "stage-10-professional/teamwork"
+      ]
+    },
+    {
+      "title": "Portfolio and Presenting Your Work",
+      "description": "Portfolio projects and how to present them.",
+      "topics": [
+        "stage-11-portfolio/portfolio-set",
+        "stage-11-portfolio/presenting"
+      ]
+    },
+    {
+      "title": "Interviews and Certification",
+      "description": "Interview readiness, and the optional Unity certification.",
+      "topics": [
+        "stage-11-portfolio/interviews",
+        "stage-11-portfolio/certification"
+      ]
+    },
+    {
+      "title": "Electives: UI Toolkit, Addressables, Shaders and Editor Tools",
+      "description": "Optional, beyond junior level: UI Toolkit, Addressables, Shader and VFX Graph, editor tooling.",
+      "topics": [
+        "electives/ui-toolkit",
+        "electives/addressables",
+        "electives/shader-vfx",
+        "electives/editor-tooling"
+      ]
+    },
+    {
+      "title": "Electives: Localization, Multiplayer and DOTS",
+      "description": "Optional, beyond junior level: localization, multiplayer, and data-oriented design.",
+      "topics": [
+        "electives/localization",
+        "electives/multiplayer",
+        "electives/dots"
+      ]
+    },
+    {
+      "title": "Electives: Advanced AI, XR and HDRP",
+      "description": "Optional, beyond junior level: advanced AI, XR, and HDRP.",
+      "topics": [
+        "electives/advanced-ai",
+        "electives/xr",
+        "electives/hdrp"
+      ]
+    }
+  ],
+  "topics": {}
+}

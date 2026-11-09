@@ -1,0 +1,21 @@
+---
+// Groups a lesson's subtopic sections into a named "part". Title and intro come from the
+// course data (src/data/courses/*.json), so lesson files only say which part this is:
+//   <Part topic="stage-01-csharp/variables-types" n={2}> <Subtopic …/> … </Part>
+// tools/check-coverage.mjs verifies each part contains exactly its subtopics, in order.
+import { partsForTopic } from '../lib/courses';
+
+interface Props { topic: string; n: number }
+const { topic, n } = Astro.props;
+const parts = partsForTopic(topic);
+const part = parts[n - 1];
+if (!part) throw new Error(`Part ${n} is not defined for topic "${topic}" in the course data`);
+---
+<section class="lesson-part" id={part.id} aria-labelledby={`${part.id}-title`}>
+  <header class="lesson-part-head">
+    <span class="lp-kicker">Part {part.num} of {parts.length}</span>
+    <h3 id={`${part.id}-title`} class="lp-title">{part.title}</h3>
+    {part.subs.length > 1 && <p class="lp-intro">{part.intro}</p>}
+  </header>
+  <slot />
+</section>

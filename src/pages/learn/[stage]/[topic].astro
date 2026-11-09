@@ -1,0 +1,184 @@
+---
+import { getCollection, render } from 'astro:content';
+import DocsLayout from '../../../layouts/DocsLayout.astro';
+import Badge from '../../../components/Badge.astro';
+import type { TocItem } from '../../../components/Toc.astro';
+import {
+  flatTopics, neighbours, stageUrl, topicUrl, stageName, trackKey, getStage, type Stage, type Topic,
+} from '../../../lib/roadmap';
+import { partsForTopic, chapterForTopic, resolveCourse } from '../../../lib/courses';
+
+export async function getStaticPaths() {
+  return flatTopics.map(({ stage, topic }) => ({
+    params: { stage: stage.id, topic: topic.slug },
+    props: { stage, topic },
+  }));
+}
+
+interface Props { stage: Stage; topic: Topic }
+const { stage, topic } = Astro.props;
+
+const allLessons = await getCollection('lessons');
+const lesson = allLessons.find((l) => l.data.topic === topic.id);
+const rendered = lesson ? await render(lesson) : undefined;
+const Content = rendered?.Content;
+
+// Learner-facing parts (course data): named groups of this topic's subtopics. Empty if not split.
+const parts = partsForTopic(topic.id);
+// Chapter-style header (course breadcrumb, chapter label, level badge) only for lessons that opt in via `level`.
+const chapterView = lesson?.data.level ? chapterForTopic(topic.id) : undefined;
+
+// Every roadmap topic belongs to a course, and its page uses that course's
+// "Your Classroom" sidebar (chapters → lessons) instead of the 14-stage roadmap.
+const courseOfTopic = chapterForTopic(topic.id)?.course;
+const classroom = courseOfTopic
+  ? (() => {
+      const lessonIds = new Set(allLessons.map((l) => l.data.topic));
+      const resolved = resolveCourse(courseOfTopic, lessonIds);
+      return { title: resolved.title, url: resolved.url, key: resolved.key, chapters: resolved.chapters };
+    })()
+  : undefined;
+
+// TOC: lesson H2s, with the PDF subtopics nested under "Detailed explanation"
+// (grouped under their part headings when the topic is split into parts).
+const toc: TocItem[] = [];
+if (rendered) {
+  for (const h of rendered.headings.filter((h) => h.depth === 2)) {
+    toc.push({ id: h.slug, text: h.text, depth: 2 });
+    if (h.slug === 'detailed-explanation' || h.slug === 'learn-it-step-by-step') {
+      const groups = parts.length ? parts : [{ id: '', title: '', num: 0, subs: topic.subtopics }];
+      for (const g of groups) {
+        if (g.id) toc.push({ id: g.id, text: g.title, num: `Part ${g.num}`, depth: 3, part: true });
+        for (const s of g.subs)
+          toc.push({ id: s.slug, text: s.title, num: s.num, depth: g.id ? 4 : 3, progressId: s.id });
+      }
+    }
+  }
+}
+const progressIds = topic.subtopics.map((s) => s.id);
+
+const { prev, next } = neighbours(topic.id);
+const idx = stage.topics.indexOf(topic);
+const before = idx > 0
+  ? [{ label: `${stage.topics[idx - 1].num} ${stage.topics[idx - 1].title}`, href: topicUrl(stage, stage.topics[idx - 1]) }]
+  : stage.prerequisites.map((id) => getStage(id)!).map((s) => ({ label: `${stageName(s)}: ${s.title}`, href: stageUrl(s) }));
+const url = topicUrl(stage, topic);
+---
+<DocsLayout
+  title={`${topic.num} ${topic.title}`}
+  description={lesson?.data.description}
+  currentStage={stage.id}
+  currentTopic={topic.id}
+  toc={toc}
+  progressIds={lesson ? progressIds : []}
+  classroom={classroom}
+>
+  <div class="lesson-head" data-lesson-url={url} data-lesson-title={`${topic.num} ${topic.title}`}>
+    {chapterView ? (
+      <nav class="crumbs" aria-label="Breadcrumb">
+        <a href="/">Home</a><span>›</span>
+        <a href={chapterView.course.url}>{chapterView.course.navLabel}</a><span>›</span>
+        <a href={`${chapterView.course.url}#chapter-${chapterView.num}`}>Chapter {String(chapterView.num).padStart(2, '0')}</a><span>›</span>
+        <span>{topic.num}</span>
+      </nav>
+    ) : (
+      <nav class="crumbs" aria-label="Breadcrumb">
+        <a href="/">Roadmap</a><span>›</span>
+        <a href={stageUrl(stage)}>{stageName(stage)}: {stage.title}</a><span>›</span>
+        <span>{topic.num}</span>
+      </nav>
+    )}
+    {chapterView && (
+      <p class="lesson-chapter">Chapter {String(chapterView.num).padStart(2, '0')} · {chapterView.title}</p>
+    )}
+    <h1><span class="n">{topic.num}</span>{topic.title}</h1>
+    {lesson && <p class="lede">{lesson.data.description}</p>}
+    <div class="meta-row">
+      {lesson?.data.level && <span class={`badge level level-${lesson.data.level}`}>{lesson.data.level[0].toUpperCase() + lesson.data.level.slice(1)}</span>}
+      <span class="badge track" style={`--track: var(--track-${trackKey(stage)})`}>{stage.track}</span>
+      <Badge kind={topic.priority} />
+      {topic.markers.map((m) => <Badge kind={m} />)}
+      {parts.length > 0 && <span class="badge time">{parts.length} parts</span>}
+      <span class="badge time">{topic.subtopics.length} subtopics</span>
+      {lesson && <span class="badge time">⏱ ~{lesson.data.minutes} min</span>}
+    </div>
+    {before.length > 0 && (
+      <div class="before-box">
+        <span aria-hidden="true">🧭</span>
+        <div>
+          <strong>Before you start</strong>
+          {before.map((b, i) => <>{i > 0 && ', '}<a href={b.href}>{b.label}</a></>)}
+          {idx > 0 ? ' — the previous lesson in this stage.' : ' — the prerequisite for this stage.'}
+        </div>
+      </div>
+    )}
+    {lesson && (
+      <div class="lesson-progress" data-progress-group={progressIds.join(',')}>
+        <div class="bar"><span data-progress-bar></span></div>
+        <span data-progress-text>0 of {progressIds.length} subtopics understood</span>
+      </div>
+    )}
+  </div>
+
+  {Content ? (
+    <article class="prose">
+      <Content />
+    </article>
+  ) : (
+    <article class="prose">
+      <div class="placeholder">
+        <strong>This lesson is coming soon.</strong> The site skeleton is ready; full lessons are written stage by stage.
+        A finished sample is available: <a href="/learn/stage-01-csharp/variables-types/">1.2 Variables and types</a>.
+      </div>
+      <h2 id="subtopics">What this lesson will cover</h2>
+      {(parts.length ? parts : [{ id: '', num: 0, title: '', intro: '', subs: topic.subtopics }]).map((g) => (
+        <>
+          {g.id && (
+            <p class="placeholder-part" id={g.id}><span>Part {g.num}</span> {g.title} <small>{g.intro}</small></p>
+          )}
+          <ul class="topic-list">
+            {g.subs.map((s) => (
+              <li>
+                <a href={`#${s.slug}`} id={s.slug}>
+                  <span class="num">{s.num}</span>
+                  <span class="t">{s.title}</span>
+                  {s.priority === 'later' && <Badge kind="later" />}
+                  {s.markers.map((m) => <Badge kind={m} />)}
+                </a>
+              </li>
+            ))}
+          </ul>
+        </>
+      ))}
+      {topic.subtopics.length === 0 && <p>This topic has no subtopics in the roadmap; it is studied as a whole.</p>}
+      {topic.subtopics.filter((s) => s.versionNote).map((s) => (
+        <p><strong>Version note ({s.num}):</strong> {s.versionNote}</p>
+      ))}
+      {topic.docs && (
+        <>
+          <h2 id="official-docs">Official docs</h2>
+          <ul>{topic.docs.map((d) => <li><a href={d.url} target="_blank" rel="noopener">{d.title}</a></li>)}</ul>
+        </>
+      )}
+    </article>
+  )}
+
+  <nav class="pager" aria-label="Lesson navigation">
+    {prev && (
+      <a class="prev" href={topicUrl(prev.stage, prev.topic)}>
+        <span class="dir">← Previous</span>{prev.topic.num} {prev.topic.title}
+      </a>
+    )}
+    {next && (
+      next.stage.id === stage.id ? (
+        <a class="next" href={topicUrl(next.stage, next.topic)}>
+          <span class="dir">Next →</span>{next.topic.num} {next.topic.title}
+        </a>
+      ) : (
+        <a class="next" href={stageUrl(stage)}>
+          <span class="dir">Stage complete →</span>Mini-project & checkpoint
+        </a>
+      )
+    )}
+  </nav>
+</DocsLayout>

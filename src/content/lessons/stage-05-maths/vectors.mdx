@@ -1,0 +1,625 @@
+---
+topic: stage-05-maths/vectors
+minutes: 45
+description: Add, subtract and scale vectors, measure their length, and find the direction between two points.
+level: beginner
+---
+import Subtopic from '../../../components/Subtopic.astro';
+import Part from '../../../components/Part.astro';
+import Mistake from '../../../components/Mistake.astro';
+import Exercise from '../../../components/Exercise.astro';
+import Quiz from '../../../components/Quiz.astro';
+import Question from '../../../components/Question.astro';
+import Concept from '../../../components/lesson/Concept.astro';
+import Def from '../../../components/lesson/Def.astro';
+import Points from '../../../components/lesson/Points.astro';
+import Why from '../../../components/lesson/Why.astro';
+import Code from '../../../components/lesson/Code.astro';
+import LineNotes from '../../../components/lesson/LineNotes.astro';
+import ChapterNav from '../../../components/lesson/ChapterNav.astro';
+import Formula from '../../../components/lesson/Formula.astro';
+import Steps from '../../../components/lesson/Steps.astro';
+import VectorFigure from '../../../components/lesson/VectorFigure.astro';
+import VectorLab from '../../../components/lesson/VectorLab.astro';
+
+<ChapterNav groups={[
+  { label: "Overview", ids: ["what-youll-learn"] },
+  { label: "Concepts", ids: ["learn-it-step-by-step"] },
+  { label: "Worked Example", ids: ["worked-example"] },
+  { label: "Unity Example", ids: ["unity-usage"] },
+  { label: "Practice", ids: ["common-mistakes", "practice-exercises", "quick-check"] },
+  { label: "Recap", ids: ["recap", "cheat-sheet", "official-docs"] },
+]} />
+
+## What you'll learn
+
+- **Vector arithmetic:** add, subtract and scale `Vector2` and `Vector3` values.
+- **Length:** use `magnitude`, `sqrMagnitude`, `normalized` and `Distance`.
+- **Direction:** find the way from A to B and move along it.
+
+The numbers in this lesson are worked in 2D. In 3D, the same steps include `z`.
+
+## Learn it step by step
+
+<Part topic="stage-05-maths/vectors" n={1}>
+
+<Subtopic id="stage-05-maths/vectors/vector-ops" flat>
+
+<Concept title="What a vector is" code="Vector2 · Vector3">
+
+<Def>A vector is a group of numbers, such as `(3, 4)`, that can describe a position or a movement.</Def>
+
+<Points>
+
+- `Vector2` has `x` and `y`. `Vector3` adds `z`.
+- As a position, a vector says where something is.
+- As an offset, a vector says how far to move and which way.
+
+</Points>
+
+<Why>Positions, velocities and directions in Unity are all vectors.</Why>
+
+<Code kind="snippet">
+
+```csharp
+Vector2 screenOffset = new Vector2(3f, 4f);
+Vector3 worldPosition = new Vector3(3f, 4f, 0f);
+```
+
+</Code>
+
+</Concept>
+
+<Concept title="Adding vectors">
+
+<Def>Adding vectors combines two movements. Add each part separately.</Def>
+
+<Points>
+
+- Position plus offset gives a new position.
+- The order doesn't matter: `a + b` equals `b + a`.
+
+</Points>
+
+<VectorFigure kind="add" />
+
+<Formula expr="a + b = (a.x + b.x, a.y + b.y)" />
+
+<Steps rows={[
+  { step: "Add x", calc: "2 + 1", value: "3" },
+  { step: "Add y", calc: "1 + 3", value: "4" },
+]} result="(3, 4)" title="a = (2, 1), b = (1, 3)" />
+
+</Concept>
+
+<Concept title="Subtracting vectors">
+
+<Def>Subtracting vectors finds the offset between them. `B - A` is the movement from A to B.</Def>
+
+<Points>
+
+- The order matters: `A - B` points the opposite way.
+- Read `B - A` as "from A to B".
+
+</Points>
+
+<VectorFigure kind="subtract" />
+
+<Formula expr="B − A = (B.x − A.x, B.y − A.y)" />
+
+<Steps rows={[
+  { step: "Subtract x", calc: "5 − 2", value: "3" },
+  { step: "Subtract y", calc: "5 − 1", value: "4" },
+]} result="(3, 4)" title="A = (2, 1), B = (5, 5)" />
+
+</Concept>
+
+<Concept title="Scaling a vector">
+
+<Def>Scaling multiplies each part of a vector by one number, which changes its length.</Def>
+
+<Points>
+
+- A number above 1 makes it longer, and a number between 0 and 1 makes it shorter.
+- A negative number also reverses it.
+
+</Points>
+
+<VectorFigure kind="scale" />
+
+<Steps rows={[
+  { step: "Multiply x", calc: "2 × 3", value: "6" },
+  { step: "Multiply y", calc: "2 × 4", value: "8" },
+]} result="(6, 8)" title="2 × (3, 4)" />
+
+</Concept>
+
+</Subtopic>
+
+</Part>
+
+<Part topic="stage-05-maths/vectors" n={2}>
+
+<Subtopic id="stage-05-maths/vectors/magnitude" flat>
+
+<Concept title="Length" code="magnitude">
+
+<Def>A vector's magnitude is its length.</Def>
+
+<Points>
+
+- It comes from Pythagoras' theorem.
+- It is never negative.
+- In 3D, add `z²` under the square root.
+
+</Points>
+
+<Formula expr="magnitude = √(x² + y²)" />
+
+<Steps rows={[
+  { step: "Square each part", calc: "3² and 4²", value: "9 and 16" },
+  { step: "Add", calc: "9 + 16", value: "25" },
+  { step: "Square root", calc: "√25", value: "5" },
+]} result="Magnitude 5" title="(3, 4)" />
+
+</Concept>
+
+<Concept title="Length without the square root" code="sqrMagnitude">
+
+<Def>`sqrMagnitude` is the length squared, so it skips the square root.</Def>
+
+<Points>
+
+- It suits "is this closer than?" checks, especially ones that run often.
+- Compare it with the **squared** distance limit.
+- Use `magnitude` when you need the real length.
+
+</Points>
+
+<Steps rows={[
+  { step: "Squared length", calc: "3² + 4²", value: "25" },
+  { step: "Squared range", calc: "6²", value: "36" },
+  { step: "Compare", calc: "25 < 36", value: "true" },
+]} result="In range" title="Offset (3, 4), range 6" />
+
+</Concept>
+
+<Concept title="Unit vectors" code="normalized">
+
+<Def>`normalized` gives a vector with the same direction and a length of 1.</Def>
+
+<Points>
+
+- Divide each part by the magnitude.
+- A length of 1 lets speed control how far something moves.
+- A zero vector has no direction, so `normalized` gives `(0, 0, 0)`.
+
+</Points>
+
+<Why>Input of `(1, 1)` has a length of about 1.41, so without normalizing, diagonal movement is faster.</Why>
+
+<VectorFigure kind="unit" />
+
+<Formula expr="normalized = vector ÷ magnitude" />
+
+<Steps rows={[
+  { step: "Find the length", calc: "√(3² + 4²)", value: "5" },
+  { step: "Divide x", calc: "3 ÷ 5", value: "0.6" },
+  { step: "Divide y", calc: "4 ÷ 5", value: "0.8" },
+]} result="(0.6, 0.8), length 1" title="Normalize (3, 4)" />
+
+</Concept>
+
+<Concept title="Distance between points" code="Vector3.Distance">
+
+<Def>`Vector3.Distance` gives the length of the straight line between two points.</Def>
+
+<Points>
+
+- It is the same as `(b - a).magnitude`.
+- The order of the two points doesn't matter.
+
+</Points>
+
+<Code kind="snippet">
+
+```csharp
+Vector3 a = new Vector3(2f, 1f, 0f);
+Vector3 b = new Vector3(5f, 5f, 0f);
+
+float distance = Vector3.Distance(a, b);    // 5
+float squared = (b - a).sqrMagnitude;       // 25
+Vector3 unit = (b - a).normalized;          // (0.6, 0.8, 0)
+```
+
+</Code>
+
+</Concept>
+
+</Subtopic>
+
+</Part>
+
+<Part topic="stage-05-maths/vectors" n={3}>
+
+<Subtopic id="stage-05-maths/vectors/direction" flat>
+
+<Concept title="Direction from A to B">
+
+<Def>The direction from A to B is `B - A`, normalized.</Def>
+
+<Points>
+
+- Subtract to get the offset, then normalize to get a pure direction.
+- Remember the order: the destination comes first.
+
+</Points>
+
+<Why>Chasing, aiming, shooting and pulling objects all start with this.</Why>
+
+<Formula expr="direction = (B − A).normalized" symbols={[
+  { s: "A", d: "where you are" },
+  { s: "B", d: "where you want to go" },
+]} />
+
+<VectorLab />
+
+</Concept>
+
+<Concept title="Moving along a direction">
+
+<Def>Multiply a direction by a speed and by the frame time to get this frame's movement.</Def>
+
+<Points>
+
+- `direction * speed` is the velocity in units per second.
+- Multiplying by `Time.deltaTime` gives the movement for one frame.
+
+</Points>
+
+<Formula expr="step = direction × speed × deltaTime" />
+
+<Code kind="snippet">
+
+```csharp
+Vector3 goal = new Vector3(5f, 5f, 0f);
+Vector3 direction = (goal - transform.position).normalized;
+transform.position += direction * 4f * Time.deltaTime;
+```
+
+</Code>
+
+</Concept>
+
+</Subtopic>
+
+</Part>
+
+## Worked example
+
+An enemy at `(2, 1)` walks towards a player at `(5, 5)` at speed 4. Where is it after half a second?
+
+<Steps rows={[
+  { step: "Offset", calc: "(5, 5) − (2, 1)", value: "(3, 4)" },
+  { step: "Length", calc: "√(3² + 4²)", value: "5" },
+  { step: "Direction", calc: "(3, 4) ÷ 5", value: "(0.6, 0.8)" },
+  { step: "Movement", calc: "(0.6, 0.8) × 4 × 0.5", value: "(1.2, 1.6)" },
+  { step: "New position", calc: "(2, 1) + (1.2, 1.6)", value: "(3.2, 2.6)" },
+]} result="Enemy at (3.2, 2.6)" title="One step towards the player" />
+
+To check it: the enemy started 5 units away and moved 2 units (speed 4 for 0.5 seconds), so it should be 3 units away. The new offset is `(1.8, 2.4)`, and its length is 3.
+
+## Unity usage
+
+The same steps in a real Unity script. It works in 2D and in 3D.
+
+<Code kind="unity" title="Chaser.cs">
+
+```csharp
+using UnityEngine;
+
+public class Chaser : MonoBehaviour
+{
+    [SerializeField] private Transform _goal;
+    [SerializeField] private float _speed = 4f;
+    [SerializeField] private float _stopDistance = 0.5f;
+
+    private void Update()
+    {
+        Vector3 toGoal = _goal.position - transform.position;
+
+        if (toGoal.sqrMagnitude <= _stopDistance * _stopDistance)
+        {
+            return;
+        }
+
+        Vector3 direction = toGoal.normalized;
+        transform.position += direction * _speed * Time.deltaTime;
+    }
+}
+```
+
+</Code>
+
+<LineNotes items={[
+  {
+    "line": "11",
+    "code": "Vector3 toGoal = _goal.position - transform.position;",
+    "note": "The offset from this object to the goal: destination minus start."
+  },
+  {
+    "line": "13",
+    "code": "if (toGoal.sqrMagnitude <= _stopDistance * _stopDistance)",
+    "note": "Compares squared length with squared distance, so no square root is needed."
+  },
+  {
+    "line": "18",
+    "code": "Vector3 direction = toGoal.normalized;",
+    "note": "Keeps only the direction, with a length of 1."
+  },
+  {
+    "line": "19",
+    "code": "transform.position += direction * _speed * Time.deltaTime;",
+    "note": "Moves by speed, whatever the distance to the goal."
+  }
+]} />
+
+| Game feature | Vector maths |
+|---|---|
+| Chasing the player | `(player - enemy).normalized` |
+| Firing towards the mouse | `(aimPoint - muzzle).normalized` |
+| Same speed in every direction | normalize the input |
+| Is the pickup in range? | compare `sqrMagnitude` with range squared |
+| Knockback away from a hit | `(self - hit).normalized` |
+
+## Common mistakes
+
+<Mistake n={1} title="Subtracting in the wrong order">
+<div slot="wrong">
+
+```text
+Direction to the target:
+self − target
+```
+
+</div>
+<div slot="right">
+
+```text
+Direction to the target:
+target − self
+```
+
+</div>
+`self - target` points away from the target.
+</Mistake>
+
+<Mistake n={2} title="Using a position as a direction">
+<div slot="wrong">
+
+```text
+direction = target.normalized
+```
+
+</div>
+<div slot="right">
+
+```text
+direction =
+(target − self).normalized
+```
+
+</div>
+A position is measured from the origin, so normalizing it gives the direction from the origin.
+</Mistake>
+
+<Mistake n={3} title="Moving without normalizing">
+<div slot="wrong">
+
+```text
+position += (target − self)
+            × speed × deltaTime
+```
+
+</div>
+<div slot="right">
+
+```text
+position += (target − self).normalized
+            × speed × deltaTime
+```
+
+</div>
+Without normalizing, the object moves faster when the target is further away.
+</Mistake>
+
+<Mistake n={4} title="Comparing sqrMagnitude with a normal distance">
+<div slot="wrong">
+
+```text
+offset.sqrMagnitude < range
+```
+
+</div>
+<div slot="right">
+
+```text
+offset.sqrMagnitude < range × range
+```
+
+</div>
+Both sides of the comparison must be squared.
+</Mistake>
+
+<Mistake n={5} title="Expecting a direction from a zero vector">
+<div slot="wrong">
+
+```text
+A and B are the same point.
+(B − A).normalized is a direction.
+```
+
+</div>
+<div slot="right">
+
+```text
+A and B are the same point.
+(B − A).normalized is (0, 0, 0).
+```
+
+</div>
+When two points match there is no direction, so nothing will move along it.
+</Mistake>
+
+## Practice exercises
+
+Work these on paper first. Open the hints if you are stuck.
+
+<Exercise n={1} tier="warmup" title="Add, subtract, scale">
+
+With `a = (4, -1)` and `b = (2, 3)`, work out:
+
+1. `a + b`
+2. `a - b`
+3. `3 × b`
+
+<div slot="hints">
+
+- Work on `x` and `y` separately.
+
+</div>
+<div slot="solution">
+
+1. `(6, 2)`
+2. `(2, -4)`
+3. `(6, 9)`
+
+</div>
+</Exercise>
+
+<Exercise n={2} tier="warmup" title="Find the length">
+
+For the vector `(6, 8)`, find the `magnitude`, the `sqrMagnitude` and the normalized vector.
+
+<div slot="hints">
+
+- Find the squared length first.
+
+</div>
+<div slot="solution">
+
+`sqrMagnitude` is `36 + 64 = 100`. `magnitude` is `10`. Normalized is `(0.6, 0.8)`.
+
+</div>
+</Exercise>
+
+<Exercise n={3} tier="apply" title="From A to B">
+
+Point A is at `(1, 2)` and point B is at `(4, 6)`. Find the offset from A to B, the distance, and the direction.
+
+<div slot="hints">
+
+- Destination minus start.
+
+</div>
+<div slot="solution">
+
+The offset is `(3, 4)`, the distance is `5`, and the direction is `(0.6, 0.8)`.
+
+</div>
+</Exercise>
+
+<Exercise n={4} tier="apply" title="Two frames of movement">
+
+An object at `(0, 0)` moves in direction `(0.6, 0.8)` at speed 5. Each frame lasts 0.1 seconds. Where is it after one frame, and after two?
+
+<div slot="hints">
+
+- One step is `direction × speed × deltaTime`.
+
+</div>
+<div slot="solution">
+
+Each step is `(0.3, 0.4)`. After one frame it is at `(0.3, 0.4)`, and after two it is at `(0.6, 0.8)`.
+
+</div>
+</Exercise>
+
+<Exercise n={5} tier="challenge" title="Range check, then chase">
+
+An enemy at `(1, 1)` notices a player at `(4, 5)`.
+
+1. Using squared values, is the player within a range of 4? Within a range of 6?
+2. The enemy moves towards the player at speed 2 for 1 second. Where does it end up?
+3. How far from the player is it now?
+
+<div slot="hints">
+
+- The offset is `(3, 4)`.
+- Compare 25 with `4²` and `6²`.
+
+</div>
+<div slot="solution">
+
+1. The squared distance is 25. It is more than 16, so not within 4. It is less than 36, so within 6.
+2. The direction is `(0.6, 0.8)`, and the movement is `(1.2, 1.6)`, so the enemy is at `(2.2, 2.6)`.
+3. The new offset is `(1.8, 2.4)`, so the distance is `3`.
+
+</div>
+</Exercise>
+
+## Quick check
+
+<Quiz>
+<Question n={1} q="What is `(2, 1) + (1, 3)`?" options={["`(3, 4)`", "`(2, 3)`", "`(1, -2)`", "`5`"]} answer={0}>
+Add `x` to `x` and `y` to `y`.
+</Question>
+<Question n={2} q="Which gives the offset from A to B?" options={["`A - B`", "`B - A`", "`A + B`", "`A * B`"]} answer={1}>
+Destination minus start.
+</Question>
+<Question n={3} q="What is the magnitude of `(3, 4)`?" options={["`7`", "`12`", "`5`", "`25`"]} answer={2}>
+`√(9 + 16)` is 5.
+</Question>
+<Question n={4} q="What is the length of a normalized, non-zero vector?" options={["`0`", "`1`", "It stays the same", "`√2`"]} answer={1}>
+Normalizing keeps the direction and makes the length 1.
+</Question>
+<Question n={5} q="Why normalize input of `(1, 1)` for movement?" options={["To make it 3D", "So that diagonal movement isn't faster", "To change the direction", "To remove `y`"]} answer={1}>
+`(1, 1)` has a length of about 1.41.
+</Question>
+<Question n={6} q="An `offset` must be within a range of 5. Which check is right?" options={["`offset.sqrMagnitude < 5`", "`offset.sqrMagnitude < 25`", "`offset.magnitude < 25`", "`offset.normalized < 5`"]} answer={1}>
+Squared length compares with the squared range.
+</Question>
+<Question n={7} q="Which gives one frame of movement?" options={["`direction`", "`direction * speed`", "`direction * speed * Time.deltaTime`", "`speed * Time.deltaTime`"]} answer={2}>
+Direction says which way, speed says how fast, and the frame time gives this frame's share.
+</Question>
+</Quiz>
+
+## Recap
+
+- Add, subtract and scale one part at a time.
+- `B - A` is the offset from A to B.
+- `magnitude` is the length: `√(x² + y²)`.
+- `sqrMagnitude` skips the square root, so compare it with a squared value.
+- `normalized` keeps the direction and sets the length to 1.
+- Direction from A to B is `(B - A).normalized`.
+- One frame of movement is `direction * speed * Time.deltaTime`.
+
+**You'll use this again in:** <a href="/learn/stage-05-maths/dot/">5.3 Dot product</a> · <a href="/learn/stage-05-maths/interpolation/">5.7 Interpolation</a> · <a href="/learn/stage-06-physics/moving-bodies/">6.5 Moving bodies correctly</a>
+
+## Cheat sheet
+
+| I want | Use |
+|---|---|
+| combine movements | `a + b` |
+| offset from A to B | `B - A` |
+| change length | `v * number` |
+| length | `v.magnitude` or `Vector3.Distance(a, b)` |
+| fast range check | `v.sqrMagnitude < range * range` |
+| length of 1 | `v.normalized` |
+| direction from A to B | `(B - A).normalized` |
+| one frame of movement | `direction * speed * Time.deltaTime` |
+
+## Official docs
+
+- Unity: [`Vector2`](https://docs.unity3d.com/ScriptReference/Vector2.html) and [`Vector3`](https://docs.unity3d.com/ScriptReference/Vector3.html)
+- Unity: [`magnitude`](https://docs.unity3d.com/ScriptReference/Vector3-magnitude.html), [`sqrMagnitude`](https://docs.unity3d.com/ScriptReference/Vector3-sqrMagnitude.html), [`normalized`](https://docs.unity3d.com/ScriptReference/Vector3-normalized.html) and [`Vector3.Distance`](https://docs.unity3d.com/ScriptReference/Vector3.Distance.html)

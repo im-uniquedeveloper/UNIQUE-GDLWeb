@@ -1,0 +1,7 @@
+---
+// Usage: <Quiz> <Question q="..." options={[...]} answer={1}>explanation</Question> … </Quiz>
+---
+<div class="quiz" data-quiz>
+  <slot />
+  <p class="quiz-score" data-quiz-score aria-live="polite">Pick an answer for each question.</p>
+</div>

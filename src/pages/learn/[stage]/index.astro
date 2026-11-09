@@ -1,0 +1,81 @@
+---
+import { getCollection } from 'astro:content';
+import DocsLayout from '../../../layouts/DocsLayout.astro';
+import Badge from '../../../components/Badge.astro';
+import { stages, stageUrl, topicUrl, stageName, trackKey, getStage, type Stage } from '../../../lib/roadmap';
+
+export async function getStaticPaths() {
+  return stages.map((stage) => ({ params: { stage: stage.id }, props: { stage } }));
+}
+interface Props { stage: Stage }
+const { stage } = Astro.props;
+const lessonIds = new Set((await getCollection('lessons')).map((l) => l.data.topic));
+const subIds = stage.topics.flatMap((t) => t.subtopics.map((s) => s.id));
+const i = stages.indexOf(stage);
+const nextStage = stages[i + 1];
+const subCount = subIds.length;
+---
+<DocsLayout title={`${stageName(stage)}: ${stage.title}`} description={stage.summary} currentStage={stage.id}>
+  <div class="lesson-head">
+    <nav class="crumbs" aria-label="Breadcrumb"><a href="/">Roadmap</a><span>›</span><span>{stageName(stage)}</span></nav>
+    <h1><span class="n">{stageName(stage)}</span>{stage.title}</h1>
+    <p class="lede">{stage.summary}</p>
+    <div class="meta-row">
+      <span class="badge track" style={`--track: var(--track-${trackKey(stage)})`}>{stage.track}</span>
+      <span class="badge time">{stage.topics.length} topics</span>
+      <span class="badge time">{subCount} subtopics</span>
+    </div>
+    <div class="before-box">
+      <span aria-hidden="true">🧭</span>
+      <div>
+        <strong>Prerequisites</strong>
+        {stage.prerequisites.length === 0 ? 'None — start here.' : stage.prerequisites.map((id, k) => {
+          const p = getStage(id)!;
+          return <>{k > 0 && ' and '}<a href={stageUrl(p)}>{stageName(p)}: {p.title}</a></>;
+        })}
+        {stage.id === 'stage-09a-2d' && ' · The 2D and 3D tracks can be done in either order.'}
+        {stage.id === 'stage-09b-3d' && ' · The 3D and 2D tracks can be done in either order.'}
+      </div>
+    </div>
+    {subCount > 0 && (
+      <div class="lesson-progress" data-progress-group={subIds.join(',')}>
+        <div class="bar"><span data-progress-bar></span></div>
+        <span data-progress-text>0 of {subCount} subtopics understood</span>
+      </div>
+    )}
+  </div>
+
+  <div class="prose">
+    <h2 id="topics">Topics in this stage</h2>
+    <ul class="topic-list">
+      {stage.topics.map((t) => (
+        <li>
+          <a href={topicUrl(stage, t)}>
+            <span class="num">{t.num}</span>
+            <span class="t">{t.title}</span>
+            {t.priority !== 'core' && <Badge kind={t.priority} />}
+            {t.markers.map((m) => <Badge kind={m} />)}
+            <span class="cnt">{lessonIds.has(t.id) ? '✓ lesson · ' : ''}{t.subtopics.length} subtopics</span>
+          </a>
+        </li>
+      ))}
+    </ul>
+
+    <div class="grid-2">
+      <div class="card" id="mini-project">
+        <h3>🛠 Mini-project{stage.miniProject ? `: ${stage.miniProject.title}` : ''}</h3>
+        <p>{stage.miniProject ? stage.miniProject.description : 'The roadmap has no mini-project for this stage. The exit check below is the practical goal.'}</p>
+      </div>
+      <div class="card" id="checkpoint">
+        <h3>✅ Ready to move on when</h3>
+        <p>{stage.readyWhen ?? 'Electives have no exit check: pick the ones that match the jobs you are aiming for.'}</p>
+      </div>
+    </div>
+
+    {nextStage && (
+      <nav class="pager" aria-label="Stage navigation">
+        <a class="next" href={stageUrl(nextStage)}><span class="dir">Next stage →</span>{stageName(nextStage)}: {nextStage.title}</a>
+      </nav>
+    )}
+  </div>
+</DocsLayout>

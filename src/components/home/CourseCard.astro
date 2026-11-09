@@ -1,0 +1,43 @@
+---
+// Homepage course card: the whole card links to the course overview (never straight to a lesson).
+import CourseIcon from './CourseIcon.astro';
+import { type resolveCourse } from '../../lib/courses';
+
+type Resolved = ReturnType<typeof resolveCourse>;
+interface Props { course: Resolved; featured?: boolean }
+const { course, featured = false } = Astro.props;
+
+// Short homepage copy (one sentence) and tag per course; the full description stays on the overview page.
+const card: Record<string, { tag: string; short: string }> = {
+  fundamentals: { tag: 'Start here', short: 'Set up your tools, then learn C# step by step with small console programs.' },
+  dsa: { tag: 'Think like a programmer', short: 'Choose the right collection, measure its cost, and use pathfinding for enemy AI.' },
+  math: { tag: 'Your math toolkit', short: 'Vectors, angles, interpolation and quaternions for movement and aiming.' },
+  physics: { tag: 'Game physics', short: 'Rigidbodies, colliders, forces and raycasts, and when to use each.' },
+  unity: { tag: 'Build in the editor', short: 'The Editor, scripting, gameplay systems, and the 2D and 3D tracks.' },
+  career: { tag: 'Get job-ready', short: 'Testing, profiling and shipping, your portfolio and interviews, plus electives.' },
+};
+const { tag, short } = card[course.key] ?? { tag: '', short: course.description };
+---
+<a class:list={['course-card', { featured }]} href={course.url} data-course={course.key}>
+  <span class="cc-top">
+    <span class="cc-icon"><CourseIcon name={course.key} size={20} /></span>
+    {tag && <span class:list={['cc-tag', { warm: featured }]}>{tag}</span>}
+  </span>
+  <h3>{course.title}</h3>
+  <p class="cc-desc">{short}</p>
+  <p class="cc-meta">
+    <span>{course.chapters.length} chapters</span>
+    <span>{course.topicCount} topics</span>
+    <span>{course.lessonsReady > 0 ? `${course.lessonsReady} ${course.lessonsReady === 1 ? 'lesson' : 'lessons'} ready` : 'Lessons coming soon'}</span>
+  </p>
+  {course.subtopicIds.length > 0 && (
+    <span class="cc-progress" data-progress-group={course.subtopicIds.join(',')}>
+      <span class="bar"><span data-progress-bar></span></span>
+      <span class="cc-progress-text" data-progress-text>0 of {course.subtopicIds.length} subtopics understood</span>
+    </span>
+  )}
+  <span class="cc-cta">
+    View course
+    <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12h14M13 6l6 6-6 6"/></svg>
+  </span>
+</a>

@@ -1,0 +1,91 @@
+---
+// Interactive lab for Topic 5.2: move points A and B and read the offset, length and direction.
+// Rendered with correct starting values, so it still reads as a diagram without JavaScript.
+const S = 25;
+const X = (v: number) => 200 + v * S;
+const Y = (v: number) => 150 - v * S;
+const sliders = [
+  { k: 'ax', label: 'A x', min: -6, max: 6, v: 2 },
+  { k: 'ay', label: 'A y', min: -5, max: 5, v: 1 },
+  { k: 'bx', label: 'B x', min: -6, max: 6, v: 5 },
+  { k: 'by', label: 'B y', min: -5, max: 5, v: 5 },
+];
+---
+<section class="vector-lab" data-vector-lab aria-label="Interactive lab">
+  <span class="l-label">Try it</span>
+  <p class="l-task">Task: make the distance exactly 10. Then swap A and B and see which numbers change.</p>
+  <svg viewBox="0 0 400 300" aria-hidden="true">
+    <defs><marker id="vl-tip" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0 0L10 5L0 10z" class="tip" /></marker></defs>
+    <rect x="0" y="0" width="400" height="300" class="frame" />
+    <line x1="0" y1="150" x2="400" y2="150" class="axis" />
+    <line x1="200" y1="0" x2="200" y2="300" class="axis" />
+    <line data-arrow x1={X(2)} y1={Y(1)} x2={X(5)} y2={Y(5)} class="arrow" marker-end="url(#vl-tip)" />
+    <circle data-a cx={X(2)} cy={Y(1)} r="6" class="pt" />
+    <circle data-b cx={X(5)} cy={Y(5)} r="6" class="pt" />
+    <text data-la x={X(2) + 10} y={Y(1) + 16} class="lbl">A</text>
+    <text data-lb x={X(5) + 10} y={Y(5) + 16} class="lbl">B</text>
+  </svg>
+  <div class="l-sliders">
+    {sliders.map((s) => (
+      <label>{s.label} <output data-out={s.k}>{s.v}</output><input type="range" data-in={s.k} min={s.min} max={s.max} step="1" value={s.v} /></label>
+    ))}
+  </div>
+  <dl class="l-values" role="status">
+    <div><dt>B − A</dt><dd data-v="offset">(3, 4)</dd></div>
+    <div><dt>Distance</dt><dd data-v="len">5</dd></div>
+    <div><dt>Squared</dt><dd data-v="sq">25</dd></div>
+    <div><dt>Direction</dt><dd data-v="dir">(0.6, 0.8)</dd></div>
+  </dl>
+</section>
+
+<script>
+  const fmt = (n: number) => {
+    const r = Math.round(n * 100) / 100;
+    return String(r === 0 ? 0 : r);
+  };
+  document.querySelectorAll<HTMLElement>('[data-vector-lab]').forEach((root) => {
+    const q = <T extends Element>(s: string) => root.querySelector<T>(s)!;
+    const val = (k: string) => Number(q<HTMLInputElement>(`input[data-in="${k}"]`).value);
+    const X = (v: number) => 200 + v * 25, Y = (v: number) => 150 - v * 25;
+    const set = (el: Element, a: Record<string, number>) => Object.entries(a).forEach(([k, v]) => el.setAttribute(k, String(v)));
+    const show = (k: string, t: string) => { q(`[data-v="${k}"]`).textContent = t; };
+    const update = () => {
+      root.querySelectorAll<HTMLInputElement>('input[data-in]').forEach((i) => { q(`output[data-out="${i.dataset.in}"]`).textContent = i.value; });
+      const ax = val('ax'), ay = val('ay'), bx = val('bx'), by = val('by');
+      const dx = bx - ax, dy = by - ay, sq = dx * dx + dy * dy, len = Math.sqrt(sq);
+      set(q('[data-a]'), { cx: X(ax), cy: Y(ay) });
+      set(q('[data-b]'), { cx: X(bx), cy: Y(by) });
+      set(q('[data-la]'), { x: X(ax) + 10, y: Y(ay) + 16 });
+      set(q('[data-lb]'), { x: X(bx) + 10, y: Y(by) + 16 });
+      set(q('[data-arrow]'), { x1: X(ax), y1: Y(ay), x2: X(bx), y2: Y(by) });
+      show('offset', `(${fmt(dx)}, ${fmt(dy)})`);
+      show('len', fmt(len));
+      show('sq', fmt(sq));
+      show('dir', len === 0 ? '(0, 0), no direction' : `(${fmt(dx / len)}, ${fmt(dy / len)})`);
+    };
+    root.addEventListener('input', update);
+    update();
+  });
+</script>
+
+<style>
+  .vector-lab { margin: 4px 0 18px; padding: 14px 16px; border: 1px solid color-mix(in srgb, var(--accent) 35%, var(--border)); border-radius: 10px; background: var(--bg-elev); }
+  .l-label { display: block; font-size: 10.5px; font-weight: 700; letter-spacing: .1em; text-transform: uppercase; color: color-mix(in srgb, var(--accent) 80%, var(--text)); }
+  .l-task { margin: 4px 0 10px !important; font-size: 14.5px; line-height: 1.55; }
+  .vector-lab svg { display: block; width: 100%; max-width: 480px; height: auto; margin: 0 auto 12px; border-radius: 6px; }
+  .frame { fill: var(--bg-soft); stroke: var(--border-strong); }
+  .axis { stroke: var(--border-strong); stroke-width: 1; }
+  .arrow { stroke: var(--accent); stroke-width: 3; }
+  .tip { fill: var(--accent); }
+  .pt { fill: var(--bad); }
+  .lbl { fill: var(--text); font: 600 13px var(--font-sans); }
+  .l-sliders { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px 18px; font-size: 14px; font-weight: 600; }
+  .l-sliders input { display: block; width: 100%; min-height: 28px; accent-color: var(--accent); }
+  .l-sliders output { font-family: var(--font-mono); color: color-mix(in srgb, var(--accent) 80%, var(--text)); }
+  .l-values { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 8px; margin: 10px 0 0 !important; }
+  .l-values div { padding: 8px 10px; border-radius: 6px; background: var(--bg-soft); }
+  .l-values dt { font-size: 11px; font-weight: 700; letter-spacing: .05em; text-transform: uppercase; color: var(--text-muted); }
+  .l-values dd { margin: 2px 0 0; font: 600 14px var(--font-mono); overflow-wrap: anywhere; }
+  @media (max-width: 600px) { .l-values { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
+  @media (max-width: 480px) { .l-sliders { grid-template-columns: minmax(0, 1fr); } }
+</style>

@@ -1,0 +1,16 @@
+---
+interface Props { q: string; options: string[]; answer: number; n: number }
+const { q, options, answer, n } = Astro.props;
+// Options may contain `inline code` written with backticks.
+const fmt = (s: string) =>
+  s.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/`([^`]+)`/g, '<code>$1</code>');
+---
+<div class="quiz-q" data-answer={answer}>
+  <p class="q" set:html={`${n}. ${fmt(q)}`} />
+  <div class="opts">
+    {options.map((o, i) => (
+      <button type="button" class="opt" set:html={`${String.fromCharCode(65 + i)}. ${fmt(o)}`} />
+    ))}
+  </div>
+  <div class="explain" tabindex="-1"><slot /></div>
+</div>

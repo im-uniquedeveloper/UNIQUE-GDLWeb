@@ -1,0 +1,55 @@
+---
+import BaseLayout from './BaseLayout.astro';
+import Sidebar from '../components/Sidebar.astro';
+import CourseSidebar from '../components/course/CourseSidebar.astro';
+import Toc, { type TocItem } from '../components/Toc.astro';
+import type { ResolvedChapter } from '../lib/courses';
+
+interface Props {
+  title: string;
+  description?: string;
+  currentStage?: string;
+  currentTopic?: string;
+  toc?: TocItem[];
+  progressIds?: string[];
+  /** When set, show the course's "Your Classroom" sidebar instead of the 14-stage roadmap. */
+  classroom?: { title: string; url: string; key: string; chapters: ResolvedChapter[] };
+}
+const { title, description, currentStage, currentTopic, toc = [], progressIds = [], classroom } = Astro.props;
+const hasToc = toc.length > 0;
+---
+<BaseLayout title={title} description={description} active="learn" currentStage={currentStage} activeNav={classroom?.key}>
+  <div class:list={['docs', { 'docs--no-toc': !hasToc, 'has-classroom': classroom }]}>
+    {classroom ? (
+      <CourseSidebar courseTitle={classroom.title} courseUrl={classroom.url} navKey={classroom.key}
+        chapters={classroom.chapters} currentTopic={currentTopic} />
+    ) : (
+      <Sidebar currentStage={currentStage} currentTopic={currentTopic} />
+    )}
+
+    <main class="content" id="main">
+      <div class="content-inner">
+        {hasToc && (
+          <details class="toc-mobile">
+            <summary>On this page</summary>
+            <Toc items={toc} />
+          </details>
+        )}
+        <slot />
+      </div>
+    </main>
+
+    {hasToc && (
+      <aside class="toc-rail" aria-label="Table of contents">
+        <p class="toc-title">On this page</p>
+        <Toc items={toc} />
+        {progressIds.length > 0 && (
+          <div class="toc-progress" data-progress-group={progressIds.join(',')}>
+            <span data-progress-text>0 of {progressIds.length} subtopics understood</span>
+            <div class="bar"><span data-progress-bar></span></div>
+          </div>
+        )}
+      </aside>
+    )}
+  </div>
+</BaseLayout>

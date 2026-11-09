@@ -1,0 +1,18 @@
+---
+// One-line cost summary placed under a DSA example:
+//   <Cost time="O(n)" memory="O(1)" why="One visit per item." />
+interface Props { time: string; memory: string; why?: string }
+const { time, memory, why } = Astro.props;
+---
+<p class="cost-line">
+  <span class="cost-item"><span class="cost-label">Time</span> <code>{time}</code></span>
+  <span class="cost-item"><span class="cost-label">Memory</span> <code>{memory}</code></span>
+  {why && <span class="cost-why">{why}</span>}
+</p>
+
+<style>
+  .cost-line { display: flex; flex-wrap: wrap; align-items: center; gap: 4px 14px; margin: -6px 0 16px !important; padding: 8px 12px; border: 1px solid var(--border); border-radius: 8px; background: var(--bg-soft); font-size: 13.5px; line-height: 1.5; }
+  .cost-item { display: inline-flex; align-items: center; gap: 6px; }
+  .cost-label { font-size: 11px; font-weight: 700; letter-spacing: .06em; text-transform: uppercase; color: var(--text-muted); }
+  .cost-why { color: var(--text-muted); }
+</style>

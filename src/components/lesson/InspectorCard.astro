@@ -1,0 +1,30 @@
+---
+// A small mock of a Unity Inspector component, with the fields that matter highlighted (Physics lessons).
+//   <InspectorCard component="Rigidbody" fields={[{ name: 'Mass', value: '1', hot: true }]} note="…" />
+interface Props { component: string; fields: { name: string; value: string; hot?: boolean }[]; note?: string }
+const { component, fields, note } = Astro.props;
+---
+<figure class="inspector">
+  <figcaption class="i-head">{component}</figcaption>
+  <dl class="i-fields">
+    {fields.map((f) => (
+      <div class:list={{ hot: f.hot }}>
+        <dt>{f.name}</dt>
+        <dd>{f.value}</dd>
+      </div>
+    ))}
+  </dl>
+  {note && <p class="i-note">{note}</p>}
+</figure>
+
+<style>
+  .inspector { max-width: 420px; margin: 4px 0 16px; border: 1px solid var(--border-strong); border-radius: 8px; background: var(--bg-elev); overflow: hidden; }
+  .i-head { padding: 7px 12px; background: var(--bg-soft); border-bottom: 1px solid var(--border); font-size: 13.5px; font-weight: 700; }
+  .i-fields { margin: 0 !important; padding: 4px 0; }
+  .i-fields div { display: flex; justify-content: space-between; gap: 16px; padding: 4px 12px; font-size: 13.5px; }
+  .i-fields dt { color: var(--text-muted); }
+  .i-fields dd { margin: 0; font-family: var(--font-mono); font-size: 13px; }
+  .i-fields .hot { box-shadow: inset 3px 0 0 var(--accent); background: var(--accent-soft); }
+  .i-fields .hot dt { color: var(--text); font-weight: 600; }
+  .i-note { margin: 0 !important; padding: 8px 12px; border-top: 1px solid var(--border); font-size: 13px; line-height: 1.5; color: var(--text-muted); }
+</style>

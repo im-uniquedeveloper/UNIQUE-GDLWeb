@@ -1,0 +1,17 @@
+---
+// Key points: 3–4 short facts (write them as a Markdown list inside).
+interface Props { title?: string }
+const { title = 'Key points' } = Astro.props;
+---
+<div class="lb-points">
+  <span class="lb-label">{title}</span>
+  <slot />
+</div>
+
+<style>
+  .lb-points { margin: 0 0 12px; }
+  .lb-label { display: block; margin-bottom: 4px; font-size: 10.5px; font-weight: 700; letter-spacing: .1em; text-transform: uppercase; color: var(--text-muted); }
+  .lb-points :global(ul) { margin: 0 !important; padding-left: 18px; }
+  .lb-points :global(li) { margin: 2px 0 !important; font-size: 14.5px; line-height: 1.6; }
+  .lb-points :global(li::marker) { color: var(--accent); }
+</style>

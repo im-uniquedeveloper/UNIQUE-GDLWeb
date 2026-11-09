@@ -1,0 +1,508 @@
+---
+topic: stage-06-physics/bodies
+minutes: 40
+description: Choose the right body type, set mass and gravity, and freeze movement or rotation in Unity.
+level: beginner
+---
+import Callout from '../../../components/Callout.astro';
+import Subtopic from '../../../components/Subtopic.astro';
+import Part from '../../../components/Part.astro';
+import Mistake from '../../../components/Mistake.astro';
+import Exercise from '../../../components/Exercise.astro';
+import Quiz from '../../../components/Quiz.astro';
+import Question from '../../../components/Question.astro';
+import Concept from '../../../components/lesson/Concept.astro';
+import Def from '../../../components/lesson/Def.astro';
+import Points from '../../../components/lesson/Points.astro';
+import Why from '../../../components/lesson/Why.astro';
+import Code from '../../../components/lesson/Code.astro';
+import ChapterNav from '../../../components/lesson/ChapterNav.astro';
+import Formula from '../../../components/lesson/Formula.astro';
+import Steps from '../../../components/lesson/Steps.astro';
+import InspectorCard from '../../../components/lesson/InspectorCard.astro';
+import BodyFigure from '../../../components/lesson/BodyFigure.astro';
+import DropLab from '../../../components/lesson/DropLab.astro';
+
+<ChapterNav groups={[
+  { label: "Overview", ids: ["what-youll-learn"] },
+  { label: "Concepts", ids: ["learn-it-step-by-step"] },
+  { label: "Worked Example", ids: ["worked-example"] },
+  { label: "In Unity", ids: ["in-unity"] },
+  { label: "Practice", ids: ["common-mistakes", "practice-exercises", "quick-check"] },
+  { label: "Recap", ids: ["recap", "cheat-sheet", "official-docs"] },
+]} />
+
+## What you'll learn
+
+- **Body types:** choose between dynamic, kinematic and static.
+- **2D body types:** set `Rigidbody2D.bodyType`.
+- **Mass and gravity:** what Mass, Use Gravity and Gravity Scale change.
+- **Constraints:** freeze position and rotation.
+
+## Learn it step by step
+
+<Part topic="stage-06-physics/bodies" n={1}>
+
+<Subtopic id="stage-06-physics/bodies/body-types" flat>
+
+<Concept title="What a Rigidbody is">
+
+<Def>A Rigidbody is a component that lets Unity's physics engine move an object.</Def>
+
+<Points>
+
+- Without one, an object is not moved by forces or gravity.
+- It works with colliders, which give the object a shape. See <a href="/learn/stage-06-physics/colliders/">6.3 Colliders and triggers</a>.
+
+</Points>
+
+<BodyFigure kind="types" />
+
+</Concept>
+
+<Concept title="Dynamic bodies">
+
+<Def>A dynamic body is moved by physics. Forces, gravity and collisions all affect it.</Def>
+
+<Points>
+
+- This is the normal choice for crates, balls and ragdolls.
+- Move it with physics, not by changing its Transform.
+
+</Points>
+
+</Concept>
+
+<Concept title="Kinematic bodies">
+
+<Def>A kinematic body is moved by your code or animation. Forces and collisions don't move it.</Def>
+
+<Points>
+
+- It can still push dynamic bodies out of its way.
+- It suits moving platforms, doors and lifts.
+- In 3D, turn on **Is Kinematic**.
+
+</Points>
+
+</Concept>
+
+<Concept title="Static bodies">
+
+<Def>A static body is part of the level that doesn't move.</Def>
+
+<Points>
+
+- Use it for walls, floors and terrain.
+- In 3D, a static body is a collider with **no** Rigidbody.
+- If an object needs to move, give it a kinematic body instead.
+
+</Points>
+
+| Type | Moved by | Affected by forces | Example |
+|---|---|---|---|
+| Dynamic | physics | yes | crate |
+| Kinematic | your code or animation | no | moving platform |
+| Static | nothing | no | wall |
+
+</Concept>
+
+</Subtopic>
+
+<Subtopic id="stage-06-physics/bodies/body-type-2d" flat>
+
+<Concept title="Body Type in 2D" code="Rigidbody2D.bodyType">
+
+<Def>In 2D, one Body Type setting chooses dynamic, kinematic or static.</Def>
+
+<Points>
+
+- Unlike 3D, a static 2D object can have a Rigidbody 2D set to Static.
+- Set it in the Inspector, or from code as shown below.
+- In Unity 2022.3 this was `isKinematic`.
+
+</Points>
+
+<InspectorCard component="Rigidbody 2D" fields={[
+  { name: "Body Type", value: "Kinematic", hot: true },
+]} note="The choices are Dynamic, Kinematic and Static." />
+
+<Code kind="snippet">
+
+```csharp
+rb.bodyType = RigidbodyType2D.Kinematic;
+```
+
+</Code>
+
+</Concept>
+
+</Subtopic>
+
+</Part>
+
+<Part topic="stage-06-physics/bodies" n={2}>
+
+<Subtopic id="stage-06-physics/bodies/mass-gravity" flat>
+
+<Concept title="Mass">
+
+<Def>Mass sets how much a body resists being pushed.</Def>
+
+<Points>
+
+- With the same force, a heavier body accelerates less.
+- Heavier bodies push lighter ones more when they collide.
+- Very large differences in mass can make the simulation unstable.
+
+</Points>
+
+<Why>A truck should shove a small car, and not the other way round.</Why>
+
+<DropLab />
+
+</Concept>
+
+<Concept title="Gravity in Unity" code="Use Gravity · Gravity Scale">
+
+<Def>Gravity is a project-wide setting. Each body can choose how it responds.</Def>
+
+<Points>
+
+- In 3D, **Use Gravity** turns gravity on or off for a body.
+- In 2D, **Gravity Scale** multiplies gravity: 0 is none, and 2 is double.
+- Mass doesn't change how fast an object falls.
+
+</Points>
+
+<Formula expr="acceleration = gravity × Gravity Scale" />
+
+<Steps rows={[
+  { step: "Acceleration", calc: "9.81 × 2", value: "19.62 m/s²" },
+  { step: "Velocity after 1 s", calc: "19.62 × 1", value: "19.62 m/s" },
+]} result="19.62 m/s after 1 s" title="Gravity Scale 2, dropped from rest" />
+
+<Callout type="tip">
+A raised Gravity Scale while falling is a common way to make a jump feel less floaty.
+</Callout>
+
+</Concept>
+
+</Subtopic>
+
+</Part>
+
+<Part topic="stage-06-physics/bodies" n={3}>
+
+<Subtopic id="stage-06-physics/bodies/constraints" flat>
+
+<Concept title="Freezing position and rotation">
+
+<Def>Constraints stop physics from moving or rotating a body along chosen axes.</Def>
+
+<Points>
+
+- Freeze Rotation keeps a character from tipping over.
+- Freeze Position Z keeps a 3D object on a 2D-style plane.
+- In 2D you can freeze X, Y and rotation.
+
+</Points>
+
+<BodyFigure kind="constraints" />
+
+<InspectorCard component="Rigidbody (3D): Constraints" fields={[
+  { name: "Freeze Position", value: "X Y Z" },
+  { name: "Freeze Rotation", value: "X Y Z", hot: true },
+]} note="Tick only the axes that physics should leave alone." />
+
+<InspectorCard component="Rigidbody 2D: Constraints" fields={[
+  { name: "Freeze Position", value: "X Y" },
+  { name: "Freeze Rotation", value: "Z", hot: true },
+]} />
+
+</Concept>
+
+</Subtopic>
+
+</Part>
+
+## Worked example
+
+Can 50 N of upward thrust lift a 2 kg crate with Gravity Scale 2?
+
+<Steps rows={[
+  { step: "Gravity on it", calc: "9.81 × 2", value: "19.62 m/s²" },
+  { step: "Weight", calc: "2 kg × 19.62", value: "39.24 N" },
+  { step: "Net force", calc: "50 N − 39.24 N", value: "10.76 N up" },
+  { step: "Acceleration", calc: "10.76 N ÷ 2 kg", value: "5.38 m/s²" },
+]} result="Yes, it rises at 5.38 m/s²" title="Thrust against weight" />
+
+## In Unity
+
+Choose the setup for each object in the Inspector.
+
+| Object | 3D setup | 2D setup |
+|---|---|---|
+| Crate | Rigidbody | Body Type: Dynamic |
+| Moving platform | Rigidbody, Is Kinematic on | Body Type: Kinematic |
+| Wall | Collider only | Collider, or Body Type: Static |
+| Upright character | Freeze Rotation X and Z | Freeze Rotation Z |
+| Flying enemy | Use Gravity off | Gravity Scale 0 |
+| Heavy boulder | Raise Mass | Raise Mass |
+
+You'll move these bodies correctly in <a href="/learn/stage-06-physics/moving-bodies/">6.5 Moving bodies correctly</a>.
+
+## Common mistakes
+
+<Mistake n={1} title="Moving a dynamic body with its Transform">
+<div slot="wrong">
+
+```text
+Change transform.position
+on a dynamic body.
+```
+
+</div>
+<div slot="right">
+
+```text
+Use forces or velocity,
+as covered in 6.5.
+```
+
+</div>
+Changing the Transform teleports the body and works against the physics engine.
+</Mistake>
+
+<Mistake n={2} title="Expecting Mass to change fall speed">
+<div slot="wrong">
+
+```text
+Raise Mass to fall faster.
+```
+
+</div>
+<div slot="right">
+
+```text
+Raise Gravity Scale,
+or change gravity.
+```
+
+</div>
+Mass changes how much the body pushes and is pushed.
+</Mistake>
+
+<Mistake n={3} title="Expecting a kinematic body to fall">
+<div slot="wrong">
+
+```text
+Is Kinematic on,
+waiting for gravity.
+```
+
+</div>
+<div slot="right">
+
+```text
+Use a dynamic body for gravity,
+or move it from code.
+```
+
+</div>
+Forces and gravity do not move a kinematic body.
+</Mistake>
+
+<Mistake n={4} title="Moving a static object">
+<div slot="wrong">
+
+```text
+A door with only a collider,
+moved by a script.
+```
+
+</div>
+<div slot="right">
+
+```text
+Add a kinematic body,
+then move that.
+```
+
+</div>
+Static objects are meant to stay still, so moving ones should be kinematic.
+</Mistake>
+
+<Mistake n={5} title="Leaving rotation free on a character">
+<div slot="wrong">
+
+```text
+A capsule player
+falls over on a push.
+```
+
+</div>
+<div slot="right">
+
+```text
+Freeze Rotation on the axes
+that would tip it.
+```
+
+</div>
+Physics treats a character like any other body unless you say otherwise.
+</Mistake>
+
+## Practice exercises
+
+Work these on paper first. Use g = 9.81 m/s².
+
+<Exercise n={1} tier="warmup" title="Choose the body type">
+
+Choose dynamic, kinematic or static for each one.
+
+- A. A floor
+- B. A moving lift
+- C. A crate that can be knocked over
+- D. A rolling ball
+
+<div slot="hints">
+
+- Who moves the object: physics, your code, or nothing?
+
+</div>
+<div slot="solution">
+
+A is static, B is kinematic, C is dynamic and D is dynamic.
+
+</div>
+</Exercise>
+
+<Exercise n={2} tier="warmup" title="Gravity Scale">
+
+What is the velocity after 1 second, from rest, with Gravity Scale 1, 2 and 0.5?
+
+<div slot="hints">
+
+- Velocity is gravity × scale × time.
+
+</div>
+<div slot="solution">
+
+`9.81 m/s`, `19.62 m/s` and `4.905 m/s`.
+
+</div>
+</Exercise>
+
+<Exercise n={3} tier="apply" title="Heavy and light">
+
+A 1 kg body and a 10 kg body each receive a force of 20 N.
+
+1. What acceleration does each one get?
+2. Dropped with the same gravity, which falls faster?
+
+<div slot="hints">
+
+- Acceleration is force ÷ mass.
+
+</div>
+<div slot="solution">
+
+1. `20 m/s²` and `2 m/s²`.
+2. Neither. They fall at the same rate.
+
+</div>
+</Exercise>
+
+<Exercise n={4} tier="apply" title="Keep it on the plane">
+
+A 3D game plays like a side-scroller on the X and Y axes. Which constraints stop the player leaving that plane or tipping over?
+
+<div slot="hints">
+
+- It must not move along the axis going into the screen.
+
+</div>
+<div slot="solution">
+
+Freeze Position Z, and Freeze Rotation X, Y and Z.
+
+</div>
+</Exercise>
+
+<Exercise n={5} tier="challenge" title="Set up a level">
+
+Write the Inspector setup for each object in a 2D platformer.
+
+- A. The ground
+- B. A platform that moves on a path
+- C. The player, who must not spin
+- D. A hovering drone that ignores gravity but can be knocked around
+
+<div slot="hints">
+
+- D is still moved by physics.
+
+</div>
+<div slot="solution">
+
+- A. Body Type Static, or a collider with no Rigidbody 2D
+- B. Body Type Kinematic
+- C. Body Type Dynamic, Freeze Rotation Z
+- D. Body Type Dynamic, Gravity Scale 0
+
+</div>
+</Exercise>
+
+## Quick check
+
+<Quiz>
+<Question n={1} q="Which body type is moved by forces and gravity?" options={["Dynamic", "Kinematic", "Static", "None"]} answer={0}>
+Physics fully controls a dynamic body.
+</Question>
+<Question n={2} q="What suits a moving platform?" options={["Dynamic", "Kinematic", "Static", "No body at all"]} answer={1}>
+Your code moves it, and it can push other bodies.
+</Question>
+<Question n={3} q="How do you make a static object in 3D?" options={["Set Is Kinematic", "Use a collider with no Rigidbody", "Set Mass to 0", "Turn off Use Gravity"]} answer={1}>
+3D has no static setting on the Rigidbody.
+</Question>
+<Question n={4} q="Which property replaced `isKinematic` on Rigidbody2D in Unity 6?" options={["`bodyType`", "`gravityScale`", "`constraints`", "`mass`"]} answer={0}>
+`bodyType` chooses dynamic, kinematic or static.
+</Question>
+<Question n={5} q="What happens to fall speed when you raise Mass?" options={["It rises", "It falls", "It stays the same", "The body stops"]} answer={2}>
+More mass means more weight and more resistance, which cancel out.
+</Question>
+<Question n={6} q="What does Gravity Scale 0 do?" options={["Doubles gravity", "Removes gravity for that body", "Freezes the body", "Makes it static"]} answer={1}>
+It multiplies gravity by 0.
+</Question>
+<Question n={7} q="Which setting keeps a capsule character upright?" options={["Freeze Position", "Freeze Rotation", "Use Gravity", "Mass"]} answer={1}>
+Freezing rotation stops it tipping over.
+</Question>
+</Quiz>
+
+## Recap
+
+- A Rigidbody lets physics move an object.
+- Dynamic is moved by physics, kinematic by your code, and static stays still.
+- In 2D, use Body Type. In 3D, use Is Kinematic, or no Rigidbody for static objects.
+- Mass changes how bodies push each other, not how fast they fall.
+- Use Gravity and Gravity Scale control gravity for a body.
+- Constraints freeze movement or rotation on chosen axes.
+
+**You'll use this again in:** <a href="/learn/stage-06-physics/colliders/">6.3 Colliders and triggers</a> · <a href="/learn/stage-06-physics/moving-bodies/">6.5 Moving bodies correctly</a> · <a href="/learn/stage-06-physics/character-choice/">6.10 Character movement choices</a>
+
+## Cheat sheet
+
+| I want | 3D | 2D |
+|---|---|---|
+| physics to move it | Rigidbody | Body Type: Dynamic |
+| code to move it | Is Kinematic on | Body Type: Kinematic |
+| it never moves | collider only | collider, or Body Type: Static |
+| no gravity | Use Gravity off | Gravity Scale 0 |
+| stronger gravity | change project gravity | Gravity Scale above 1 |
+| no tipping | Freeze Rotation | Freeze Rotation Z |
+
+## Official docs
+
+- [Rigidbody (Unity 6)](https://docs.unity.com/en-us/engine/6000.0/script-reference/unityengine/rigidbody) and [Rigidbody2D (Unity 6)](https://docs.unity.com/en-us/engine/6000.0/script-reference/unityengine/rigidbody2d)
+- Unity: [Rigidbody component](https://docs.unity3d.com/Manual/class-Rigidbody.html) and [Rigidbody 2D component](https://docs.unity3d.com/Manual/class-Rigidbody2D.html)

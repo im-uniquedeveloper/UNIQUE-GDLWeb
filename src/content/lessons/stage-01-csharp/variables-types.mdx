@@ -1,0 +1,1824 @@
+---
+topic: stage-01-csharp/variables-types
+minutes: 60
+description: Store values in variables, pick the right type for each one, and convert between types without bugs.
+level: beginner
+---
+import Callout from '../../../components/Callout.astro';
+import Subtopic from '../../../components/Subtopic.astro';
+import Part from '../../../components/Part.astro';
+import Mistake from '../../../components/Mistake.astro';
+import Exercise from '../../../components/Exercise.astro';
+import Quiz from '../../../components/Quiz.astro';
+import Question from '../../../components/Question.astro';
+import Concept from '../../../components/lesson/Concept.astro';
+import Def from '../../../components/lesson/Def.astro';
+import Points from '../../../components/lesson/Points.astro';
+import Why from '../../../components/lesson/Why.astro';
+import Code from '../../../components/lesson/Code.astro';
+import Output from '../../../components/lesson/Output.astro';
+import More from '../../../components/lesson/More.astro';
+import LineNotes from '../../../components/lesson/LineNotes.astro';
+import Breakdown from '../../../components/lesson/Breakdown.astro';
+import ChapterNav from '../../../components/lesson/ChapterNav.astro';
+
+<ChapterNav groups={[
+  { label: "Overview", ids: ["what-youll-learn"] },
+  { label: "Concepts", ids: ["learn-it-step-by-step"] },
+  { label: "C# Examples", ids: ["complete-programs"] },
+  { label: "Unity Example", ids: ["unity-usage"] },
+  { label: "Practice", ids: ["common-mistakes", "practice-exercises", "quick-check"] },
+  { label: "Recap", ids: ["recap", "cheat-sheet", "official-docs"] },
+]} />
+
+## What you'll learn
+
+- **Variables and constants:** create variables, give them values, use `var`, and lock values with `const` and `readonly`.
+- **Numbers and precision:** choose between `int`, `long`, `float` and `double`, and compare decimal numbers safely.
+- **Text and true/false values:** `bool`, `char` and `string`.
+- **Type conversion:** casts, `Parse`, `TryParse` and `Convert`, plus saving numbers that load correctly on every computer.
+- **Default and nullable values:** what a variable holds before you set it, and how `int?` means "no value yet".
+
+## Learn it step by step
+
+<Callout type="later" title="Reading ahead">
+A few examples use `if`, loops or a small method so they can show real behaviour. Here you only need to read those parts. You will write them yourself in <a href="/learn/stage-01-csharp/control-flow/">1.5 Control flow</a> and <a href="/learn/stage-01-csharp/methods/">1.6 Methods</a>.
+</Callout>
+
+<Part topic="stage-01-csharp/variables-types" n={1}>
+
+<Subtopic id="stage-01-csharp/variables-types/declaring" flat>
+
+<Concept title="Variable">
+
+<Def>A variable is a named place that stores a value. Your program can read it and change it.</Def>
+
+<Points>
+
+- A variable has a **name**, a **type** and a **value**.
+- Its value can change while the program runs.
+- Its type never changes.
+- A name can use letters, digits and `_`, but cannot start with a digit.
+
+</Points>
+
+<Why>Every piece of game data lives in a variable: player health, score, speed, lives.</Why>
+
+<Code kind="syntax">
+
+```csharp
+dataType variableName = value;
+```
+
+</Code>
+
+<Code kind="snippet">
+
+```csharp
+int score = 10;
+float speed = 5.5f;
+string playerName = "Alex";
+bool isAlive = true;
+```
+
+</Code>
+
+<Breakdown items={[
+  {
+    "t": "int · float · string · bool",
+    "k": "type",
+    "d": "The type of each variable: whole number, decimal number, text, and true/false."
+  },
+  {
+    "t": "score · speed · playerName · isAlive",
+    "k": "variable",
+    "d": "The names of the four variables. C# names local variables in camelCase."
+  },
+  {
+    "t": "=",
+    "k": "operator",
+    "d": "Assignment: stores the value on the right in the variable on the left."
+  },
+  {
+    "t": "10",
+    "k": "value",
+    "d": "A whole-number (`int`) value."
+  },
+  {
+    "t": "5.5f",
+    "k": "value",
+    "d": "A decimal value. The `f` makes it a `float` instead of a `double`."
+  },
+  {
+    "t": "\"Alex\"",
+    "k": "value",
+    "d": "Text in double quotes: a `string` value."
+  },
+  {
+    "t": "true",
+    "k": "value",
+    "d": "One of the two `bool` values (the other is `false`)."
+  },
+  {
+    "t": ";",
+    "k": "symbol",
+    "d": "Ends each statement, like a full stop ends a sentence."
+  }
+]} />
+
+</Concept>
+
+<Concept title="Declaration, assignment and initialization">
+
+<Def>**Declaring** creates a variable and **assigning** puts a value in it. **Initializing** does both on one line.</Def>
+
+<Points>
+
+- Read `=` as "becomes", not "equals".
+- You can assign a new value at any time.
+- A local variable must have a value before you read it.
+
+</Points>
+
+<Code kind="syntax">
+
+```csharp
+int score;        // declaration
+score = 0;        // assignment
+int lives = 3;    // initialization (declare + assign)
+```
+
+</Code>
+
+<Code kind="snippet">
+
+```csharp
+int lives = 3;
+lives = lives - 1;          // lives becomes 3 - 1
+Console.WriteLine(lives);
+```
+
+</Code>
+
+<Output text="2" />
+
+<Breakdown items={[
+  {
+    "t": "int lives = 3;",
+    "k": "type",
+    "d": "Declares `lives` as an `int` and initializes it with 3 in one line."
+  },
+  {
+    "t": "lives",
+    "k": "variable",
+    "d": "The variable being read and changed."
+  },
+  {
+    "t": "-",
+    "k": "operator",
+    "d": "Subtracts: `lives - 1` takes the current value (3) and gives 2."
+  },
+  {
+    "t": "=",
+    "k": "operator",
+    "d": "Assignment: `lives` becomes the result on the right, so it now holds 2."
+  },
+  {
+    "t": "Console.WriteLine",
+    "k": "method",
+    "d": "Prints a value to the console on its own line."
+  },
+  {
+    "t": "// lives becomes 3 - 1",
+    "k": "symbol",
+    "d": "A comment: a note for people. The compiler ignores everything after `//`."
+  }
+]} />
+
+</Concept>
+
+<Concept title="Letting the compiler pick the type" code="var">
+
+<Def>`var` tells the compiler to work out the type from the value on the right.</Def>
+
+<Points>
+
+- The variable still has one fixed type; `var` only saves typing.
+- You must give it a value on the same line.
+- It only works for local variables (inside a method).
+
+</Points>
+
+<Why>It keeps code short when the type is obvious, like `var level = 5;`.</Why>
+
+<Code kind="snippet">
+
+```csharp
+var playerName = "Ayla";   // string
+var level = 5;             // int
+var moveSpeed = 4.5f;      // float
+var gravity = 9.81;        // double (no f!)
+
+// var nothing;            // error CS0818: var needs a value
+// level = "five";         // error CS0029: level is an int
+```
+
+</Code>
+
+<Breakdown items={[
+  {
+    "t": "var",
+    "k": "keyword",
+    "d": "Lets the compiler infer the type from the value. That type can never change later."
+  },
+  {
+    "t": "4.5f · 9.81",
+    "k": "value",
+    "d": "With `f` the variable becomes a `float`. Without it, a decimal value makes a `double`."
+  },
+  {
+    "t": "CS0818 · CS0029",
+    "k": "symbol",
+    "d": "Compiler error codes. The commented-out lines show the errors you would get."
+  }
+]} />
+
+</Concept>
+
+<Concept title="Values that never change" code="const · readonly">
+
+<Def>`const` is a value fixed when you write the code. `readonly` is a class variable that is set once, then locked.</Def>
+
+<Points>
+
+- `const`: set on the same line; numbers, `bool`, `char`, `string` or enums only.
+- `readonly`: belongs to a class; set on the same line **or** when the object is created.
+- Use `const` for true constants (`MaxLevel`), `readonly` for per-object values (an ID).
+
+</Points>
+
+<Code kind="snippet">
+
+```csharp
+const int MaxLevel = 99;
+// MaxLevel = 100;              // error CS0131: a const can never change
+Console.WriteLine(MaxLevel);
+```
+
+</Code>
+
+<Output text="99" />
+
+<More title="A readonly field inside a class">
+
+Classes are covered in <a href="/learn/stage-01-csharp/classes-objects/">1.9 Classes and objects</a>. For now, notice only where each value is set.
+
+<Code kind="example" title="Player.cs">
+
+```csharp
+class Player
+{
+    public const int MaxLevel = 99;      // the same for every player
+    private readonly string _playerId;   // fixed per player
+
+    public Player(string playerId)
+    {
+        _playerId = playerId;            // allowed: inside the constructor
+    }
+
+    public void Rename(string newName)
+    {
+        // _playerId = newName;          // error CS0191: readonly can't change here
+    }
+}
+```
+
+</Code>
+
+<Breakdown items={[
+  {
+    "t": "const",
+    "k": "keyword",
+    "d": "`MaxLevel` is fixed when the code is compiled and shared by every player."
+  },
+  {
+    "t": "readonly",
+    "k": "keyword",
+    "d": "`_playerId` can only be set on its own line or inside the constructor."
+  },
+  {
+    "t": "public Player(string playerId)",
+    "k": "method",
+    "d": "The constructor: it runs when a new `Player` is created and receives an ID."
+  }
+]} />
+
+</More>
+
+<Callout type="unity">
+The Inspector does not show `const` or `readonly` fields. For values a designer should tune, use a private field with `[SerializeField]` (see <a href="/learn/stage-04-scripting/serialization/">4.3 Serialization</a>).
+</Callout>
+
+</Concept>
+
+</Subtopic>
+
+</Part>
+
+<Part topic="stage-01-csharp/variables-types" n={2}>
+
+<Subtopic id="stage-01-csharp/variables-types/numeric-types" flat>
+
+<Concept title="Whole numbers" code="int · long">
+
+<Def>`int` and `long` store whole numbers with no decimal point. `long` can hold much bigger numbers.</Def>
+
+<Points>
+
+- `int`: about −2.1 billion to +2.1 billion. Use it for counting.
+- `long`: about ±9.2 quintillion. Write the literal with `L`, like `42L`.
+- Whole numbers are always exact.
+
+</Points>
+
+<Why>Score, ammo, level and array positions are all counts, so they use `int`.</Why>
+
+<Code kind="snippet">
+
+```csharp
+int ammo = 30;
+long totalGold = 5_000_000_000L;   // too big for int
+```
+
+</Code>
+
+<More title="What happens when an int gets too big">
+
+Going past `int.MaxValue` does **not** cause an error. The number silently wraps around to a huge negative number:
+
+<Code kind="snippet">
+
+```csharp
+int coins = int.MaxValue;
+coins = coins + 1;
+Console.WriteLine(coins);
+```
+
+</Code>
+
+<Output text="-2147483648" />
+
+If a value might ever get that large (damage dealt over hundreds of hours, for example), use `long`.
+
+</More>
+
+</Concept>
+
+<Concept title="Decimal numbers and the f suffix" code="float · double">
+
+<Def>`float` and `double` store numbers with a decimal point. Unity uses `float` almost everywhere.</Def>
+
+<Points>
+
+- `float`: about 7 significant digits. `double`: about 15–16.
+- A decimal literal like `5.5` is a `double` by default.
+- Add `f` to make it a `float`: `5.5f`.
+
+</Points>
+
+<Why>`Vector3`, `Time.deltaTime`, `transform.position.x` and the `Mathf` functions all use `float`.</Why>
+
+<Code kind="snippet">
+
+```csharp
+float speed = 5.5f;       // OK
+float jump  = 2;          // OK: a whole number fits in a float
+double gravity = 9.81;    // OK: already a double
+// float bad = 5.5;       // error CS0664: add the f suffix
+```
+
+</Code>
+
+<Breakdown items={[
+  {
+    "t": "5.5f",
+    "k": "value",
+    "d": "The `f` suffix makes the literal a `float`."
+  },
+  {
+    "t": "2",
+    "k": "value",
+    "d": "A small whole number converts to a `float` automatically, so no suffix is needed."
+  },
+  {
+    "t": "CS0664",
+    "k": "symbol",
+    "d": "The compiler error for `float bad = 5.5;`: a `double` cannot go into a `float` without the `f`."
+  }
+]} />
+
+| Type | Size | Holds | Literal | Typical game use |
+|---|---|---|---|---|
+| `int` | 32 bits | whole numbers, ±2.1 billion | `42` | score, ammo, level |
+| `long` | 64 bits | whole numbers, ±9.2 quintillion | `42L` | huge totals, timestamps |
+| `float` | 32 bits | decimals, ~7 digits | `4.5f` | position, speed, time |
+| `double` | 64 bits | decimals, ~15–16 digits | `4.5` | precise maths |
+
+<More title="Why does Unity use float instead of double?">
+
+A `float` uses half the memory, and graphics cards are built to do maths on 32-bit floats very fast. About 7 digits of accuracy is enough for positions in a normal-sized game world. This is a common interview question.
+
+</More>
+
+<Callout type="later">
+Dividing two `int`s throws away the remainder: `7 / 2` is `3`. See <a href="/learn/stage-01-csharp/operators/">1.3 Operators</a>.
+</Callout>
+
+</Concept>
+
+</Subtopic>
+
+<Subtopic id="stage-01-csharp/variables-types/float-precision" flat>
+
+<Concept title="Why decimals are approximate">
+
+<Def>Computers store most decimal numbers only approximately, so tiny errors can build up.</Def>
+
+<Points>
+
+- `0.1` cannot be stored exactly in binary, just as 1/3 can't be written exactly in decimal.
+- Adding many small values makes the error grow.
+- `==` checks for an **exact** match, so it can fail.
+
+</Points>
+
+<Why>Speed, position and time are all decimals, so these tiny errors show up in real games.</Why>
+
+<Code kind="program" title="Program.cs">
+
+```csharp
+float total = 0f;
+for (int i = 0; i < 10; i++)
+{
+    total += 0.1f;
+}
+Console.WriteLine(total == 1f);
+```
+
+</Code>
+
+<Output text="False" note="total ends up a hair above 1 (for example 1.0000001), so the exact comparison is false." />
+
+<Breakdown items={[
+  {
+    "t": "float total = 0f;",
+    "k": "variable",
+    "d": "A `float` that starts at zero and collects the sum."
+  },
+  {
+    "t": "for (int i = 0; i < 10; i++)",
+    "k": "keyword",
+    "d": "Repeats the block 10 times: start `i` at 0, keep going while `i < 10`, add 1 each round. Loops are covered in 1.5."
+  },
+  {
+    "t": "+=",
+    "k": "operator",
+    "d": "Adds to the current value: `total += 0.1f` means `total = total + 0.1f`."
+  },
+  {
+    "t": "0.1f",
+    "k": "value",
+    "d": "The float closest to 0.1. It is not exactly 0.1, which causes the tiny error."
+  },
+  {
+    "t": "==",
+    "k": "operator",
+    "d": "Checks whether two values are exactly equal. The answer is a `bool`."
+  },
+  {
+    "t": "Console.WriteLine",
+    "k": "method",
+    "d": "Prints the result of the comparison: `False`."
+  }
+]} />
+
+</Concept>
+
+<Concept title="Comparing decimal numbers safely">
+
+<Def>Use `>=` or `<=` for "has it reached this point yet?", and a small tolerance to check "are these the same?".</Def>
+
+<Points>
+
+- Thresholds: `if (timer <= 0f)` fires even if the timer overshoots.
+- Equality: check that the difference is smaller than a tolerance.
+- In Unity, use `Mathf.Approximately(a, b)`.
+
+</Points>
+
+<Code kind="snippet">
+
+```csharp
+float timer = -0.02f;             // it jumped past zero
+Console.WriteLine(timer <= 0f);   // the safe check
+Console.WriteLine(timer == 0f);   // the risky check
+```
+
+</Code>
+
+<Output text={`True
+False`} />
+
+<Code kind="snippet" title="In Unity">
+
+```csharp
+bool same = Mathf.Approximately(total, 1f);
+```
+
+</Code>
+
+<More title="Writing your own tolerance check">
+
+Methods are covered in <a href="/learn/stage-01-csharp/methods/">1.6 Methods</a>. This one treats two numbers as the same when the gap between them is very small.
+
+<Code kind="snippet">
+
+```csharp
+bool NearlyEqual(float a, float b, float tolerance = 0.0001f)
+{
+    return Math.Abs(a - b) < tolerance;
+}
+
+Console.WriteLine(NearlyEqual(total, 1f));
+```
+
+</Code>
+
+<Output text="True" />
+
+<Breakdown items={[
+  {
+    "t": "float tolerance = 0.0001f",
+    "k": "parameter",
+    "d": "The largest gap that still counts as equal. If you don't pass a value, it uses 0.0001."
+  },
+  {
+    "t": "Math.Abs",
+    "k": "method",
+    "d": "Absolute value: removes any minus sign, so the order of `a` and `b` doesn't matter."
+  },
+  {
+    "t": "total",
+    "k": "variable",
+    "d": "The sum from the loop example above (about 1.0000001)."
+  }
+]} />
+
+</More>
+
+<More title="Big numbers lose small details">
+
+A `float` keeps about 7 significant digits in total, so the bigger the number, the fewer digits are left after the decimal point. At one million, a `float` can only change in steps of 0.0625:
+
+<Code kind="snippet">
+
+```csharp
+float distance = 1_000_000f;
+distance += 0.01f;
+Console.WriteLine(distance == 1_000_000f);
+```
+
+</Code>
+
+<Output text="True" note="The 0.01 was too small to be stored." />
+
+This is why objects tens of thousands of units from the world origin start to jitter in Unity. Use `int` or `long` for anything you count, and store money as a whole number of cents.
+
+</More>
+
+</Concept>
+
+</Subtopic>
+
+</Part>
+
+<Part topic="stage-01-csharp/variables-types" n={3}>
+
+<Subtopic id="stage-01-csharp/variables-types/bool-char-string" flat>
+
+<Concept title="True or false" code="bool">
+
+<Def>A `bool` holds only `true` or `false`.</Def>
+
+<Points>
+
+- Comparisons like `health > 0` produce a `bool`.
+- Name bools like a yes/no question: `isGrounded`, `hasKey`.
+- C# never treats numbers as true/false: `if (1)` does not compile.
+
+</Points>
+
+<Code kind="snippet">
+
+```csharp
+float health = 40f;
+bool isAlive = health > 0f;
+Console.WriteLine(isAlive);
+```
+
+</Code>
+
+<Output text="True" />
+
+</Concept>
+
+<Concept title="A single character" code="char">
+
+<Def>A `char` holds exactly one character, written in single quotes.</Def>
+
+<Points>
+
+- `'A'` is a `char`; `"A"` is a `string`.
+- Some characters use a backslash: `'\n'` is a new line.
+
+</Points>
+
+<Code kind="snippet">
+
+```csharp
+char grade = 'S';
+Console.WriteLine(grade);
+```
+
+</Code>
+
+<Output text="S" />
+
+<More title="Helper methods for characters">
+
+`char.IsDigit` and `char.ToUpper` work on one character:
+
+<Code kind="snippet">
+
+```csharp
+Console.WriteLine(char.IsDigit('7'));
+Console.WriteLine(char.ToUpper('a'));
+```
+
+</Code>
+
+<Output text={`True
+A`} />
+
+</More>
+
+</Concept>
+
+<Concept title="Text" code="string">
+
+<Def>A `string` holds text of any length, written in double quotes.</Def>
+
+<Points>
+
+- `.Length` gives the number of characters; `[0]` gives the first one.
+- Double quotes can hold any text, even a single letter.
+
+</Points>
+
+<Why>Player names, tags, scene names and save keys are all strings.</Why>
+
+<Code kind="snippet">
+
+```csharp
+string playerName = "Ayla";
+Console.WriteLine(playerName.Length);
+Console.WriteLine(playerName[0]);
+```
+
+</Code>
+
+<Output text={`4
+A`} />
+
+<More title="Verbatim strings and empty strings">
+
+`@"..."` (verbatim) treats backslashes as normal characters. An empty string `""` is not the same as `null`, which means no string at all.
+
+<Code kind="snippet">
+
+```csharp
+string path = @"C:\Saves\slot1.json";
+Console.WriteLine(path);
+Console.WriteLine(string.IsNullOrEmpty(""));
+```
+
+</Code>
+
+<Output text={"C:\\Saves\\slot1.json\nTrue"} />
+
+</More>
+
+<Callout type="unity">
+Typos in strings like `CompareTag("Player")` or `SceneManager.LoadScene("Level1")` are not caught by the compiler, so many teams keep them in `const string` fields. More on strings in <a href="/learn/stage-01-csharp/strings/">1.4 Strings</a>.
+</Callout>
+
+</Concept>
+
+</Subtopic>
+
+</Part>
+
+<Part topic="stage-01-csharp/variables-types" n={4}>
+
+<Subtopic id="stage-01-csharp/variables-types/conversion" flat>
+
+<Concept title="Implicit conversion">
+
+<Def>C# converts automatically when no cast is needed, such as `int` to `long`. Very large whole numbers can lose exactness as a `float`.</Def>
+
+<Points>
+
+- `int` → `long` and `float` → `double` keep the exact value.
+- `int` → `float` is automatic too, but above about 16 million a `float` can only store a nearby value.
+
+</Points>
+
+<Code kind="snippet">
+
+```csharp
+int level = 7;
+long bigLevel = level;   // automatic
+double d = 2.5f;         // automatic
+```
+
+</Code>
+
+</Concept>
+
+<Concept title="Explicit cast">
+
+<Def>A cast forces a conversion that might lose information. Write the target type in brackets.</Def>
+
+<Points>
+
+- Casting a decimal to `int` **cuts off** the decimals; it does not round.
+- It cuts towards zero: `(int)-9.99f` is `-9`.
+
+</Points>
+
+<Code kind="snippet">
+
+```csharp
+float damage = 9.99f;
+Console.WriteLine((int)damage);
+Console.WriteLine((int)-9.99f);
+```
+
+</Code>
+
+<Output text={`9
+-9`} />
+
+<Breakdown items={[
+  {
+    "t": "float damage = 9.99f;",
+    "k": "variable",
+    "d": "A decimal value to convert."
+  },
+  {
+    "t": "(int)",
+    "k": "operator",
+    "d": "A cast: converts to `int` by cutting off the decimals (no rounding)."
+  },
+  {
+    "t": "-9.99f",
+    "k": "value",
+    "d": "A negative float. The cast cuts towards zero, giving -9."
+  }
+]} />
+
+</Concept>
+
+<Concept title="Text to number" code="Parse · TryParse">
+
+<Def>`Parse` turns text into a number and stops with an error on bad text. `TryParse` returns `false` instead.</Def>
+
+<Points>
+
+- `int.Parse("abc")` throws a `FormatException`.
+- Use `TryParse` for anything a player, file or network gives you.
+- `TryParse` hands back the number through an `out` variable.
+
+</Points>
+
+<Why>Players type anything and files get damaged. `TryParse` turns bad input into a normal `false` you can handle.</Why>
+
+<Code kind="syntax">
+
+```csharp
+bool ok = int.TryParse(text, out int number);
+```
+
+</Code>
+
+<Code kind="program" title="Program.cs">
+
+```csharp
+string input = "abc";
+
+if (int.TryParse(input, out int amount))
+{
+    Console.WriteLine($"You typed {amount}");
+}
+else
+{
+    Console.WriteLine("That is not a whole number.");
+}
+```
+
+</Code>
+
+<Output text="That is not a whole number." />
+
+<Breakdown items={[
+  {
+    "t": "string input = \"abc\";",
+    "k": "variable",
+    "d": "The text to convert. `\"abc\"` is not a number, so parsing will fail."
+  },
+  {
+    "t": "if · else",
+    "k": "keyword",
+    "d": "Runs the first block when the condition is true, otherwise the `else` block."
+  },
+  {
+    "t": "int.TryParse",
+    "k": "method",
+    "d": "Tries to read a whole number from text and returns `true` or `false`; it never crashes."
+  },
+  {
+    "t": "out int amount",
+    "k": "keyword",
+    "d": "`out` declares `amount` and lets `TryParse` fill it. It holds 0 when parsing fails."
+  },
+  {
+    "t": "$\"You typed {amount}\"",
+    "k": "value",
+    "d": "An interpolated string: `$` lets you put a value inside `{ }`."
+  },
+  {
+    "t": "Console.WriteLine",
+    "k": "method",
+    "d": "Prints the message to the console."
+  }
+]} />
+
+</Concept>
+
+<Concept title="General conversion" code="Convert">
+
+<Def>The `Convert` class converts between many types and **rounds** decimal numbers.</Def>
+
+<Points>
+
+- `Convert.ToInt32(3.7)` is `4`.
+- `Convert.ToInt32("15")` works like `int.Parse`.
+
+</Points>
+
+<Code kind="snippet">
+
+```csharp
+Console.WriteLine(Convert.ToInt32(3.7));
+```
+
+</Code>
+
+<Output text="4" />
+
+<More title="What happens at exactly .5?">
+
+Exactly halfway rounds to the nearest **even** number. This is called banker's rounding.
+
+<Code kind="snippet">
+
+```csharp
+Console.WriteLine(Convert.ToInt32(2.5));
+Console.WriteLine(Convert.ToInt32(3.5));
+```
+
+</Code>
+
+<Output text={`2
+4`} />
+
+</More>
+
+| You have… | You want… | Use |
+|---|---|---|
+| `int` | `float` / `double` / `long` | nothing (automatic) |
+| `float` | `int`, decimals cut off | `(int)value` |
+| `float` | `int`, rounded | `Convert.ToInt32(value)` or `Mathf.RoundToInt` |
+| player or file text | number | `int.TryParse` / `float.TryParse` |
+| number | text | `value.ToString()` or `$"{value}"` |
+
+<Callout type="unity">
+Unity has clearer helpers: `Mathf.RoundToInt`, `Mathf.FloorToInt` (always down) and `Mathf.CeilToInt` (always up). A health bar showing `Mathf.CeilToInt(health)` never shows 0 while 0.3 health is left.
+</Callout>
+
+</Concept>
+
+</Subtopic>
+
+<Subtopic id="stage-01-csharp/variables-types/invariant-culture" flat>
+
+<Concept title="One number format for every computer" code="CultureInfo.InvariantCulture">
+
+<Def>Countries write numbers differently: 3.5 or 3,5. `InvariantCulture` always uses one fixed format.</Def>
+
+<Points>
+
+- `Parse`, `ToString()` and `$"{x}"` use the computer's own format by default.
+- **Data** (save files, settings, network): always use `InvariantCulture`.
+- **Display** (text on screen): use the player's own format.
+
+</Points>
+
+<Why>A save file written as `0.75` in the USA can load as `75` in Germany, and the music is suddenly deafening.</Why>
+
+<Code kind="program" title="Program.cs">
+
+```csharp
+using System;
+using System.Globalization;
+
+var german = new CultureInfo("de-DE");
+
+Console.WriteLine(3.5f.ToString(german));
+Console.WriteLine(float.Parse("3.5", german));
+Console.WriteLine(float.Parse("3.5", CultureInfo.InvariantCulture));
+```
+
+</Code>
+
+<Output text={`3,5
+35
+3.5`} note="Run on an English-language PC. In German format the '.' is a thousands separator, so '3.5' silently becomes 35." />
+
+<Breakdown items={[
+  {
+    "t": "using System; · using System.Globalization;",
+    "k": "keyword",
+    "d": "Give access to `Console` (from System) and `CultureInfo` (from System.Globalization)."
+  },
+  {
+    "t": "new CultureInfo(\"de-DE\")",
+    "k": "method",
+    "d": "Creates the number format of Germany. `\"de-DE\"` means German language, Germany."
+  },
+  {
+    "t": "german",
+    "k": "variable",
+    "d": "Holds the German format; `var` infers the type `CultureInfo`."
+  },
+  {
+    "t": "3.5f.ToString(german)",
+    "k": "method",
+    "d": "Turns the number into text using German rules, giving `3,5`."
+  },
+  {
+    "t": "float.Parse(\"3.5\", german)",
+    "k": "method",
+    "d": "Reads text as a float using German rules, where `.` separates thousands, giving 35."
+  },
+  {
+    "t": "CultureInfo.InvariantCulture",
+    "k": "property",
+    "d": "A fixed format that is the same on every computer, so `\"3.5\"` reads as 3.5."
+  }
+]} />
+
+<Code kind="snippet" title="Saving and loading safely">
+
+```csharp
+float volume = 0.75f;
+string saved = volume.ToString(CultureInfo.InvariantCulture);   // "0.75" everywhere
+
+if (float.TryParse(saved, NumberStyles.Float, CultureInfo.InvariantCulture, out float loaded))
+{
+    volume = loaded;
+}
+```
+
+</Code>
+
+`NumberStyles.Float` means "accept a normal decimal number". `TryParse` needs it whenever you also pass a culture.
+
+<Callout type="tip">
+To test it, put `CultureInfo.CurrentCulture = new CultureInfo("de-DE");` at the start of your program. If save and load still work, you are safe. You will use this in <a href="/learn/stage-07-gameplay/save-load/">7.9 Save and load</a>.
+</Callout>
+
+</Concept>
+
+</Subtopic>
+
+</Part>
+
+<Part topic="stage-01-csharp/variables-types" n={5}>
+
+<Subtopic id="stage-01-csharp/variables-types/nullable-values" flat>
+
+<Concept title="Default values">
+
+<Def>Class-level variables start with a default value such as 0. Variables inside a method must be given a value before you read them.</Def>
+
+<Points>
+
+- Numbers default to `0`, `bool` to `false`, `char` to `'\0'`.
+- `string` and other reference types default to `null` (no object at all).
+- `default` gives a type's default value: `int zero = default;`
+
+</Points>
+
+<Code kind="snippet">
+
+```csharp
+class Enemy
+{
+    public int health;      // 0
+    public bool isBoss;     // false
+    public string name;     // null
+}
+```
+
+</Code>
+
+<Code kind="snippet" title="Inside a method">
+
+```csharp
+int damage;
+// Console.WriteLine(damage);   // error CS0165: unassigned local variable
+```
+
+</Code>
+
+</Concept>
+
+<Concept title="Nullable value types" code="int?">
+
+<Def>Adding `?` to a type like `int` lets it hold a value or `null`, meaning "no value yet".</Def>
+
+<Points>
+
+- `HasValue` tells you whether there is a value.
+- `.Value` reads it, and throws an exception if there is none.
+- `??` gives a fallback: `bestTime ?? 0`.
+
+</Points>
+
+<Why>A best lap time of `0` would mean "finished instantly". `null` means "never finished a lap", which is different.</Why>
+
+<Code kind="program" title="Program.cs">
+
+```csharp
+int? bestTime = null;
+
+if (bestTime.HasValue)
+    Console.WriteLine($"Best: {bestTime.Value}s");
+else
+    Console.WriteLine("No best time yet");
+
+bestTime = 42;
+Console.WriteLine(bestTime ?? 0);
+```
+
+</Code>
+
+<Output text={`No best time yet
+42`} />
+
+<Breakdown items={[
+  {
+    "t": "int?",
+    "k": "type",
+    "d": "An `int` that can also be `null`."
+  },
+  {
+    "t": ".HasValue",
+    "k": "property",
+    "d": "`true` when `bestTime` holds a number."
+  },
+  {
+    "t": ".Value",
+    "k": "property",
+    "d": "Reads the number. Only safe after checking `HasValue`."
+  },
+  {
+    "t": "??",
+    "k": "operator",
+    "d": "Uses the left value if it isn't `null`, otherwise the right value (0)."
+  }
+]} />
+
+<Callout type="warning">
+Unity cannot show or save `int?` or `float?` fields in the Inspector. For Inspector data, use a pair instead: `bool hasBestTime` plus `float bestTime`.
+</Callout>
+
+<Callout type="later">
+`??` and `?.` get their own section in <a href="/learn/stage-01-csharp/operators/">1.3 Operators</a>. They do **not** work reliably on Unity objects; see <a href="/learn/stage-04-scripting/null-semantics/">4.5 Unity object null semantics</a>.
+</Callout>
+
+</Concept>
+
+</Subtopic>
+
+</Part>
+
+## Complete programs
+
+One short console program that uses the main ideas from this lesson.
+
+<Code kind="program">
+
+```csharp
+using System;
+using System.Globalization;
+
+const int MaxStack = 20;
+
+string itemName = "Health Potion";
+char rarity = 'C';
+int owned = 3;
+float price = 12.75f;
+bool canAddMore = owned < MaxStack;
+int? couponPercent = null;                 // no coupon yet
+
+float totalValue = owned * price;
+int wholeCoins = (int)totalValue;          // cuts off the decimals
+string saved = totalValue.ToString(CultureInfo.InvariantCulture);
+
+Console.WriteLine(itemName);
+Console.WriteLine(rarity);
+Console.WriteLine(canAddMore);
+Console.WriteLine(totalValue);
+Console.WriteLine(wholeCoins);
+Console.WriteLine(saved);
+Console.WriteLine(couponPercent ?? 0);
+```
+
+</Code>
+
+<Output text={`Health Potion
+C
+True
+38.25
+38
+38.25
+0`} note="Shown with English number formatting." />
+
+Every value uses the type that fits it: counts are `int`, money is `float` here, the yes/no value is `bool`, and "no coupon yet" is `int?` instead of a made-up number like `-1`.
+
+## Unity usage
+
+The same ideas in a real Unity script. `MonoBehaviour`, `[SerializeField]` and `Update` are covered in Stage 4; for now, look at the variables.
+
+<Code kind="unity" title="PlayerStats.cs">
+
+```csharp
+using UnityEngine;
+
+public class PlayerStats : MonoBehaviour
+{
+    public const int MaxLevel = 99;                     // not shown in the Inspector
+
+    [SerializeField] private string _playerName = "Ayla";
+    [SerializeField] private int _level = 1;
+    [SerializeField] private float _moveSpeed = 5f;      // f suffix: Unity works in floats
+    [SerializeField] private float _maxHealth = 100f;
+    [SerializeField] private bool _canDoubleJump;        // default: false
+
+    private float _health;                               // default: 0f (set in Awake)
+    private float _invulnerableUntil;                    // default: 0f
+
+    private void Awake()
+    {
+        _health = _maxHealth;
+    }
+
+    public void TakeHit(float damage, float invulnerableSeconds)
+    {
+        if (Time.time < _invulnerableUntil) return;      // compare floats with <, never ==
+
+        _health = Mathf.Max(_health - damage, 0f);
+        _invulnerableUntil = Time.time + invulnerableSeconds;
+    }
+
+    public void LevelUp()
+    {
+        _level = Mathf.Min(_level + 1, MaxLevel);
+        _moveSpeed += 0.25f;
+    }
+
+    public int HealthForDisplay => Mathf.CeilToInt(_health);   // never shows 0 while alive
+    public string PlayerName => _playerName;
+    public bool CanDoubleJump => _canDoubleJump;
+}
+```
+
+</Code>
+
+<LineNotes items={[
+  {
+    "line": "5",
+    "code": "public const int MaxLevel = 99;",
+    "note": "A constant shared by every PlayerStats. It can never change and does not appear in the Inspector."
+  },
+  {
+    "line": "7",
+    "code": "[SerializeField] private string _playerName = \"Ayla\";",
+    "note": "Stores the player's name. `[SerializeField]` shows this private field in the Inspector."
+  },
+  {
+    "line": "9",
+    "code": "[SerializeField] private float _moveSpeed = 5f;",
+    "note": "Movement speed as a float. The `f` suffix makes `5f` a float value."
+  },
+  {
+    "line": "11",
+    "code": "[SerializeField] private bool _canDoubleJump;",
+    "note": "A true/false setting. No value is written, so it starts as `false`."
+  },
+  {
+    "line": "13",
+    "code": "private float _health;",
+    "note": "Current health. It is not serialized, so it is hidden from the Inspector and starts at 0."
+  },
+  {
+    "line": "16–19",
+    "code": "private void Awake() { _health = _maxHealth; }",
+    "note": "Unity calls `Awake` once when the object loads. It fills current health up to the maximum."
+  },
+  {
+    "line": "23",
+    "code": "if (Time.time < _invulnerableUntil) return;",
+    "note": "Ignores the hit while the player is still invulnerable. Comparing floats with `<` is safe; `==` is not."
+  },
+  {
+    "line": "25",
+    "code": "_health = Mathf.Max(_health - damage, 0f);",
+    "note": "Subtracts the damage, but never lets health drop below 0."
+  },
+  {
+    "line": "31",
+    "code": "_level = Mathf.Min(_level + 1, MaxLevel);",
+    "note": "Raises the level by one, but never above `MaxLevel`."
+  },
+  {
+    "line": "35",
+    "code": "public int HealthForDisplay => Mathf.CeilToInt(_health);",
+    "note": "A read-only property that rounds health up for the UI, so it never shows 0 while the player is alive."
+  },
+  {
+    "line": "36–37",
+    "code": "public string PlayerName => _playerName;",
+    "note": "These let other scripts read the private values without being able to change them."
+  }
+]} />
+
+| Type | Where you meet it in Unity |
+|---|---|
+| `float` | `Vector3` x/y/z, `Time.deltaTime`, `Rigidbody.mass`, `AudioSource.volume`, Inspector sliders |
+| `int` | scene build index, layer numbers, array sizes, `Mathf.RoundToInt` results |
+| `bool` | `gameObject.activeSelf`, `CharacterController.isGrounded`, Inspector checkboxes |
+| `string` | tags, object names, scene names, `PlayerPrefs` keys |
+| `double` / `long` | `Time.timeAsDouble`, timestamps |
+| `int?` / `float?` | plain C# only: Unity can't show or save them in the Inspector |
+
+<Callout type="warning" title="The Inspector value wins">
+`= 5f` in `[SerializeField] private float _moveSpeed = 5f;` is only the **starting** value. Once the script is on a GameObject, Unity saves the Inspector value and uses that. Changing the code to `= 8f` later does not update existing objects; change the Inspector value or use the component's **Reset** menu item.
+</Callout>
+
+## Common mistakes
+
+<Mistake n={1} title="Forgetting the f on a float">
+<div slot="wrong">
+
+```csharp
+float speed = 5.5;
+// error CS0664
+```
+
+</div>
+<div slot="right">
+
+```csharp
+float speed = 5.5f;
+```
+
+</div>
+A number with a decimal point is a `double` unless you add `f`. The compiler won't squeeze a `double` into a `float` for you.
+</Mistake>
+
+<Mistake n={2} title="Comparing floats with ==">
+<div slot="wrong">
+
+```csharp
+timer -= Time.deltaTime;
+if (timer == 0f)
+    Explode();   // may never run
+```
+
+</div>
+<div slot="right">
+
+```csharp
+timer -= Time.deltaTime;
+if (timer <= 0f)
+    Explode();
+```
+
+</div>
+The timer jumps down by a slightly different amount each frame, so it almost never lands on exactly `0`. Use `<=` / `>=`, or a tolerance check.
+</Mistake>
+
+<Mistake n={3} title="Using int.Parse on player input">
+<div slot="wrong">
+
+```csharp
+int amount = int.Parse(input);
+// "abc" or "" → FormatException
+```
+
+</div>
+<div slot="right">
+
+```csharp
+if (!int.TryParse(input, out int amount))
+{
+    ShowError("Please enter a number.");
+    return;
+}
+```
+
+</div>
+`int.Parse` stops the program on text it can't read. Check the result of `TryParse` and show a message instead.
+</Mistake>
+
+<Mistake n={4} title="Saving numbers in the player's culture">
+<div slot="wrong">
+
+```csharp
+PlayerPrefs.SetString("volume", volume.ToString());
+// "0,75" on a German PC
+float v = float.Parse(PlayerPrefs.GetString("volume"));
+```
+
+</div>
+<div slot="right">
+
+```csharp
+var inv = CultureInfo.InvariantCulture;
+PlayerPrefs.SetString("volume", volume.ToString(inv));
+if (float.TryParse(PlayerPrefs.GetString("volume"),
+    NumberStyles.Float, inv, out float v))
+{
+    AudioListener.volume = v;
+}
+```
+
+</div>
+Save data must read back the same everywhere. It works on your computer, then silently breaks for players in other countries.
+</Mistake>
+
+<Mistake n={5} title="Expecting a cast to round">
+<div slot="wrong">
+
+```csharp
+float reward = 2.9f;
+int coins = (int)reward;
+// coins is 2, not 3
+```
+
+</div>
+<div slot="right">
+
+```csharp
+float reward = 2.9f;
+int coins = Mathf.RoundToInt(reward);   // 3
+// or Convert.ToInt32(reward) outside Unity
+```
+
+</div>
+`(int)` cuts off everything after the decimal point. Use a rounding function when you mean "nearest".
+</Mistake>
+
+<Mistake n={6} title="Using int? for an Inspector field (Unity)">
+<div slot="wrong">
+
+```csharp
+[SerializeField] private float? _bestTime;
+// not shown in the Inspector, never saved
+```
+
+</div>
+<div slot="right">
+
+```csharp
+[SerializeField] private bool _hasBestTime;
+[SerializeField] private float _bestTime;
+```
+
+</div>
+Unity's serializer doesn't support nullable value types. Keep `int?` for plain C# logic and use a `bool` + value pair for Inspector data.
+</Mistake>
+
+## Practice exercises
+
+Try each exercise on your own first, in a new console project (`dotnet new console`). Open the hints if you are stuck, and the solution only after you have a working attempt. Exercises 1–3 need only this lesson; 4 and 5 are marked for later.
+
+<Exercise n={1} tier="warmup" title="Build a character card">
+
+Create variables for a game character and print them as a card:
+
+- name `"Kaito"`, level `12`, maximum level `50` (this never changes)
+- health `76.5` out of `120`, mana `40` (whole number)
+- whether the character is alive (work it out from health, don't type `true`)
+- class initial `'M'` (for Mage)
+- guild ID: not in a guild yet
+
+Expected output (format can differ slightly):
+
+```text
+Kaito the M  |  Level 12/50
+HP 76.5/120  |  MP 40
+Alive: True  |  In guild: False
+```
+
+<div slot="hints">
+
+- Which value should be `const`? Which ones need an `f`?
+- `isAlive` is a comparison: `health > 0f`.
+- "Not in a guild yet" is a job for `int?` and `null`. Print `guildId.HasValue`.
+- Put values inside text with `$"Level {level}"`, as in 1.2.5.
+
+</div>
+<div slot="solution">
+
+```csharp
+using System;
+
+const int MaxLevel = 50;
+
+string name = "Kaito";
+int level = 12;
+float health = 76.5f;
+float maxHealth = 120f;
+int mana = 40;
+bool isAlive = health > 0f;
+char classInitial = 'M';
+int? guildId = null;
+
+Console.WriteLine($"{name} the {classInitial}  |  Level {level}/{MaxLevel}");
+Console.WriteLine($"HP {health}/{maxHealth}  |  MP {mana}");
+Console.WriteLine($"Alive: {isAlive}  |  In guild: {guildId.HasValue}");
+```
+
+</div>
+</Exercise>
+
+<Exercise n={2} tier="warmup" title="Fix the five compile errors">
+
+This code has five errors. Find and fix each one **without** removing any line, then explain each fix in one sentence. The compiler reports them in two rounds: fix what it shows, then build again to see the next ones.
+
+```csharp
+float jumpForce = 7.5;
+char rank = "S";
+var reward;
+int bonus;
+Console.WriteLine(bonus);
+const float Gravity;
+```
+
+<div slot="hints">
+
+- One is a missing suffix, one is the wrong quotes.
+- `var` needs a value to infer a type from.
+- A local variable must be assigned before it is read.
+- A `const` must be given its value on the same line.
+
+</div>
+<div slot="solution">
+
+```csharp
+float jumpForce = 7.5f;      // 7.5 is a double; f makes it a float
+char rank = 'S';             // a char uses single quotes
+var reward = 100;            // var must be initialized so the type can be inferred
+int bonus = 0;               // locals must be assigned before they are read
+Console.WriteLine(bonus);
+const float Gravity = -9.81f; // a const needs its value on the declaration line
+```
+
+</div>
+</Exercise>
+
+<Exercise n={3} tier="apply" title="Damage calculator with safe input">
+
+Start with two pieces of text, as if a player had typed them:
+
+```text
+baseText = "12.5"
+multiplierText = "1.75"
+```
+
+1. Turn each one into a `float` with `float.TryParse`, and keep each `true`/`false` result in a `bool`.
+2. Multiply the two numbers and print the exact damage.
+3. Print the damage **cut off** with a cast, and **rounded** with `Convert.ToInt32`.
+4. Change `baseText` to `"abc"` and run it again. What do the results show?
+
+<div slot="hints">
+
+- `bool baseOk = float.TryParse(baseText, out float baseDamage);`
+- Multiply the two floats, then try `(int)damage` and `Convert.ToInt32(damage)`.
+- `12.5 × 1.75 = 21.875`, which cuts off to 21 and rounds to 22.
+
+</div>
+<div slot="solution">
+
+```csharp
+using System;
+
+string baseText = "12.5";
+string multiplierText = "1.75";
+
+bool baseOk = float.TryParse(baseText, out float baseDamage);
+bool multiplierOk = float.TryParse(multiplierText, out float multiplier);
+
+float damage = baseDamage * multiplier;
+
+Console.WriteLine(baseOk);
+Console.WriteLine(multiplierOk);
+Console.WriteLine(damage);
+Console.WriteLine((int)damage);
+Console.WriteLine(Convert.ToInt32(damage));
+```
+
+With `"12.5"` it prints `True`, `True`, `21.875`, `21`, `22`. With `"abc"` it prints `False`, `True`, `0`, `0`, `0`: `TryParse` reports the problem and sets the number to 0, and nothing crashes.
+
+</div>
+</Exercise>
+
+<Exercise n={4} tier="apply" title="The timer that never ends">
+
+<Callout type="later" title="Come back after 1.5">
+This exercise uses a `while` loop. Try it after <a href="/learn/stage-01-csharp/control-flow/">1.5 Control flow</a>.
+</Callout>
+
+This program is supposed to count up to 2 seconds in steps of 0.1 and then print `Done!`. Run it (press **Ctrl+C** to stop it). Explain **why** it never stops, then fix it in two different ways.
+
+```csharp
+float time = 0f;
+while (time != 2f)
+{
+    time += 0.1f;
+    Console.WriteLine(time);
+}
+Console.WriteLine("Done!");
+```
+
+<div slot="hints">
+
+- Look at the printed numbers near 2. Is any of them *exactly* 2?
+- Fix 1: change the condition so it stops once `time` has *reached or passed* 2.
+- Fix 2: count with an `int` (which is exact) and work out the time from it.
+
+</div>
+<div slot="solution">
+
+`0.1f` can't be stored exactly, so the tiny errors add up and `time` steps right past `2` without ever being exactly `2f`. `!=` stays true forever.
+
+```csharp
+// Fix 1: compare with a threshold
+float time = 0f;
+while (time < 2f)
+{
+    time += 0.1f;
+}
+Console.WriteLine("Done!");
+
+// Fix 2: count exact steps with an int
+for (int step = 1; step <= 20; step++)
+{
+    float t = step * 0.1f;   // only used for display
+    Console.WriteLine(t);
+}
+Console.WriteLine("Done!");
+```
+
+Fix 2 is the more robust one: an `int` counter can never "miss" its target. (Fix 1 may still run one step more or fewer than you expect, depending on the rounding errors.)
+
+</div>
+</Exercise>
+
+<Exercise n={5} tier="challenge" title="A save file that works in every country">
+
+<Callout type="later" title="Come back after 1.7">
+This exercise uses methods and arrays. Try it after <a href="/learn/stage-01-csharp/arrays-lists/">1.7 Arrays and lists</a>.
+</Callout>
+
+Write a program that **saves** these settings to a single text line and **loads** them back:
+
+- `float` music volume `0.65`, `float` mouse sensitivity `1.25`
+- `int` difficulty `3`
+- `bool` fullscreen `true`
+- `int?` best time in seconds: `null` the first time (save it as an empty field)
+
+Requirements:
+
+1. The first line of `Main` (or the top of your file) must be `CultureInfo.CurrentCulture = new CultureInfo("de-DE");`, and everything must still round-trip correctly.
+2. Loading must never crash. If any field is broken, print which field and fall back to a default.
+3. Print the saved line, then the loaded values, then test again with a best time of `87`.
+4. **Bonus:** load the deliberately broken line `"abc;1,25;3;yes;"` and show that your program reports every bad field.
+
+<div slot="hints">
+
+- Save with `x.ToString(CultureInfo.InvariantCulture)` and join with `;`.
+- For the nullable: `bestTime.HasValue ? bestTime.Value.ToString(inv) : ""`.
+- When loading, an empty string means `null`. Otherwise `int.TryParse(..., inv, out int t)`.
+- Write one helper method per type that returns the parsed value, or a default plus an error message.
+
+</div>
+<div slot="solution">
+
+```csharp
+using System;
+using System.Globalization;
+
+CultureInfo.CurrentCulture = new CultureInfo("de-DE");
+CultureInfo inv = CultureInfo.InvariantCulture;
+
+string line1 = Save(0.65f, 1.25f, 3, true, null);
+Console.WriteLine(line1);           // 0.65;1.25;3;True;
+Load(line1);
+
+string line2 = Save(0.65f, 1.25f, 3, true, 87);
+Console.WriteLine(line2);           // 0.65;1.25;3;True;87
+Load(line2);
+
+Load("abc;1,25;3;yes;");            // bonus: reports volume, sensitivity and fullscreen
+
+string Save(float volume, float sensitivity, int difficulty, bool fullscreen, int? bestTime)
+{
+    return string.Join(";",
+        volume.ToString(inv),
+        sensitivity.ToString(inv),
+        difficulty.ToString(inv),
+        fullscreen.ToString(),
+        bestTime.HasValue ? bestTime.Value.ToString(inv) : "");
+}
+
+void Load(string line)
+{
+    string[] p = line.Split(';');
+    if (p.Length != 5)
+    {
+        Console.WriteLine("Save line has the wrong number of fields, using all defaults.");
+        return;
+    }
+
+    float volume = ParseFloat(p[0], "music volume", 1f);
+    float sensitivity = ParseFloat(p[1], "mouse sensitivity", 1f);
+    int difficulty = ParseInt(p[2], "difficulty", 1);
+    bool fullscreen = ParseBool(p[3], "fullscreen", true);
+    int? bestTime = p[4] == "" ? null : ParseInt(p[4], "best time", 0);
+
+    Console.WriteLine($"volume={volume.ToString(inv)}, sensitivity={sensitivity.ToString(inv)}, " +
+                      $"difficulty={difficulty}, fullscreen={fullscreen}, best={(bestTime.HasValue ? bestTime + "s" : "none")}");
+}
+
+float ParseFloat(string text, string field, float fallback)
+{
+    if (float.TryParse(text, NumberStyles.Float, inv, out float v)) return v;
+    Console.WriteLine($"  Broken field: {field} (\"{text}\"), using {fallback.ToString(inv)}");
+    return fallback;
+}
+
+int ParseInt(string text, string field, int fallback)
+{
+    if (int.TryParse(text, NumberStyles.Integer, inv, out int v)) return v;
+    Console.WriteLine($"  Broken field: {field} (\"{text}\"), using {fallback}");
+    return fallback;
+}
+
+bool ParseBool(string text, string field, bool fallback)
+{
+    if (bool.TryParse(text, out bool v)) return v;
+    Console.WriteLine($"  Broken field: {field} (\"{text}\"), using {fallback}");
+    return fallback;
+}
+```
+
+`"1,25"` is reported as broken because `NumberStyles.Float` does not allow `,` as a thousands separator. Strict parsing like this is exactly what you want for save data.
+
+</div>
+</Exercise>
+
+## Quick check
+
+<Quiz>
+<Question n={1} q="Which line compiles?" options={["`float speed = 3.5;`", "`float speed = 3.5f;`", "`float speed = \"3.5\";`", "`var speed;`"]} answer={1}>
+`3.5` is a `double`, so it needs the `f` suffix. A string can't go into a float, and `var` must be initialized.
+</Question>
+<Question n={2} q="What is the value of `(int)7.9f`?" options={["8", "7", "7.9", "It doesn't compile"]} answer={1}>
+A cast to `int` **cuts off** the decimal part; it never rounds. Use `Mathf.RoundToInt` or `Convert.ToInt32` to round.
+</Question>
+<Question n={3} q="What is the most reliable way to check that a countdown `timer` has finished?" options={["`timer == 0f`", "`timer <= 0f`", "`(int)timer == 0`", "`timer.Equals(0f)`"]} answer={1}>
+The timer jumps past zero by a slightly different amount each frame, so exact checks can miss it. `<= 0f` catches it whenever it reaches or passes zero. `(int)timer == 0` would fire while 0.9 seconds are still left.
+</Question>
+<Question n={4} q="A player types `abc` into an amount box. Which call handles this without throwing an exception?" options={["`int.Parse(input)`", "`Convert.ToInt32(input)`", "`int.TryParse(input, out int amount)`", "`(int)input`"]} answer={2}>
+`TryParse` returns `false` for bad text. `Parse` and `Convert.ToInt32` throw a `FormatException`, and `(int)input` doesn't even compile.
+</Question>
+<Question n={5} q="You save the float `0.5f` to a settings file. Which call gives text that loads correctly on every computer?" options={["`value.ToString()`", "`$\"{value}\"`", "`value.ToString(CultureInfo.InvariantCulture)`", "`Convert.ToString(value)`"]} answer={2}>
+The other three use the computer's current culture, so they produce `0,5` on many European computers.
+</Question>
+<Question n={6} q="A class has the field `int kills;` and nothing ever assigns it. What is its value?" options={["`null`", "It's a compile error", "`0`", "A random number"]} answer={2}>
+Fields get their type's default value, which is `0` for numbers. Only **local** variables must be assigned before use.
+</Question>
+<Question n={7} q="Which can be given its value inside a constructor?" options={["`const`", "`readonly`", "Both", "Neither"]} answer={1}>
+`readonly` fields can be set on their declaration line or in a constructor. A `const` must get its value on the declaration line, because the compiler needs it while compiling.
+</Question>
+</Quiz>
+
+## Recap
+
+- A variable has a **name**, a **type** and a **value**. The type never changes; the value can.
+- `var` lets the compiler pick the type once. `const` is fixed when you write the code; `readonly` is fixed when the object is created.
+- Use `int` to count and `float` for Unity's decimal numbers. Write `5f`, not `5.0`.
+- Floats are **approximate**: never compare them with `==`. Use `>=` / `<=` or a tolerance.
+- `bool` is true/false, `char` is one character in `'single quotes'`, `string` is text in `"double quotes"`.
+- A cast `(int)9.9f` **cuts off** to `9`; `Convert.ToInt32` **rounds**. Use `TryParse` for anything a player or file gives you.
+- Save numbers with `CultureInfo.InvariantCulture`; show them in the player's own format.
+- Fields get default values; locals must be assigned first. `int?` means "a number or nothing".
+
+**Which type should I use?**
+
+| If the value is… | Use |
+|---|---|
+| a count (score, ammo, level) | `int` |
+| a very large count | `long` |
+| a decimal in Unity | `float` |
+| a decimal outside Unity that needs more digits | `double` |
+| yes or no | `bool` |
+| one character | `char` |
+| text | `string` |
+| a value or "nothing yet" | `int?`, `float?` |
+| a value that never changes | `const` |
+
+**You'll use this again in:** <a href="/learn/stage-01-csharp/value-reference/">1.11 Value vs reference types</a> · <a href="/learn/stage-04-scripting/serialization/">4.3 Serialization and the Inspector</a> · <a href="/learn/stage-05-maths/mathf/">5.8 The Mathf toolbox</a> · <a href="/learn/stage-07-gameplay/save-load/">7.9 Save and load</a>
+
+## Cheat sheet
+
+<Code kind="snippet" title="Variables and types · cheat sheet">
+
+```csharp
+// Declaring and assigning
+int score;                         // declare
+int lives = 3;                     // declare + initialize
+var level = 5;                     // type inferred (locals only, must initialize)
+
+// Values that never change
+const int MaxLevel = 99;           // compile-time constant
+readonly string _playerId;         // field; set here or in a constructor
+
+// Literals
+int i = 42;      long l = 42L;      float f = 4.2f;     double d = 4.2;
+bool b = true;   char c = 'A';      string s = "text";  string p = @"C:\raw\path";
+
+// Conversion
+long widened = i;                              // implicit (safe)
+int cut      = (int)f;                         // cast: cuts off decimals
+int rounded  = Convert.ToInt32(d);             // rounds
+bool ok      = int.TryParse("42", out int n);  // safe text → number
+
+// Culture-safe data (using System.Globalization;)
+float loaded = float.Parse("4.2", CultureInfo.InvariantCulture);
+string saved = f.ToString(CultureInfo.InvariantCulture);
+
+// Defaults and nullable value types
+int zero = default;
+int? maybe = null;
+int value = maybe ?? 0;
+```
+
+</Code>
+
+## Official docs
+
+- [Built-in types (C# reference)](https://learn.microsoft.com/en-us/dotnet/csharp/language-reference/builtin-types/built-in-types)
+- [Integral numeric types](https://learn.microsoft.com/en-us/dotnet/csharp/language-reference/builtin-types/integral-numeric-types) and [Floating-point numeric types](https://learn.microsoft.com/en-us/dotnet/csharp/language-reference/builtin-types/floating-point-numeric-types)
+- [Implicitly typed local variables (`var`)](https://learn.microsoft.com/en-us/dotnet/csharp/language-reference/statements/declarations#implicitly-typed-local-variables)
+- [`const`](https://learn.microsoft.com/en-us/dotnet/csharp/language-reference/keywords/const) and [`readonly`](https://learn.microsoft.com/en-us/dotnet/csharp/language-reference/keywords/readonly)
+- [Built-in numeric conversions](https://learn.microsoft.com/en-us/dotnet/csharp/language-reference/builtin-types/numeric-conversions)
+- [`Int32.TryParse`](https://learn.microsoft.com/en-us/dotnet/api/system.int32.tryparse)
+- [`CultureInfo.InvariantCulture`](https://learn.microsoft.com/en-us/dotnet/api/system.globalization.cultureinfo.invariantculture)
+- [Default values of C# types](https://learn.microsoft.com/en-us/dotnet/csharp/language-reference/builtin-types/default-values) and [Nullable value types](https://learn.microsoft.com/en-us/dotnet/csharp/language-reference/builtin-types/nullable-value-types)
+- Unity: [`Mathf.Approximately`](https://docs.unity3d.com/ScriptReference/Mathf.Approximately.html) and [Script serialization](https://docs.unity3d.com/Manual/script-serialization.html)

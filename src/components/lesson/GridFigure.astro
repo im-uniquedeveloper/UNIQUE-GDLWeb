@@ -1,0 +1,92 @@
+---
+// Static diagrams for Topic 2.2. Each has a text description for screen readers and a visible caption.
+//   <GridFigure kind="array" />   kind: array | grid | world | neighbours
+interface Props { kind: 'array' | 'grid' | 'world' | 'neighbours' }
+const { kind } = Astro.props;
+
+const info = {
+  array: {
+    caption: 'Items sit side by side, so index 2 can be reached directly without visiting the others.',
+    alt: 'Four boxes holding 40, 75, 90 and 20, labelled index 0 to 3. Index 2 is highlighted.',
+  },
+  grid: {
+    caption: 'This lesson writes cells as map[x, y]. Cell (2, 1) is 2 across and 1 up.',
+    alt: 'A grid 4 cells wide and 3 cells tall, with x labelled along the bottom and y up the side. Cell x 2, y 1 is highlighted.',
+  },
+  world: {
+    caption: 'With origin 10 and cell size 2, world position 17.5 falls inside cell 3.',
+    alt: 'A row of four cells numbered 0 to 3, with world positions 10, 12, 14, 16 and 18 at their edges. A marker at 17.5 sits in cell 3.',
+  },
+  neighbours: {
+    caption: '4-way uses the cells that share a side. 8-way adds the diagonals.',
+    alt: 'Two 3 by 3 grids with the centre cell marked. The first highlights the 4 cells sharing a side. The second highlights all 8 surrounding cells.',
+  },
+}[kind];
+
+const S = 34;
+const values = [40, 75, 90, 20];
+const gridCells = Array.from({ length: 12 }, (_, i) => ({ x: i % 4, y: Math.floor(i / 4) }));
+const around = Array.from({ length: 9 }, (_, i) => ({ x: i % 3, y: Math.floor(i / 3) }));
+const isSide = (c: { x: number; y: number }) => (c.x === 1) !== (c.y === 1);
+const isCentre = (c: { x: number; y: number }) => c.x === 1 && c.y === 1;
+---
+<figure class="gr-figure">
+  {kind === 'array' && (
+    <svg viewBox="0 0 420 100" role="img" aria-label={info.alt}>
+      {values.map((v, i) => (
+        <>
+          <rect x={90 + i * 62} y="14" width="56" height="44" rx="5" class:list={[i === 2 ? 'hit' : 'cell']} />
+          <text x={118 + i * 62} y="42" text-anchor="middle" class="lbl">{v}</text>
+          <text x={118 + i * 62} y="80" text-anchor="middle" class="muted">{i}</text>
+        </>
+      ))}
+      <text x="0" y="42" class="muted">Value</text>
+      <text x="0" y="80" class="muted">Index</text>
+    </svg>
+  )}
+  {kind === 'grid' && (
+    <svg viewBox="0 0 420 170" role="img" aria-label={info.alt}>
+      {gridCells.map((c) => (
+        <rect x={130 + c.x * S} y={110 - c.y * S} width={S - 3} height={S - 3} rx="3" class:list={[c.x === 2 && c.y === 1 ? 'hit' : 'cell']} />
+      ))}
+      {[0, 1, 2].map((y) => <text x="116" y={131 - y * S} text-anchor="middle" class="muted">{y}</text>)}
+      {[0, 1, 2, 3].map((x) => <text x={145 + x * S} y="162" text-anchor="middle" class="muted">{x}</text>)}
+      <text x="88" y="84" text-anchor="middle" class="muted">y</text>
+      <text x="290" y="162" class="muted">x</text>
+    </svg>
+  )}
+  {kind === 'world' && (
+    <svg viewBox="0 0 420 120" role="img" aria-label={info.alt}>
+      {[0, 1, 2, 3].map((i) => (
+        <>
+          <rect x={50 + i * 80} y="36" width="80" height="40" class:list={[i === 3 ? 'hit' : 'cell']} />
+          <text x={90 + i * 80} y="61" text-anchor="middle" class="lbl">Cell {i}</text>
+        </>
+      ))}
+      {[10, 12, 14, 16, 18].map((p, i) => <text x={50 + i * 80} y="98" text-anchor="middle" class="muted">{p}</text>)}
+      <line x1="350" y1="20" x2="350" y2="76" class="mark" />
+      <text x="350" y="14" text-anchor="middle" class="lbl">17.5</text>
+    </svg>
+  )}
+  {kind === 'neighbours' && (
+    <svg viewBox="0 0 420 150" role="img" aria-label={info.alt}>
+      {around.map((c) => <rect x={50 + c.x * S} y={10 + c.y * S} width={S - 3} height={S - 3} rx="3" class:list={[isCentre(c) ? 'me' : isSide(c) ? 'hit' : 'cell']} />)}
+      {around.map((c) => <rect x={250 + c.x * S} y={10 + c.y * S} width={S - 3} height={S - 3} rx="3" class:list={[isCentre(c) ? 'me' : 'hit']} />)}
+      <text x="100" y="134" text-anchor="middle" class="lbl">4-way</text>
+      <text x="300" y="134" text-anchor="middle" class="lbl">8-way</text>
+    </svg>
+  )}
+  <figcaption>{info.caption}</figcaption>
+</figure>
+
+<style>
+  .gr-figure { margin: 4px 0 16px; padding: 12px 14px; border: 1px solid var(--border); border-radius: 8px; background: var(--bg-elev); }
+  .gr-figure svg { display: block; width: 100%; max-width: 480px; height: auto; margin: 0 auto; }
+  .gr-figure figcaption { margin-top: 8px; font-size: 13px; line-height: 1.5; color: var(--text-muted); }
+  .lbl { fill: var(--text); font: 600 13px var(--font-sans); }
+  .muted { fill: var(--text-muted); font: 500 13px var(--font-sans); }
+  .cell { fill: var(--bg-soft); stroke: var(--border-strong); }
+  .hit { fill: var(--accent-soft); stroke: var(--accent); stroke-width: 2; }
+  .me { fill: var(--accent); stroke: var(--accent); }
+  .mark { stroke: var(--bad); stroke-width: 3; }
+</style>

@@ -1,0 +1,1135 @@
+---
+topic: stage-01-csharp/operators
+minutes: 50
+description: Do maths, compare values, combine conditions, and handle missing values with C# operators.
+level: beginner
+---
+import Callout from '../../../components/Callout.astro';
+import Subtopic from '../../../components/Subtopic.astro';
+import Part from '../../../components/Part.astro';
+import Mistake from '../../../components/Mistake.astro';
+import Exercise from '../../../components/Exercise.astro';
+import Quiz from '../../../components/Quiz.astro';
+import Question from '../../../components/Question.astro';
+import Concept from '../../../components/lesson/Concept.astro';
+import Def from '../../../components/lesson/Def.astro';
+import Points from '../../../components/lesson/Points.astro';
+import Why from '../../../components/lesson/Why.astro';
+import Code from '../../../components/lesson/Code.astro';
+import Output from '../../../components/lesson/Output.astro';
+import More from '../../../components/lesson/More.astro';
+import LineNotes from '../../../components/lesson/LineNotes.astro';
+import Breakdown from '../../../components/lesson/Breakdown.astro';
+import ChapterNav from '../../../components/lesson/ChapterNav.astro';
+
+<ChapterNav groups={[
+  { label: "Overview", ids: ["what-youll-learn"] },
+  { label: "Concepts", ids: ["learn-it-step-by-step"] },
+  { label: "C# Example", ids: ["complete-program"] },
+  { label: "Unity Example", ids: ["unity-usage"] },
+  { label: "Practice", ids: ["common-mistakes", "practice-exercises", "quick-check"] },
+  { label: "Recap", ids: ["recap", "cheat-sheet", "official-docs"] },
+]} />
+
+## What you'll learn
+
+- **Maths:** add, subtract, multiply and divide, avoid the integer division trap, and use `%` for remainders.
+- **Decisions:** compare values and combine conditions with `&&`, `||` and `!`.
+- **Updating values:** shorter ways to change a variable with `+=` and `++`.
+- **Choosing a value:** pick between two values with `? :`, and handle missing values with `??` and `?.`.
+
+## Learn it step by step
+
+<Part topic="stage-01-csharp/operators" n={1}>
+
+<Subtopic id="stage-01-csharp/operators/arithmetic" flat>
+
+<Concept title="Doing maths" code="+ - * /">
+
+<Def>Arithmetic operators do maths on numbers and give you a new value.</Def>
+
+<Points>
+
+- `+` adds, `-` subtracts, `*` multiplies and `/` divides.
+- `*` and `/` run before `+` and `-`.
+- Use round brackets to choose the order or make it clearer.
+
+</Points>
+
+<Why>Damage, score, speed and distance are all worked out with these.</Why>
+
+<Code kind="snippet">
+
+```csharp
+int baseDamage = 10;
+int bonus = 5;
+Console.WriteLine(baseDamage + bonus * 2);
+Console.WriteLine((baseDamage + bonus) * 2);
+```
+
+</Code>
+
+<Output text={`20
+30`} />
+
+<Breakdown items={[
+  {
+    "t": "bonus * 2",
+    "k": "operator",
+    "d": "Multiplication runs first, so the first line is `10 + 10`."
+  },
+  {
+    "t": "(baseDamage + bonus)",
+    "k": "symbol",
+    "d": "Brackets run first, so the second line is `15 * 2`."
+  }
+]} />
+
+</Concept>
+
+<Concept title="Integer division">
+
+<Def>When both numbers are whole, `/` gives a whole answer and throws away the remainder.</Def>
+
+<Points>
+
+- `7 / 2` is `3`, not `3.5`.
+- If either number is a `float` or `double`, you get a decimal answer.
+- Cast one number first when both are `int`: `(float)hits / shots`.
+
+</Points>
+
+<Why>A health bar worked out from two `int`s stays at 0 until the player is at full health.</Why>
+
+<Code kind="snippet">
+
+```csharp
+int hits = 3;
+int shots = 4;
+Console.WriteLine(hits / shots);
+Console.WriteLine((float)hits / shots);
+```
+
+</Code>
+
+<Output text={`0
+0.75`} />
+
+<Breakdown items={[
+  {
+    "t": "hits / shots",
+    "k": "operator",
+    "d": "Both are `int`, so 0.75 is cut down to 0."
+  },
+  {
+    "t": "(float)hits",
+    "k": "operator",
+    "d": "Turns `hits` into a `float` before the division, so the answer keeps its decimals. `(float)(hits / shots)` would be too late: the division has already given 0."
+  }
+]} />
+
+<More title="What happens if you divide by zero?">
+
+Dividing an `int` by zero stops the program with a `DivideByZeroException`. Dividing a `float` by zero does not stop it: you get a special value called infinity.
+
+<Code kind="snippet">
+
+```csharp
+float top = 1f;
+float bottom = 0f;
+Console.WriteLine(float.IsInfinity(top / bottom));
+```
+
+</Code>
+
+<Output text="True" />
+
+</More>
+
+</Concept>
+
+<Concept title="Remainder" code="%">
+
+<Def>The `%` operator gives what is left over after whole-number division.</Def>
+
+<Points>
+
+- `7 % 3` is `1`, because 3 goes into 7 twice with 1 left over.
+- A remainder of `0` means the first number divides evenly.
+- `(index + 1) % count` moves to the next position and wraps back to 0.
+
+</Points>
+
+<Why>Use it for every third wave, repeating patterns, and turns that loop back to the first player.</Why>
+
+<Code kind="snippet">
+
+```csharp
+Console.WriteLine(7 % 3);
+Console.WriteLine(9 % 3);
+```
+
+</Code>
+
+<Output text={`1
+0`} />
+
+<More title="Remainders of negative numbers">
+
+The result takes the sign of the **left** number, so `-7 % 3` is `-1`. That can surprise you when you wrap backwards. In Unity, `Mathf.Repeat` always stays positive for a positive length.
+
+<Code kind="snippet">
+
+```csharp
+Console.WriteLine(-7 % 3);
+```
+
+</Code>
+
+<Output text="-1" />
+
+</More>
+
+</Concept>
+
+</Subtopic>
+
+</Part>
+
+<Part topic="stage-01-csharp/operators" n={2}>
+
+<Subtopic id="stage-01-csharp/operators/logic" flat>
+
+<Concept title="Comparing values" code="== != < > <= >=">
+
+<Def>Comparison operators check two values and give you a `bool`.</Def>
+
+<Points>
+
+- `==` asks "are these equal?" and `!=` asks "are these different?".
+- `=` stores a value; `==` only asks a question.
+- `==` compares the text of two strings.
+- For `float` values, prefer `<=` or `>=`, as explained in <a href="/learn/stage-01-csharp/variables-types/#float-precision">1.2.3</a>.
+
+</Points>
+
+<Why>Every decision in a game starts with a question like "is health above 0?".</Why>
+
+<Code kind="snippet">
+
+```csharp
+int health = 40;
+string playerName = "Ayla";
+Console.WriteLine(health > 0);
+Console.WriteLine(health == 100);
+Console.WriteLine(playerName == "Ayla");
+```
+
+</Code>
+
+<Output text={`True
+False
+True`} />
+
+</Concept>
+
+<Concept title="Combining conditions" code="&& || !">
+
+<Def>Logical operators combine `bool` values into one `true` or `false`.</Def>
+
+<Points>
+
+- `&&` (and) is true only when **both** sides are true.
+- `||` (or) is true when **at least one** side is true.
+- `!` (not) flips a value.
+- `!` runs first, then `&&`, then `||`. Use brackets when you mix them.
+
+</Points>
+
+| `a` | `b` | `a && b` | `a \|\| b` |
+|---|---|---|---|
+| `true` | `true` | `true` | `true` |
+| `true` | `false` | `false` | `true` |
+| `false` | `true` | `false` | `true` |
+| `false` | `false` | `false` | `false` |
+
+<Code kind="snippet">
+
+```csharp
+bool hasKey = true;
+bool isAlive = true;
+bool isStunned = false;
+Console.WriteLine(hasKey && isAlive);
+Console.WriteLine(hasKey && isStunned);
+Console.WriteLine(isStunned || isAlive);
+Console.WriteLine(!isStunned);
+```
+
+</Code>
+
+<Output text={`True
+False
+True
+True`} />
+
+</Concept>
+
+<Concept title="Short-circuit evaluation">
+
+<Def>`&&` and `||` stop as soon as the answer is known, so the right side may never run.</Def>
+
+<Points>
+
+- If the left side of `&&` is `false`, the right side is skipped.
+- If the left side of `||` is `true`, the right side is skipped.
+- Put the safety check first: `name != null && name.Length > 0`.
+
+</Points>
+
+<Why>Reading `.Length` of a `null` string stops the program. Checking for `null` first keeps it safe.</Why>
+
+<Code kind="snippet">
+
+```csharp
+string playerName = null;
+bool hasName = playerName != null && playerName.Length > 0;
+Console.WriteLine(hasName);
+```
+
+</Code>
+
+<Output text="False" />
+
+<Callout type="tip">
+A new console project may show warning CS8600 on `string playerName = null;`. It is only a warning, so the program still runs. Unity projects don't turn on this check by default.
+</Callout>
+
+<Breakdown items={[
+  {
+    "t": "playerName != null",
+    "k": "operator",
+    "d": "This is `false`, so the answer is already known."
+  },
+  {
+    "t": "&&",
+    "k": "operator",
+    "d": "Stops here because its left side is `false`."
+  },
+  {
+    "t": "playerName.Length",
+    "k": "property",
+    "d": "Never runs in this example, so the `null` string causes no error."
+  }
+]} />
+
+<More title="Single & and | always check both sides">
+
+`&` and `|` give the same `true` or `false` answers for `bool` values, but they never skip the right side. Use `&&` and `||` unless you need both sides to run.
+
+<Code kind="snippet">
+
+```csharp
+bool first = false;
+bool second = true;
+Console.WriteLine(first & second);
+Console.WriteLine(first | second);
+```
+
+</Code>
+
+<Output text={`False
+True`} />
+
+</More>
+
+</Concept>
+
+</Subtopic>
+
+</Part>
+
+<Part topic="stage-01-csharp/operators" n={3}>
+
+<Subtopic id="stage-01-csharp/operators/assignment" flat>
+
+<Concept title="Compound assignment" code="+= -= *= /= %=">
+
+<Def>A compound assignment changes a variable using its current value. `score += 10` means `score = score + 10`.</Def>
+
+<Points>
+
+- The other operators work the same way: `-=`, `*=`, `/=` and `%=`.
+- The variable must already have a value.
+- The variable keeps its type, so an `int` can't be multiplied by a `float` this way.
+
+</Points>
+
+<Why>Scores, health and timers change all the time, and this keeps those lines short.</Why>
+
+<Code kind="snippet">
+
+```csharp
+int score = 100;
+score += 50;
+score *= 2;
+score -= 25;
+Console.WriteLine(score);
+// score *= 1.5f;            // error CS0266: can't store a float result in an int
+```
+
+</Code>
+
+<Output text="275" />
+
+</Concept>
+
+<Concept title="Increment and decrement" code="++ --">
+
+<Def>`++` adds 1 to a variable and `--` subtracts 1.</Def>
+
+<Points>
+
+- On their own line, `ammo--` and `--ammo` do the same thing.
+- Inside a larger expression, `x++` gives the old value and `++x` gives the new value.
+- Keep them on their own line when you can. It is easier to read.
+
+</Points>
+
+<Code kind="snippet">
+
+```csharp
+int ammo = 3;
+ammo--;
+Console.WriteLine(ammo);
+
+int a = 5;
+int b = a++;
+Console.WriteLine(a);
+Console.WriteLine(b);
+
+int c = 5;
+int d = ++c;
+Console.WriteLine(d);
+```
+
+</Code>
+
+<Output text={`2
+6
+5
+6`} />
+
+<Breakdown items={[
+  {
+    "t": "a++",
+    "k": "operator",
+    "d": "Gives the old value (5) to `b`, then raises `a` to 6."
+  },
+  {
+    "t": "++c",
+    "k": "operator",
+    "d": "Raises `c` to 6 first, then gives the new value to `d`."
+  }
+]} />
+
+</Concept>
+
+</Subtopic>
+
+</Part>
+
+<Part topic="stage-01-csharp/operators" n={4}>
+
+<Subtopic id="stage-01-csharp/operators/ternary-null" flat>
+
+<Concept title="Choosing between two values" code="? :">
+
+<Def>The ternary operator picks one of two values based on a `bool`.</Def>
+
+<Points>
+
+- If the condition is `true` you get the first value, otherwise the second.
+- Both values must be compatible types.
+- Use it for short choices. For longer logic, use `if`, covered in <a href="/learn/stage-01-csharp/control-flow/">1.5 Control flow</a>.
+
+</Points>
+
+<Code kind="syntax">
+
+```csharp
+condition ? valueIfTrue : valueIfFalse
+```
+
+</Code>
+
+<Code kind="snippet">
+
+```csharp
+int health = 0;
+string status = health > 0 ? "Alive" : "Defeated";
+Console.WriteLine(status);
+```
+
+</Code>
+
+<Output text="Defeated" />
+
+<Breakdown items={[
+  {
+    "t": "health > 0",
+    "k": "operator",
+    "d": "The condition. Here it is `false`."
+  },
+  {
+    "t": "?",
+    "k": "operator",
+    "d": "Starts the choice. The value after it is used when the condition is `true`."
+  },
+  {
+    "t": ":",
+    "k": "operator",
+    "d": "Separates the two values. The value after it is used when the condition is `false`."
+  }
+]} />
+
+</Concept>
+
+<Concept title="A fallback for null" code="??">
+
+<Def>`??` gives the left value unless it is `null`. If it is `null`, you get the right value.</Def>
+
+<Points>
+
+- It works with types that can be `null`, such as `string` and `int?`.
+- The right side only runs when it is needed.
+
+</Points>
+
+<Why>A nickname or best time may not exist yet, and you still need something to show.</Why>
+
+<Code kind="snippet">
+
+```csharp
+string nickname = null;
+int? bestTime = null;
+Console.WriteLine(nickname ?? "Player");
+Console.WriteLine(bestTime ?? 0);
+```
+
+</Code>
+
+<Output text={`Player
+0`} />
+
+<More title="Fill a value only if it is null">
+
+`??=` assigns the right side only when the variable is `null`.
+
+<Code kind="snippet">
+
+```csharp
+string title = null;
+title ??= "Beginner";
+title ??= "Expert";
+Console.WriteLine(title);
+```
+
+</Code>
+
+<Output text="Beginner" />
+
+</More>
+
+</Concept>
+
+<Concept title="Safe member access" code="?.">
+
+<Def>`?.` reads a member only if the object is not `null`. If it is `null`, the result is `null`.</Def>
+
+<Points>
+
+- `nickname.Length` stops the program when `nickname` is `null`.
+- `nickname?.Length` gives `null` instead, so its type is `int?`.
+- Join it with `??` to get a normal value: `nickname?.Length ?? 0`.
+
+</Points>
+
+<Code kind="snippet">
+
+```csharp
+string nickname = null;
+int? nameLength = nickname?.Length;
+Console.WriteLine(nameLength.HasValue);
+Console.WriteLine(nickname?.Length ?? 0);
+```
+
+</Code>
+
+<Output text={`False
+0`} />
+
+<Callout type="warning" title="Plain C# objects only">
+Do not use `??` or `?.` on Unity objects such as `GameObject`, `Transform` or your own components. Unity objects need a normal `!= null` check. <a href="/learn/stage-04-scripting/null-semantics/">4.5 Unity object null semantics</a> explains why.
+</Callout>
+
+</Concept>
+
+</Subtopic>
+
+</Part>
+
+## Complete program
+
+One short console program that uses the main ideas from this lesson.
+
+<Code kind="program">
+
+```csharp
+using System;
+
+const int PointsPerKill = 100;
+
+int kills = 7;
+int deaths = 2;
+int shots = 20;
+int hits = 13;
+string clanTag = null;
+
+int score = kills * PointsPerKill;
+score += 50;                                // finishing bonus
+score -= deaths * 25;
+
+float accuracy = hits * 100f / shots;
+bool won = kills > deaths && accuracy >= 50f;
+string result = won ? "Victory" : "Defeat";
+
+Console.WriteLine(score);
+Console.WriteLine(accuracy);
+Console.WriteLine(result);
+Console.WriteLine(clanTag ?? "No clan");
+Console.WriteLine(clanTag?.Length ?? 0);
+```
+
+</Code>
+
+<Output text={`700
+65
+Victory
+No clan
+0`} />
+
+Writing `100f` makes the whole calculation use decimals, so 13 hits out of 20 shots gives 65 rather than a value cut down by integer division. You may see warning CS8600 on the `null` line; the program still runs.
+
+## Unity usage
+
+The same operators in a real Unity script. `MonoBehaviour`, `[SerializeField]` and `Awake` are covered in Stage 4; for now, look at the operators.
+
+<Code kind="unity" title="AmmoCounter.cs">
+
+```csharp
+using UnityEngine;
+
+public class AmmoCounter : MonoBehaviour
+{
+    private const int WeaponCount = 3;
+
+    [SerializeField] private int _maxAmmo = 12;
+
+    private int _ammo;
+    private int _weaponIndex;
+
+    private void Awake()
+    {
+        _ammo = _maxAmmo;
+    }
+
+    public void Fire()
+    {
+        _ammo--;
+        _ammo = Mathf.Max(_ammo, 0);
+    }
+
+    public void NextWeapon()
+    {
+        _weaponIndex = (_weaponIndex + 1) % WeaponCount;
+    }
+
+    public bool CanFire => _ammo > 0 && enabled;
+    public float AmmoFill => (float)_ammo / _maxAmmo;
+    public string AmmoLabel => _ammo > 0 ? _ammo.ToString() : "Reload!";
+}
+```
+
+</Code>
+
+<LineNotes items={[
+  {
+    "line": "19",
+    "code": "_ammo--;",
+    "note": "Uses one bullet by subtracting 1."
+  },
+  {
+    "line": "20",
+    "code": "_ammo = Mathf.Max(_ammo, 0);",
+    "note": "Keeps ammo from going below 0."
+  },
+  {
+    "line": "25",
+    "code": "_weaponIndex = (_weaponIndex + 1) % WeaponCount;",
+    "note": "Moves to the next weapon. After the last one, `%` wraps back to 0."
+  },
+  {
+    "line": "28",
+    "code": "public bool CanFire => _ammo > 0 && enabled;",
+    "note": "True only when there is ammo **and** this component is switched on."
+  },
+  {
+    "line": "29",
+    "code": "public float AmmoFill => (float)_ammo / _maxAmmo;",
+    "note": "A value from 0 to 1 for a UI bar. The cast avoids integer division."
+  },
+  {
+    "line": "30",
+    "code": "public string AmmoLabel => _ammo > 0 ? _ammo.ToString() : \"Reload!\";",
+    "note": "Shows the ammo count, or a message when it is empty."
+  }
+]} />
+
+| Operator | Where you meet it in Unity |
+|---|---|
+| `*` | `speed * Time.deltaTime` for smooth movement |
+| `/` with a cast | fill amounts and percentages |
+| `%` | repeating patterns and cycling through items |
+| `&&`, `\|\|`, `!` | checks such as grounded and alive before a jump |
+| `? :` | short UI text and simple value choices |
+| `??`, `?.` | plain C# data only, never Unity objects |
+
+## Common mistakes
+
+<Mistake n={1} title="Getting 0 from integer division">
+<div slot="wrong">
+
+```csharp
+int health = 75;
+int maxHealth = 100;
+float fill = health / maxHealth;
+// fill is 0
+```
+
+</div>
+<div slot="right">
+
+```csharp
+int health = 75;
+int maxHealth = 100;
+float fill = (float)health / maxHealth;
+// fill is 0.75
+```
+
+</div>
+The division happens before the value is stored, so storing the result in a `float` is too late.
+</Mistake>
+
+<Mistake n={2} title="Using = when you mean ==">
+<div slot="wrong">
+
+```csharp
+int lives = 3;
+bool isLast = lives = 1;
+// error CS0029
+```
+
+</div>
+<div slot="right">
+
+```csharp
+int lives = 3;
+bool isLast = lives == 1;
+```
+
+</div>
+A single `=` stores a value. Two `==` ask whether the values are equal.
+</Mistake>
+
+<Mistake n={3} title="Checking for null too late">
+<div slot="wrong">
+
+```csharp
+string tag = null;
+bool ok = tag.Length > 0 && tag != null;
+// NullReferenceException
+```
+
+</div>
+<div slot="right">
+
+```csharp
+string tag = null;
+bool ok = tag != null && tag.Length > 0;
+```
+
+</div>
+`&&` runs from left to right, so the safety check must come first.
+</Mistake>
+
+<Mistake n={4} title="Mixing && and || without brackets">
+<div slot="wrong">
+
+```csharp
+bool hasKey = true;
+bool hasPass = false;
+bool isAlive = false;
+bool canEnter = hasKey || hasPass && isAlive;
+// true: a dead player can enter
+```
+
+</div>
+<div slot="right">
+
+```csharp
+bool hasKey = true;
+bool hasPass = false;
+bool isAlive = false;
+bool canEnter = (hasKey || hasPass) && isAlive;
+// false
+```
+
+</div>
+`&&` runs before `||`. Brackets make your meaning certain.
+</Mistake>
+
+<Mistake n={5} title="Expecting x++ to give the new value">
+<div slot="wrong">
+
+```csharp
+int level = 1;
+int newLevel = level++;
+// newLevel is 1
+```
+
+</div>
+<div slot="right">
+
+```csharp
+int level = 1;
+level++;
+int newLevel = level;
+// newLevel is 2
+```
+
+</div>
+`level++` gives the old value first. Putting it on its own line avoids the confusion.
+</Mistake>
+
+<Mistake n={6} title="Using ?. on a Unity object (Unity)">
+<div slot="wrong">
+
+```csharp
+string label = target?.name ?? "None";
+// can miss a destroyed object
+```
+
+</div>
+<div slot="right">
+
+```csharp
+string label = target != null
+    ? target.name
+    : "None";
+```
+
+</div>
+Unity objects have their own meaning of `== null`, and `?.` and `??` skip it. Use a normal check instead.
+</Mistake>
+
+## Practice exercises
+
+Try each exercise on your own first, in a new console project (`dotnet new console`). Every exercise uses only this lesson and <a href="/learn/stage-01-csharp/variables-types/">1.2 Variables and types</a>.
+
+<Exercise n={1} tier="warmup" title="Split the loot">
+
+17 coins are shared between 5 players. Print, on separate lines:
+
+1. how many whole coins each player gets
+2. how many coins are left over
+3. the exact average per player, as a decimal
+
+Expected output:
+
+```text
+3
+2
+3.4
+```
+
+<div slot="hints">
+
+- Use `/` for the first answer and `%` for the second.
+- For the average, at least one number must be a `float`.
+
+</div>
+<div slot="solution">
+
+```csharp
+using System;
+
+int coins = 17;
+int players = 5;
+
+Console.WriteLine(coins / players);
+Console.WriteLine(coins % players);
+Console.WriteLine((float)coins / players);
+```
+
+</div>
+</Exercise>
+
+<Exercise n={2} tier="warmup" title="Predict, then check">
+
+Write down what each line prints **before** you run it. Then run it and explain any answer you got wrong.
+
+```csharp
+Console.WriteLine(2 + 3 * 4);
+Console.WriteLine((2 + 3) * 4);
+Console.WriteLine(7 / 2);
+Console.WriteLine(7.0 / 2);
+Console.WriteLine(7 % 2);
+Console.WriteLine(10 > 3 && 2 > 5);
+Console.WriteLine(10 > 3 || 2 > 5);
+Console.WriteLine(!(10 > 3));
+```
+
+<div slot="hints">
+
+- Multiplication runs before addition.
+- Look at whether both numbers in a division are whole.
+- Work out each side of `&&` and `||` first.
+
+</div>
+<div slot="solution">
+
+```text
+14
+20
+3
+3.5
+1
+False
+True
+False
+```
+
+</div>
+</Exercise>
+
+<Exercise n={3} tier="apply" title="Can the player open the door?">
+
+A door opens if the player is alive **and** either has a key at level 5 or above, or has a master pass. Create the variables below, work out the answer in one `bool`, and print it.
+
+- `isAlive` is `true`
+- `hasKey` is `true`
+- `level` is `4`
+- `hasMasterPass` is `false`
+
+Then change `level` to `5` and run it again. Expected results: `False`, then `True`.
+
+<div slot="hints">
+
+- The key and level must both be true, so join them with `&&`.
+- Put brackets around the whole "key or pass" part.
+
+</div>
+<div slot="solution">
+
+```csharp
+using System;
+
+bool isAlive = true;
+bool hasKey = true;
+int level = 4;
+bool hasMasterPass = false;
+
+bool canOpen = isAlive && ((hasKey && level >= 5) || hasMasterPass);
+
+Console.WriteLine(canOpen);
+```
+
+</div>
+</Exercise>
+
+<Exercise n={4} tier="apply" title="Whose turn is it?">
+
+Four players take turns, numbered 0 to 3. The turn counter starts at `6`.
+
+1. Print which player's turn it is.
+2. Print whether this is a bonus turn. Every third turn is a bonus turn.
+3. Add 1 to the turn counter with `++`, then print both answers again.
+
+Expected output:
+
+```text
+2
+True
+3
+False
+```
+
+<div slot="hints">
+
+- `turn % players` gives a number from 0 to 3.
+- A bonus turn has no remainder when divided by 3.
+
+</div>
+<div slot="solution">
+
+```csharp
+using System;
+
+int players = 4;
+int turn = 6;
+
+Console.WriteLine(turn % players);
+Console.WriteLine(turn % 3 == 0);
+
+turn++;
+
+Console.WriteLine(turn % players);
+Console.WriteLine(turn % 3 == 0);
+```
+
+</div>
+</Exercise>
+
+<Exercise n={5} tier="challenge" title="Player status line">
+
+Start with a `string nickname` set to `null`, an `int health` of `18`, and an `int maxHealth` of `100`. Print, on separate lines:
+
+1. the nickname, or `Player` if there is none
+2. the number of letters in the nickname, or `0` if there is none
+3. health as a percentage
+4. `Critical` if the percentage is below 25, otherwise `Stable`
+
+Then set `nickname` to `"Ayla"` and `health` to `60` and run it again.
+
+Expected output for the first run:
+
+```text
+Player
+0
+18
+Critical
+```
+
+<div slot="hints">
+
+- Use `??` for the first answer, and `?.` with `??` for the second.
+- Multiply by `100f` before you divide to avoid integer division.
+- Use `? :` for the last answer.
+
+</div>
+<div slot="solution">
+
+```csharp
+using System;
+
+string nickname = null;
+int health = 18;
+int maxHealth = 100;
+
+float percent = health * 100f / maxHealth;
+
+Console.WriteLine(nickname ?? "Player");
+Console.WriteLine(nickname?.Length ?? 0);
+Console.WriteLine(percent);
+Console.WriteLine(percent < 25f ? "Critical" : "Stable");
+```
+
+The second run prints `Ayla`, `4`, `60` and `Stable`.
+
+</div>
+</Exercise>
+
+## Quick check
+
+<Quiz>
+<Question n={1} q="What does `7 / 2` give when both numbers are `int`?" options={["`3.5`", "`3`", "`4`", "It doesn't compile"]} answer={1}>
+Integer division throws away the remainder.
+</Question>
+<Question n={2} q="What is `10 % 4`?" options={["`2`", "`2.5`", "`4`", "`0`"]} answer={0}>
+4 goes into 10 twice, which leaves 2.
+</Question>
+<Question n={3} q="Which line correctly gives 0.75 from `int hits = 3` and `int shots = 4`?" options={["`float a = hits / shots;`", "`float a = (float)(hits / shots);`", "`float a = (float)hits / shots;`", "`int a = hits / shots;`"]} answer={2}>
+One number must be a `float` **before** the division happens.
+</Question>
+<Question n={4} q="In `name != null && name.Length > 0`, what happens when `name` is `null`?" options={["The program stops with an error", "The result is `false` and `.Length` is never read", "The result is `true`", "It doesn't compile"]} answer={1}>
+The left side is `false`, so `&&` skips the right side.
+</Question>
+<Question n={5} q="After `int a = 5; int b = a++;`, what are `a` and `b`?" options={["`a` is 5, `b` is 5", "`a` is 6, `b` is 6", "`a` is 6, `b` is 5", "`a` is 5, `b` is 6"]} answer={2}>
+`a++` gives the old value to `b`, then adds 1 to `a`.
+</Question>
+<Question n={6} q={"What does `nickname ?? \"Player\"` give when `nickname` is `\"Ayla\"`?"} options={["`Player`", "`Ayla`", "`null`", "`AylaPlayer`"]} answer={1}>
+`??` only uses the right side when the left side is `null`.
+</Question>
+<Question n={7} q="Which check is correct for a Unity object called `target`?" options={["`target?.name`", "`target ?? other`", "`target != null`", "All of these"]} answer={2}>
+`?.` and `??` skip Unity's own null check, so use `!= null`.
+</Question>
+</Quiz>
+
+## Recap
+
+- `*` and `/` run before `+` and `-`. Brackets choose the order.
+- Dividing two `int`s throws away the remainder. Cast one side first when you need decimals.
+- `%` gives the remainder, which is useful for repeating and wrapping.
+- Comparisons give a `bool`. `=` stores a value and `==` compares.
+- `&&` needs both sides, `||` needs one, and `!` flips. `&&` and `||` can skip the right side.
+- `+=` and friends update a variable. `++` and `--` change it by 1.
+- `? :` picks one of two values. `??` supplies a fallback for `null`. `?.` reads a member safely.
+- Use `??` and `?.` on plain C# objects, not Unity objects.
+
+**You'll use this again in:** <a href="/learn/stage-01-csharp/strings/">1.4 Strings</a> · <a href="/learn/stage-01-csharp/control-flow/">1.5 Control flow</a> · <a href="/learn/stage-04-scripting/null-semantics/">4.5 Unity object null semantics</a> · <a href="/learn/stage-05-maths/mathf/">5.8 The Mathf toolbox</a>
+
+## Cheat sheet
+
+<Code kind="snippet" title="Operators · cheat sheet">
+
+```csharp
+int a = 7;
+int b = 2;
+string text = null;
+
+// Arithmetic
+int sum = a + b;
+int whole = a / b;                     // 3: integer division
+float exact = (float)a / b;            // 3.5
+int left = a % b;                      // 1: remainder
+
+// Comparison and logic
+bool same = a == b;
+bool both = a > 0 && b > 0;            // && skips the right side if the left is false
+bool either = a > 0 || b > 0;          // || skips the right side if the left is true
+bool flipped = !both;
+
+// Updating values
+a += 5;                                // a = a + 5
+a++;                                   // add 1
+a--;                                   // subtract 1
+
+// Choosing a value (plain C# objects only for ?? and ?.)
+string status = a > 0 ? "Positive" : "Not positive";
+string name = text ?? "Unknown";
+int length = text?.Length ?? 0;
+```
+
+</Code>
+
+## Official docs
+
+- [Arithmetic operators](https://learn.microsoft.com/en-us/dotnet/csharp/language-reference/operators/arithmetic-operators)
+- [Comparison operators](https://learn.microsoft.com/en-us/dotnet/csharp/language-reference/operators/comparison-operators)
+- [Boolean logical operators](https://learn.microsoft.com/en-us/dotnet/csharp/language-reference/operators/boolean-logical-operators)
+- [Assignment operators](https://learn.microsoft.com/en-us/dotnet/csharp/language-reference/operators/assignment-operator)
+- [Conditional operator `?:`](https://learn.microsoft.com/en-us/dotnet/csharp/language-reference/operators/conditional-operator)
+- [`??` and `??=` operators](https://learn.microsoft.com/en-us/dotnet/csharp/language-reference/operators/null-coalescing-operator)
+- [Member access operators, including `?.`](https://learn.microsoft.com/en-us/dotnet/csharp/language-reference/operators/member-access-operators)
+- [Operator precedence](https://learn.microsoft.com/en-us/dotnet/csharp/language-reference/operators/)
+- Unity: [`Object` null comparison](https://docs.unity3d.com/ScriptReference/Object-operator_eq.html) and [`Mathf.Repeat`](https://docs.unity3d.com/ScriptReference/Mathf.Repeat.html)

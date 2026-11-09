@@ -1,0 +1,205 @@
+{
+  "$comment": "Learner-facing chapter grouping for the Unity Engine course, proposed from the roadmap order. Chapters list roadmap topic IDs in roadmap order and never change them. Topic summaries are not stored here: the overview shows each topic's roadmap subtopic titles. Validated at build time by src/lib/courses.ts.",
+  "chapters": [
+    {
+      "title": "The Editor, Assets and Packages",
+      "description": "Find your way around the Editor, organise and import assets, and manage packages.",
+      "topics": [
+        "stage-03-engine/editor",
+        "stage-03-engine/assets",
+        "stage-03-engine/packages"
+      ]
+    },
+    {
+      "title": "GameObjects, Transforms and Scenes",
+      "description": "The GameObject and Component model, positions in space, and scenes.",
+      "topics": [
+        "stage-03-engine/gameobject-component",
+        "stage-03-engine/transforms",
+        "stage-03-engine/scenes"
+      ]
+    },
+    {
+      "title": "Prefabs, Tags and Layers",
+      "description": "Reusable prefabs, and tags, layers and sorting layers.",
+      "topics": [
+        "stage-03-engine/prefabs",
+        "stage-03-engine/tags-layers"
+      ]
+    },
+    {
+      "title": "Render Pipelines, Cameras and Lighting",
+      "description": "How URP renders a scene, how cameras see it, and how it is lit.",
+      "topics": [
+        "stage-03-engine/render-pipelines",
+        "stage-03-engine/cameras",
+        "stage-03-engine/lighting-basics"
+      ]
+    },
+    {
+      "title": "Audio, Animation, Particles and Your First Build",
+      "description": "Sound, Editor-side animation and particles, then a first published build.",
+      "topics": [
+        "stage-03-engine/audio-basics",
+        "stage-03-engine/animation-basics",
+        "stage-03-engine/particles-basics",
+        "stage-03-engine/first-build"
+      ]
+    },
+    {
+      "title": "MonoBehaviour, Lifecycle and Serialization",
+      "description": "How scripts attach to objects, when Unity calls them, and what the Inspector shows.",
+      "topics": [
+        "stage-04-scripting/monobehaviour",
+        "stage-04-scripting/lifecycle",
+        "stage-04-scripting/serialization"
+      ]
+    },
+    {
+      "title": "Components, Null Semantics and Object Creation",
+      "description": "Getting references to components and objects, Unity null checks, and spawning and destroying.",
+      "topics": [
+        "stage-04-scripting/accessing",
+        "stage-04-scripting/null-semantics",
+        "stage-04-scripting/create-destroy"
+      ]
+    },
+    {
+      "title": "Transform Movement, Time and Input",
+      "description": "Moving and rotating objects frame by frame, and reading player input.",
+      "topics": [
+        "stage-04-scripting/transform-movement",
+        "stage-04-scripting/time",
+        "stage-04-scripting/input-system"
+      ]
+    },
+    {
+      "title": "Coroutines, Communication and Debugging",
+      "description": "Work spread over time, scripts talking to each other, debugging in Unity, and Awaitable.",
+      "topics": [
+        "stage-04-scripting/coroutines",
+        "stage-04-scripting/communication",
+        "stage-04-scripting/debugging-unity",
+        "stage-04-scripting/async"
+      ]
+    },
+    {
+      "title": "Game State, Scenes and ScriptableObjects",
+      "description": "Game flow, loading scenes, and data assets with ScriptableObjects.",
+      "topics": [
+        "stage-07-gameplay/game-state",
+        "stage-07-gameplay/scene-management",
+        "stage-07-gameplay/scriptable-objects"
+      ]
+    },
+    {
+      "title": "State Machines, Animation and Cameras",
+      "description": "State machines, driving animation from code, and camera systems.",
+      "topics": [
+        "stage-07-gameplay/state-machines",
+        "stage-07-gameplay/animation-code",
+        "stage-07-gameplay/cameras"
+      ]
+    },
+    {
+      "title": "UI, Audio Systems and Save/Load",
+      "description": "uGUI menus and HUDs, audio systems, and saving and loading.",
+      "topics": [
+        "stage-07-gameplay/ugui",
+        "stage-07-gameplay/audio-systems",
+        "stage-07-gameplay/save-load"
+      ]
+    },
+    {
+      "title": "Pooling, Spawning and Gameplay Systems",
+      "description": "Object pooling, spawning systems and common gameplay systems.",
+      "topics": [
+        "stage-07-gameplay/pooling",
+        "stage-07-gameplay/spawning",
+        "stage-07-gameplay/gameplay-systems"
+      ]
+    },
+    {
+      "title": "Game Feel and Project Architecture",
+      "description": "Making a game feel good, and organising a project as it grows.",
+      "topics": [
+        "stage-07-gameplay/game-feel",
+        "stage-07-gameplay/architecture"
+      ]
+    },
+    {
+      "title": "2D: Sprites and Draw Order",
+      "description": "Importing and rendering sprites, sprite sheets, sorting, and atlases.",
+      "topics": [
+        "stage-09a-2d/sprite-import",
+        "stage-09a-2d/sprite-renderer",
+        "stage-09a-2d/sprite-editor",
+        "stage-09a-2d/sorting",
+        "stage-09a-2d/atlas"
+      ]
+    },
+    {
+      "title": "2D: Tilemaps, Physics and Controllers",
+      "description": "Tilemaps, 2D physics extras, and 2D character controllers.",
+      "topics": [
+        "stage-09a-2d/tilemaps",
+        "stage-09a-2d/physics-2d",
+        "stage-09a-2d/controllers-2d"
+      ]
+    },
+    {
+      "title": "2D: Animation, Cameras and Lighting",
+      "description": "2D animation, 2D cameras, and lighting with the URP 2D Renderer.",
+      "topics": [
+        "stage-09a-2d/animation-2d",
+        "stage-09a-2d/cameras-2d",
+        "stage-09a-2d/lighting-2d"
+      ]
+    },
+    {
+      "title": "2D: Effects, Sprite Shape and Architecture",
+      "description": "2D effects and polish, Sprite Shape, and 2D game architecture.",
+      "topics": [
+        "stage-09a-2d/effects-2d",
+        "stage-09a-2d/sprite-shape",
+        "stage-09a-2d/architecture-2d"
+      ]
+    },
+    {
+      "title": "3D: Models, Materials and Movement",
+      "description": "3D models and meshes, materials and shaders, and 3D character movement.",
+      "topics": [
+        "stage-09b-3d/meshes",
+        "stage-09b-3d/materials",
+        "stage-09b-3d/movement-3d"
+      ]
+    },
+    {
+      "title": "3D: Cameras, Animation and Lighting",
+      "description": "3D cameras, 3D character animation, and lighting.",
+      "topics": [
+        "stage-09b-3d/cameras-3d",
+        "stage-09b-3d/animation-3d",
+        "stage-09b-3d/lighting-3d"
+      ]
+    },
+    {
+      "title": "3D: Post-processing, Environments and Navigation",
+      "description": "URP post-processing, environment building, and navigation for 3D AI.",
+      "topics": [
+        "stage-09b-3d/post-processing",
+        "stage-09b-3d/environment",
+        "stage-09b-3d/navigation"
+      ]
+    },
+    {
+      "title": "3D: Effects and Optimization",
+      "description": "3D effects, and the basics of 3D optimization.",
+      "topics": [
+        "stage-09b-3d/effects-3d",
+        "stage-09b-3d/optimization-3d"
+      ]
+    }
+  ],
+  "topics": {}
+}

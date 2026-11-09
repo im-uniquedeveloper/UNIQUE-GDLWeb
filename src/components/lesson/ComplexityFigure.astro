@@ -1,0 +1,119 @@
+---
+// Static diagrams for Topic 2.1. Each has a text description for screen readers and a visible caption.
+//   <ComplexityFigure kind="growth" />   kind: growth | halving | grid | frame
+interface Props { kind: 'growth' | 'halving' | 'grid' | 'frame' }
+const { kind } = Astro.props;
+
+const info = {
+  growth: {
+    caption: 'As the number of items grows, O(n²) climbs fastest and O(1) stays flat. The shapes matter, not exact values.',
+    alt: 'Line chart of work against number of items. O(1) is flat, O(log n) rises very slowly, O(n) is a straight line, O(n log n) curves upward, and O(n²) climbs steepest.',
+  },
+  halving: {
+    caption: 'Halving 8 items reaches 1 in three steps. Doubling to 16 would add only one step.',
+    alt: 'Rows of boxes shrinking from 8 to 4 to 2 to 1, one row for each halving step.',
+  },
+  grid: {
+    caption: 'Doubling the items from 3 to 6 makes four times the checks: 9 becomes 36.',
+    alt: 'Two square grids. A 3 by 3 grid has 9 cells and a 6 by 6 grid has 36 cells.',
+  },
+  frame: {
+    caption: 'An illustration, not a measurement. When the total passes 16.67 ms, the game drops below 60 FPS.',
+    alt: 'Two bars compared with a 16.67 millisecond budget line. The first bar fits inside the budget. The second has an extra pair checks section and goes past the line.',
+  },
+}[kind];
+
+// Growth chart: x runs over n = 1..32; work is clipped at 100 so each curve stops at the top.
+const X0 = 44, X1 = 400, Y0 = 220, MAX = 100;
+const curve = (f: (n: number) => number) => {
+  const pts: string[] = [];
+  for (let n = 1; n <= 32; n += 0.5) {
+    const w = f(n);
+    if (w > MAX) break;
+    pts.push(`${(X0 + ((n - 1) / 31) * (X1 - X0)).toFixed(1)},${(Y0 - w * 2).toFixed(1)}`);
+  }
+  return pts.join(' ');
+};
+const lines = [
+  { d: curve(() => 1), c: 'var(--text-muted)' },
+  { d: curve((n) => Math.log2(n)), c: 'var(--info)' },
+  { d: curve((n) => n), c: 'var(--accent)' },
+  { d: curve((n) => n * Math.log2(n)), c: 'var(--purple)' },
+  { d: curve((n) => n * n), c: 'var(--bad)' },
+];
+const rows = [8, 4, 2, 1];
+const rowLabels = ['Start', 'Step 1', 'Step 2', 'Step 3'];
+const cells = (n: number, x: number, size: number) =>
+  Array.from({ length: n * n }, (_, i) => ({ x: x + (i % n) * size, y: 10 + Math.floor(i / n) * size }));
+---
+<figure class="cx-figure">
+  {kind === 'growth' && (
+    <svg viewBox="0 0 420 262" role="img" aria-label={info.alt}>
+      <line x1={X0} y1="16" x2={X0} y2={Y0} class="axis" />
+      <line x1={X0} y1={Y0} x2={X1} y2={Y0} class="axis" />
+      {lines.map((l) => <polyline points={l.d} fill="none" stroke={l.c} stroke-width="2.5" stroke-linecap="round" />)}
+      <text x="152" y="30" class="lbl">O(n²)</text>
+      <text x="294" y="38" class="lbl">O(n log n)</text>
+      <text x="400" y="146" text-anchor="end" class="lbl">O(n)</text>
+      <text x="400" y="200" text-anchor="end" class="lbl">O(log n)</text>
+      <text x="400" y="236" text-anchor="end" class="lbl">O(1)</text>
+      <text x="220" y="256" text-anchor="middle" class="muted">Number of items (n)</text>
+      <text x="16" y="120" text-anchor="middle" class="muted" transform="rotate(-90 16 120)">Work</text>
+    </svg>
+  )}
+  {kind === 'halving' && (
+    <svg viewBox="0 0 420 150" role="img" aria-label={info.alt}>
+      {rows.map((count, r) => (
+        <>
+          <text x="0" y={28 + r * 36} class="muted">{rowLabels[r]}</text>
+          {Array.from({ length: count }, (_, i) => (
+            <rect x={70 + i * 40} y={10 + r * 36} width="34" height="26" rx="5" class="box" />
+          ))}
+          <text x={70 + count * 40 + 6} y={28 + r * 36} class="lbl">{count}</text>
+        </>
+      ))}
+    </svg>
+  )}
+  {kind === 'grid' && (
+    <svg viewBox="0 0 420 180" role="img" aria-label={info.alt}>
+      {cells(3, 40, 26).map((c) => <rect x={c.x} y={c.y} width="22" height="22" rx="3" class="box" />)}
+      {cells(6, 230, 26).map((c) => <rect x={c.x} y={c.y} width="22" height="22" rx="3" class="box" />)}
+      <text x="79" y="112" text-anchor="middle" class="lbl">3 × 3 = 9</text>
+      <text x="306" y="180" text-anchor="middle" class="lbl">6 × 6 = 36</text>
+    </svg>
+  )}
+  {kind === 'frame' && (
+    <svg viewBox="0 0 420 150" role="img" aria-label={info.alt}>
+      <text x="0" y="36" class="muted">Fits</text>
+      <rect x="62" y="16" width="110" height="30" class="seg-a" />
+      <rect x="172" y="16" width="60" height="30" class="seg-b" />
+      <rect x="232" y="16" width="50" height="30" class="seg-c" />
+      <text x="0" y="96" class="muted">Over</text>
+      <rect x="62" y="76" width="110" height="30" class="seg-a" />
+      <rect x="172" y="76" width="60" height="30" class="seg-b" />
+      <rect x="232" y="76" width="50" height="30" class="seg-c" />
+      <rect x="282" y="76" width="130" height="30" class="seg-d" />
+      <text x="371" y="96" text-anchor="middle" class="on-bad">Pair checks</text>
+      <line x1="330" y1="6" x2="330" y2="116" class="limit" />
+      <text x="330" y="136" text-anchor="middle" class="lbl">16.67 ms budget</text>
+      <text x="62" y="136" class="muted">Rendering, physics, scripts</text>
+    </svg>
+  )}
+  <figcaption>{info.caption}</figcaption>
+</figure>
+
+<style>
+  .cx-figure { margin: 4px 0 16px; padding: 12px 14px; border: 1px solid var(--border); border-radius: 8px; background: var(--bg-elev); }
+  .cx-figure svg { display: block; width: 100%; max-width: 520px; height: auto; margin: 0 auto; }
+  .cx-figure figcaption { margin-top: 8px; font-size: 13px; line-height: 1.5; color: var(--text-muted); }
+  .axis { stroke: var(--border-strong); stroke-width: 1.5; }
+  .lbl { fill: var(--text); font: 600 13px var(--font-sans); }
+  .muted { fill: var(--text-muted); font: 500 13px var(--font-sans); }
+  .on-bad { fill: var(--text); font: 600 12px var(--font-sans); }
+  .box { fill: var(--accent-soft); stroke: var(--accent); stroke-width: 1; }
+  .seg-a { fill: var(--accent-soft); stroke: var(--accent); }
+  .seg-b { fill: var(--info-soft); stroke: var(--info); }
+  .seg-c { fill: var(--purple-soft); stroke: var(--purple); }
+  .seg-d { fill: var(--bad-soft); stroke: var(--bad); }
+  .limit { stroke: var(--text); stroke-width: 2; stroke-dasharray: 4 3; }
+</style>

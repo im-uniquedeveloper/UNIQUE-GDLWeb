@@ -1,0 +1,197 @@
+---
+// Interactive labs for Topic 6.1.
+//   <PhysicsLab kind="cart" />    predict, then push a cart for one second and release it
+//   <PhysicsLab kind="lever" />   force and distance from a pivot give torque
+// Controls are native, so they work by keyboard. Without JavaScript the explanation is simply visible.
+interface Props { kind: 'cart' | 'lever' }
+const { kind } = Astro.props;
+---
+<section class="ph-lab" data-ph-lab={kind} aria-label="Interactive lab">
+  <span class="l-label">Try it</span>
+  {kind === 'cart' ? (
+    <>
+      <fieldset class="l-choice">
+        <legend>Predict: when the 1-second push ends, the cart will…</legend>
+        <label><input type="radio" name="ph-predict" value="stop" /> stop at once</label>
+        <label><input type="radio" name="ph-predict" value="keep" /> keep the same speed</label>
+        <label><input type="radio" name="ph-predict" value="slow" /> slow down and stop</label>
+      </fieldset>
+      <svg viewBox="0 0 400 90" aria-hidden="true">
+        <rect x="0" y="0" width="400" height="90" class="frame" />
+        <line x1="0" y1="70" x2="400" y2="70" class="ground" />
+        <g data-cart transform="translate(10 0)">
+          <rect x="0" y="36" width="50" height="26" rx="4" class="cart" />
+          <circle cx="12" cy="65" r="5" class="wheel" />
+          <circle cx="38" cy="65" r="5" class="wheel" />
+        </g>
+      </svg>
+      <div class="l-sliders">
+        <label>Mass <output data-out="m">2</output> kg<input type="range" data-in="m" min="1" max="10" step="1" value="2" /></label>
+        <label>Push <output data-out="f">20</output> N<input type="range" data-in="f" min="0" max="40" step="5" value="20" /></label>
+      </div>
+      <label class="l-check"><input type="checkbox" data-friction /> Add friction (μ = 0.2)</label>
+      <div class="l-buttons">
+        <button type="button" data-act="run">Push</button>
+        <button type="button" data-act="step">Step 0.1 s</button>
+        <button type="button" data-act="reset">Reset</button>
+      </div>
+      <dl class="l-values" role="status">
+        <div><dt>Time</dt><dd data-v="t">0 s</dd></div>
+        <div><dt>Net force</dt><dd data-v="force">0 N</dd></div>
+        <div><dt>Acceleration</dt><dd data-v="a">0 m/s²</dd></div>
+        <div><dt>Velocity</dt><dd data-v="v">0 m/s</dd></div>
+      </dl>
+      <p class="l-feedback" data-feedback hidden></p>
+      <p class="l-reveal" data-reveal>When the push ends, no force acts unless friction is on, so the velocity stays the same. That is Newton's first law. With friction on, friction is the only force left, and it slows the cart to a stop.</p>
+    </>
+  ) : (
+    <>
+      <p class="l-task">Task: reach a torque of 30 N·m using the smallest force you can.</p>
+      <svg viewBox="0 0 400 180" aria-hidden="true">
+        <rect x="0" y="0" width="400" height="180" class="frame" />
+        <g data-bar transform="rotate(10 70 100)">
+          <rect x="70" y="94" width="300" height="12" rx="4" class="cart" />
+          <line data-force x1="270" y1="64" x2="270" y2="92" class="force" marker-end="url(#ph-force)" />
+        </g>
+        <defs><marker id="ph-force" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="4" markerHeight="4" orient="auto"><path d="M0 0L10 5L0 10z" class="force-tip" /></marker></defs>
+        <polygon points="70,104 56,136 84,136" class="pivot" />
+      </svg>
+      <div class="l-sliders">
+        <label>Force <output data-out="f">10</output> N<input type="range" data-in="f" min="0" max="20" step="1" value="10" /></label>
+        <label>Distance <output data-out="r">2</output> m<input type="range" data-in="r" min="0.5" max="3" step="0.5" value="2" /></label>
+      </div>
+      <p class="l-readout" role="status">Torque = <span data-v="calc">10 × 2</span> = <strong data-v="tau">20</strong> N·m</p>
+    </>
+  )}
+</section>
+
+<script>
+  const fmt = (n: number) => { const r = Math.round(n * 100) / 100; return String(r === 0 ? 0 : r); };
+
+  document.querySelectorAll<HTMLElement>('[data-ph-lab="lever"]').forEach((root) => {
+    const q = <T extends Element>(s: string) => root.querySelector<T>(s)!;
+    const val = (k: string) => Number(q<HTMLInputElement>(`input[data-in="${k}"]`).value);
+    const update = () => {
+      const f = val('f'), r = val('r'), tau = f * r;
+      q('output[data-out="f"]').textContent = String(f);
+      q('output[data-out="r"]').textContent = String(r);
+      q('[data-v="calc"]').textContent = `${f} × ${r}`;
+      q('[data-v="tau"]').textContent = fmt(tau);
+      q('[data-bar]').setAttribute('transform', `rotate(${(Math.min(tau, 60) / 60) * 30} 70 100)`);
+      const x = 70 + r * 100, line = q('[data-force]');
+      line.setAttribute('x1', String(x));
+      line.setAttribute('x2', String(x));
+      line.setAttribute('y1', String(92 - f * 3));
+    };
+    root.addEventListener('input', update);
+    update();
+  });
+
+  document.querySelectorAll<HTMLElement>('[data-ph-lab="cart"]').forEach((root) => {
+    const q = <T extends Element>(s: string) => root.querySelector<T>(s)!;
+    const val = (k: string) => Number(q<HTMLInputElement>(`input[data-in="${k}"]`).value);
+    const friction = q<HTMLInputElement>('[data-friction]');
+    const reveal = q<HTMLElement>('[data-reveal]');
+    const feedback = q<HTMLElement>('[data-feedback]');
+    const DT = 0.02, PUSH_TICKS = 50, MAX_TICKS = 400, MU = 0.2, G = 9.81;
+    let n = 0, v = 0, x = 0, a = 0, forceNow = 0, raf = 0;
+
+    const show = (k: string, t: string) => { q(`[data-v="${k}"]`).textContent = t; };
+    function render() {
+      show('t', `${fmt(n * DT)} s`);
+      show('force', `${fmt(forceNow)} N`);
+      show('a', `${fmt(a)} m/s²`);
+      show('v', `${fmt(v)} m/s`);
+      q('[data-cart]').setAttribute('transform', `translate(${10 + ((x * 12) % 340)} 0)`);
+      if (n >= PUSH_TICKS) {
+        reveal.hidden = false;
+        const pick = root.querySelector<HTMLInputElement>('input[name="ph-predict"]:checked');
+        if (pick) {
+          const answer = friction.checked ? 'slow' : 'keep';
+          feedback.hidden = false;
+          feedback.textContent = pick.value === answer ? 'Your prediction was right.' : 'Not quite. Read why below.';
+        }
+      }
+    }
+    function tick() {
+      const m = val('m');
+      const push = n < PUSH_TICKS ? val('f') : 0;
+      const fr = friction.checked ? MU * m * G : 0;
+      if (v <= 0 && push <= fr) {
+        v = 0; a = 0; forceNow = 0;
+      } else {
+        forceNow = push - fr;
+        a = forceNow / m;
+        v = Math.max(0, v + a * DT);
+        if (v === 0) { a = 0; forceNow = 0; }
+      }
+      x += v * DT;
+      n++;
+    }
+    const finished = () => n >= MAX_TICKS || (n > PUSH_TICKS && v === 0);
+    function stop() { cancelAnimationFrame(raf); raf = 0; last = 0; }
+    function reset() {
+      stop(); n = 0; v = 0; x = 0; a = 0; forceNow = 0;
+      reveal.hidden = true; feedback.hidden = true;
+      render();
+    }
+    // Real-time playback: run as many fixed steps as the elapsed time needs, whatever the frame rate.
+    let last = 0;
+    function loop(ts: number) {
+      const due = last ? Math.min(15, Math.max(1, Math.round((ts - last) / (DT * 1000)))) : 1;
+      last = ts;
+      for (let i = 0; i < due && !finished(); i++) tick();
+      render();
+      raf = finished() ? 0 : requestAnimationFrame(loop);
+    }
+    root.addEventListener('click', (e) => {
+      const act = (e.target as HTMLElement).closest<HTMLElement>('[data-act]')?.dataset.act;
+      if (act === 'reset') reset();
+      if (act === 'step') { stop(); for (let i = 0; i < 5 && !finished(); i++) tick(); render(); }
+      if (act === 'run') {
+        if (finished()) reset();
+        if (matchMedia('(prefers-reduced-motion: reduce)').matches) { while (!finished()) tick(); render(); }
+        else if (!raf) raf = requestAnimationFrame(loop);
+      }
+    });
+    root.addEventListener('input', (e) => {
+      const el = e.target as HTMLInputElement;
+      if (el.dataset.in) q(`output[data-out="${el.dataset.in}"]`).textContent = el.value;
+      if (el.dataset.in || el === friction) reset();
+    });
+    reset();
+  });
+</script>
+
+<style>
+  .ph-lab { margin: 4px 0 18px; padding: 14px 16px; border: 1px solid color-mix(in srgb, var(--accent) 35%, var(--border)); border-radius: 10px; background: var(--bg-elev); }
+  .l-label { display: block; font-size: 10.5px; font-weight: 700; letter-spacing: .1em; text-transform: uppercase; color: color-mix(in srgb, var(--accent) 80%, var(--text)); }
+  .l-task { margin: 4px 0 10px !important; font-size: 14.5px; line-height: 1.55; }
+  .ph-lab svg { display: block; width: 100%; max-width: 480px; height: auto; margin: 0 auto 12px; border-radius: 6px; }
+  .frame { fill: var(--bg-soft); stroke: var(--border-strong); }
+  .ground { stroke: var(--border-strong); stroke-width: 2; }
+  .cart { fill: var(--accent-soft); stroke: var(--accent); stroke-width: 2; }
+  .wheel, .pivot { fill: var(--text-muted); }
+  .force { stroke: var(--bad); stroke-width: 4; }
+  .force-tip { fill: var(--bad); }
+  .l-choice { margin: 4px 0 10px; padding: 0; border: 0; font-size: 14px; }
+  .l-choice legend { margin-bottom: 4px; padding: 0; font-weight: 600; }
+  .l-choice label { display: inline-flex; align-items: center; gap: 5px; min-height: 28px; margin-right: 14px; cursor: pointer; }
+  .l-choice input, .l-check input { accent-color: var(--accent); }
+  .l-sliders { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px 18px; font-size: 14px; font-weight: 600; }
+  .l-sliders input { display: block; width: 100%; min-height: 28px; accent-color: var(--accent); }
+  .l-sliders output { font-family: var(--font-mono); color: color-mix(in srgb, var(--accent) 80%, var(--text)); }
+  .l-check { display: inline-flex; align-items: center; gap: 6px; min-height: 28px; margin-top: 6px; font-size: 14px; cursor: pointer; }
+  .l-buttons { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 8px; }
+  .l-buttons button { min-height: 34px; padding: 0 14px; border: 1px solid var(--border-strong); border-radius: 7px; background: var(--bg-soft); color: var(--text); font: 600 13.5px var(--font-sans); cursor: pointer; }
+  .l-buttons button:first-child { background: var(--accent); border-color: var(--accent); color: var(--accent-ink); }
+  .l-values { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 8px; margin: 10px 0 0 !important; }
+  .l-values div { padding: 8px 10px; border-radius: 6px; background: var(--bg-soft); }
+  .l-values dt { font-size: 11px; font-weight: 700; letter-spacing: .05em; text-transform: uppercase; color: var(--text-muted); }
+  .l-values dd { margin: 2px 0 0; font: 600 14px var(--font-mono); overflow-wrap: anywhere; }
+  .l-feedback { margin: 10px 0 0 !important; font-size: 14px; font-weight: 700; }
+  .l-reveal { margin: 8px 0 0 !important; padding: 9px 12px; border-left: 3px solid var(--accent); background: var(--bg-soft); font-size: 14px; line-height: 1.55; }
+  .l-readout { margin: 10px 0 0 !important; padding: 9px 12px; border-radius: 6px; background: var(--bg-soft); font: 500 14px var(--font-mono); }
+  @media (max-width: 600px) { .l-values { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
+  @media (max-width: 480px) { .l-sliders { grid-template-columns: minmax(0, 1fr); } }
+</style>

@@ -1,0 +1,22 @@
+---
+// One concept inside a subtopic, written in a fixed order (any block may be omitted):
+//   <Concept title="Variable">
+//     <Def>…</Def>  <Points>…</Points>  <Why>…</Why>  <Code kind="syntax">…</Code>  <Code>…</Code>  <Output …/>
+//   </Concept>
+interface Props { title: string; code?: string }
+const { title, code } = Astro.props;
+---
+<div class="concept-block">
+  <h5 class="cb-title">
+    {code && <code class="cb-code">{code}</code>}
+    <span>{title}</span>
+  </h5>
+  <slot />
+</div>
+
+<style>
+  .concept-block { margin: 0 0 26px; padding-top: 2px; }
+  .concept-block + :global(.concept-block) { padding-top: 22px; border-top: 1px solid var(--border); }
+  .cb-title { display: flex; align-items: center; flex-wrap: wrap; gap: 8px; margin: 0 0 10px !important; font: 750 1.05rem/1.35 var(--font-sans); color: var(--text); }
+  .cb-code { padding: 2px 8px !important; border-radius: 6px !important; background: var(--accent-soft) !important; border: 0 !important; color: var(--accent); font-size: .95rem !important; font-weight: 600; }
+</style>

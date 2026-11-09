@@ -1,0 +1,90 @@
+---
+// Static diagrams for Topic 5.1. Each has a text description and a visible caption.
+//   <SpacesFigure kind="spaces" />   kind: spaces | pointdir | ray
+interface Props { kind: 'spaces' | 'pointdir' | 'ray' }
+const { kind } = Astro.props;
+const info = {
+  spaces: {
+    caption: 'One point, four descriptions. Only the place you measure from changes.',
+    alt: 'A rectangle shows a camera view. The world origin is in the centre, a parent square is to the right, and a point sits beside it. The screen and viewport origin is the bottom-left corner.',
+  },
+  pointdir: {
+    caption: 'A point moves with its parent. A direction only turns, and keeps its length.',
+    alt: 'Left panel: a point follows a parent that has moved and rotated. Right panel: an arrow has only turned, and starts at no particular place.',
+  },
+  ray: {
+    caption: 'A pixel is a line of possible places. A ray starts on the near plane and follows that line into the scene.',
+    alt: 'A camera on the left with a near plane in front of it. A line goes from the camera through a pixel on the near plane and on to an object.',
+  },
+}[kind];
+---
+<figure class="sp-figure">
+  {kind === 'spaces' && (
+    <svg viewBox="0 0 420 240" role="img" aria-label={info.alt}>
+      <rect x="10" y="8" width="400" height="215" class="frame" />
+      <line x1="10" y1="115" x2="410" y2="115" class="axis" />
+      <line x1="210" y1="8" x2="210" y2="223" class="axis" />
+      <circle cx="210" cy="115" r="5" class="dot" />
+      <text x="202" y="106" text-anchor="end" class="lbl">World origin</text>
+      <rect x="290" y="82" width="26" height="26" rx="3" class="parent" />
+      <text x="303" y="74" text-anchor="middle" class="muted">Parent</text>
+      <line x1="303" y1="95" x2="350" y2="72" class="link" />
+      <circle cx="350" cy="72" r="6" class="point" />
+      <text x="350" y="56" text-anchor="middle" class="lbl">Point</text>
+      <circle cx="10" cy="223" r="5" class="dot" />
+      <text x="20" y="214" class="lbl">Screen and viewport origin</text>
+    </svg>
+  )}
+  {kind === 'pointdir' && (
+    <svg viewBox="0 0 420 170" role="img" aria-label={info.alt}>
+      <text x="100" y="18" text-anchor="middle" class="lbl">Point</text>
+      <rect x="28" y="100" width="24" height="24" rx="3" class="parent-off" />
+      <circle cx="90" cy="112" r="5" class="point-off" />
+      <line x1="52" y1="112" x2="85" y2="112" class="link" />
+      <rect x="128" y="70" width="24" height="24" rx="3" class="parent" />
+      <line x1="140" y1="70" x2="140" y2="36" class="link" />
+      <circle cx="140" cy="32" r="6" class="point" />
+      <text x="310" y="18" text-anchor="middle" class="lbl">Direction</text>
+      <line x1="250" y1="112" x2="310" y2="112" class="arrow-off" />
+      <polygon points="310,106 322,112 310,118" class="tip-off" />
+      <line x1="370" y1="124" x2="370" y2="64" class="arrow" />
+      <polygon points="364,64 370,52 376,64" class="tip" />
+      <text x="310" y="152" text-anchor="middle" class="muted">Same length, new facing</text>
+    </svg>
+  )}
+  {kind === 'ray' && (
+    <svg viewBox="0 0 420 170" role="img" aria-label={info.alt}>
+      <polygon points="26,70 62,54 62,106 26,90" class="parent" />
+      <text x="44" y="128" text-anchor="middle" class="muted">Camera</text>
+      <line x1="130" y1="16" x2="130" y2="146" class="near" />
+      <text x="130" y="164" text-anchor="middle" class="muted">Near plane</text>
+      <line x1="62" y1="80" x2="360" y2="44" class="arrow" />
+      <circle cx="130" cy="72" r="5" class="point" />
+      <text x="146" y="96" class="lbl">Pixel</text>
+      <circle cx="360" cy="44" r="14" class="parent" />
+      <text x="360" y="84" text-anchor="middle" class="lbl">Object hit</text>
+    </svg>
+  )}
+  <figcaption>{info.caption}</figcaption>
+</figure>
+
+<style>
+  .sp-figure { margin: 4px 0 16px; padding: 12px 14px; border: 1px solid var(--border); border-radius: 8px; background: var(--bg-elev); }
+  .sp-figure svg { display: block; width: 100%; max-width: 500px; height: auto; margin: 0 auto; }
+  .sp-figure figcaption { margin-top: 8px; font-size: 13px; line-height: 1.5; color: var(--text-muted); }
+  .lbl { fill: var(--text); font: 600 13px var(--font-sans); }
+  .muted { fill: var(--text-muted); font: 500 13px var(--font-sans); }
+  .frame { fill: var(--bg-soft); stroke: var(--border-strong); }
+  .axis { stroke: var(--border-strong); stroke-width: 1; }
+  .dot { fill: var(--text); }
+  .parent { fill: var(--accent-soft); stroke: var(--accent); stroke-width: 2; }
+  .parent-off { fill: none; stroke: var(--border-strong); stroke-dasharray: 3 3; }
+  .point { fill: var(--bad); }
+  .point-off { fill: var(--border-strong); }
+  .link { stroke: var(--text-muted); stroke-width: 1.5; stroke-dasharray: 4 3; }
+  .near { stroke: var(--info); stroke-width: 2; }
+  .arrow { stroke: var(--accent); stroke-width: 3; }
+  .tip { fill: var(--accent); }
+  .arrow-off { stroke: var(--border-strong); stroke-width: 3; }
+  .tip-off { fill: var(--border-strong); }
+</style>

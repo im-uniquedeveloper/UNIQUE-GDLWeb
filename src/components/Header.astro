@@ -1,0 +1,108 @@
+---
+import { navGroups, navGroupForStage, navStageLabel, navStageName, getStage, displayTitle, stageUrl, trackKey, searchIndex } from '../lib/roadmap';
+
+interface Props { active?: 'home' | 'learn' | 'reference'; currentStage?: string; activeNav?: string }
+const { active, currentStage, activeNav } = Astro.props;
+const activeGroup = activeNav ?? navGroupForStage(currentStage)?.key;
+const path = Astro.url.pathname;
+const groups = navGroups.map((g) => ({ ...g, stages: g.stageIds.map((id) => getStage(id)!) }));
+---
+<header class="site-header">
+  <button class="icon-btn menu-btn" type="button" aria-label="Open navigation" aria-expanded="false" aria-controls="sidebar" data-menu-toggle>
+    <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M4 6h16M4 12h16M4 18h16"/></svg>
+  </button>
+
+  <a class="brand" href="/" aria-label="Unique GDL home">
+    <span class="brand-mark" aria-hidden="true">
+      <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round" stroke-linecap="round">
+        <path d="M12 2.8 20 7.4v9.2l-8 4.6-8-4.6V7.4z"/><path d="m4 7.4 8 4.6 8-4.6M12 12v9.2"/>
+      </svg>
+    </span>
+    <span class="brand-text">
+      <span class="brand-name">Unique <em>GDL</em></span>
+      <span class="brand-sub">Unity Game Dev Learning</span>
+    </span>
+  </a>
+
+  <div class="header-search" role="search">
+    <svg class="s-icon" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/></svg>
+    <label class="sr-only" for="site-search">Search topics</label>
+    <input id="site-search" type="search" placeholder="Search topics, code…" autocomplete="off"
+      role="combobox" aria-expanded="false" aria-controls="search-results" aria-autocomplete="list" data-site-search />
+    <kbd aria-hidden="true">Ctrl K</kbd>
+    <div class="search-results" id="search-results" role="listbox" data-search-results></div>
+  </div>
+
+  <nav class="header-nav" aria-label="Main">
+    <a class="nav-link" href="/" aria-current={active === 'home' ? 'page' : undefined}>Home</a>
+    {groups.map((g) => g.stages.length === 1 ? (
+      <a class:list={['nav-link', { 'is-active': activeGroup === g.key }]} href={g.courseUrl ?? stageUrl(g.stages[0])}
+        aria-current={(g.courseUrl ? path === g.courseUrl : activeGroup === g.key) ? 'page' : undefined}
+        title={`${navStageLabel(g.stages[0])} – ${displayTitle(g.stages[0])}`}>{g.label}</a>
+    ) : (
+      <div class:list={['nav-dd', { 'has-link': g.courseUrl }]} data-nav-dd>
+        {g.courseUrl ? (
+          <>
+            <a class:list={['nav-link', 'dd-link', { 'is-active': activeGroup === g.key }]} href={g.courseUrl}
+              aria-current={path === g.courseUrl ? 'page' : undefined}>{g.label}</a>
+            <button type="button" class="dd-trigger dd-toggle" aria-expanded="false" aria-haspopup="true"
+              aria-controls={`dd-${g.key}`} aria-label={`Show ${g.label} stages`}>
+              <svg class="dd-chev" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m6 9 6 6 6-6"/></svg>
+            </button>
+          </>
+        ) : (
+          <button type="button" class:list={['nav-link', 'dd-trigger', { 'is-active': activeGroup === g.key }]}
+            aria-expanded="false" aria-haspopup="true" aria-controls={`dd-${g.key}`}>
+            {g.label}
+            <svg class="dd-chev" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m6 9 6 6 6-6"/></svg>
+          </button>
+        )}
+        <div class="dd-menu" id={`dd-${g.key}`}>
+          <div class="dd-panel">
+            <p class="dd-title">{g.label}</p>
+            {g.courseUrl && (
+              <a class="dd-item dd-course" href={g.courseUrl} aria-current={path === g.courseUrl ? 'page' : undefined}>
+                <span class="dd-num dd-num-course" aria-hidden="true">
+                  <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M2 5.5A1.5 1.5 0 0 1 3.5 4H9a3 3 0 0 1 3 3v13a2.5 2.5 0 0 0-2.5-2.5H3.5A1.5 1.5 0 0 1 2 16z"/><path d="M22 5.5A1.5 1.5 0 0 0 20.5 4H15a3 3 0 0 0-3 3v13a2.5 2.5 0 0 1 2.5-2.5h6a1.5 1.5 0 0 0 1.5-1.5z"/></svg>
+                </span>
+                <span class="dd-text">
+                  <span class="dd-name">Course overview</span>
+                  <span class="dd-meta">All {g.stages.length} stages as one course</span>
+                </span>
+              </a>
+            )}
+            {g.stages.map((s) => (
+              <a class="dd-item" href={stageUrl(s)} style={`--track: var(--track-${trackKey(s)})`}
+                aria-current={s.id === currentStage ? 'page' : undefined}>
+                <span class="dd-num">{s.label === 'Electives' ? 'E' : s.label}</span>
+                <span class="dd-text">
+                  <span class="dd-name">{navStageName(s)}</span>
+                  <span class="dd-meta">{s.topics.length} topics{s.topics.some((t) => t.subtopics.length) ? ` · ${s.topics.reduce((n, t) => n + t.subtopics.length, 0)} subtopics` : ''}</span>
+                </span>
+              </a>
+            ))}
+          </div>
+        </div>
+      </div>
+    ))}
+  </nav>
+
+  <div class="header-spacer"></div>
+
+  <div class="header-tools">
+    <button class="icon-btn search-btn" type="button" aria-label="Search" data-search-toggle>
+      <svg width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/></svg>
+    </button>
+    <button class="icon-btn" type="button" data-theme-toggle aria-label="Toggle light or dark theme" title="Toggle theme">
+      <svg class="i-moon" width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M20 14.5A8 8 0 1 1 9.5 4a6.5 6.5 0 0 0 10.5 10.5z"/></svg>
+      <svg class="i-sun" width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><circle cx="12" cy="12" r="4"/><path d="M12 2v2M12 20v2M4.9 4.9l1.4 1.4M17.7 17.7l1.4 1.4M2 12h2M20 12h2M4.9 19.1l1.4-1.4M17.7 6.3l1.4-1.4"/></svg>
+    </button>
+    <span class="header-divider" aria-hidden="true"></span>
+    <a class="btn primary sm continue-btn" href="/learn/stage-00-setup/" data-continue-href aria-label="Continue learning">
+      <span class="continue-label">Continue learning</span>
+      <svg class="arrow" width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12h14M13 6l6 6-6 6"/></svg>
+    </a>
+  </div>
+</header>
+<div class="overlay" data-menu-close></div>
+<script type="application/json" id="search-index" set:html={JSON.stringify(searchIndex)} />

@@ -1,0 +1,116 @@
+{
+  "$comment": "Learner-facing chapter grouping for the DSA course, proposed from the roadmap order. Chapters list roadmap topic IDs in roadmap order and never change them. Topic summaries are not stored here: the overview shows each topic's roadmap subtopic titles. Validated at build time by src/lib/courses.ts.",
+  "chapters": [
+    {
+      "title": "Complexity, Arrays and Grids",
+      "description": "Measure the cost of code with Big-O, then store data in fixed arrays and 2D grids.",
+      "topics": [
+        "stage-02-dsa-core/complexity",
+        "stage-02-dsa-core/arrays-grids"
+      ]
+    },
+    {
+      "title": "Lists, Dictionaries and Hash Sets",
+      "description": "Growable lists, and fast lookups by key or by membership.",
+      "topics": [
+        "stage-02-dsa-core/lists",
+        "stage-02-dsa-core/hashing"
+      ]
+    },
+    {
+      "title": "Stacks, Queues, Searching and Sorting",
+      "description": "Ordered collections for undo and turn order, then finding and sorting data.",
+      "topics": [
+        "stage-02-dsa-core/stacks-queues",
+        "stage-02-dsa-core/searching",
+        "stage-02-dsa-core/sorting"
+      ]
+    },
+    {
+      "title": "Recursion and Trees",
+      "description": "Recursive thinking and the tree structures it walks.",
+      "topics": [
+        "stage-02-dsa-core/recursion",
+        "stage-02-dsa-core/trees"
+      ]
+    },
+    {
+      "title": "Graphs and Pathfinding",
+      "description": "Graphs, traversal, heaps and priority queues, and pathfinding on them.",
+      "topics": [
+        "stage-08-ai/graphs",
+        "stage-08-ai/traversal",
+        "stage-08-ai/heaps",
+        "stage-08-ai/pathfinding"
+      ]
+    },
+    {
+      "title": "Game AI: Sensing and Enemy Behaviour",
+      "description": "How enemies sense the player and decide what to do, and what comes beyond state machines.",
+      "topics": [
+        "stage-08-ai/sensing",
+        "stage-08-ai/enemy-fsm",
+        "stage-08-ai/advanced-ai"
+      ]
+    }
+  ],
+  "topics": {
+    "stage-02-dsa-core/complexity": {
+      "parts": [
+        {
+          "title": "Measuring growth",
+          "intro": "Count work and describe how it grows.",
+          "subtopics": [
+            "big-o"
+          ]
+        },
+        {
+          "title": "Time and memory",
+          "intro": "Spend memory to save work, or the reverse.",
+          "subtopics": [
+            "trade-offs"
+          ]
+        },
+        {
+          "title": "The cost of every frame",
+          "intro": "Why repeated work inside Update adds up.",
+          "subtopics": [
+            "update-cost"
+          ]
+        }
+      ]
+    },
+    "stage-02-dsa-core/arrays-grids": {
+      "parts": [
+        {
+          "title": "Arrays",
+          "intro": "Fixed-size storage and the cost of reaching an item.",
+          "subtopics": [
+            "indexing"
+          ]
+        },
+        {
+          "title": "Grids",
+          "intro": "Rows and columns for maps, boards and inventories.",
+          "subtopics": [
+            "grids"
+          ]
+        },
+        {
+          "title": "Grid and world positions",
+          "intro": "Convert between cells and positions in the game world.",
+          "subtopics": [
+            "grid-world"
+          ]
+        },
+        {
+          "title": "Neighbours",
+          "intro": "Find the cells around a cell without leaving the grid.",
+          "subtopics": [
+            "neighbours"
+          ]
+        }
+      ]
+    }
+  }
+}

@@ -1,0 +1,66 @@
+---
+import { stages, stageUrl, topicUrl, stageName, trackKey, groupTopics, displayTitle } from '../lib/roadmap';
+import { getCollection } from 'astro:content';
+import DrawerNav from './DrawerNav.astro';
+
+interface Props { currentStage?: string; currentTopic?: string }
+const { currentStage, currentTopic } = Astro.props;
+
+const lessonIds = new Set((await getCollection('lessons')).map((l) => l.data.topic));
+---
+<aside class="sidebar" id="sidebar" aria-label="Site and roadmap navigation">
+  <DrawerNav currentStage={currentStage} />
+
+  <div class="side-label">Roadmap · 14 stages</div>
+  <div class="sidebar-search">
+    <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/></svg>
+    <label class="sr-only" for="side-filter">Filter topics</label>
+    <input id="side-filter" type="search" placeholder="Filter topics… (e.g. float, 4.9)" autocomplete="off" data-side-filter />
+  </div>
+
+  <nav>
+    {stages.map((stage) => {
+      const open = stage.id === currentStage;
+      return (
+        <details class="side-stage" open={open} data-stage={stage.id} style={`--track: var(--track-${trackKey(stage)})`}>
+          <summary>
+            <span class="stage-chip">{stage.label === 'Electives' ? 'E' : stage.label}</span>
+            <span class="stage-title" title={displayTitle(stage)}>{displayTitle(stage)}</span>
+            <svg class="chev" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"><path d="m9 6 6 6-6 6"/></svg>
+          </summary>
+          <div class="side-stage-body">
+            <a class="side-overview" href={stageUrl(stage)} aria-current={open && !currentTopic ? 'page' : undefined}>
+              {stageName(stage)} overview
+            </a>
+            {groupTopics(stage).map((g) => (
+              <>
+                {g.label && <div class="side-group">{g.label}</div>}
+                {g.topics.map((t) => (
+                  <a
+                    class:list={['side-topic', { 'has-lesson': lessonIds.has(t.id) }]}
+                    href={topicUrl(stage, t)}
+                    aria-current={t.id === currentTopic ? 'page' : undefined}
+                    data-filter={`${t.num} ${t.title} ${t.subtopics.map((s) => s.title).join(' ')}`.toLowerCase()}
+                    data-subs={t.subtopics.map((s) => s.id).join(',')}
+                    title={lessonIds.has(t.id) ? 'Lesson available' : 'Lesson coming soon'}
+                  >
+                    <span class="num">{t.num}</span>
+                    <span class="t">{t.title}</span>
+                    {t.priority === 'later' && <span class="mini-badge">Later</span>}
+                    {t.priority === 'elective' && <span class="mini-badge elective">Elective</span>}
+                    <span class="dot" aria-hidden="true"></span>
+                  </a>
+                ))}
+              </>
+            ))}
+          </div>
+        </details>
+      );
+    })}
+    <p class="side-empty" data-side-empty>No topics match.</p>
+  </nav>
+
+  <div class="sidebar-ref">
+    <a href="/how-to-use/">How to use this site</a>
+  </div>
+</aside>

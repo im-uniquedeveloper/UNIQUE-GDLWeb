@@ -1,0 +1,140 @@
+---
+// Interactive labs for Topic 5.1. Rendered with correct starting values, so they still read as a
+// static diagram without JavaScript. Sliders and radio buttons are native, so they work by keyboard.
+//   <SpaceLab kind="spaces" />     one point described in four spaces
+//   <SpaceLab kind="transform" />  parent position, rotation and scale acting on a local point
+interface Props { kind: 'spaces' | 'transform' }
+const { kind } = Astro.props;
+const uid = `lab-${kind}`;
+const task = kind === 'spaces'
+  ? 'Task: move the point to the centre of the screen, then switch spaces. Which space gives (0, 0), and which gives (0.5, 0.5)?'
+  : 'Task: make the world point (6, 1). Then change the rotation and watch which step changes.';
+---
+<section class="space-lab" data-lab={kind} aria-label="Interactive lab">
+  <span class="l-label">Try it</span>
+  <p class="l-task">{task}</p>
+
+  {kind === 'spaces' ? (
+    <>
+      <svg viewBox="0 0 400 225" aria-hidden="true">
+        <rect x="0" y="0" width="400" height="225" class="frame" />
+        <line data-ax x1="0" y1="112.5" x2="400" y2="112.5" class="axis" />
+        <line data-ay x1="200" y1="0" x2="200" y2="225" class="axis" />
+        <rect data-parent x="277" y="77" width="22" height="22" rx="3" class="parent" />
+        <line data-link x1="200" y1="112.5" x2="335" y2="67.5" class="link" />
+        <circle data-origin cx="200" cy="112.5" r="6" class="origin" />
+        <circle data-point cx="335" cy="67.5" r="7" class="point" />
+      </svg>
+      <fieldset class="l-choice">
+        <legend>Measure from</legend>
+        {['World', 'Local', 'Screen', 'Viewport'].map((s, i) => (
+          <label><input type="radio" name={`${uid}-space`} value={s} checked={i === 0} /> {s}</label>
+        ))}
+      </fieldset>
+      <div class="l-sliders">
+        <label>World x <output data-out="x">6</output><input type="range" data-in="x" min="-8" max="8" step="1" value="6" /></label>
+        <label>World y <output data-out="y">2</output><input type="range" data-in="y" min="-4" max="4" step="1" value="2" /></label>
+      </div>
+      <p class="l-readout" role="status" data-readout>World: (6, 2), measured from the scene origin in units.</p>
+    </>
+  ) : (
+    <>
+      <svg viewBox="0 0 400 300" aria-hidden="true">
+        <rect x="0" y="0" width="400" height="300" class="frame" />
+        <line x1="0" y1="150" x2="400" y2="150" class="axis" />
+        <line x1="200" y1="0" x2="200" y2="300" class="axis" />
+        <g data-parent transform="translate(300 125) rotate(-90)"><rect x="-12" y="-12" width="24" height="24" rx="3" class="parent" /></g>
+        <line data-link x1="300" y1="125" x2="300" y2="75" class="link" />
+        <circle data-point cx="300" cy="75" r="7" class="point" />
+      </svg>
+      <div class="l-sliders">
+        <label>Parent x <output data-out="px">4</output><input type="range" data-in="px" min="-4" max="6" step="1" value="4" /></label>
+        <label>Parent y <output data-out="py">1</output><input type="range" data-in="py" min="-3" max="4" step="1" value="1" /></label>
+        <label>Rotation <output data-out="rot">90</output>°<input type="range" data-in="rot" min="0" max="345" step="15" value="90" /></label>
+        <label>Scale <output data-out="sc">2</output><input type="range" data-in="sc" min="0.5" max="2" step="0.5" value="2" /></label>
+      </div>
+      <p class="l-readout" role="status" data-readout>Local (1, 0). Scale: (2, 0). Rotate: (0, 2). Add parent position: world (4, 3).</p>
+    </>
+  )}
+</section>
+
+<script>
+  const fmt = (n: number) => {
+    const r = Math.round(n * 100) / 100;
+    return String(r === 0 ? 0 : r);
+  };
+  const pair = (x: number, y: number) => `(${fmt(x)}, ${fmt(y)})`;
+
+  document.querySelectorAll<HTMLElement>('[data-lab]').forEach((root) => {
+    const q = <T extends Element>(s: string) => root.querySelector<T>(s)!;
+    const inputs = [...root.querySelectorAll<HTMLInputElement>('input[data-in]')];
+    const val = (k: string) => Number(root.querySelector<HTMLInputElement>(`input[data-in="${k}"]`)!.value);
+    const readout = q<HTMLElement>('[data-readout]');
+    const set = (el: Element, attrs: Record<string, string | number>) => Object.entries(attrs).forEach(([k, v]) => el.setAttribute(k, String(v)));
+
+    function spaces() {
+      const HALF_W = 80 / 9, HALF_H = 5;
+      const x = val('x'), y = val('y');
+      const sx = (v: number) => ((v + HALF_W) / (2 * HALF_W)) * 400;
+      const sy = (v: number) => ((HALF_H - v) / (2 * HALF_H)) * 225;
+      const space = root.querySelector<HTMLInputElement>('input[type=radio]:checked')!.value;
+      const vx = (x + HALF_W) / (2 * HALF_W), vy = (y + HALF_H) / (2 * HALF_H);
+      const origins: Record<string, [number, number]> = { World: [sx(0), sy(0)], Local: [sx(4), sy(1)], Screen: [0, 225], Viewport: [0, 225] };
+      const text: Record<string, string> = {
+        World: `World: ${pair(x, y)}, measured from the scene origin in units.`,
+        Local: `Local: ${pair(x - 4, y - 1)}, measured from the parent at (4, 1) in units.`,
+        Screen: `Screen: ${pair(Math.round(vx * 1920), Math.round(vy * 1080))}, measured from the bottom-left in pixels (1920 × 1080).`,
+        Viewport: `Viewport: ${pair(vx, vy)}, measured from the bottom-left as fractions of the view.`,
+      };
+      const [ox, oy] = origins[space];
+      set(q('[data-point]'), { cx: sx(x), cy: sy(y) });
+      set(q('[data-origin]'), { cx: ox, cy: oy });
+      set(q('[data-link]'), { x1: ox, y1: oy, x2: sx(x), y2: sy(y) });
+      set(q('[data-ax]'), { y1: oy, y2: oy });
+      set(q('[data-ay]'), { x1: ox, x2: ox });
+      readout.textContent = text[space];
+    }
+
+    function transform() {
+      const px = val('px'), py = val('py'), rot = val('rot'), sc = val('sc');
+      const r = (rot * Math.PI) / 180;
+      const sx = sc * 1, sy = 0;
+      const rx = sx * Math.cos(r) - sy * Math.sin(r), ry = sx * Math.sin(r) + sy * Math.cos(r);
+      const wx = px + rx, wy = py + ry;
+      const toX = (v: number) => 200 + v * 25, toY = (v: number) => 150 - v * 25;
+      q('[data-parent]').setAttribute('transform', `translate(${toX(px)} ${toY(py)}) rotate(${-rot})`);
+      set(q('[data-link]'), { x1: toX(px), y1: toY(py), x2: toX(wx), y2: toY(wy) });
+      set(q('[data-point]'), { cx: toX(wx), cy: toY(wy) });
+      readout.textContent = `Local (1, 0). Scale: ${pair(sx, sy)}. Rotate: ${pair(rx, ry)}. Add parent position: world ${pair(wx, wy)}.`;
+    }
+
+    const update = () => {
+      inputs.forEach((i) => { q(`output[data-out="${i.dataset.in}"]`).textContent = i.value; });
+      if (root.dataset.lab === 'spaces') spaces(); else transform();
+    };
+    root.addEventListener('input', update);
+    update();
+  });
+</script>
+
+<style>
+  .space-lab { margin: 4px 0 18px; padding: 14px 16px; border: 1px solid color-mix(in srgb, var(--accent) 35%, var(--border)); border-radius: 10px; background: var(--bg-elev); }
+  .l-label { display: block; font-size: 10.5px; font-weight: 700; letter-spacing: .1em; text-transform: uppercase; color: color-mix(in srgb, var(--accent) 80%, var(--text)); }
+  .l-task { margin: 4px 0 10px !important; font-size: 14.5px; line-height: 1.55; }
+  .space-lab svg { display: block; width: 100%; max-width: 480px; height: auto; margin: 0 auto 12px; border-radius: 6px; }
+  .frame { fill: var(--bg-soft); stroke: var(--border-strong); }
+  .axis { stroke: var(--border-strong); stroke-width: 1; }
+  .parent { fill: var(--accent-soft); stroke: var(--accent); stroke-width: 2; }
+  .link { stroke: var(--text-muted); stroke-width: 1.5; stroke-dasharray: 4 3; }
+  .origin { fill: var(--text); }
+  .point { fill: var(--bad); }
+  .l-choice { display: flex; flex-wrap: wrap; align-items: center; gap: 6px 14px; margin: 0 0 10px; padding: 0; border: 0; font-size: 14px; }
+  .l-choice legend { float: left; margin-right: 12px; font-weight: 600; }
+  .l-choice label { display: inline-flex; align-items: center; gap: 5px; min-height: 28px; cursor: pointer; }
+  .l-choice input { accent-color: var(--accent); }
+  .l-sliders { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px 18px; font-size: 14px; font-weight: 600; }
+  .l-sliders input { display: block; width: 100%; min-height: 28px; accent-color: var(--accent); }
+  .l-sliders output { font-family: var(--font-mono); color: color-mix(in srgb, var(--accent) 80%, var(--text)); }
+  .l-readout { margin: 10px 0 0 !important; padding: 9px 12px; border-radius: 6px; background: var(--bg-soft); font: 500 13.5px/1.55 var(--font-mono); overflow-wrap: anywhere; }
+  @media (max-width: 480px) { .l-sliders { grid-template-columns: minmax(0, 1fr); } }
+</style>

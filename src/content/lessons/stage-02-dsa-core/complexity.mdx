@@ -1,0 +1,990 @@
+---
+topic: stage-02-dsa-core/complexity
+minutes: 45
+description: Describe how work and memory grow as data grows, and see why repeated work hurts frame rate.
+level: beginner
+---
+import Callout from '../../../components/Callout.astro';
+import Subtopic from '../../../components/Subtopic.astro';
+import Part from '../../../components/Part.astro';
+import Mistake from '../../../components/Mistake.astro';
+import Exercise from '../../../components/Exercise.astro';
+import Quiz from '../../../components/Quiz.astro';
+import Question from '../../../components/Question.astro';
+import Concept from '../../../components/lesson/Concept.astro';
+import Def from '../../../components/lesson/Def.astro';
+import Points from '../../../components/lesson/Points.astro';
+import Why from '../../../components/lesson/Why.astro';
+import Code from '../../../components/lesson/Code.astro';
+import Output from '../../../components/lesson/Output.astro';
+import More from '../../../components/lesson/More.astro';
+import LineNotes from '../../../components/lesson/LineNotes.astro';
+import Breakdown from '../../../components/lesson/Breakdown.astro';
+import ChapterNav from '../../../components/lesson/ChapterNav.astro';
+import Cost from '../../../components/lesson/Cost.astro';
+import ComplexityFigure from '../../../components/lesson/ComplexityFigure.astro';
+
+<ChapterNav groups={[
+  { label: "Overview", ids: ["what-youll-learn"] },
+  { label: "Concepts", ids: ["learn-it-step-by-step"] },
+  { label: "C# Example", ids: ["complete-program"] },
+  { label: "Unity Example", ids: ["unity-usage"] },
+  { label: "Practice", ids: ["common-mistakes", "practice-exercises", "quick-check"] },
+  { label: "Recap", ids: ["recap", "cheat-sheet", "official-docs"] },
+]} />
+
+## What you'll learn
+
+- **Big-O:** describe how work grows with O(1), O(log n), O(n), O(n log n) and O(n²).
+- **Trade-offs:** decide when to spend memory to save work.
+- **Frame cost:** see why repeated pair checks inside `Update` can hurt frame rate.
+
+## Learn it step by step
+
+<Part topic="stage-02-dsa-core/complexity" n={1}>
+
+<Subtopic id="stage-02-dsa-core/complexity/big-o" flat>
+
+<Concept title="Input size and work">
+
+<Def>Input size, written `n`, is how many items the code handles. Work is how many steps it performs.</Def>
+
+<Points>
+
+- We count steps because the count is the same on every computer.
+- The key question is: if `n` doubles, what happens to the work?
+
+</Points>
+
+<Why>Code that feels fine with 10 enemies can struggle with 1,000.</Why>
+
+<Code kind="snippet">
+
+```csharp
+int[] scores = { 5, 9, 2, 7 };
+int work = 0;
+
+for (int i = 0; i < scores.Length; i++)
+{
+    work++;
+}
+
+Console.WriteLine(scores.Length);
+Console.WriteLine(work);
+```
+
+</Code>
+
+<Output text={`4
+4`} />
+
+</Concept>
+
+<Concept title="Big-O notation">
+
+<Def>Big-O describes how work grows as the input grows. It is not a measurement of time.</Def>
+
+<Points>
+
+- Read `O(n)` as "order of n".
+- Small details are ignored, so `2n + 5` steps is still `O(n)`.
+- Unless we say otherwise, these lessons describe the worst case.
+
+</Points>
+
+<ComplexityFigure kind="growth" />
+
+| Pattern | n = 10 | n = 100 | n = 1000 | When n doubles |
+|---|---|---|---|---|
+| `O(1)` | 1 | 1 | 1 | no change |
+| `O(log n)` | 3 | 6 | 9 | about 1 more step |
+| `O(n)` | 10 | 100 | 1,000 | doubles |
+| `O(n log n)` | 30 | 600 | 9,000 | a bit more than double |
+| `O(n²)` | 100 | 10,000 | 1,000,000 | four times |
+
+<More title="Why are small details ignored?">
+
+Big-O is about what happens as `n` gets large, where the biggest term decides the shape. Constants can still matter in real code: for a small `n`, an `O(n²)` method can beat an `O(n)` method that does a lot of work per item. Formally, Big-O is an upper limit on growth.
+
+</More>
+
+</Concept>
+
+<Concept title="Constant work" code="O(1)">
+
+<Def>The work stays the same however many items there are.</Def>
+
+<Points>
+
+- Reading an array by index is `O(1)`.
+- It does not mean instant. It means the size of the array does not change the cost.
+
+</Points>
+
+<Code kind="snippet">
+
+```csharp
+int[] scores = { 50, 72, 31, 96 };
+int work = 0;
+
+int third = scores[2];
+work++;
+
+Console.WriteLine(third);
+Console.WriteLine(work);
+```
+
+</Code>
+
+<Output text={`31
+1`} />
+
+<Cost time="O(1)" memory="O(1)" why="One read, whatever the array's length." />
+
+</Concept>
+
+<Concept title="Halving work" code="O(log n)">
+
+<Def>The work grows by about one step each time the input doubles.</Def>
+
+<Points>
+
+- It appears when each step throws away about half of what is left.
+- Even a huge `n` needs few steps: one million halves to 1 in 19 steps.
+- It only works when you can safely discard half, as binary search does in <a href="/learn/stage-02-dsa-core/searching/">2.6 Searching</a>.
+
+</Points>
+
+<ComplexityFigure kind="halving" />
+
+<Code kind="snippet">
+
+```csharp
+int n = 100;
+int steps = 0;
+
+while (n > 1)
+{
+    n /= 2;
+    steps++;
+}
+
+Console.WriteLine(steps);
+```
+
+</Code>
+
+<Output text="6" />
+
+| Step | 0 | 1 | 2 | 3 | 4 | 5 | 6 |
+|---|---|---|---|---|---|---|---|
+| `n` | 100 | 50 | 25 | 12 | 6 | 3 | 1 |
+
+<Cost time="O(log n)" memory="O(1)" why="Each loop halves what is left." />
+
+</Concept>
+
+<Concept title="Linear work" code="O(n)">
+
+<Def>The work grows in step with the number of items.</Def>
+
+<Points>
+
+- One loop over every item is usually `O(n)`.
+- Twice the items means about twice the work.
+
+</Points>
+
+<Code kind="snippet">
+
+```csharp
+int[] scores = { 10, 20, 30, 40, 50 };
+int total = 0;
+int work = 0;
+
+for (int i = 0; i < scores.Length; i++)
+{
+    total += scores[i];
+    work++;
+}
+
+Console.WriteLine(total);
+Console.WriteLine(work);
+```
+
+</Code>
+
+<Output text={`150
+5`} />
+
+<Cost time="O(n)" memory="O(1)" why="One visit per item, and one extra variable." />
+
+</Concept>
+
+<Concept title="Linear times halving" code="O(n log n)">
+
+<Def>Each of the `n` items costs about `log n` steps.</Def>
+
+<Points>
+
+- It grows a little faster than `O(n)`, and far slower than `O(n²)`.
+- Good general-purpose sorting has this cost, as you will see in <a href="/learn/stage-02-dsa-core/sorting/">2.7 Sorting</a>.
+
+</Points>
+
+<Code kind="snippet">
+
+```csharp
+int n = 8;
+int work = 0;
+
+for (int i = 0; i < n; i++)
+{
+    int remaining = n;
+    while (remaining > 1)
+    {
+        remaining /= 2;
+        work++;
+    }
+}
+
+Console.WriteLine(work);
+```
+
+</Code>
+
+<Output text="24" />
+
+<Cost time="O(n log n)" memory="O(1)" why="8 items × 3 halving steps." />
+
+</Concept>
+
+<Concept title="Quadratic work" code="O(n²)">
+
+<Def>Every item does work with every item, so doubling the items makes four times the work.</Def>
+
+<Points>
+
+- Two nested loops over the same `n` items are the usual cause.
+- It is often fine for small `n` and painful for large `n`.
+
+</Points>
+
+<ComplexityFigure kind="grid" />
+
+<Code kind="snippet">
+
+```csharp
+int n = 4;
+int work = 0;
+
+for (int a = 0; a < n; a++)
+{
+    for (int b = 0; b < n; b++)
+    {
+        work++;
+    }
+}
+
+Console.WriteLine(work);
+```
+
+</Code>
+
+<Output text="16" />
+
+<Cost time="O(n²)" memory="O(1)" why="4 rounds of 4 steps." />
+
+<Breakdown items={[
+  {
+    "t": "for (int a = 0; a < n; a++)",
+    "k": "keyword",
+    "d": "The outer loop runs `n` times."
+  },
+  {
+    "t": "for (int b = 0; b < n; b++)",
+    "k": "keyword",
+    "d": "The inner loop runs `n` times for **each** outer round."
+  },
+  {
+    "t": "work++",
+    "k": "operator",
+    "d": "Runs `n × n` times in total, here 16."
+  }
+]} />
+
+</Concept>
+
+</Subtopic>
+
+</Part>
+
+<Part topic="stage-02-dsa-core/complexity" n={2}>
+
+<Subtopic id="stage-02-dsa-core/complexity/trade-offs" flat>
+
+<Concept title="Time vs memory">
+
+<Def>A trade-off means using more memory to save work, or using less memory and doing more work.</Def>
+
+<Points>
+
+- Memory cost uses Big-O too: an extra array of `n` items is `O(n)` memory.
+- Doing the work once and storing the answers makes later lookups cheap.
+- Stored answers can go out of date, so they suit values that rarely change.
+
+</Points>
+
+<Why>Games repeat the same questions constantly, so stored answers can save a lot of work.</Why>
+
+<Code kind="snippet">
+
+```csharp
+int[] xpForLevel = new int[5];
+
+for (int level = 1; level < 5; level++)
+{
+    xpForLevel[level] = level * level * 100;
+}
+
+Console.WriteLine(xpForLevel[3]);
+Console.WriteLine(xpForLevel[4]);
+```
+
+</Code>
+
+<Output text={`900
+1600`} />
+
+<Cost time="O(1) per lookup" memory="O(n)" why="Filling the array once costs O(n)." />
+
+| Spend memory when… | Save memory when… |
+|---|---|
+| the same answer is needed often | the answer is rarely needed |
+| the answer is costly to work out | the answer is cheap to work out |
+| the data rarely changes | the data changes all the time |
+
+<Callout type="later">
+`Dictionary` and `HashSet` are also trade-offs: extra memory for fast lookups. See <a href="/learn/stage-02-dsa-core/hashing/">2.4 Dictionaries and hash sets</a>.
+</Callout>
+
+</Concept>
+
+</Subtopic>
+
+</Part>
+
+<Part topic="stage-02-dsa-core/complexity" n={3}>
+
+<Subtopic id="stage-02-dsa-core/complexity/update-cost" flat>
+
+<Concept title="The frame budget">
+
+<Def>A frame is one drawn picture of the game. At 60 frames per second, each frame has about 16.67 ms for everything.</Def>
+
+<Points>
+
+- `Update` runs once per frame on each active script.
+- Rendering, physics and all your scripts share the same budget.
+- If a frame takes too long, the game visibly stutters or slows.
+
+</Points>
+
+<ComplexityFigure kind="frame" />
+
+</Concept>
+
+<Concept title="Pair checks every frame">
+
+<Def>A pair check compares two objects, such as "are these enemies close?". Checking every pair is `O(n²)`.</Def>
+
+<Points>
+
+- Starting the inner loop at `a + 1` checks each pair once, which gives `n(n - 1) / 2` checks.
+- That halves the work, but it is still `O(n²)`.
+- Inside `Update`, the whole cost repeats every frame.
+
+</Points>
+
+<Code kind="snippet">
+
+```csharp
+int enemies = 100;
+int checks = 0;
+
+for (int a = 0; a < enemies; a++)
+{
+    for (int b = a + 1; b < enemies; b++)
+    {
+        checks++;
+    }
+}
+
+Console.WriteLine(checks);
+Console.WriteLine(checks * 60);
+```
+
+</Code>
+
+<Output text={`4950
+297000`} note="The second number is the checks per second at 60 frames per second." />
+
+<Cost time="O(n²)" memory="O(1)" why="Repeated on every frame." />
+
+| Enemies | Checks per frame | Checks per second at 60 FPS |
+|---|---|---|
+| 100 | 4,950 | 297,000 |
+| 1,000 | 499,500 | 29,970,000 |
+
+</Concept>
+
+<Concept title="Measure, then reduce">
+
+<Def>The Unity Profiler shows what each frame spends its time on. Use it to find the real problem before changing code.</Def>
+
+<Points>
+
+- Do less: only check objects that need it.
+- Do it less often: spread checks across several frames.
+- Check fewer objects: look only at nearby ones, using grids like those in <a href="/learn/stage-02-dsa-core/arrays-grids/">2.2 Arrays and grids</a>.
+
+</Points>
+
+</Concept>
+
+</Subtopic>
+
+</Part>
+
+## Complete program
+
+One console program that counts the work for each growth pattern.
+
+<Code kind="program">
+
+```csharp
+using System;
+
+int[] sizes = { 10, 100, 1000 };
+
+foreach (int n in sizes)
+{
+    int halving = CountHalving(n);
+    Console.WriteLine($"n = {n}: {halving}, {CountLinear(n)}, {n * halving}, {CountPairs(n)}");
+}
+
+static int CountHalving(int n)
+{
+    int steps = 0;
+    while (n > 1)
+    {
+        n /= 2;
+        steps++;
+    }
+    return steps;
+}
+
+static int CountLinear(int n)
+{
+    int steps = 0;
+    for (int i = 0; i < n; i++)
+    {
+        steps++;
+    }
+    return steps;
+}
+
+static int CountPairs(int n)
+{
+    int steps = 0;
+    for (int a = 0; a < n; a++)
+    {
+        for (int b = 0; b < n; b++)
+        {
+            steps++;
+        }
+    }
+    return steps;
+}
+```
+
+</Code>
+
+<Output text={`n = 10: 3, 10, 30, 100
+n = 100: 6, 100, 600, 10000
+n = 1000: 9, 1000, 9000, 1000000`} note="The columns are O(log n), O(n), O(n log n) and O(n²)." />
+
+## Unity usage
+
+A real Unity script with the pair-check pattern. `MonoBehaviour`, `Update` and `Vector3` are taught in Stage 4, so for now only read it and find the nested loop.
+
+<Code kind="unity" title="EnemyProximity.cs">
+
+```csharp
+using UnityEngine;
+
+public class EnemyProximity : MonoBehaviour
+{
+    [SerializeField] private Transform[] _enemies;
+    [SerializeField] private float _alertDistance = 2f;
+
+    private void Update()
+    {
+        float limit = _alertDistance * _alertDistance;
+
+        for (int a = 0; a < _enemies.Length; a++)
+        {
+            for (int b = a + 1; b < _enemies.Length; b++)
+            {
+                Vector3 gap = _enemies[a].position - _enemies[b].position;
+
+                if (gap.sqrMagnitude < limit)
+                {
+                    Debug.DrawLine(_enemies[a].position, _enemies[b].position);
+                }
+            }
+        }
+    }
+}
+```
+
+</Code>
+
+<LineNotes items={[
+  {
+    "line": "8",
+    "code": "private void Update()",
+    "note": "Unity calls this once per frame, so everything inside repeats."
+  },
+  {
+    "line": "12",
+    "code": "for (int a = 0; a < _enemies.Length; a++)",
+    "note": "Visits each enemy."
+  },
+  {
+    "line": "14",
+    "code": "for (int b = a + 1; b < _enemies.Length; b++)",
+    "note": "Pairs it with each later enemy. This nesting makes the method `O(n²)`."
+  },
+  {
+    "line": "16",
+    "code": "Vector3 gap = _enemies[a].position - _enemies[b].position;",
+    "note": "Finds the gap between the two enemies."
+  },
+  {
+    "line": "18",
+    "code": "if (gap.sqrMagnitude < limit)",
+    "note": "Compares squared distances, which avoids a square root on every check."
+  },
+  {
+    "line": "20",
+    "code": "Debug.DrawLine(_enemies[a].position, _enemies[b].position);",
+    "note": "Draws a debug line between enemies that are close."
+  }
+]} />
+
+## Common mistakes
+
+<Mistake n={1} title="Treating Big-O as seconds">
+<div slot="wrong">
+
+```text
+O(n) code takes n seconds.
+```
+
+</div>
+<div slot="right">
+
+```text
+O(n) work doubles when n doubles.
+```
+
+</div>
+Big-O describes growth. Actual time depends on the computer and the work done in each step.
+</Mistake>
+
+<Mistake n={2} title="Calling every nested loop O(n²)">
+<div slot="wrong">
+
+```text
+Outer loop: n times
+Inner loop: always 3 times
+"Two loops, so O(n²)"
+```
+
+</div>
+<div slot="right">
+
+```text
+Outer loop: n times
+Inner loop: always 3 times
+3n steps, so O(n)
+```
+
+</div>
+Ask how many times each loop runs. An inner loop only adds an `n` if its length depends on `n`.
+</Mistake>
+
+<Mistake n={3} title="Missing a hidden loop">
+<div slot="wrong">
+
+```csharp
+int[] scores = { 5, 9, 2 };
+for (int i = 0; i < scores.Length; i++)
+{
+    int found = Array.IndexOf(scores, 2);
+}
+// O(n²): IndexOf is a loop
+```
+
+</div>
+<div slot="right">
+
+```csharp
+int[] scores = { 5, 9, 2 };
+int found = Array.IndexOf(scores, 2);
+for (int i = 0; i < scores.Length; i++)
+{
+    // use found here
+}
+// O(n)
+```
+
+</div>
+A single line can hide a loop. `Array.IndexOf` looks through the array item by item.
+</Mistake>
+
+<Mistake n={4} title="Optimising before measuring">
+<div slot="wrong">
+
+```text
+"This loop looks slow.
+Rewrite it now."
+```
+
+</div>
+<div slot="right">
+
+```text
+Open the Profiler.
+Find the real cost.
+Then change that code.
+```
+
+</div>
+Complexity tells you what could become a problem. The Profiler tells you what is one now.
+</Mistake>
+
+<Mistake n={5} title="Creating data every frame">
+<div slot="wrong">
+
+```csharp
+void Update()
+{
+    int[] buffer = new int[1000];
+    // a new array every frame
+}
+```
+
+</div>
+<div slot="right">
+
+```csharp
+int[] buffer = new int[1000];
+
+void Update()
+{
+    // reuse the same array
+}
+```
+
+</div>
+Work inside `Update` repeats, and that includes creating new memory.
+</Mistake>
+
+## Practice exercises
+
+Try each exercise on your own first, in a new console project (`dotnet new console`).
+
+<Exercise n={1} tier="warmup" title="Name the growth">
+
+Write the Big-O time of parts A, B, C and D.
+
+```csharp
+int n = 16;
+int[] items = new int[n];
+int work = 0;
+
+// A
+work = items[0];
+
+// B
+for (int i = 0; i < n; i++) work++;
+
+// C
+for (int i = 0; i < n; i++)
+    for (int j = 0; j < n; j++) work++;
+
+// D
+int m = n;
+while (m > 1) m /= 2;
+```
+
+<div slot="hints">
+
+- How does each part change if `n` doubles?
+- Part D halves what is left on each step.
+
+</div>
+<div slot="solution">
+
+A is `O(1)`, B is `O(n)`, C is `O(n²)` and D is `O(log n)`.
+
+</div>
+</Exercise>
+
+<Exercise n={2} tier="warmup" title="Predict the count">
+
+Write down the three numbers before you run this code.
+
+```csharp
+int n = 16;
+int a = 0;
+int b = 0;
+int c = 0;
+
+for (int i = 0; i < n; i++) a++;
+
+for (int i = 0; i < n; i++)
+    for (int j = 0; j < n; j++) b++;
+
+int m = n;
+while (m > 1)
+{
+    m /= 2;
+    c++;
+}
+
+Console.WriteLine(a);
+Console.WriteLine(b);
+Console.WriteLine(c);
+```
+
+<div slot="hints">
+
+- The second count is `n × n`.
+- Halve 16 by hand and count the steps.
+
+</div>
+<div slot="solution">
+
+```text
+16
+256
+4
+```
+
+</div>
+</Exercise>
+
+<Exercise n={3} tier="apply" title="What happens when n doubles?">
+
+A piece of code does the amount of work shown when `n` is 50. Work out the approximate work when `n` is 100.
+
+| Pattern | Work at n = 50 | Work at n = 100 |
+|---|---|---|
+| `O(1)` | 1 | ? |
+| `O(n)` | 50 | ? |
+| `O(n²)` | 2,500 | ? |
+
+Then explain what happens to `O(log n)` work when `n` doubles.
+
+<div slot="hints">
+
+- `O(n)` doubles.
+- `O(n²)` becomes four times as much.
+
+</div>
+<div slot="solution">
+
+The answers are 1, 100 and 10,000. `O(log n)` work grows by about one step.
+
+</div>
+</Exercise>
+
+<Exercise n={4} tier="apply" title="Stop adding it all again">
+
+This code prints a running total, but it re-adds every earlier value in each round, so it is `O(n²)`. Rewrite it to be `O(n)`, with the same output.
+
+```csharp
+int[] points = { 10, 20, 30, 40 };
+
+for (int round = 0; round < points.Length; round++)
+{
+    int sum = 0;
+    for (int i = 0; i <= round; i++)
+    {
+        sum += points[i];
+    }
+    Console.WriteLine(sum);
+}
+```
+
+Expected output:
+
+```text
+10
+30
+60
+100
+```
+
+<div slot="hints">
+
+- What do you already know at the end of each round?
+- Declare the total outside the loop.
+
+</div>
+<div slot="solution">
+
+```csharp
+using System;
+
+int[] points = { 10, 20, 30, 40 };
+int total = 0;
+
+for (int round = 0; round < points.Length; round++)
+{
+    total += points[round];
+    Console.WriteLine(total);
+}
+```
+
+</div>
+</Exercise>
+
+<Exercise n={5} tier="challenge" title="Does it fit the budget?">
+
+Assume one pair check costs 100 nanoseconds, and your system may use 4,000,000 nanoseconds (4 ms) per frame.
+
+1. Print the cost in nanoseconds for 100 enemies.
+2. Print the cost in nanoseconds for 1,000 enemies.
+3. Print the largest number of enemies that fits the budget.
+
+Expected output:
+
+```text
+495000
+49950000
+283
+```
+
+<div slot="hints">
+
+- The number of pairs is `n * (n - 1) / 2`.
+- Write a small method for the pair count.
+- Keep raising `n` while the next size still fits.
+
+</div>
+<div slot="solution">
+
+```csharp
+using System;
+
+const int CostPerCheck = 100;
+const int Budget = 4000000;
+
+Console.WriteLine(Pairs(100) * CostPerCheck);
+Console.WriteLine(Pairs(1000) * CostPerCheck);
+
+int n = 1;
+while (Pairs(n + 1) * CostPerCheck <= Budget)
+{
+    n++;
+}
+Console.WriteLine(n);
+
+static int Pairs(int n)
+{
+    return n * (n - 1) / 2;
+}
+```
+
+100 enemies use 0.495 ms and fit. 1,000 enemies use 49.95 ms, which is far over budget.
+
+</div>
+</Exercise>
+
+## Quick check
+
+<Quiz>
+<Question n={1} q="What does Big-O describe?" options={["The exact running time", "How work grows as the input grows", "How many lines of code there are", "The speed of the computer"]} answer={1}>
+Big-O describes growth, not seconds.
+</Question>
+<Question n={2} q="If `n` doubles, what happens to `O(n²)` work?" options={["It stays the same", "It doubles", "It becomes four times as much", "It grows by one step"]} answer={2}>
+`(2n) × (2n)` is `4n²`.
+</Question>
+<Question n={3} q="Which is `O(1)`?" options={["Adding every item in an array", "Reading `scores[2]`", "Comparing every pair", "Halving until 1 is left"]} answer={1}>
+Reading by index costs the same at any array size.
+</Question>
+<Question n={4} q="A loop halves `n` until it reaches 1. What is its growth?" options={["`O(1)`", "`O(log n)`", "`O(n)`", "`O(n²)`"]} answer={1}>
+Each step removes half of what is left.
+</Question>
+<Question n={5} q="An outer loop runs `n` times and its inner loop always runs 3 times. What is the growth?" options={["`O(1)`", "`O(log n)`", "`O(n)`", "`O(n²)`"]} answer={2}>
+That is `3n` steps, and the constant is ignored.
+</Question>
+<Question n={6} q="What does storing answers in an array usually trade?" options={["More memory for less repeated work", "Less memory for more work", "Slower lookups for less memory", "Nothing"]} answer={0}>
+The array uses memory so that later lookups are cheap.
+</Question>
+<Question n={7} q="At 60 FPS, roughly how long does one frame have?" options={["1 ms", "16.67 ms", "60 ms", "1 second"]} answer={1}>
+1000 ms divided by 60 frames is about 16.67 ms.
+</Question>
+</Quiz>
+
+## Recap
+
+- Big-O describes how work grows as the input grows. It is not a time.
+- From slowest-growing to fastest: `O(1)`, `O(log n)`, `O(n)`, `O(n log n)`, `O(n²)`.
+- Ask how many times each loop runs, and watch for loops hidden inside methods.
+- Trade-offs spend memory to save work, or the other way round.
+- `Update` repeats its cost every frame, within a budget of about 16.67 ms at 60 FPS.
+- Measure with the Profiler before you optimise.
+
+**You'll use this again in:** <a href="/learn/stage-02-dsa-core/arrays-grids/">2.2 Arrays and grids</a> · <a href="/learn/stage-02-dsa-core/lists/">2.3 Lists</a> · <a href="/learn/stage-02-dsa-core/searching/">2.6 Searching</a> · <a href="/learn/stage-02-dsa-core/sorting/">2.7 Sorting</a>
+
+## Cheat sheet
+
+<Code kind="snippet" title="Complexity · cheat sheet">
+
+```csharp
+int n = 8;
+int[] items = new int[n];
+int work = 0;
+
+// O(1): one step, any size
+work = items[0];
+
+// O(log n): halve what is left
+int left = n;
+while (left > 1) left /= 2;
+
+// O(n): one loop over the items
+for (int i = 0; i < n; i++) work++;
+
+// O(n log n): halving for each item
+for (int i = 0; i < n; i++)
+    for (int m = n; m > 1; m /= 2) work++;
+
+// O(n²): every item with every item
+for (int i = 0; i < n; i++)
+    for (int j = 0; j < n; j++) work++;
+```
+
+</Code>
+
+## Official docs
+
+- [Arrays (C# reference)](https://learn.microsoft.com/en-us/dotnet/csharp/language-reference/builtin-types/arrays)
+- [`Array.IndexOf`](https://learn.microsoft.com/en-us/dotnet/api/system.array.indexof)
+- [Collections and data structures](https://learn.microsoft.com/en-us/dotnet/standard/collections/)
+- Unity: [Profiler](https://docs.unity3d.com/Manual/Profiler.html), [Order of execution](https://docs.unity3d.com/Manual/execution-order.html) and [`Vector3.sqrMagnitude`](https://docs.unity3d.com/ScriptReference/Vector3-sqrMagnitude.html)

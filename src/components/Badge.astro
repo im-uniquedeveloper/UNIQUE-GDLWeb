@@ -1,0 +1,19 @@
+---
+import { markerLabel, priorityLabel, type Marker, type Priority } from '../lib/roadmap';
+interface Props { kind: Marker | Priority }
+const { kind } = Astro.props;
+const cls: Record<string, string> = {
+  core: 'core', later: 'later', elective: 'elective',
+  '2022.3-differs': 'm-2022', 'unity6-only': 'm-u6', legacy: 'm-legacy',
+};
+const label = (priorityLabel as Record<string, string>)[kind] ?? (markerLabel as Record<string, string>)[kind];
+const help: Record<string, string> = {
+  core: 'Needed for a junior Unity job',
+  later: 'Learn the basics now, come back once the core is solid',
+  elective: 'Beyond junior level',
+  '2022.3-differs': 'Works in both versions, but names or workflow change',
+  'unity6-only': 'Only available in Unity 6',
+  legacy: "Recognise it in old tutorials; don't use it in new code",
+};
+---
+<span class={`badge ${cls[kind]}`} title={help[kind]}>{label}</span>

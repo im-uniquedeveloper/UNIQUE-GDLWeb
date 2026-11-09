@@ -1,0 +1,506 @@
+---
+topic: stage-06-physics/colliders
+minutes: 40
+description: Choose the right 2D or 3D collider shape, and use triggers to detect overlaps.
+level: beginner
+---
+import Callout from '../../../components/Callout.astro';
+import Subtopic from '../../../components/Subtopic.astro';
+import Part from '../../../components/Part.astro';
+import Mistake from '../../../components/Mistake.astro';
+import Exercise from '../../../components/Exercise.astro';
+import Quiz from '../../../components/Quiz.astro';
+import Question from '../../../components/Question.astro';
+import Concept from '../../../components/lesson/Concept.astro';
+import Def from '../../../components/lesson/Def.astro';
+import Points from '../../../components/lesson/Points.astro';
+import Why from '../../../components/lesson/Why.astro';
+import ChapterNav from '../../../components/lesson/ChapterNav.astro';
+import Formula from '../../../components/lesson/Formula.astro';
+import Steps from '../../../components/lesson/Steps.astro';
+import InspectorCard from '../../../components/lesson/InspectorCard.astro';
+import ColliderFigure from '../../../components/lesson/ColliderFigure.astro';
+import TriggerLab from '../../../components/lesson/TriggerLab.astro';
+
+<ChapterNav groups={[
+  { label: "Overview", ids: ["what-youll-learn"] },
+  { label: "Concepts", ids: ["learn-it-step-by-step"] },
+  { label: "Worked Example", ids: ["worked-example"] },
+  { label: "In Unity", ids: ["in-unity"] },
+  { label: "Practice", ids: ["common-mistakes", "practice-exercises", "quick-check"] },
+  { label: "Recap", ids: ["recap", "cheat-sheet", "official-docs"] },
+]} />
+
+## What you'll learn
+
+- **3D shapes:** choose Box, Sphere, Capsule, Mesh or compound colliders.
+- **2D shapes:** choose Box, Circle, Capsule, Polygon or Edge.
+- **Triggers:** detect when something enters an area without blocking it.
+
+## Learn it step by step
+
+<Part topic="stage-06-physics/colliders" n={1}>
+
+<Subtopic id="stage-06-physics/colliders/primitives" flat>
+
+<Concept title="What a collider is">
+
+<Def>A collider is an invisible shape that physics uses to detect contact.</Def>
+
+<Points>
+
+- It doesn't have to match the visible model exactly.
+- Simple shapes are cheap to calculate and stable.
+- A Rigidbody needs a collider to bump into things.
+
+</Points>
+
+<Why>A player doesn't notice that a detailed crate is really a plain box in the physics world.</Why>
+
+<ColliderFigure kind="shapes" />
+
+</Concept>
+
+<Concept title="Box, Sphere and Capsule" code="primitive colliders">
+
+<Def>Primitive colliders are simple built-in shapes. Use them whenever one is close enough.</Def>
+
+<Points>
+
+- **Box:** crates, walls and floors.
+- **Sphere:** balls and round pickups.
+- **Capsule:** characters, because rounded ends slide over small bumps.
+
+</Points>
+
+<InspectorCard component="Capsule Collider" fields={[
+  { name: "Is Trigger", value: "Off" },
+  { name: "Center", value: "(0, 0, 0)" },
+  { name: "Radius", value: "0.5", hot: true },
+  { name: "Height", value: "2", hot: true },
+  { name: "Direction", value: "Y-Axis" },
+]} note="Use Edit Collider to reshape it in the Scene view." />
+
+</Concept>
+
+</Subtopic>
+
+<Subtopic id="stage-06-physics/colliders/mesh-collider" flat>
+
+<Concept title="Mesh colliders">
+
+<Def>A Mesh Collider uses a model's own triangles as its shape.</Def>
+
+<Points>
+
+- It is accurate, but it costs more than primitive shapes.
+- It suits static level geometry that needs a close fit.
+- Moving objects are usually better with primitive colliders.
+
+</Points>
+
+</Concept>
+
+<Concept title="Convex limits" code="Convex">
+
+<Def>Convex makes a Mesh Collider wrap the model with no dents or holes.</Def>
+
+<Points>
+
+- A convex mesh can collide with other mesh colliders.
+- A convex mesh is limited to 255 triangles.
+- A non-kinematic Rigidbody needs a convex mesh, not a non-convex one.
+
+</Points>
+
+<ColliderFigure kind="convex" />
+
+<InspectorCard component="Mesh Collider" fields={[
+  { name: "Convex", value: "On", hot: true },
+  { name: "Is Trigger", value: "Off" },
+  { name: "Mesh", value: "Rock" },
+]} note="The mesh must have Read/Write enabled." />
+
+</Concept>
+
+</Subtopic>
+
+<Subtopic id="stage-06-physics/colliders/compound" flat>
+
+<Concept title="Compound colliders">
+
+<Def>A compound collider is a group of colliders that act as one shape for a single Rigidbody.</Def>
+
+<Points>
+
+- Put the Rigidbody on the root object.
+- Put each collider on a child object.
+- It is useful for concave shapes, such as a table or a gun.
+
+</Points>
+
+<ColliderFigure kind="compound" />
+
+<Callout type="tip">
+A compound of a few primitives can be cheaper than a Mesh Collider. With many primitives it can cost more, so measure with the Physics Profiler.
+</Callout>
+
+</Concept>
+
+</Subtopic>
+
+</Part>
+
+<Part topic="stage-06-physics/colliders" n={2}>
+
+<Subtopic id="stage-06-physics/colliders/colliders-2d" flat>
+
+<Concept title="The 2D collider set">
+
+<Def>2D colliders are flat shapes for 2D physics. They only interact with other 2D colliders.</Def>
+
+<Points>
+
+- **Box Collider 2D:** crates and tiles.
+- **Circle Collider 2D:** balls and coins.
+- **Capsule Collider 2D:** characters.
+- **Polygon Collider 2D:** irregular outlines.
+- **Edge Collider 2D:** an open line, such as a slope or ground surface.
+
+</Points>
+
+<ColliderFigure kind="shapes2d" />
+
+<InspectorCard component="Box Collider 2D" fields={[
+  { name: "Is Trigger", value: "Off" },
+  { name: "Offset", value: "(0, 0)", hot: true },
+  { name: "Size", value: "(1, 1)", hot: true },
+  { name: "Edge Radius", value: "0" },
+]} note="Offset moves the shape away from the object's centre." />
+
+<Callout type="warning">
+Edge colliders can't collide with other edge colliders, even if the settings look right.
+</Callout>
+
+</Concept>
+
+</Subtopic>
+
+</Part>
+
+<Part topic="stage-06-physics/colliders" n={3}>
+
+<Subtopic id="stage-06-physics/colliders/triggers" flat>
+
+<Concept title="Triggers" code="Is Trigger">
+
+<Def>A trigger is a collider that detects overlaps but doesn't block anything.</Def>
+
+<Points>
+
+- Turn on **Is Trigger** on any collider.
+- Other objects pass through it.
+- Unity then sends enter, stay and exit messages to your scripts.
+
+</Points>
+
+<Why>Coins, checkpoints, damage zones and doors that open as you approach all use triggers.</Why>
+
+<TriggerLab />
+
+| Setting | Blocks objects | Detects them | Example |
+|---|---|---|---|
+| Is Trigger off | yes | as a collision | wall |
+| Is Trigger on | no | as an overlap | checkpoint |
+
+You'll respond to these messages in <a href="/learn/stage-06-physics/callbacks/">6.4 Collision and trigger callbacks</a>.
+
+</Concept>
+
+</Subtopic>
+
+</Part>
+
+## Worked example
+
+A pickup has a Sphere Collider trigger with radius 1.5. Its centre is at `(0, 0, 0)`. Is a small player at `(1, 0, 2)` inside it? What about `(1, 0, 1)`?
+
+<Formula expr="inside when distance² < radius²" />
+
+<Steps rows={[
+  { step: "Radius squared", calc: "1.5 × 1.5", value: "2.25" },
+  { step: "First point", calc: "1² + 0² + 2²", value: "5" },
+  { step: "Compare", calc: "5 < 2.25", value: "false" },
+  { step: "Second point", calc: "1² + 0² + 1²", value: "2" },
+  { step: "Compare", calc: "2 < 2.25", value: "true" },
+]} result="(1, 0, 2) is outside and (1, 0, 1) is inside" title="Sphere trigger check" />
+
+This treats the player as a single point, and Unity's own check uses the full shape of both colliders. The squared comparison comes from <a href="/learn/stage-05-maths/vectors/">5.2 Vectors</a>.
+
+## In Unity
+
+Add a collider from **Add Component**, then adjust it with **Edit Collider** in the Scene view.
+
+| Object | 3D | 2D |
+|---|---|---|
+| Crate | Box Collider | Box Collider 2D |
+| Ball | Sphere Collider | Circle Collider 2D |
+| Character | Capsule Collider | Capsule Collider 2D |
+| Odd-shaped rock | convex Mesh Collider | Polygon Collider 2D |
+| Static level model | Mesh Collider | Polygon or Edge Collider 2D |
+| Table that moves | compound colliders | several 2D colliders |
+| Checkpoint | any collider, Is Trigger on | any collider, Is Trigger on |
+
+## Common mistakes
+
+<Mistake n={1} title="Forgetting the collider">
+<div slot="wrong">
+
+```text
+A Rigidbody with no collider
+falls through the floor.
+```
+
+</div>
+<div slot="right">
+
+```text
+Add a collider to the object
+and to the floor.
+```
+
+</div>
+A Rigidbody gives motion. A collider gives shape.
+</Mistake>
+
+<Mistake n={2} title="Using a non-convex mesh on a moving body">
+<div slot="wrong">
+
+```text
+Non-kinematic Rigidbody
+with a non-convex Mesh Collider.
+```
+
+</div>
+<div slot="right">
+
+```text
+Turn on Convex, or use
+compound primitive colliders.
+```
+
+</div>
+Non-convex meshes suit static level geometry.
+</Mistake>
+
+<Mistake n={3} title="Expecting a trigger to stop things">
+<div slot="wrong">
+
+```text
+Is Trigger on for a wall.
+The player walks through.
+```
+
+</div>
+<div slot="right">
+
+```text
+Keep Is Trigger off on walls.
+Use triggers only to detect.
+```
+
+</div>
+A trigger never blocks anything.
+</Mistake>
+
+<Mistake n={4} title="Mixing 2D and 3D physics">
+<div slot="wrong">
+
+```text
+Box Collider 2D on the player,
+Box Collider on the floor.
+```
+
+</div>
+<div slot="right">
+
+```text
+Use 2D colliders together,
+or 3D colliders together.
+```
+
+</div>
+2D and 3D physics are separate systems, so they never touch.
+</Mistake>
+
+<Mistake n={5} title="Using Mesh Colliders for everything">
+<div slot="wrong">
+
+```text
+A Mesh Collider on
+every small prop.
+```
+
+</div>
+<div slot="right">
+
+```text
+Use a Box, Sphere or Capsule
+whenever it is close enough.
+```
+
+</div>
+Simple shapes are cheaper and more stable.
+</Mistake>
+
+## Practice exercises
+
+Work these on paper first.
+
+<Exercise n={1} tier="warmup" title="Choose the 3D shape">
+
+Pick the simplest good collider.
+
+- A. A wooden crate
+- B. A football
+- C. A human character
+
+<div slot="hints">
+
+- Match the object's general shape.
+
+</div>
+<div slot="solution">
+
+A is Box, B is Sphere and C is Capsule.
+
+</div>
+</Exercise>
+
+<Exercise n={2} tier="warmup" title="Match the 2D shape">
+
+Pick the 2D collider.
+
+- A. A coin
+- B. An irregular rock
+- C. A long, uneven ground line
+- D. A square crate
+
+<div slot="hints">
+
+- Only one of these is an open line.
+
+</div>
+<div slot="solution">
+
+A is Circle, B is Polygon, C is Edge and D is Box.
+
+</div>
+</Exercise>
+
+<Exercise n={3} tier="apply" title="Mesh or not?">
+
+Choose a collider setup for each.
+
+- A. A detailed cave that never moves
+- B. A falling boulder with a rough shape
+
+<div slot="hints">
+
+- Does a Rigidbody move the object?
+
+</div>
+<div slot="solution">
+
+- A. A non-convex Mesh Collider
+- B. A Rigidbody with a convex Mesh Collider, or a Sphere Collider if that is close enough
+
+</div>
+</Exercise>
+
+<Exercise n={4} tier="apply" title="Build a compound">
+
+A table has a flat top and four legs, and it can be knocked over. Describe the object structure.
+
+<div slot="hints">
+
+- How many Rigidbodies should there be?
+
+</div>
+<div slot="solution">
+
+One Rigidbody on the root object, and child objects holding a Box Collider for the top and one for each leg.
+
+</div>
+</Exercise>
+
+<Exercise n={5} tier="challenge" title="Inside the trigger?">
+
+A Circle Collider 2D trigger has radius 2 and is centred at `(1, 1)`. Treating each player as a point, use squared values to test the points `(2, 3)` and `(2, 2)`.
+
+<div slot="hints">
+
+- Find the offset from the centre first.
+
+</div>
+<div slot="solution">
+
+The squared radius is 4. For `(2, 3)` the offset is `(1, 2)`, and `1 + 4 = 5`, so it is outside. For `(2, 2)` the offset is `(1, 1)`, and `1 + 1 = 2`, so it is inside.
+
+</div>
+</Exercise>
+
+## Quick check
+
+<Quiz>
+<Question n={1} q="What does a collider give an object?" options={["Motion", "A shape for physics", "Gravity", "Mass"]} answer={1}>
+A Rigidbody gives motion, and a collider gives shape.
+</Question>
+<Question n={2} q="Which shape usually suits a character?" options={["Box", "Mesh", "Capsule", "Edge"]} answer={2}>
+Rounded ends slide over small bumps.
+</Question>
+<Question n={3} q="What is the triangle limit for a convex Mesh Collider?" options={["64", "255", "1024", "No limit"]} answer={1}>
+Convex mesh colliders are limited to 255 triangles.
+</Question>
+<Question n={4} q="Where does the Rigidbody go in a compound collider?" options={["On every child", "On the root object", "On the largest collider", "Nowhere"]} answer={1}>
+One Rigidbody on the root, with colliders on the children.
+</Question>
+<Question n={5} q="Which 2D collider can be an open line?" options={["Box", "Polygon", "Edge", "Circle"]} answer={2}>
+Edge colliders don't need to enclose an area.
+</Question>
+<Question n={6} q="What happens when an object meets a trigger?" options={["It stops", "It bounces", "It passes through, and Unity reports the overlap", "It is destroyed"]} answer={2}>
+A trigger detects overlaps but doesn't block.
+</Question>
+<Question n={7} q="Can a Box Collider 2D hit a 3D Box Collider?" options={["Yes", "Only with a Rigidbody", "Only as a trigger", "No"]} answer={3}>
+2D and 3D physics are separate systems.
+</Question>
+</Quiz>
+
+## Recap
+
+- A collider is a shape for physics, and it can be simpler than the model.
+- Use Box, Sphere or Capsule whenever they fit.
+- Mesh Colliders are accurate but cost more. Convex ones are limited to 255 triangles.
+- Compound colliders are several colliders under one Rigidbody.
+- 2D offers Box, Circle, Capsule, Polygon and Edge.
+- Triggers detect overlaps without blocking.
+
+**You'll use this again in:** <a href="/learn/stage-06-physics/callbacks/">6.4 Collision and trigger callbacks</a> · <a href="/learn/stage-06-physics/materials/">6.7 Physics materials</a> · <a href="/learn/stage-06-physics/queries/">6.9 Physics queries</a>
+
+## Cheat sheet
+
+| I want | 3D | 2D |
+|---|---|---|
+| a cheap box | Box Collider | Box Collider 2D |
+| a round shape | Sphere Collider | Circle Collider 2D |
+| a character shape | Capsule Collider | Capsule Collider 2D |
+| a detailed shape | Mesh Collider | Polygon Collider 2D |
+| an open ground line | not available | Edge Collider 2D |
+| a concave moving object | compound colliders | several 2D colliders |
+| to detect, not block | Is Trigger on | Is Trigger on |
+
+## Official docs
+
+- Unity: [Box Collider](https://docs.unity3d.com/Manual/class-BoxCollider.html), [Capsule Collider](https://docs.unity3d.com/Manual/class-CapsuleCollider.html), [Mesh Collider](https://docs.unity3d.com/Manual/class-MeshCollider.html) and [Compound colliders](https://docs.unity3d.com/Manual/compound-colliders-introduction.html)
+- Unity: [Box Collider 2D](https://docs.unity3d.com/Manual/class-BoxCollider2D.html), [Circle Collider 2D](https://docs.unity3d.com/Manual/class-CircleCollider2D.html), [Capsule Collider 2D](https://docs.unity3d.com/Manual/class-CapsuleCollider2D.html), [Polygon Collider 2D](https://docs.unity3d.com/Manual/class-PolygonCollider2D.html) and [Edge Collider 2D](https://docs.unity3d.com/Manual/class-EdgeCollider2D.html)
+- Unity: [`Collider.isTrigger`](https://docs.unity3d.com/ScriptReference/Collider-isTrigger.html)

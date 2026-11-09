@@ -1,0 +1,1092 @@
+---
+topic: stage-02-dsa-core/arrays-grids
+minutes: 50
+description: Use arrays and 2D grids, convert between cells and world positions, and find neighbours safely.
+level: beginner
+---
+import Callout from '../../../components/Callout.astro';
+import Subtopic from '../../../components/Subtopic.astro';
+import Part from '../../../components/Part.astro';
+import Mistake from '../../../components/Mistake.astro';
+import Exercise from '../../../components/Exercise.astro';
+import Quiz from '../../../components/Quiz.astro';
+import Question from '../../../components/Question.astro';
+import Concept from '../../../components/lesson/Concept.astro';
+import Def from '../../../components/lesson/Def.astro';
+import Points from '../../../components/lesson/Points.astro';
+import Why from '../../../components/lesson/Why.astro';
+import Code from '../../../components/lesson/Code.astro';
+import Output from '../../../components/lesson/Output.astro';
+import LineNotes from '../../../components/lesson/LineNotes.astro';
+import Breakdown from '../../../components/lesson/Breakdown.astro';
+import ChapterNav from '../../../components/lesson/ChapterNav.astro';
+import Cost from '../../../components/lesson/Cost.astro';
+import GridFigure from '../../../components/lesson/GridFigure.astro';
+
+<ChapterNav groups={[
+  { label: "Overview", ids: ["what-youll-learn"] },
+  { label: "Concepts", ids: ["learn-it-step-by-step"] },
+  { label: "C# Example", ids: ["complete-program"] },
+  { label: "Unity Example", ids: ["unity-usage"] },
+  { label: "Practice", ids: ["common-mistakes", "practice-exercises", "quick-check"] },
+  { label: "Recap", ids: ["recap", "cheat-sheet", "official-docs"] },
+]} />
+
+## What you'll learn
+
+- **Arrays:** how fixed-size storage works and why reading by index is `O(1)`.
+- **Grids:** use 2D arrays for tile maps, boards and inventories.
+- **Positions:** convert between grid cells and world positions.
+- **Neighbours:** find the 4 or 8 cells around a cell without leaving the grid.
+
+## Learn it step by step
+
+<Part topic="stage-02-dsa-core/arrays-grids" n={1}>
+
+<Subtopic id="stage-02-dsa-core/arrays-grids/indexing" flat>
+
+<Concept title="Fixed-size arrays">
+
+<Def>An array stores a fixed number of items of one type, side by side in memory.</Def>
+
+<Points>
+
+- The size is set when the array is created and never changes.
+- Each slot starts with its type's default value, such as `0`.
+- Valid indexes run from `0` to `Length - 1`.
+
+</Points>
+
+<Why>Arrays suit data with a known size, such as weapon slots or a level's tiles.</Why>
+
+<Code kind="snippet">
+
+```csharp
+int[] ammo = new int[3];
+ammo[0] = 12;
+
+Console.WriteLine(ammo.Length);
+Console.WriteLine(ammo[0]);
+Console.WriteLine(ammo[2]);
+```
+
+</Code>
+
+<Output text={`3
+12
+0`} />
+
+</Concept>
+
+<Concept title="Indexing cost" code="O(1)">
+
+<Def>Reading or writing an item by its index is `O(1)`, whatever the array's length.</Def>
+
+<Points>
+
+- Items sit side by side, so the computer can work out where any index is.
+- An index outside the array throws an `IndexOutOfRangeException`.
+- Finding an item by its **value** is different: that means looking through the array, which is `O(n)`.
+
+</Points>
+
+<GridFigure kind="array" />
+
+<Code kind="snippet">
+
+```csharp
+int[] scores = { 40, 75, 90, 20 };
+
+Console.WriteLine(scores[2]);
+scores[2] = 95;
+Console.WriteLine(scores[2]);
+```
+
+</Code>
+
+<Output text={`90
+95`} />
+
+<Cost time="O(1)" memory="O(1)" why="Index 2 is reached directly." />
+
+</Concept>
+
+<Concept title="Growing an array">
+
+<Def>An array can't grow, so adding a slot means creating a bigger array and copying every item.</Def>
+
+<Points>
+
+- The copy costs `O(n)` time and `O(n)` memory.
+- `List<T>` handles this for you, as covered in <a href="/learn/stage-02-dsa-core/lists/">2.3 Lists</a>.
+
+</Points>
+
+<Code kind="snippet">
+
+```csharp
+int[] small = { 1, 2, 3 };
+int[] bigger = new int[small.Length + 1];
+
+for (int i = 0; i < small.Length; i++)
+{
+    bigger[i] = small[i];
+}
+bigger[3] = 4;
+
+Console.WriteLine(bigger.Length);
+Console.WriteLine(bigger[3]);
+```
+
+</Code>
+
+<Output text={`4
+4`} />
+
+<Cost time="O(n)" memory="O(n)" why="Every item is copied into a new array." />
+
+</Concept>
+
+</Subtopic>
+
+</Part>
+
+<Part topic="stage-02-dsa-core/arrays-grids" n={2}>
+
+<Subtopic id="stage-02-dsa-core/arrays-grids/grids" flat>
+
+<Concept title="2D arrays" code="int[,]">
+
+<Def>A 2D array stores items in a grid, and each item is reached with two indexes.</Def>
+
+<Points>
+
+- `GetLength(0)` gives the first size and `GetLength(1)` the second.
+- `Length` gives the total number of cells.
+- Pick one order and keep to it. This lesson always uses `[x, y]`.
+
+</Points>
+
+<GridFigure kind="grid" />
+
+<Code kind="syntax">
+
+```csharp
+type[,] name = new type[width, height];
+```
+
+</Code>
+
+<Code kind="snippet">
+
+```csharp
+int[,] map = new int[4, 3];
+map[2, 1] = 7;
+
+Console.WriteLine(map.GetLength(0));
+Console.WriteLine(map.GetLength(1));
+Console.WriteLine(map.Length);
+Console.WriteLine(map[2, 1]);
+```
+
+</Code>
+
+<Output text={`4
+3
+12
+7`} />
+
+<Breakdown items={[
+  {
+    "t": "int[,]",
+    "k": "type",
+    "d": "The comma means two dimensions."
+  },
+  {
+    "t": "new int[4, 3]",
+    "k": "keyword",
+    "d": "Creates 4 columns and 3 rows, 12 cells in total."
+  },
+  {
+    "t": "map[2, 1]",
+    "k": "variable",
+    "d": "The cell at `x = 2`, `y = 1`. It costs `O(1)`, like a normal index."
+  }
+]} />
+
+</Concept>
+
+<Concept title="Visiting every cell">
+
+<Def>Two nested loops visit every cell of a grid, one column or row at a time.</Def>
+
+<Points>
+
+- The cost is `O(width × height)`.
+- For a square grid with side `n`, that is `O(n²)`, but it is only one visit per cell.
+
+</Points>
+
+<Code kind="snippet">
+
+```csharp
+int[,] board = new int[3, 2];
+int visited = 0;
+
+for (int x = 0; x < board.GetLength(0); x++)
+{
+    for (int y = 0; y < board.GetLength(1); y++)
+    {
+        visited++;
+    }
+}
+
+Console.WriteLine(visited);
+```
+
+</Code>
+
+<Output text="6" />
+
+<Cost time="O(width × height)" memory="O(1)" why="One visit per cell." />
+
+</Concept>
+
+<Concept title="Grids in games">
+
+<Def>A game grid stores one value per cell, such as a tile type or an item ID.</Def>
+
+<Points>
+
+- Named constants make the values readable.
+- Checking one cell is `O(1)`, however large the map is.
+
+</Points>
+
+<Code kind="snippet">
+
+```csharp
+const int Wall = 1;
+
+int[,] tiles = new int[3, 3];
+tiles[1, 1] = Wall;
+
+Console.WriteLine(tiles[1, 1] == Wall);
+Console.WriteLine(tiles[0, 0] == Wall);
+```
+
+</Code>
+
+<Output text={`True
+False`} />
+
+| Game feature | Each cell holds |
+|---|---|
+| Tile map | floor, wall or water |
+| Board game | which piece is there |
+| Inventory | an item ID, or 0 for empty |
+
+</Concept>
+
+</Subtopic>
+
+</Part>
+
+<Part topic="stage-02-dsa-core/arrays-grids" n={3}>
+
+<Subtopic id="stage-02-dsa-core/arrays-grids/grid-world" flat>
+
+<Concept title="Grid to world">
+
+<Def>To find where a cell is in the world, multiply its grid position by the cell size and add the grid's origin.</Def>
+
+<Points>
+
+- The formula gives the cell's edge.
+- Add half a cell to get its centre.
+
+</Points>
+
+<Why>Objects are placed by world position, while game rules often work in cells.</Why>
+
+<Code kind="snippet">
+
+```csharp
+float originX = 10f;
+float cellSize = 2f;
+int cellX = 3;
+
+float edge = originX + cellX * cellSize;
+float centre = edge + cellSize / 2f;
+
+Console.WriteLine(edge);
+Console.WriteLine(centre);
+```
+
+</Code>
+
+<Output text={`16
+17`} />
+
+</Concept>
+
+<Concept title="World to grid">
+
+<Def>To find which cell a position is in, divide its distance from the origin by the cell size and round down.</Def>
+
+<Points>
+
+- Round **down** with `Math.Floor`. In Unity, use `Mathf.FloorToInt`.
+- A plain `(int)` cast rounds towards zero, which is wrong for negative values.
+- The result may be outside the grid, so check it before using it.
+
+</Points>
+
+<GridFigure kind="world" />
+
+<Code kind="snippet">
+
+```csharp
+float originX = 10f;
+float cellSize = 2f;
+float inside = 17.5f;
+float before = 9f;
+
+Console.WriteLine((int)Math.Floor((inside - originX) / cellSize));
+Console.WriteLine((int)Math.Floor((before - originX) / cellSize));
+Console.WriteLine((int)((before - originX) / cellSize));
+```
+
+</Code>
+
+<Output text={`3
+-1
+0`} />
+
+<Breakdown items={[
+  {
+    "t": "inside - originX",
+    "k": "operator",
+    "d": "The distance from the start of the grid: 7.5."
+  },
+  {
+    "t": "/ cellSize",
+    "k": "operator",
+    "d": "How many cells that distance covers: 3.75."
+  },
+  {
+    "t": "Math.Floor",
+    "k": "method",
+    "d": "Rounds down, so 3.75 is cell 3 and -0.5 is cell -1."
+  }
+]} />
+
+</Concept>
+
+</Subtopic>
+
+</Part>
+
+<Part topic="stage-02-dsa-core/arrays-grids" n={4}>
+
+<Subtopic id="stage-02-dsa-core/arrays-grids/neighbours" flat>
+
+<Concept title="Bounds checks">
+
+<Def>A bounds check confirms that a position is inside the grid before you use it.</Def>
+
+<Points>
+
+- Valid `x` is from `0` to `width - 1`, and valid `y` is from `0` to `height - 1`.
+- Check bounds **before** reading the cell.
+
+</Points>
+
+<Code kind="snippet">
+
+```csharp
+bool InBounds(int x, int y, int width, int height)
+{
+    return x >= 0 && x < width && y >= 0 && y < height;
+}
+
+Console.WriteLine(InBounds(2, 1, 3, 3));
+Console.WriteLine(InBounds(3, 0, 3, 3));
+Console.WriteLine(InBounds(-1, 0, 3, 3));
+```
+
+</Code>
+
+<Output text={`True
+False
+False`} />
+
+</Concept>
+
+<Concept title="4-way neighbours">
+
+<Def>4-way neighbours are the cells directly up, right, down and left of a cell.</Def>
+
+<Points>
+
+- Two offset arrays list the changes to `x` and `y`.
+- Cells on the edge have fewer neighbours, so every result needs a bounds check.
+
+</Points>
+
+<GridFigure kind="neighbours" />
+
+<Code kind="snippet">
+
+```csharp
+int width = 3;
+int height = 3;
+int x = 0;
+int y = 0;
+int count = 0;
+
+int[] dx = { 0, 1, 0, -1 };
+int[] dy = { 1, 0, -1, 0 };
+
+for (int d = 0; d < dx.Length; d++)
+{
+    int nx = x + dx[d];
+    int ny = y + dy[d];
+
+    if (nx >= 0 && nx < width && ny >= 0 && ny < height)
+    {
+        count++;
+    }
+}
+
+Console.WriteLine(count);
+```
+
+</Code>
+
+<Output text="2" note="Cell (0, 0) is a corner, so only 2 of its 4 neighbours exist." />
+
+<Cost time="O(1)" memory="O(1)" why="Always 4 checks, whatever the grid size." />
+
+<Breakdown items={[
+  {
+    "t": "dx · dy",
+    "k": "variable",
+    "d": "Matching offsets: index 0 is up, 1 is right, 2 is down and 3 is left."
+  },
+  {
+    "t": "nx · ny",
+    "k": "variable",
+    "d": "The neighbour's position, which may be outside the grid."
+  }
+]} />
+
+</Concept>
+
+<Concept title="8-way neighbours">
+
+<Def>8-way neighbours are the four side cells plus the four diagonal cells.</Def>
+
+<Points>
+
+- Only the offsets change. The loop stays the same.
+- Choose 4-way for movement along sides, and 8-way when diagonals count.
+
+</Points>
+
+<Code kind="snippet">
+
+```csharp
+int width = 3;
+int height = 3;
+int x = 0;
+int y = 0;
+int count = 0;
+
+int[] dx = { 0, 1, 1, 1, 0, -1, -1, -1 };
+int[] dy = { 1, 1, 0, -1, -1, -1, 0, 1 };
+
+for (int d = 0; d < dx.Length; d++)
+{
+    int nx = x + dx[d];
+    int ny = y + dy[d];
+
+    if (nx >= 0 && nx < width && ny >= 0 && ny < height)
+    {
+        count++;
+    }
+}
+
+Console.WriteLine(count);
+```
+
+</Code>
+
+<Output text="3" />
+
+<Callout type="later">
+Pathfinding in <a href="/learn/stage-08-ai/pathfinding/">8.4 Pathfinding</a> uses this same neighbour loop.
+</Callout>
+
+</Concept>
+
+</Subtopic>
+
+</Part>
+
+## Complete program
+
+One console program that builds a small map, draws it, and checks the cells around the player.
+
+<Code kind="program">
+
+```csharp
+using System;
+
+const int Floor = 0;
+const int Wall = 1;
+
+int width = 4;
+int height = 3;
+float cellSize = 2f;
+
+int[,] map = new int[width, height];
+map[1, 1] = Wall;
+map[2, 1] = Wall;
+
+int playerX = 1;
+int playerY = 0;
+
+for (int y = height - 1; y >= 0; y--)
+{
+    for (int x = 0; x < width; x++)
+    {
+        Console.Write(map[x, y] == Wall ? '#' : '.');
+    }
+    Console.WriteLine();
+}
+
+int[] dx = { 0, 1, 0, -1 };
+int[] dy = { 1, 0, -1, 0 };
+int open = 0;
+
+for (int d = 0; d < dx.Length; d++)
+{
+    int nx = playerX + dx[d];
+    int ny = playerY + dy[d];
+
+    if (nx >= 0 && nx < width && ny >= 0 && ny < height && map[nx, ny] == Floor)
+    {
+        open++;
+    }
+}
+
+Console.WriteLine(open);
+Console.WriteLine(playerX * cellSize + cellSize / 2f);
+```
+
+</Code>
+
+<Output text={`....
+.##.
+....
+2
+3`} note="The last two lines are the open neighbours and the player's world x." />
+
+The map is drawn from the top row down, so `y` counts backwards. The bounds check comes before `map[nx, ny]`, so an outside position is never read.
+
+## Unity usage
+
+A small Unity script that converts between cells and world positions. `MonoBehaviour` and `Vector3` are taught in Stage 4, so for now only read the formulas.
+
+<Code kind="unity" title="GridMapper.cs">
+
+```csharp
+using UnityEngine;
+
+public class GridMapper : MonoBehaviour
+{
+    [SerializeField] private float _cellSize = 1f;
+    [SerializeField] private Vector3 _origin;
+
+    public Vector3 CellCentre(int x, int y)
+    {
+        float halfCell = _cellSize / 2f;
+        return _origin + new Vector3(x * _cellSize + halfCell, y * _cellSize + halfCell, 0f);
+    }
+
+    public Vector2Int WorldToCell(Vector3 position)
+    {
+        Vector3 local = position - _origin;
+        int x = Mathf.FloorToInt(local.x / _cellSize);
+        int y = Mathf.FloorToInt(local.y / _cellSize);
+        return new Vector2Int(x, y);
+    }
+}
+```
+
+</Code>
+
+<LineNotes items={[
+  {
+    "line": "10",
+    "code": "float halfCell = _cellSize / 2f;",
+    "note": "Half a cell moves a position from the edge to the centre."
+  },
+  {
+    "line": "11",
+    "code": "return _origin + new Vector3(x * _cellSize + halfCell, y * _cellSize + halfCell, 0f);",
+    "note": "The grid-to-world formula, using x and y."
+  },
+  {
+    "line": "16",
+    "code": "Vector3 local = position - _origin;",
+    "note": "Finds the distance from the start of the grid."
+  },
+  {
+    "line": "17",
+    "code": "int x = Mathf.FloorToInt(local.x / _cellSize);",
+    "note": "Rounds down, so positions before the origin give negative cells."
+  },
+  {
+    "line": "19",
+    "code": "return new Vector2Int(x, y);",
+    "note": "Returns the cell. Check its bounds before using it."
+  }
+]} />
+
+<Callout type="unity">
+Unity's `Grid` component has a built-in `WorldToCell`, and you'll use it with <a href="/learn/stage-09a-2d/tilemaps/">9A.6 Tilemaps</a>.
+</Callout>
+
+## Common mistakes
+
+<Mistake n={1} title="Swapping x and y">
+<div slot="wrong">
+
+```csharp
+int[,] map = new int[4, 2];
+int x = 3;
+int y = 1;
+int tile = map[y, x];
+// IndexOutOfRangeException
+```
+
+</div>
+<div slot="right">
+
+```csharp
+int[,] map = new int[4, 2];
+int x = 3;
+int y = 1;
+int tile = map[x, y];
+```
+
+</div>
+Use the same order everywhere you create and read the grid.
+</Mistake>
+
+<Mistake n={2} title="Reading a cell before checking bounds">
+<div slot="wrong">
+
+```csharp
+int[,] map = new int[3, 3];
+int x = -1;
+bool open = map[x, 0] == 0 && x >= 0;
+// IndexOutOfRangeException
+```
+
+</div>
+<div slot="right">
+
+```csharp
+int[,] map = new int[3, 3];
+int x = -1;
+bool open = x >= 0 && map[x, 0] == 0;
+```
+
+</div>
+`&&` runs from left to right, so the bounds check must come first.
+</Mistake>
+
+<Mistake n={3} title="Looping one step too far">
+<div slot="wrong">
+
+```csharp
+int[] scores = new int[3];
+for (int i = 0; i <= scores.Length; i++)
+{
+    scores[i] = 1;
+}
+// IndexOutOfRangeException
+```
+
+</div>
+<div slot="right">
+
+```csharp
+int[] scores = new int[3];
+for (int i = 0; i < scores.Length; i++)
+{
+    scores[i] = 1;
+}
+```
+
+</div>
+The last valid index is `Length - 1`.
+</Mistake>
+
+<Mistake n={4} title="Casting instead of rounding down">
+<div slot="wrong">
+
+```csharp
+float position = -1f;
+float cellSize = 2f;
+int cell = (int)(position / cellSize);
+// cell is 0
+```
+
+</div>
+<div slot="right">
+
+```csharp
+float position = -1f;
+float cellSize = 2f;
+int cell = (int)Math.Floor(position / cellSize);
+// cell is -1
+```
+
+</div>
+A cast moves towards zero, which puts negative positions in the wrong cell.
+</Mistake>
+
+<Mistake n={5} title="Using Length as a grid's width">
+<div slot="wrong">
+
+```csharp
+int[,] map = new int[3, 2];
+for (int x = 0; x < map.Length; x++)
+{
+    map[x, 0] = 1;
+}
+// IndexOutOfRangeException
+```
+
+</div>
+<div slot="right">
+
+```csharp
+int[,] map = new int[3, 2];
+for (int x = 0; x < map.GetLength(0); x++)
+{
+    map[x, 0] = 1;
+}
+```
+
+</div>
+On a 2D array, `Length` is the total number of cells, which is 6 here.
+</Mistake>
+
+## Practice exercises
+
+Try each exercise on your own first, in a new console project (`dotnet new console`).
+
+<Exercise n={1} tier="warmup" title="Fill the slots">
+
+Create an `int` array with 5 slots called `inventory`. Set the first slot to 7, and set the last slot to 9 using `Length`. Print the length, the first slot, the last slot, and slot 2.
+
+Expected output:
+
+```text
+5
+7
+9
+0
+```
+
+<div slot="hints">
+
+- The last index is `Length - 1`.
+- Unset slots hold 0.
+
+</div>
+<div slot="solution">
+
+```csharp
+using System;
+
+int[] inventory = new int[5];
+inventory[0] = 7;
+inventory[inventory.Length - 1] = 9;
+
+Console.WriteLine(inventory.Length);
+Console.WriteLine(inventory[0]);
+Console.WriteLine(inventory[4]);
+Console.WriteLine(inventory[2]);
+```
+
+</div>
+</Exercise>
+
+<Exercise n={2} tier="warmup" title="Set up a board">
+
+Create an 8 by 8 `int` grid. Set cell `(7, 0)` to 1. Print both sizes, the total number of cells, and the value of that cell.
+
+Expected output:
+
+```text
+8
+8
+64
+1
+```
+
+<div slot="hints">
+
+- Use `GetLength(0)`, `GetLength(1)` and `Length`.
+
+</div>
+<div slot="solution">
+
+```csharp
+using System;
+
+int[,] board = new int[8, 8];
+board[7, 0] = 1;
+
+Console.WriteLine(board.GetLength(0));
+Console.WriteLine(board.GetLength(1));
+Console.WriteLine(board.Length);
+Console.WriteLine(board[7, 0]);
+```
+
+</div>
+</Exercise>
+
+<Exercise n={3} tier="apply" title="Convert both ways">
+
+A grid starts at world position `(0, 0)` with a cell size of `2.5`.
+
+1. Print the world centre of cell `(4, 2)`: x first, then y.
+2. Print the cell containing world position `(7.6, 3.1)`: x first, then y.
+
+Expected output:
+
+```text
+11.25
+6.25
+3
+1
+```
+
+<div slot="hints">
+
+- Centre is `cell * size + size / 2`.
+- Use `Math.Floor` for the second part.
+
+</div>
+<div slot="solution">
+
+```csharp
+using System;
+
+float cellSize = 2.5f;
+
+Console.WriteLine(4 * cellSize + cellSize / 2f);
+Console.WriteLine(2 * cellSize + cellSize / 2f);
+Console.WriteLine((int)Math.Floor(7.6f / cellSize));
+Console.WriteLine((int)Math.Floor(3.1f / cellSize));
+```
+
+</div>
+</Exercise>
+
+<Exercise n={4} tier="apply" title="Count the neighbours">
+
+Write a method `CountOpen(int x, int y, int width, int height)` that returns how many 4-way neighbours of a cell exist. On a 4 by 4 grid, print the result for cell `(0, 3)` and then cell `(1, 1)`.
+
+Expected output:
+
+```text
+2
+4
+```
+
+<div slot="hints">
+
+- Reuse the `dx` and `dy` arrays.
+- Count only positions that pass the bounds check.
+
+</div>
+<div slot="solution">
+
+```csharp
+using System;
+
+Console.WriteLine(CountOpen(0, 3, 4, 4));
+Console.WriteLine(CountOpen(1, 1, 4, 4));
+
+static int CountOpen(int x, int y, int width, int height)
+{
+    int[] dx = { 0, 1, 0, -1 };
+    int[] dy = { 1, 0, -1, 0 };
+    int count = 0;
+
+    for (int d = 0; d < dx.Length; d++)
+    {
+        int nx = x + dx[d];
+        int ny = y + dy[d];
+
+        if (nx >= 0 && nx < width && ny >= 0 && ny < height)
+        {
+            count++;
+        }
+    }
+
+    return count;
+}
+```
+
+</div>
+</Exercise>
+
+<Exercise n={5} tier="challenge" title="Mine counter">
+
+Make a grid 4 wide and 3 tall with mines at `(0, 0)` and `(2, 1)`. Print one line per row, starting from `y = 0`. Print `*` for a mine, otherwise the number of mines among the cell's 8-way neighbours.
+
+Expected output:
+
+```text
+*211
+12*1
+0111
+```
+
+<div slot="hints">
+
+- Use `bool[,]` for the mines.
+- Loop over `y` on the outside so that each line is one row.
+- Use `Console.Write` inside the row, then `Console.WriteLine()`.
+
+</div>
+<div slot="solution">
+
+```csharp
+using System;
+
+int width = 4;
+int height = 3;
+bool[,] mines = new bool[width, height];
+mines[0, 0] = true;
+mines[2, 1] = true;
+
+int[] dx = { 0, 1, 1, 1, 0, -1, -1, -1 };
+int[] dy = { 1, 1, 0, -1, -1, -1, 0, 1 };
+
+for (int y = 0; y < height; y++)
+{
+    for (int x = 0; x < width; x++)
+    {
+        if (mines[x, y])
+        {
+            Console.Write('*');
+            continue;
+        }
+
+        int count = 0;
+        for (int d = 0; d < dx.Length; d++)
+        {
+            int nx = x + dx[d];
+            int ny = y + dy[d];
+
+            if (nx >= 0 && nx < width && ny >= 0 && ny < height && mines[nx, ny])
+            {
+                count++;
+            }
+        }
+        Console.Write(count);
+    }
+    Console.WriteLine();
+}
+```
+
+</div>
+</Exercise>
+
+## Quick check
+
+<Quiz>
+<Question n={1} q="What is the cost of reading `scores[500]` from an array?" options={["`O(1)`", "`O(log n)`", "`O(n)`", "`O(n²)`"]} answer={0}>
+An array can reach any index directly.
+</Question>
+<Question n={2} q="What is the last valid index of an array with `Length` 6?" options={["`6`", "`5`", "`7`", "`0`"]} answer={1}>
+Indexes start at 0, so the last one is `Length - 1`.
+</Question>
+<Question n={3} q="What does `Length` give for `new int[4, 3]`?" options={["`3`", "`4`", "`7`", "`12`"]} answer={3}>
+On a 2D array, `Length` is the total number of cells.
+</Question>
+<Question n={4} q="Why does adding a slot to an array cost `O(n)`?" options={["Arrays are slow to read", "A new array is made and every item is copied", "The array must be sorted", "It doesn't"]} answer={1}>
+An array's size is fixed, so its items must move to a bigger one.
+</Question>
+<Question n={5} q="With cell size 2 and origin 0, which cell contains world position -1?" options={["`0`", "`-1`", "`1`", "`-2`"]} answer={1}>
+`-1 / 2` is `-0.5`, which rounds down to `-1`.
+</Question>
+<Question n={6} q="Which check is safe when `x` might be -1?" options={["`map[x, 0] == 0 && x >= 0`", "`x >= 0 && map[x, 0] == 0`", "`map[x, 0] == 0`", "`map[x, 0] == 0 || x >= 0`"]} answer={1}>
+The bounds check comes first, so `&&` skips the read when `x` is invalid.
+</Question>
+<Question n={7} q="How many 8-way neighbours does a cell in the middle of a large grid have?" options={["`4`", "`6`", "`8`", "`9`"]} answer={2}>
+Four side cells plus four diagonal cells.
+</Question>
+</Quiz>
+
+## Recap
+
+- An array has a fixed size. Reading or writing by index is `O(1)`.
+- Adding a slot means copying everything, which is `O(n)`.
+- A 2D array uses two indexes. Keep the same `[x, y]` order everywhere.
+- Visiting every cell costs `O(width × height)`.
+- Grid to world: `origin + cell * size`. Add half a cell for the centre.
+- World to grid: `Floor((position - origin) / size)`.
+- Check bounds before reading a neighbour.
+
+**You'll use this again in:** <a href="/learn/stage-02-dsa-core/lists/">2.3 Lists</a> · <a href="/learn/stage-08-ai/pathfinding/">8.4 Pathfinding</a> · <a href="/learn/stage-09a-2d/tilemaps/">9A.6 Tilemaps</a>
+
+## Cheat sheet
+
+<Code kind="snippet" title="Arrays and grids · cheat sheet">
+
+```csharp
+// Arrays
+int[] items = new int[5];
+int last = items[items.Length - 1];     // O(1)
+
+// Grids
+int width = 4;
+int height = 3;
+int[,] map = new int[width, height];
+map[2, 1] = 7;
+
+// Conversions
+float origin = 0f;
+float size = 2f;
+int cell = 2;
+float centre = origin + cell * size + size / 2f;
+int found = (int)Math.Floor((centre - origin) / size);
+
+// Bounds check, then neighbours
+int[] dx = { 0, 1, 0, -1 };
+int[] dy = { 1, 0, -1, 0 };
+int nx = 2 + dx[0];
+int ny = 1 + dy[0];
+bool inside = nx >= 0 && nx < width && ny >= 0 && ny < height;
+```
+
+</Code>
+
+## Official docs
+
+- [Arrays (C# reference)](https://learn.microsoft.com/en-us/dotnet/csharp/language-reference/builtin-types/arrays)
+- [`Array.GetLength`](https://learn.microsoft.com/en-us/dotnet/api/system.array.getlength)
+- [`IndexOutOfRangeException`](https://learn.microsoft.com/en-us/dotnet/api/system.indexoutofrangeexception)
+- [`Math.Floor`](https://learn.microsoft.com/en-us/dotnet/api/system.math.floor)
+- Unity: [`Mathf.FloorToInt`](https://docs.unity3d.com/ScriptReference/Mathf.FloorToInt.html) and [`GridLayout.WorldToCell`](https://docs.unity3d.com/ScriptReference/GridLayout.WorldToCell.html)

@@ -1,0 +1,14 @@
+---
+// "Why it matters": one or two sentences tying the concept to real C# or Unity use.
+---
+<div class="lb-why">
+  <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="2" y="7" width="20" height="12" rx="4"/><path d="M7 13h4M9 11v4M15 12h.01M18 14h.01"/></svg>
+  <div><span class="lb-label">Why it matters</span> <slot /></div>
+</div>
+
+<style>
+  .lb-why { display: flex; gap: 9px; margin: 0 0 12px; font-size: 14.5px; line-height: 1.6; color: var(--text); }
+  .lb-why svg { flex: none; margin-top: 3px; color: var(--accent); }
+  .lb-why :global(p) { display: inline; margin: 0 !important; }
+  .lb-label { font-size: 10.5px; font-weight: 700; letter-spacing: .1em; text-transform: uppercase; color: var(--text-muted); margin-right: 4px; }
+</style>

@@ -1,0 +1,426 @@
+{
+  "$comment": "Learner-facing grouping for the Fundamentals course. This file never changes roadmap IDs: chapters list roadmap topic IDs in roadmap order, and parts group a topic's existing subtopic slugs (contiguous, in roadmap order). Validated at build time by src/lib/courses.ts and tools/check-coverage.mjs.",
+  "chapters": [
+    {
+      "title": "Setup and Professional Habits",
+      "description": "Install Unity and a code editor, put your project under Git with LFS, and build the learning habits every later stage relies on.",
+      "topics": [
+        "stage-00-setup/unity-hub",
+        "stage-00-setup/ide",
+        "stage-00-setup/git",
+        "stage-00-setup/learning-habits"
+      ]
+    },
+    {
+      "title": "C# Basics: Programs, Types and Text",
+      "description": "How a C# program runs, storing values in typed variables, building expressions with operators, and working with text.",
+      "topics": [
+        "stage-01-csharp/how-programs-run",
+        "stage-01-csharp/variables-types",
+        "stage-01-csharp/operators",
+        "stage-01-csharp/strings"
+      ]
+    },
+    {
+      "title": "Control Flow and Methods",
+      "description": "Make decisions, repeat work with loops, and split code into reusable methods.",
+      "topics": [
+        "stage-01-csharp/control-flow",
+        "stage-01-csharp/methods"
+      ]
+    },
+    {
+      "title": "Collections and Debugging",
+      "description": "Store many values in arrays and lists, then find and fix bugs with breakpoints and logging.",
+      "topics": [
+        "stage-01-csharp/arrays-lists",
+        "stage-01-csharp/debugging-csharp"
+      ]
+    },
+    {
+      "title": "Classes and Objects",
+      "description": "Model game things as objects: classes, encapsulation, value vs reference types, static members and enums.",
+      "topics": [
+        "stage-01-csharp/classes-objects",
+        "stage-01-csharp/encapsulation",
+        "stage-01-csharp/value-reference",
+        "stage-01-csharp/static",
+        "stage-01-csharp/enums"
+      ]
+    },
+    {
+      "title": "Inheritance, Interfaces and Composition",
+      "description": "Share and swap behaviour with inheritance, polymorphism and interfaces, and learn why Unity prefers composition.",
+      "topics": [
+        "stage-01-csharp/inheritance",
+        "stage-01-csharp/polymorphism",
+        "stage-01-csharp/interfaces",
+        "stage-01-csharp/composition"
+      ]
+    },
+    {
+      "title": "Organising and Reusing Code",
+      "description": "Keep code tidy with namespaces and naming conventions, and write reusable code with generics.",
+      "topics": [
+        "stage-01-csharp/namespaces",
+        "stage-01-csharp/generics"
+      ]
+    },
+    {
+      "title": "Delegates, Events and LINQ",
+      "description": "Pass methods around, react to events, write lambdas, and query collections with LINQ.",
+      "topics": [
+        "stage-01-csharp/delegates-events",
+        "stage-01-csharp/lambdas",
+        "stage-01-csharp/linq"
+      ]
+    },
+    {
+      "title": "Errors, Memory and Iterators",
+      "description": "Handle errors safely, understand what the garbage collector does, and see how iterators power coroutines.",
+      "topics": [
+        "stage-01-csharp/exceptions",
+        "stage-01-csharp/gc",
+        "stage-01-csharp/iterators"
+      ]
+    },
+    {
+      "title": "Language Features and Unity's C#",
+      "description": "Handy extras like tuples and extension methods, and exactly which C# features Unity supports.",
+      "topics": [
+        "stage-01-csharp/other-features",
+        "stage-01-csharp/unity-csharp-limits"
+      ]
+    }
+  ],
+  "topics": {
+    "stage-00-setup/unity-hub": {
+      "summary": "Install Unity 6.3 LTS with Unity Hub and create your first URP project."
+    },
+    "stage-00-setup/ide": {
+      "summary": "Set up Visual Studio, VS Code or Rider so code completion and debugging work with Unity."
+    },
+    "stage-00-setup/git": {
+      "summary": "Version-control a Unity project with Git, GitHub and LFS, set up the Unity way.",
+      "parts": [
+        {
+          "title": "Git basics",
+          "intro": "The everyday Git commands, on your computer and on GitHub.",
+          "subtopics": [
+            "core-git",
+            "remotes",
+            "branches"
+          ]
+        },
+        {
+          "title": "Git for Unity projects",
+          "intro": "Settings that stop Unity projects from breaking in version control.",
+          "subtopics": [
+            "gitignore",
+            "meta-files",
+            "serialization-settings",
+            "lfs"
+          ]
+        },
+        {
+          "title": "Good commits",
+          "intro": "Writing a history that you and your teammates can read later.",
+          "subtopics": [
+            "commit-messages"
+          ]
+        }
+      ]
+    },
+    "stage-00-setup/learning-habits": {
+      "summary": "Learn from the right docs, spot outdated tutorials, and ask questions that get answered."
+    },
+    "stage-01-csharp/how-programs-run": {
+      "summary": "What happens between writing C# and running it, and the two kinds of errors you will meet."
+    },
+    "stage-01-csharp/variables-types": {
+      "summary": "Store values in variables, pick the right type, and convert between types safely.",
+      "parts": [
+        {
+          "title": "Variables and constants",
+          "intro": "Create variables, give them values, and lock values that must never change.",
+          "subtopics": [
+            "declaring"
+          ]
+        },
+        {
+          "title": "Numbers and precision",
+          "intro": "Whole and decimal number types, and why decimal numbers are only approximately right.",
+          "subtopics": [
+            "numeric-types",
+            "float-precision"
+          ]
+        },
+        {
+          "title": "Text and true/false values",
+          "intro": "bool for yes/no, char for one character, string for text.",
+          "subtopics": [
+            "bool-char-string"
+          ]
+        },
+        {
+          "title": "Type conversion",
+          "intro": "Turn one type into another, and read numbers from text safely on any computer.",
+          "subtopics": [
+            "conversion",
+            "invariant-culture"
+          ]
+        },
+        {
+          "title": "Default and nullable values",
+          "intro": "What a variable holds before you set it, and how to say “no value yet”.",
+          "subtopics": [
+            "nullable-values"
+          ]
+        }
+      ]
+    },
+    "stage-01-csharp/operators": {
+      "summary": "Do maths, compare values and combine conditions with C# operators.",
+      "parts": [
+        {
+          "title": "Doing maths",
+          "intro": "Arithmetic, integer division and remainders.",
+          "subtopics": ["arithmetic"]
+        },
+        {
+          "title": "Comparing and combining",
+          "intro": "Compare values and join conditions together.",
+          "subtopics": ["logic"]
+        },
+        {
+          "title": "Updating values",
+          "intro": "Shorter ways to change a variable.",
+          "subtopics": ["assignment"]
+        },
+        {
+          "title": "Choosing a value",
+          "intro": "Pick between two values and handle missing ones.",
+          "subtopics": ["ternary-null"]
+        }
+      ]
+    },
+    "stage-01-csharp/strings": {
+      "summary": "Build, format and search text, and know why strings never change in place."
+    },
+    "stage-01-csharp/control-flow": {
+      "summary": "Make decisions with if and switch, and repeat work with loops.",
+      "parts": [
+        {
+          "title": "Making decisions",
+          "intro": "Run different code depending on a condition.",
+          "subtopics": [
+            "if-else",
+            "switch"
+          ]
+        },
+        {
+          "title": "Repeating work",
+          "intro": "Run code many times, and control exactly when a loop stops.",
+          "subtopics": [
+            "loops",
+            "jumps"
+          ]
+        }
+      ]
+    },
+    "stage-01-csharp/methods": {
+      "summary": "Write reusable methods that take parameters and return results.",
+      "parts": [
+        {
+          "title": "Parameters and return values",
+          "intro": "Passing data into a method and getting results back.",
+          "subtopics": [
+            "params-returns",
+            "overloading",
+            "ref-out-in"
+          ]
+        },
+        {
+          "title": "Scope and shorthand",
+          "intro": "Where variables live, and a shorter way to write small methods.",
+          "subtopics": [
+            "scope",
+            "expression-bodied"
+          ]
+        }
+      ]
+    },
+    "stage-01-csharp/arrays-lists": {
+      "summary": "Store many values in arrays and List<T>, and loop over them safely.",
+      "parts": [
+        {
+          "title": "Arrays",
+          "intro": "Fixed-size collections, including grids.",
+          "subtopics": [
+            "arrays"
+          ]
+        },
+        {
+          "title": "List<T>",
+          "intro": "Collections that grow and shrink, and how to change them safely.",
+          "subtopics": [
+            "list-basics",
+            "foreach-modify"
+          ]
+        }
+      ]
+    },
+    "stage-01-csharp/debugging-csharp": {
+      "summary": "Read error messages, and use breakpoints and logging to find bugs."
+    },
+    "stage-01-csharp/classes-objects": {
+      "summary": "Create objects from classes, give them data and behaviour, and construct them properly.",
+      "parts": [
+        {
+          "title": "Objects and references",
+          "intro": "Defining a class, creating objects from it, and what a reference is.",
+          "subtopics": [
+            "members",
+            "instances"
+          ]
+        },
+        {
+          "title": "Constructors",
+          "intro": "Several ways to create an object without repeating setup code.",
+          "subtopics": [
+            "constructor-chaining"
+          ]
+        }
+      ]
+    },
+    "stage-01-csharp/encapsulation": {
+      "summary": "Control what other code can see and change, using access modifiers and properties.",
+      "parts": [
+        {
+          "title": "Access modifiers",
+          "intro": "Choose which code can see each member.",
+          "subtopics": [
+            "access-modifiers"
+          ]
+        },
+        {
+          "title": "Properties",
+          "intro": "Controlled access to data, with checks when values change.",
+          "subtopics": [
+            "properties"
+          ]
+        }
+      ]
+    },
+    "stage-01-csharp/value-reference": {
+      "summary": "Why copying a struct and copying a class behave differently."
+    },
+    "stage-01-csharp/static": {
+      "summary": "Share data and methods across all objects, and know when that is a bad idea."
+    },
+    "stage-01-csharp/enums": {
+      "summary": "Name a fixed set of options, like game states or item types."
+    },
+    "stage-01-csharp/inheritance": {
+      "summary": "Build specialised classes on top of a base class.",
+      "parts": [
+        {
+          "title": "Base and derived classes",
+          "intro": "Reuse a base class and extend it.",
+          "subtopics": [
+            "base-derived"
+          ]
+        },
+        {
+          "title": "Overriding and hiding",
+          "intro": "Replace inherited behaviour the right way.",
+          "subtopics": [
+            "virtual-override",
+            "hiding"
+          ]
+        }
+      ]
+    },
+    "stage-01-csharp/polymorphism": {
+      "summary": "Treat different objects through one shared type, and check what type an object really is."
+    },
+    "stage-01-csharp/interfaces": {
+      "summary": "Define contracts any class can implement, and compare them with abstract classes."
+    },
+    "stage-01-csharp/composition": {
+      "summary": "Build objects from small parts instead of deep class trees, the way Unity components work."
+    },
+    "stage-01-csharp/namespaces": {
+      "summary": "Organise code into namespaces and follow C# naming conventions."
+    },
+    "stage-01-csharp/generics": {
+      "summary": "Write one class or method that works with many types, like List<T>."
+    },
+    "stage-01-csharp/delegates-events": {
+      "summary": "Store methods in variables, and notify other code when something happens.",
+      "parts": [
+        {
+          "title": "Delegates",
+          "intro": "Storing methods in variables and calling them later.",
+          "subtopics": [
+            "delegates",
+            "builtin-delegates",
+            "multicast"
+          ]
+        },
+        {
+          "title": "Events",
+          "intro": "Letting other code subscribe, and unsubscribing safely.",
+          "subtopics": [
+            "event-keyword",
+            "leaks"
+          ]
+        }
+      ]
+    },
+    "stage-01-csharp/lambdas": {
+      "summary": "Write short inline functions and avoid the classic captured-variable bug."
+    },
+    "stage-01-csharp/linq": {
+      "summary": "Filter, sort and transform collections in one readable line."
+    },
+    "stage-01-csharp/exceptions": {
+      "summary": "Catch and throw exceptions, and prefer guard clauses for expected problems."
+    },
+    "stage-01-csharp/gc": {
+      "summary": "What the garbage collector does, and why allocations cause frame-time spikes."
+    },
+    "stage-01-csharp/iterators": {
+      "summary": "How foreach and yield return work under the hood, the basis of Unity coroutines."
+    },
+    "stage-01-csharp/other-features": {
+      "summary": "Three handy extras: tuples, extension methods and custom equality for dictionary keys.",
+      "parts": [
+        {
+          "title": "Tuples",
+          "intro": "Return several values at once.",
+          "subtopics": [
+            "tuples"
+          ]
+        },
+        {
+          "title": "Extension methods",
+          "intro": "Add methods to types you do not own.",
+          "subtopics": [
+            "extension-methods"
+          ]
+        },
+        {
+          "title": "Equality for dictionary keys",
+          "intro": "Make your own types work correctly as dictionary keys.",
+          "subtopics": [
+            "equality"
+          ]
+        }
+      ]
+    },
+    "stage-01-csharp/unity-csharp-limits": {
+      "summary": "Which C# version Unity uses, and which newer features to avoid."
+    }
+  }
+}

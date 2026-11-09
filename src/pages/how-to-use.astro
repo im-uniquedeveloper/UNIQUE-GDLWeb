@@ -1,0 +1,29 @@
+---
+import DocsLayout from '../layouts/DocsLayout.astro';
+---
+<DocsLayout title="How to use this site" description="How lessons are organised and how to study with them.">
+  <div class="lesson-head">
+    <nav class="crumbs" aria-label="Breadcrumb"><a href="/">Roadmap</a><span>›</span><span>How to use</span></nav>
+    <h1>How to use this site</h1>
+    <p class="lede">Each roadmap topic is one lesson. Each lesson follows the same pattern, so you always know where to look.</p>
+  </div>
+  <article class="prose">
+    <h2 id="lesson-pattern">The lesson pattern</h2>
+    <ol>
+      <li><strong>What you'll learn</strong>: one line per roadmap subtopic.</li>
+      <li><strong>Simple definition</strong>: one or two plain-English sentences.</li>
+      <li><strong>Why it matters in games</strong>: a real situation where you need it.</li>
+      <li><strong>Detailed explanation</strong>: one section for every subtopic in the roadmap, each with its own explanation, code and Unity note. Tick <em>Mark as understood</em> when you are done.</li>
+      <li><strong>Key points</strong>, <strong>Syntax</strong>, <strong>Examples</strong> and <strong>Unity usage</strong>.</li>
+      <li><strong>Common mistakes</strong>: wrong code next to right code, with the reason.</li>
+      <li><strong>Practice exercises</strong> in three levels: Warm-up, Apply, Challenge. Try first, then open the hints, then the solution.</li>
+      <li><strong>Quick check</strong>: a short quiz.</li>
+    </ol>
+    <h2 id="progress">Your progress</h2>
+    <p>Progress is saved in this browser only. The dots in the sidebar show which topics you have started (half) or finished (full). A small green dot after a topic title means its lesson is available.</p>
+    <h2 id="versions">Unity versions</h2>
+    <p>The site targets <strong>Unity 6.3 LTS with URP</strong>. Where Unity 2022.3 is different, a version note explains it. Use the version menu in the top bar to choose which version notes are shown.</p>
+    <h2 id="shortcuts">Shortcuts</h2>
+    <p><kbd>Ctrl</kbd> + <kbd>K</kbd> focuses the topic filter in the sidebar.</p>
+  </article>
+</DocsLayout>

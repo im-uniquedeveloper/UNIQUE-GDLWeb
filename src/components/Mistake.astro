@@ -1,0 +1,13 @@
+---
+// Usage: <Mistake n={1} title="..."> <div slot="wrong">```code```</div> <div slot="right">```code```</div> why text </Mistake>
+interface Props { n: number; title: string }
+const { n, title } = Astro.props;
+---
+<article class="mistake">
+  <header><span class="n">#{n}</span><span>{title}</span></header>
+  <div class="cols">
+    <div class="col wrong"><div class="col-label">✗ Wrong</div><slot name="wrong" /></div>
+    <div class="col right"><div class="col-label">✓ Right</div><slot name="right" /></div>
+  </div>
+  <div class="why"><slot /></div>
+</article>

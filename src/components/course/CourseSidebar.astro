@@ -1,0 +1,265 @@
+---
+// "Your Classroom" sidebar for a course (modelled on the old Learning Studio sidebar).
+// Used on the course overview AND on that course's lesson pages, so learners see
+// chapters and lessons instead of the full 14-stage roadmap.
+//  - pinned header + Course Overview link, then a scrollable chapter list
+//  - each chapter: "CHAPTER 0N" label + title, one button that expands its lessons
+//  - the chapter holding the current lesson starts expanded; the current lesson is highlighted
+//  - lesson status: ✓ all subtopics understood · ◐ started · ○ lesson ready · • coming soon
+//  - a small per-chapter "n/m done" appears once there is progress in that chapter
+// Uses the shared .sidebar class, so it becomes the slide-out drawer below 1200px.
+import DrawerNav from '../DrawerNav.astro';
+import type { ResolvedChapter } from '../../lib/courses';
+
+interface Props {
+  courseTitle: string;
+  courseUrl: string;
+  navKey: string;
+  chapters: ResolvedChapter[];
+  /** roadmap topic ID of the lesson being viewed (lesson pages) */
+  currentTopic?: string;
+  /** true on the course overview page */
+  overview?: boolean;
+}
+const { courseTitle, courseUrl, navKey, chapters, currentTopic, overview = false } = Astro.props;
+const currentChapter = chapters.find((c) => c.topics.some((t) => t.topic.id === currentTopic));
+const openChapters = currentChapter ? [currentChapter.num] : overview ? [1] : [];
+const pad = (n: number) => String(n).padStart(2, '0');
+const book = 'M2 5.5A1.5 1.5 0 0 1 3.5 4H9a3 3 0 0 1 3 3v13a2.5 2.5 0 0 0-2.5-2.5H3.5A1.5 1.5 0 0 1 2 16zM22 5.5A1.5 1.5 0 0 0 20.5 4H15a3 3 0 0 0-3 3v13a2.5 2.5 0 0 1 2.5-2.5h6a1.5 1.5 0 0 0 1.5-1.5z';
+---
+<aside class="sidebar course-sidebar" id="sidebar" aria-label={`${courseTitle}: chapters and lessons`}>
+  <DrawerNav activeNav={navKey} />
+
+  <div class="cs-pinned">
+    <div class="cs-top">
+      <span class="cs-label">Your classroom</span>
+      <button type="button" class="cs-collapse" data-cs-collapse aria-label="Hide sidebar" title="Hide sidebar">
+        <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="3" width="18" height="18" rx="3"/><path d="M9 3v18M16 10l-2 2 2 2"/></svg>
+      </button>
+    </div>
+    <a class="cs-overview" href={courseUrl} aria-current={overview ? 'page' : undefined}>
+      <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d={book}/></svg>
+      <span>Course overview</span>
+    </a>
+  </div>
+
+  <nav class="cs-scroll" aria-label="Chapters and lessons">
+    <ol class="cs-chapters">
+      {chapters.map((c) => {
+        const open = openChapters.includes(c.num);
+        const isCurrent = c === currentChapter;
+        return (
+          <li class:list={['cs-chapter', { 'has-current': isCurrent }]} data-cs-chapter={c.id}>
+            <button type="button" class="cs-row" aria-expanded={open ? 'true' : 'false'} aria-controls={`cs-${c.id}`} data-cs-row={c.id}>
+              <span class="cs-text">
+                <span class="cs-kicker">
+                  Chapter {pad(c.num)}
+                  <span class="cs-chprog" data-cs-chprog hidden></span>
+                </span>
+                <span class="cs-title">{c.title}</span>
+              </span>
+              <svg class="cs-chev" width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m9 6 6 6-6 6"/></svg>
+            </button>
+            <ul class="cs-topics" id={`cs-${c.id}`} hidden={!open}>
+              {c.topics.map((t) => {
+                const subs = t.topic.subtopics.map((s) => s.id).join(',');
+                const active = t.topic.id === currentTopic;
+                const inner = (
+                  <>
+                    <span class="cs-status" aria-hidden="true">
+                      <svg class="i-check" width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"><path d="m5 12 4.5 4.5L19 7"/></svg>
+                      <svg class="i-half" width="11" height="11" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9" fill="none" stroke="currentColor" stroke-width="2.4"/><path d="M12 3a9 9 0 0 1 0 18z" fill="currentColor"/></svg>
+                      <svg class="i-ring" width="11" height="11" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4"><circle cx="12" cy="12" r="9"/></svg>
+                      <span class="i-dot"></span>
+                    </span>
+                    <span class="cs-tnum">{t.topic.num}</span>
+                    <span class="cs-ttitle">{t.topic.title}</span>
+                    <span class="sr-only" data-cs-sr>{t.hasLesson ? '(lesson ready)' : '(coming soon)'}</span>
+                  </>
+                );
+                return (
+                  <li>
+                    {t.hasLesson ? (
+                      <a class:list={['cs-topic', 'is-ready', { 'is-active': active }]} href={t.url} data-subs={subs}
+                        aria-current={active ? 'page' : undefined}>{inner}</a>
+                    ) : (
+                      <span class:list={['cs-topic', 'is-soon', { 'is-active': active }]} data-subs={subs}
+                        aria-disabled="true" aria-current={active ? 'page' : undefined} title="Lesson coming soon">{inner}</span>
+                    )}
+                  </li>
+                );
+              })}
+            </ul>
+          </li>
+        );
+      })}
+    </ol>
+  </nav>
+</aside>
+
+<button type="button" class="cs-reopen" data-cs-reopen aria-label="Show sidebar" title="Show sidebar">
+  <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="3" width="18" height="18" rx="3"/><path d="M9 3v18M14 10l2 2-2 2"/></svg>
+</button>
+
+<script>
+  // Collapse on wide screens (remembered in this browser); close the drawer on small screens.
+  const KEY = 'ugdl-course-sidebar';
+  const body = document.body;
+  const setCollapsed = (v: boolean) => {
+    body.classList.toggle('cs-collapsed', v);
+    try { localStorage.setItem(KEY, v ? 'collapsed' : 'open'); } catch { /* ignore */ }
+  };
+  try { if (localStorage.getItem(KEY) === 'collapsed') body.classList.add('cs-collapsed'); } catch { /* ignore */ }
+  document.querySelector('[data-cs-collapse]')?.addEventListener('click', () => {
+    if (window.matchMedia('(max-width: 1199px)').matches) {
+      (document.querySelector('[data-menu-close]') as HTMLElement | null)?.click();
+    } else setCollapsed(true);
+  });
+  document.querySelector('[data-cs-reopen]')?.addEventListener('click', () => {
+    setCollapsed(false);
+    (document.querySelector('[data-cs-collapse]') as HTMLElement | null)?.focus();
+  });
+
+  // Chapter row: one button. Opening shows its lessons; on the course overview it also
+  // jumps to that chapter (the overview page listens for "course:chapter").
+  document.querySelectorAll<HTMLButtonElement>('[data-cs-row]').forEach((btn) => {
+    btn.addEventListener('click', () => {
+      const list = document.getElementById(btn.getAttribute('aria-controls')!);
+      const open = btn.getAttribute('aria-expanded') !== 'true';
+      btn.setAttribute('aria-expanded', String(open));
+      if (list) list.hidden = !open;
+      if (open) document.dispatchEvent(new CustomEvent('course:chapter', { detail: btn.dataset.csRow }));
+    });
+  });
+
+  // Keep the current lesson in view inside the scrollable chapter list
+  const active = document.querySelector<HTMLElement>('.cs-topic.is-active');
+  const scroller = document.querySelector<HTMLElement>('.course-sidebar .cs-scroll');
+  if (active && scroller && scroller.scrollHeight > scroller.clientHeight) {
+    const top = active.getBoundingClientRect().top - scroller.getBoundingClientRect().top;
+    scroller.scrollTop += top - scroller.clientHeight / 3;
+  }
+
+  // Progress (same store as lessons): ✓ all subtopics · ◐ some · per-chapter "n/m done"
+  function renderStatus() {
+    let progress: Record<string, true> = {};
+    try { progress = JSON.parse(localStorage.getItem('ugdl-progress') || '{}'); } catch { /* ignore */ }
+    document.querySelectorAll<HTMLElement>('.course-sidebar .cs-chapter').forEach((ch) => {
+      let done = 0;
+      const rows = [...ch.querySelectorAll<HTMLElement>('.cs-topic[data-subs]')];
+      rows.forEach((row) => {
+        const ids = row.dataset.subs ? row.dataset.subs.split(',') : [];
+        const n = ids.filter((id) => progress[id]).length;
+        const isDone = ids.length > 0 && n === ids.length;
+        row.classList.toggle('is-done', isDone);
+        row.classList.toggle('is-started', n > 0 && !isDone);
+        if (isDone) done++;
+        const sr = row.querySelector<HTMLElement>('[data-cs-sr]');
+        if (sr) {
+          const base = row.classList.contains('is-ready') ? 'lesson ready' : 'coming soon';
+          sr.textContent = `(${base}${isDone ? ', completed' : n > 0 ? `, ${n} of ${ids.length} subtopics understood` : ''})`;
+        }
+      });
+      const chip = ch.querySelector<HTMLElement>('[data-cs-chprog]');
+      if (chip) {
+        chip.hidden = done === 0;
+        chip.textContent = `· ${done}/${rows.length} done`;
+      }
+    });
+  }
+  renderStatus();
+  window.addEventListener('storage', (e) => e.key === 'ugdl-progress' && renderStatus());
+  // Ticking "Mark as understood" on a lesson page updates the sidebar immediately
+  document.addEventListener('change', (e) => {
+    if ((e.target as Element).matches?.('input[data-progress-id]')) setTimeout(renderStatus, 0);
+  });
+</script>
+
+<style>
+  /* Compact "classroom" sidebar, modelled on the old Learning Studio .left-sidebar */
+  .course-sidebar { padding: 20px 14px 0; background: var(--bg-elev); border-right: 1px solid var(--border); }
+  /* Wide screens: fills its grid column; header + overview stay pinned, only the chapter list scrolls.
+     (Below 1200px the shared drawer sets the width.) */
+  @media (min-width: 1200px) {
+    .course-sidebar { width: 100%; display: flex; flex-direction: column; overflow: hidden; }
+    .cs-pinned { flex: none; }
+    .cs-scroll { flex: 1; min-height: 0; overflow-y: auto; overscroll-behavior: contain; padding-bottom: 24px; }
+  }
+  .cs-top { display: flex; align-items: center; justify-content: space-between; padding: 0 6px 10px; }
+  .cs-label { font-size: 10.5px; font-weight: 700; letter-spacing: .13em; text-transform: uppercase; color: var(--text-muted); }
+  .cs-collapse {
+    display: inline-flex; align-items: center; justify-content: center; padding: 6px;
+    border: 0; border-radius: 6px; background: transparent; color: var(--text-muted); cursor: pointer;
+  }
+  .cs-collapse:hover { background: var(--bg-soft); color: var(--accent); }
+
+  .cs-overview {
+    display: flex; align-items: center; gap: 10px; padding: 12px 8px; margin: 0 0 4px; border-radius: 8px;
+    border-bottom: 1px solid var(--border); font-size: 14px; font-weight: 600; color: var(--text);
+  }
+  .cs-overview:hover { color: var(--accent); text-decoration: none; }
+  .cs-overview svg { color: var(--text-muted); }
+  .cs-overview[aria-current='page'] { color: var(--accent); }
+  .cs-overview[aria-current='page'] svg { color: var(--accent); }
+
+  .cs-chapters { list-style: none; margin: 0; padding: 0; }
+  .cs-chapter { border-bottom: 1px solid var(--border); padding: 4px 0; }
+
+  /* One button per chapter: "CHAPTER 0N" + title · chevron */
+  .cs-row {
+    width: 100%; display: flex; align-items: center; gap: 10px; padding: 10px 6px; border: 0; border-radius: 8px;
+    background: transparent; color: var(--text); font: inherit; text-align: left; cursor: pointer;
+  }
+  .cs-row:hover .cs-title { color: var(--accent); }
+  .cs-text { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 3px; }
+  .cs-kicker { font-size: 10px; font-weight: 700; letter-spacing: .12em; text-transform: uppercase; color: var(--text-muted); font-variant-numeric: tabular-nums; }
+  .cs-chprog { letter-spacing: .04em; text-transform: none; font-weight: 600; color: var(--ok); }
+  .cs-title { font-size: 13px; font-weight: 650; line-height: 1.4; }
+  .cs-chev { flex: none; color: var(--text-muted); transition: transform .18s ease; }
+  .cs-row[aria-expanded='true'] .cs-chev { transform: rotate(90deg); }
+  .cs-chapter.has-current .cs-kicker { color: var(--accent); }
+  /* GDL behaviour kept on the overview: chapter currently in view gets an accent bar */
+  .cs-chapter.is-current .cs-title { color: var(--accent); }
+  .cs-chapter.is-current .cs-row { box-shadow: inset 2px 0 0 var(--accent); border-radius: 0 8px 8px 0; }
+
+  /* Lessons: status icon · number · title, indented under the chapter */
+  .cs-topics { list-style: none; margin: 0; padding: 2px 0 8px 6px; display: grid; gap: 2px; }
+  .cs-topics[hidden] { display: none; }
+  .cs-topic {
+    display: flex; align-items: flex-start; gap: 9px; padding: 8px 10px; border-radius: 8px;
+    border: 1px solid transparent; font-size: 12.5px; line-height: 1.45; color: var(--text-muted);
+  }
+  .cs-topic.is-ready:hover { background: var(--bg-soft); color: var(--text); text-decoration: none; }
+  .cs-topic.is-soon { color: var(--text-faint); cursor: default; }
+  /* Current lesson: tinted row with a subtle accent border */
+  .cs-topic.is-active {
+    background: var(--accent-soft); color: var(--text); font-weight: 650;
+    border-color: color-mix(in srgb, var(--accent) 22%, transparent);
+  }
+  .cs-topic.is-active .cs-tnum { color: var(--accent); opacity: 1; }
+  .cs-status { flex: none; width: 12px; height: 18px; display: grid; place-items: center; }
+  .cs-status > * { display: none; }
+  .cs-topic.is-ready .i-ring { display: block; color: var(--accent); }
+  .cs-topic.is-soon .i-dot { display: block; width: 6px; height: 6px; border-radius: 50%; background: var(--border-strong); }
+  .cs-topic.is-active.is-soon .i-dot { background: var(--accent); box-shadow: 0 0 0 3px color-mix(in srgb, var(--accent) 22%, transparent); }
+  .cs-topic.is-started .i-ring, .cs-topic.is-started .i-dot { display: none; }
+  .cs-topic.is-started .i-half { display: block; color: var(--accent); }
+  .cs-topic.is-done .i-ring, .cs-topic.is-done .i-dot, .cs-topic.is-done .i-half { display: none; }
+  .cs-topic.is-done .i-check { display: block; color: var(--ok); }
+  .cs-tnum { flex: none; min-width: 26px; margin-top: 1px; font: 500 11px var(--font-mono); opacity: .8; white-space: nowrap; }
+  .cs-topic.is-ready .cs-tnum { color: var(--accent); opacity: 1; }
+  .cs-ttitle { flex: 1; min-width: 0; }
+  .cs-row:focus-visible, .cs-topic:focus-visible, .cs-overview:focus-visible { outline: 2px solid var(--accent); outline-offset: 1px; }
+
+  /* Collapsed (wide screens only) */
+  .cs-reopen {
+    display: none; position: fixed; left: 16px; top: calc(var(--header-h) + 16px); z-index: 30;
+    width: 40px; height: 40px; place-items: center; border-radius: 8px;
+    border: 1px solid var(--border); background: var(--bg-elev); color: var(--text-muted); cursor: pointer;
+  }
+  .cs-reopen:hover { color: var(--accent); border-color: var(--accent); }
+  @media (min-width: 1200px) {
+    :global(body.cs-collapsed) .course-sidebar { display: none; }
+    :global(body.cs-collapsed) .cs-reopen { display: grid; }
+  }
+</style>

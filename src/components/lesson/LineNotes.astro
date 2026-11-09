@@ -1,0 +1,46 @@
+---
+// Always-visible, line-by-line explanation of the code block directly above it.
+//   <LineNotes items={[{ line: '1', code: 'using UnityEngine;', note: 'Imports …' }, …]} />
+// line: a line number or range ("16–19") in the code block above; code: that line without comments.
+// Short `inline code` in notes is written with backticks.
+interface Item { line: string; code: string; note: string }
+interface Props { items: Item[]; title?: string }
+const { items, title = 'Line by line' } = Astro.props;
+const esc = (s: string) => s.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;');
+const fmt = (s: string) => esc(s).replace(/`([^`]+)`/g, '<code>$1</code>');
+---
+<section class="line-notes" aria-label={title} data-line-notes>
+  <p class="ln-title">{title}</p>
+  <ol class="ln-list">
+    {items.map((it) => (
+      <li class="ln-item" data-line={it.line}>
+        <span class="ln-num" aria-label={`Line ${it.line}`}>{it.line}</span>
+        <div class="ln-text">
+          <code class="ln-code">{it.code}</code>
+          <p class="ln-note" set:html={fmt(it.note)} />
+        </div>
+      </li>
+    ))}
+  </ol>
+</section>
+
+<style>
+  .line-notes { margin: -4px 0 18px; padding: 6px 18px; border: 1px solid var(--border); border-radius: 10px; background: var(--bg-elev); }
+  .ln-title { margin: 10px 0 4px !important; font-size: 10.5px; font-weight: 700; letter-spacing: .1em; text-transform: uppercase; color: var(--text-muted); }
+  .ln-list { list-style: none; margin: 0 !important; padding: 0 !important; }
+  .ln-item { display: flex; gap: 16px; padding: 12px 0; margin: 0 !important; border-bottom: 1px solid var(--border); }
+  .ln-item:last-child { border-bottom: 0; }
+  .ln-num { flex: none; min-width: 38px; padding-top: 2px; text-align: right; font: 500 11px var(--font-mono); color: var(--text-muted); font-variant-numeric: tabular-nums; }
+  .ln-text { min-width: 0; flex: 1; }
+  .ln-code {
+    display: block; padding: 0 !important; border: 0 !important; background: none !important; white-space: pre-wrap; overflow-wrap: anywhere;
+    font: 600 13px/1.5 var(--font-mono); color: var(--text); font-variant-ligatures: none;
+  }
+  .ln-note { margin: 3px 0 0 !important; font-size: 13.5px; line-height: 1.55; color: var(--text-muted); }
+  @media (max-width: 600px) {
+    .line-notes { padding: 4px 12px; }
+    .ln-item { gap: 10px; }
+    .ln-num { min-width: 30px; }
+    .ln-code { font-size: 12px; }
+  }
+</style>

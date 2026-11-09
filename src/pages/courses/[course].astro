@@ -1,0 +1,422 @@
+---
+import { getCollection } from 'astro:content';
+import BaseLayout from '../../layouts/BaseLayout.astro';
+import CourseSidebar from '../../components/course/CourseSidebar.astro';
+import { allCourses, resolveCourse, type CourseDef } from '../../lib/courses';
+import { stageName, stageUrl, displayTitle } from '../../lib/roadmap';
+
+// One overview page per course: /courses/fundamentals/, /courses/dsa/, /courses/math/, …
+export function getStaticPaths() {
+  return allCourses.map((def) => ({ params: { course: def.key }, props: { def } }));
+}
+interface Props { def: CourseDef }
+
+const lessonIds = new Set((await getCollection('lessons')).map((l) => l.data.topic));
+const course = resolveCourse(Astro.props.def, lessonIds);
+const stageList = course.stages.map((s) => `${stageName(s)}: ${displayTitle(s)}`);
+const listText = (xs: string[]) => (xs.length < 2 ? xs.join('') : `${xs.slice(0, -1).join(', ')} and ${xs[xs.length - 1]}`);
+const pad = (n: number) => String(n).padStart(2, '0');
+const chevron = 'm9 6 6 6-6 6';
+const LEARN_PREVIEW = 3; // learning outcomes shown before "Show all"
+
+// Which chapters come from which roadmap stage, e.g. "Chapter 1" / "Chapters 2–7"
+const chapterSpan = (stageId: string) => {
+  const nums = course.chapters.filter((c) => c.stages.some((s) => s.id === stageId)).map((c) => c.num);
+  return nums.length === 1 ? `Chapter ${nums[0]}` : `Chapters ${nums[0]}–${nums[nums.length - 1]}`;
+};
+---
+<BaseLayout title={course.title} description={course.description} active="learn" activeNav={course.key}>
+  <div class="course-layout">
+    <CourseSidebar courseTitle={course.title} courseUrl={course.url} navKey={course.key} chapters={course.chapters} overview />
+
+    <main id="main" class="course-main">
+      <div class="course-inner">
+        <!-- ================= 1. Overview: what am I learning, where do I start ================= -->
+        <header class="co-head">
+          <nav class="co-crumbs" aria-label="Breadcrumb">
+            <a href="/">Home</a>
+            <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d={chevron}/></svg>
+            <span aria-current="page">{course.navLabel}</span>
+          </nav>
+          <p class="co-kicker">Course overview</p>
+          <h1>{course.title}</h1>
+          <p class="co-lede">{course.description}</p>
+          <ul class="co-meta" aria-label="Course size">
+            <li>
+              <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M2 5.5A1.5 1.5 0 0 1 3.5 4H9a3 3 0 0 1 3 3v13a2.5 2.5 0 0 0-2.5-2.5H3.5A1.5 1.5 0 0 1 2 16zM22 5.5A1.5 1.5 0 0 0 20.5 4H15a3 3 0 0 0-3 3v13a2.5 2.5 0 0 1 2.5-2.5h6a1.5 1.5 0 0 0 1.5-1.5z"/></svg>
+              {course.topicCount} topics
+            </li>
+            <li>{course.chapters.length} chapters</li>
+            <li>{course.lessonsReady} {course.lessonsReady === 1 ? 'lesson' : 'lessons'} ready</li>
+          </ul>
+        </header>
+
+        <section class="co-card co-progress" data-progress-group={course.subtopicIds.join(',')} aria-label="Your progress">
+          <div class="cp-row">
+            <p class="cp-count" data-progress-text>0 of {course.subtopicCount} subtopics understood</p>
+            {course.firstLesson ? (
+              <a class="btn primary sm" href={course.firstLesson.url}>
+                Start Learning
+                <svg class="arrow" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12h14M13 6l6 6-6 6"/></svg>
+              </a>
+            ) : (
+              <span class="btn primary sm is-disabled" aria-disabled="true">Start Learning · Coming soon</span>
+            )}
+          </div>
+          <div class="bar"><span data-progress-bar></span></div>
+          {course.firstLesson && (
+            <p class="cp-next">Next ready lesson: <a href={course.firstLesson.url}>{course.firstLesson.topic.num} {course.firstLesson.topic.title}</a></p>
+          )}
+        </section>
+
+        <div class="co-tip" role="note">
+          <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 18h6M10 21h4M12 3a6 6 0 0 0-3.5 10.9c.6.4 1 1.1 1 1.8V16h5v-.3c0-.7.4-1.4 1-1.8A6 6 0 0 0 12 3z"/></svg>
+          <p>{course.tip} Use the <a href="/#roadmap">guided roadmap</a> for the full learning order.</p>
+        </div>
+
+        <!-- ================= 2. Curriculum: which chapter comes next, which lessons exist ================= -->
+        <section id="curriculum" class="co-curriculum" aria-labelledby="curriculum-title">
+          <div class="cc-head">
+            <div>
+              <p class="co-kicker">Start here</p>
+              <h2 id="curriculum-title">Course curriculum</h2>
+            </div>
+            <div class="cc-tools">
+              <span class="cc-count">{course.chapters.length} chapters · {course.topicCount} topics</span>
+              <button type="button" class="cc-toggle-all" data-expand-all aria-pressed="false">Expand all</button>
+            </div>
+          </div>
+
+          <div class="chapters">
+            {course.chapters.map((c) => {
+              const ready = c.topics.filter((t) => t.hasLesson).length;
+              return (
+                <details class="chapter" id={c.id} open={c.num === 1} data-chapter>
+                  <summary>
+                    <span class="ch-text">
+                      <span class="ch-kicker">Chapter {pad(c.num)}</span>
+                      <h3 class="ch-title">{c.title}</h3>
+                      <span class="ch-desc">{c.description}</span>
+                    </span>
+                    <span class="ch-side">
+                      <span class="ch-count">{c.topics.length} topics</span>
+                      {ready > 0 && <span class="ch-ready">{ready} ready</span>}
+                      <svg class="ch-chev" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m6 9 6 6 6-6"/></svg>
+                    </span>
+                  </summary>
+                  <ul class="topics">
+                    {c.topics.map((t) => {
+                      const subs = t.topic.subtopics.map((s) => s.title);
+                      const partTitles = t.parts.map((p) => p.title);
+                      const inner = (
+                        <>
+                          <span class="t-num">{t.topic.num}</span>
+                          <span class="t-main">
+                            <span class="t-title">{t.topic.title}</span>
+                            {t.summary && (
+                              <span class="t-desc" title={`Subtopics: ${subs.join(' · ')}`}>
+                                <span class="t-desc-text">{t.summary}</span>
+                                {partTitles.length > 0 && (
+                                  <span class="t-more" title={`Parts: ${partTitles.join(' · ')}`}>{partTitles.length} parts</span>
+                                )}
+                                {/* course summaries are hand-written; otherwise the visible text already is the subtopic list */}
+                                {course.summaries === 'authored' && (
+                                  <span class="sr-only">{partTitles.length > 0 && `Parts: ${partTitles.join(', ')}. `}Subtopics: {subs.join(', ')}</span>
+                                )}
+                              </span>
+                            )}
+                          </span>
+                          {t.hasLesson
+                            ? <span class="t-status ready">Lesson ready</span>
+                            : <span class="t-status soon">Coming soon</span>}
+                          {t.hasLesson
+                            ? <svg class="t-arrow" width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d={chevron}/></svg>
+                            : <span class="t-arrow-space" aria-hidden="true"></span>}
+                        </>
+                      );
+                      return (
+                        <li>
+                          {t.hasLesson
+                            ? <a class="topic is-ready" href={t.url}>{inner}</a>
+                            : <div class="topic is-soon" aria-disabled="true">{inner}</div>}
+                        </li>
+                      );
+                    })}
+                  </ul>
+                </details>
+              );
+            })}
+          </div>
+        </section>
+
+        <!-- ================= 3. About this course: secondary information ================= -->
+        <section class="co-about" aria-labelledby="about-title">
+          <p class="co-kicker">More about this course</p>
+          <h2 id="about-title">About this course</h2>
+
+          <div class="co-card co-learn">
+            <h3>What you'll learn</h3>
+            <ul id="learn-list" data-learn-list>
+              {course.learn.map((item, i) => (
+                <li class:list={{ 'is-extra': i >= LEARN_PREVIEW }}>
+                  <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m5 12 4.5 4.5L19 7"/></svg>
+                  <span>{item}</span>
+                </li>
+              ))}
+            </ul>
+            {course.learn.length > LEARN_PREVIEW && (
+              <button type="button" class="learn-toggle" data-learn-toggle aria-controls="learn-list" aria-expanded="true" hidden>
+                Show all {course.learn.length}
+              </button>
+            )}
+          </div>
+
+          <p class="co-intro">{course.intro}</p>
+
+          <dl class="co-details">
+            <div>
+              <dt>Roadmap stages</dt>
+              <dd>
+                {course.stages.map((s) => (
+                  <span class="d-line"><a href={stageUrl(s)}>{stageName(s)}: {displayTitle(s)}</a> → {chapterSpan(s.id)}</span>
+                ))}
+              </dd>
+            </div>
+            <div><dt>Size</dt><dd>{course.chapters.length} chapters · {course.topicCount} topics · {course.subtopicCount} subtopics</dd></div>
+            <div><dt>Lessons</dt><dd>{course.lessonsReady} of {course.topicCount} ready; the rest are marked Coming soon.</dd></div>
+            <div><dt>Progress</dt><dd>Saved in this browser. Lesson availability and your progress are tracked separately.</dd></div>
+            <div><dt>Chapters</dt><dd>Chapters group the roadmap topics for easier browsing. Topic numbers, titles and order are exactly as in the roadmap ({listText(stageList)}).</dd></div>
+          </dl>
+        </section>
+      </div>
+    </main>
+  </div>
+</BaseLayout>
+
+<script>
+  // Chapters: collapse/expand all, #chapter links, sidebar ↔ chapter sync, "current chapter" highlight.
+  const chapters = [...document.querySelectorAll<HTMLDetailsElement>('details[data-chapter]')];
+  const toggleAll = document.querySelector<HTMLButtonElement>('[data-expand-all]');
+
+  function syncToggleAll() {
+    if (!toggleAll) return;
+    const allOpen = chapters.every((d) => d.open);
+    toggleAll.textContent = allOpen ? 'Collapse all' : 'Expand all';
+    toggleAll.setAttribute('aria-pressed', String(allOpen));
+  }
+  toggleAll?.addEventListener('click', () => {
+    const open = !chapters.every((d) => d.open);
+    chapters.forEach((d) => (d.open = open));
+    syncToggleAll();
+  });
+  chapters.forEach((d) => d.addEventListener('toggle', syncToggleAll));
+
+  const sideItems = new Map(
+    [...document.querySelectorAll<HTMLElement>('[data-cs-chapter]')].map((el) => [el.dataset.csChapter!, el]),
+  );
+  const markCurrent = (id: string | null) => sideItems.forEach((el, key) => el.classList.toggle('is-current', key === id));
+  let pinnedUntil = 0; // after a sidebar jump, keep that chapter highlighted while the page scrolls
+
+  function openChapter(id: string, scroll: boolean) {
+    const d = document.getElementById(id);
+    if (!(d instanceof HTMLDetailsElement) || d.dataset.chapter === undefined) return;
+    d.open = true;
+    if (scroll) {
+      history.replaceState(null, '', `#${id}`);
+      d.scrollIntoView({ block: 'start' });
+    }
+    markCurrent(id);
+    pinnedUntil = Date.now() + 800;
+  }
+  // From the sidebar's chapter button
+  document.addEventListener('course:chapter', (e) => openChapter((e as CustomEvent<string>).detail, true));
+  // From a #chapter-N link
+  const fromHash = () => location.hash && openChapter(location.hash.slice(1), false);
+  window.addEventListener('hashchange', fromHash);
+  fromHash();
+  syncToggleAll();
+
+  function setCurrent() {
+    if (Date.now() < pinnedUntil) return;
+    const y = window.scrollY + window.innerHeight * 0.3;
+    let current: string | null = null;
+    for (const d of chapters) if (d.getBoundingClientRect().top + window.scrollY <= y) current = d.id;
+    markCurrent(current);
+  }
+  window.addEventListener('scroll', setCurrent, { passive: true });
+  setCurrent();
+
+  // "What you'll learn": first outcomes visible, "Show all / Show less" for the rest.
+  // Without JavaScript every outcome stays visible.
+  const learnList = document.querySelector<HTMLElement>('[data-learn-list]');
+  const learnBtn = document.querySelector<HTMLButtonElement>('[data-learn-toggle]');
+  if (learnList && learnBtn) {
+    const total = learnList.children.length;
+    const setLearn = (expanded: boolean) => {
+      learnList.classList.toggle('is-collapsed', !expanded);
+      learnBtn.setAttribute('aria-expanded', String(expanded));
+      learnBtn.textContent = expanded ? 'Show less' : `Show all ${total}`;
+    };
+    learnBtn.hidden = false;
+    setLearn(false);
+    learnBtn.addEventListener('click', () => setLearn(learnBtn.getAttribute('aria-expanded') !== 'true'));
+  }
+</script>
+
+<style>
+  /* Old Learning Studio layout: compact sidebar + one centred column of flat 1px-bordered blocks.
+     Reading text (descriptions, subtopic lines) never goes below 11px; labels and badges may. */
+  .course-layout {
+    display: grid; grid-template-columns: 272px minmax(0, 1fr);
+    min-height: calc(100vh - var(--header-h));
+  }
+  .course-layout > :global(.course-sidebar) { position: sticky; top: var(--header-h); height: calc(100vh - var(--header-h)); }
+  .course-main { min-width: 0; padding: 32px 44px 64px; }
+  .course-inner { max-width: 1330px; margin: 0 auto; }
+
+  /* ---------- 1. Overview ---------- */
+  .co-crumbs { display: flex; align-items: center; gap: 10px; margin-bottom: 28px; font-size: 11px; color: var(--text); }
+  .co-crumbs a { color: var(--text-muted); }
+  .co-crumbs a:hover { color: var(--accent); text-decoration: none; }
+  .co-crumbs svg { color: var(--text-muted); }
+  .co-kicker { margin: 0; font-size: 10px; font-weight: 700; letter-spacing: .13em; text-transform: uppercase; color: var(--text-muted); }
+  h1 { margin: 14px 0 14px; font: 800 38px/1.25 var(--font-display); letter-spacing: -.03em; }
+  .co-lede { margin: 0 0 14px; max-width: 760px; font-size: 15px; line-height: 1.8; color: var(--text-muted); }
+  .co-meta { list-style: none; display: flex; flex-wrap: wrap; align-items: center; gap: 6px 14px; margin: 0 0 24px; padding: 0; font-size: 11px; color: var(--text-muted); }
+  .co-meta li { display: inline-flex; align-items: center; gap: 6px; }
+  .co-meta li + li::before { content: '·'; margin-right: 8px; color: var(--text-faint); }
+
+  .co-card { padding: 20px; margin-bottom: 20px; border: 1px solid var(--border); border-radius: 10px; background: var(--bg-elev); font-size: 12px; }
+  .co-progress { padding: 16px 20px; }
+  .cp-row { display: flex; align-items: center; justify-content: space-between; gap: 16px; }
+  .cp-count { margin: 0; font-size: 12px; font-weight: 600; color: var(--text); }
+  .co-progress .bar { height: 5px; margin: 12px 0 10px; border-radius: 10px; background: var(--border); }
+  .co-progress .bar > span { transition: width .3s; }
+  .cp-next { margin: 0; font-size: 11px; color: var(--text-muted); }
+  .cp-next a { color: var(--accent); font-weight: 600; }
+  .co-progress .btn.primary.sm {
+    height: auto; padding: 9px 14px; gap: 9px; border-radius: 7px; font-size: 12px; font-weight: 650;
+    transform: none; box-shadow: none; transition: none;
+  }
+  .co-progress .btn.primary.sm:hover { transform: none; box-shadow: none; background: var(--accent-hover); border-color: var(--accent-hover); }
+  .co-progress .btn svg { transition: none; transform: none; }
+  .btn.is-disabled { opacity: .55; cursor: not-allowed; }
+
+  .co-tip {
+    display: flex; align-items: flex-start; gap: 11px; padding: 14px 18px; margin: 0;
+    border: 1px solid var(--border); border-radius: 8px; background: var(--accent-soft); color: var(--text);
+  }
+  .co-tip svg { flex: none; margin-top: 2px; color: var(--accent); }
+  .co-tip p { margin: 0; font-size: 12px; }
+  .co-tip a { color: var(--accent); text-decoration: underline; }
+
+  /* ---------- 2. Curriculum ---------- */
+  .co-curriculum { margin-top: 40px; scroll-margin-top: calc(var(--header-h) + 16px); }
+  .cc-head { display: flex; align-items: flex-end; justify-content: space-between; gap: 16px; margin-bottom: 14px; }
+  .cc-head h2, .co-about h2 { margin: 7px 0 0; font: 800 22px/1.25 var(--font-display); letter-spacing: -.03em; }
+  .cc-tools { display: flex; align-items: center; gap: 14px; font-size: 11px; color: var(--text-muted); }
+  .cc-toggle-all { border: 0; background: transparent; padding: 4px 0; color: var(--accent); font: 600 11px var(--font-sans); cursor: pointer; }
+  .cc-toggle-all:hover { color: var(--accent-hover); text-decoration: underline; }
+
+  /* Chapters as an accordion: one divider-separated row each, topics revealed underneath */
+  .chapters { border-top: 1px solid var(--border); }
+  .chapter { border-bottom: 1px solid var(--border); scroll-margin-top: calc(var(--header-h) + 16px); }
+  .chapter > summary {
+    list-style: none; cursor: pointer; display: flex; align-items: center; justify-content: space-between; gap: 16px;
+    padding: 18px 4px;
+  }
+  .chapter > summary::-webkit-details-marker { display: none; }
+  .ch-text { min-width: 0; display: flex; flex-direction: column; }
+  .ch-kicker { font-size: 9px; font-weight: 700; letter-spacing: .13em; text-transform: uppercase; color: var(--text-muted); }
+  .ch-title { margin: 5px 0 0; font: 700 18px/1.3 var(--font-display); letter-spacing: -.02em; color: var(--text); }
+  .chapter > summary:hover .ch-title { color: var(--accent); }
+  .ch-desc { margin-top: 3px; font-size: 12px; color: var(--text-muted); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .ch-side { flex: none; display: flex; align-items: center; gap: 10px; font-size: 11px; color: var(--text-muted); }
+  .ch-ready { padding: 2px 7px; border-radius: 5px; font-size: 9px; font-weight: 650; background: var(--ok-soft); color: var(--ok); }
+  .ch-chev { color: var(--text-muted); transition: transform .2s ease; transform: rotate(-90deg); }
+  .chapter[open] .ch-chev { transform: none; color: var(--accent); }
+  .chapter[open] > summary { padding-bottom: 14px; }
+
+  /* Topic cards (old a.library-row) */
+  .topics { list-style: none; margin: 0; padding: 0 0 20px; display: grid; grid-template-columns: minmax(0, 1fr); gap: 7px; }
+  .topic {
+    display: flex; align-items: center; gap: 16px; padding: 16px 20px;
+    border: 1px solid var(--border); border-radius: 8px; background: var(--bg-elev); color: var(--text);
+  }
+  .topic.is-ready:hover { border-color: var(--accent); background: var(--accent-soft); text-decoration: none; }
+  .topic.is-soon { cursor: default; }
+  .t-num {
+    flex: none; display: inline-flex; align-items: center; justify-content: center; padding: 6px 8px;
+    border-radius: 5px; font: 400 11px var(--font-mono); background: var(--bg-soft); color: var(--accent);
+  }
+  .topic.is-soon .t-num { color: var(--text-muted); }
+  .t-main { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 4px; }
+  .t-title { font-size: 13px; font-weight: 650; line-height: 1.5; }
+  /* One line: first subtopics (truncated) + a "+N more" tag that always stays visible */
+  .t-desc { position: relative; display: flex; align-items: baseline; gap: 8px; min-width: 0; font-size: 11px; line-height: 1.6; color: var(--text-muted); }
+  .t-desc-text { min-width: 0; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .t-more { flex: none; padding: 0 6px; border-radius: 4px; font-size: 10px; background: var(--bg-soft); color: var(--text-muted); white-space: nowrap; }
+  .t-status { flex: none; font-size: 9px; font-weight: 650; letter-spacing: .015em; line-height: 1.6; padding: 4px 8px; border-radius: 5px; white-space: nowrap; }
+  .t-status.ready { background: var(--ok-soft); color: var(--ok); }
+  .t-status.soon { background: var(--highlight-soft); color: var(--highlight); }
+  .t-arrow { flex: none; color: var(--text); }
+  .t-arrow-space { flex: none; width: 17px; }
+
+  /* ---------- 3. About this course ---------- */
+  .co-about { margin-top: 44px; }
+  .co-about h2 { margin-bottom: 16px; }
+  .co-learn h3 { margin: 0 0 12px; font-size: 10px; font-weight: 700; letter-spacing: .13em; text-transform: uppercase; color: var(--text-muted); }
+  .co-learn ul { list-style: none; margin: 0; padding: 0; display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px 24px; }
+  .co-learn ul.is-collapsed .is-extra { display: none; }
+  .co-learn li { display: flex; gap: 9px; font-size: 12px; line-height: 1.6; }
+  .co-learn svg { flex: none; margin-top: 2px; color: var(--accent); }
+  .learn-toggle { margin-top: 12px; padding: 0; border: 0; background: transparent; color: var(--accent); font: 600 11px var(--font-sans); cursor: pointer; }
+  .learn-toggle:hover { text-decoration: underline; }
+  .co-intro { margin: 0 0 18px; max-width: 760px; font-size: 13px; line-height: 1.7; color: var(--text-muted); }
+  .co-details { margin: 0; border-top: 1px solid var(--border); }
+  .co-details > div { display: grid; grid-template-columns: 140px minmax(0, 1fr); gap: 16px; padding: 11px 0; border-bottom: 1px solid var(--border); font-size: 12px; }
+  .co-details dt { color: var(--text-muted); font-size: 10px; font-weight: 700; letter-spacing: .1em; text-transform: uppercase; padding-top: 2px; }
+  .co-details dd { margin: 0; color: var(--text); line-height: 1.6; }
+  .co-details a { color: var(--accent); }
+  .d-line { display: block; }
+
+  /* ---------- Collapsed sidebar / responsive ---------- */
+  @media (min-width: 1200px) {
+    :global(body.cs-collapsed) .course-layout { grid-template-columns: minmax(0, 1fr); }
+    :global(body.cs-collapsed) .course-main { padding-left: 72px; }
+  }
+  @media (min-width: 1600px) { .course-main { padding: 35px 52px 64px; } }
+  @media (max-width: 1250px) {
+    .course-layout { grid-template-columns: 248px minmax(0, 1fr); }
+    .course-main { padding: 28px 30px 64px; }
+  }
+  @media (max-width: 1199px) {
+    .course-layout { grid-template-columns: minmax(0, 1fr); }
+    .course-layout > :global(.course-sidebar) { position: fixed; height: calc(100dvh - var(--header-h)); }
+  }
+  @media (max-width: 800px) { .course-main { padding: 24px 25px 64px; } }
+  @media (max-width: 719px) {
+    .cp-row { flex-direction: column; align-items: stretch; }
+    .cp-row :global(.btn) { width: 100%; }
+    .cc-head { align-items: flex-start; flex-direction: column; gap: 6px; }
+    .co-learn ul { grid-template-columns: minmax(0, 1fr); }
+    .co-details > div { grid-template-columns: minmax(0, 1fr); gap: 4px; }
+    .ch-desc { white-space: normal; display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; }
+    .ch-side { flex-direction: column; align-items: flex-end; gap: 4px; }
+    .ch-count { white-space: nowrap; }
+  }
+  @media (max-width: 600px) {
+    .course-main { padding: 22px 18px 56px; }
+    .co-crumbs { font-size: 10px; margin-bottom: 21px; }
+    h1 { font-size: 31px; }
+    .co-lede { font-size: 13px; }
+    .co-meta { gap: 6px 10px; font-size: 10px; }
+    .ch-title { font-size: 17px; }
+    .topic { flex-wrap: wrap; gap: 10px; padding: 16px 13px; align-items: center; }
+    .t-main { flex-basis: 70%; }
+    .t-title { font-size: 12px; }
+    .t-status { margin-left: 45px; font-size: 8px; }
+    .t-arrow { display: block; margin-left: auto; width: 14px; }
+    .t-arrow-space { display: none; }
+  }
+</style>

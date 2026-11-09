@@ -1,0 +1,41 @@
+---
+// One section per PDF subtopic. Title, number and anchor come from roadmap.json,
+// so the wording always matches the roadmap exactly.
+// flat: opt-in compact "textbook" layout (no outer card; a second "mark as understood"
+// at the end of the section). Both checkboxes share the same progress key.
+import { findSubtopic, markerLabel } from '../lib/roadmap';
+import Badge from './Badge.astro';
+
+interface Props { id: string; flat?: boolean }
+const { id, flat = false } = Astro.props;
+const found = findSubtopic(id);
+if (!found) throw new Error(`Subtopic "${id}" is not in roadmap.json`);
+const { sub } = found;
+// Flat subtopics sit inside a Part (h3), so they are one level lower.
+const Heading = flat ? 'h4' : 'h3';
+const markLabel = `Mark as understood: ${sub.num} ${sub.title}`;
+---
+<section class:list={['subtopic', { 'is-flat': flat }]} id={sub.slug} data-subtopic={sub.id}>
+  <div class="subtopic-head">
+    <Heading><a href={`#${sub.slug}`}><span class="n">{sub.num}</span>{sub.title}</a></Heading>
+    {sub.priority === 'later' && <Badge kind="later" />}
+    {sub.markers.map((m) => <Badge kind={m} />)}
+    <label class="mark-done">
+      <input type="checkbox" data-progress-id={sub.id} aria-label={markLabel} />
+      Mark as understood
+    </label>
+  </div>
+  {sub.versionNote && <p class="version-note"><strong>Version note:</strong> {sub.versionNote}</p>}
+  <div class="prose-inner">
+    <slot />
+  </div>
+  {flat && (
+    <div class="subtopic-end">
+      <span>Finished {sub.num}?</span>
+      <label class="mark-done">
+        <input type="checkbox" data-progress-id={sub.id} aria-label={markLabel} />
+        Mark as understood
+      </label>
+    </div>
+  )}
+</section>

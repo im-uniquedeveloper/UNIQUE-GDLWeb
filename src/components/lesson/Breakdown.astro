@@ -1,0 +1,61 @@
+---
+// Optional "Show breakdown" panel for the code example directly above it. Collapsed by default.
+// Defines ONLY the tokens that appear in that example.
+//   <Breakdown items={[{ t: 'var', k: 'keyword', d: 'Infers the type …' }, …]} />
+// t: the exact text from the example (several tokens may be joined with " · ")
+// k: keyword | type | variable | operator | value | method | property | symbol | parameter
+// d: one or two short sentences; `inline code` with backticks.
+interface Item { t: string; k: string; d: string }
+interface Props { items: Item[] }
+const { items } = Astro.props;
+const esc = (s: string) => s.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;');
+const fmt = (s: string) => esc(s).replace(/`([^`]+)`/g, '<code>$1</code>');
+---
+<details class="breakdown" data-breakdown>
+  <summary>
+    <svg class="bd-chev" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m9 6 6 6-6 6"/></svg>
+    <span class="bd-show">Show breakdown</span><span class="bd-hide">Hide breakdown</span>
+    <span class="bd-count">{items.length} parts of this example explained</span>
+  </summary>
+  <div class="bd-row bd-headrow" aria-hidden="true"><span>Code part</span><span>Explanation</span></div>
+  <dl class="bd-list">
+    {items.map((it) => (
+      <div class="bd-row">
+        <dt>
+          <code class="bd-token" data-token={it.t}>{it.t}</code>
+          <span class={`bd-kind k-${it.k}`}>{it.k}</span>
+        </dt>
+        <dd set:html={fmt(it.d)} />
+      </div>
+    ))}
+  </dl>
+</details>
+
+<style>
+  .breakdown { margin: -6px 0 18px; border: 1px solid var(--border); border-radius: 8px; background: var(--bg-elev); }
+  .breakdown > summary { list-style: none; cursor: pointer; display: flex; align-items: center; flex-wrap: wrap; gap: 4px 8px; padding: 9px 14px; font-size: 13.5px; font-weight: 650; color: var(--accent); }
+  .breakdown > summary::-webkit-details-marker { display: none; }
+  .breakdown > summary:hover .bd-show, .breakdown > summary:hover .bd-hide { text-decoration: underline; }
+  .bd-chev { flex: none; transition: transform .18s ease; }
+  .breakdown[open] .bd-chev { transform: rotate(90deg); }
+  .bd-hide, .breakdown[open] .bd-show { display: none; }
+  .breakdown[open] .bd-hide { display: inline; }
+  .bd-count { font-size: 12px; font-weight: 400; color: var(--text-muted); }
+  .bd-list { margin: 0 !important; padding: 0 14px 6px; }
+  .bd-row { display: grid; grid-template-columns: minmax(150px, 34%) minmax(0, 1fr); gap: 4px 16px; padding: 10px 0; border-bottom: 1px solid var(--border); }
+  .bd-row:last-child { border-bottom: 0; }
+  .bd-headrow { margin: 0 14px; padding: 8px 0 6px; border-top: 1px solid var(--border); font-size: 10.5px; font-weight: 700; letter-spacing: .1em; text-transform: uppercase; color: var(--text-muted); }
+  .bd-row dt { display: flex; align-items: flex-start; flex-wrap: wrap; gap: 6px; min-width: 0; }
+  .bd-token { padding: 1px 6px !important; border-radius: 5px !important; font: 600 12.5px/1.6 var(--font-mono) !important; overflow-wrap: anywhere; font-variant-ligatures: none; }
+  .bd-kind { margin-top: 2px; padding: 1px 6px; border-radius: 4px; font-size: 11px; font-weight: 700; letter-spacing: .04em; text-transform: uppercase; background: var(--bg-soft); color: var(--text-muted); }
+  .k-keyword { background: var(--purple-soft); color: color-mix(in srgb, var(--purple) 70%, var(--text)); }
+  .k-type { background: var(--info-soft); color: color-mix(in srgb, var(--info) 70%, var(--text)); }
+  .k-variable, .k-parameter { background: var(--accent-soft); color: color-mix(in srgb, var(--accent) 70%, var(--text)); }
+  .k-operator, .k-symbol { background: var(--highlight-soft); color: color-mix(in srgb, var(--highlight) 55%, var(--text)); }
+  .k-value { background: var(--ok-soft); color: color-mix(in srgb, var(--ok) 60%, var(--text)); }
+  .bd-row dd { margin: 0; font-size: 13.5px; line-height: 1.55; color: var(--text); }
+  @media (max-width: 600px) {
+    .bd-row { grid-template-columns: minmax(0, 1fr); }
+    .bd-headrow { display: none; }
+  }
+</style>

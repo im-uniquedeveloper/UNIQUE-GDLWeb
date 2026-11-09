@@ -1,0 +1,23 @@
+---
+// Optional advanced detail, collapsed by default so it does not overwhelm beginners.
+interface Props { title: string }
+const { title } = Astro.props;
+---
+<details class="more-box">
+  <summary>
+    <svg class="mb-chev" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m9 6 6 6-6 6"/></svg>
+    <span class="mb-kicker">Go deeper</span> {title}
+  </summary>
+  <div class="mb-body"><slot /></div>
+</details>
+
+<style>
+  .more-box { margin: 4px 0 16px; border: 1px solid var(--border); border-radius: 8px; background: var(--bg-elev); }
+  .more-box > summary { list-style: none; cursor: pointer; display: flex; align-items: center; gap: 8px; padding: 10px 14px; font-size: 14px; font-weight: 600; color: var(--text); }
+  .more-box > summary::-webkit-details-marker { display: none; }
+  .more-box > summary:hover { color: var(--accent); }
+  .mb-chev { flex: none; color: var(--text-muted); transition: transform .18s ease; }
+  .more-box[open] .mb-chev { transform: rotate(90deg); color: var(--accent); }
+  .mb-kicker { font-size: 10.5px; font-weight: 700; letter-spacing: .1em; text-transform: uppercase; color: var(--accent); }
+  .mb-body { padding: 2px 16px 6px; font-size: 14.5px; }
+</style>

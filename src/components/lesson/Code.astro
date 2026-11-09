@@ -1,0 +1,111 @@
+---
+// Editor-style code block (modelled on the old Learning Studio .codebox): dark green panel in
+// both themes, header with label + language + Copy, line numbers, horizontal scroll.
+// Wrap a normal fenced code block:
+//   <Code kind="example" title="Program.cs">
+//
+//   ```csharp
+//   int score = 10;
+//   ```
+//
+//   </Code>
+// kind: "syntax" | "snippet" | "example" | "program" | "unity"  (sets the default label)
+interface Props {
+  kind?: 'syntax' | 'snippet' | 'example' | 'program' | 'unity';
+  title?: string;
+  lang?: string;
+  lines?: boolean;
+}
+const { kind = 'example', title, lang = 'C#', lines = true } = Astro.props;
+const defaults = { syntax: 'Syntax', snippet: 'Snippet', example: 'Example', program: 'Program.cs', unity: 'Unity script' };
+const label = title ?? defaults[kind];
+// Tells learners whether the code runs on its own
+const kindTag = { syntax: 'Template', snippet: 'Snippet', example: 'Example', program: 'Runnable', unity: 'Unity' }[kind];
+const kindHelp = { syntax: 'A pattern to fill in, not runnable code', snippet: 'Part of a program; it needs surrounding code to run', example: 'Example code; not a complete program', program: 'A complete console program you can run (dotnet new console)', unity: 'A Unity script: attach it to a GameObject' }[kind];
+---
+<figure class:list={['code-editor', `is-${kind}`, { 'no-lines': !lines }]} data-code-editor>
+  <figcaption class="ce-head">
+    <span class="ce-label">
+      <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m8 7-5 5 5 5"/><path d="m16 7 5 5-5 5"/></svg>
+      {label}
+    </span>
+    <span class="ce-tools">
+      <span class="ce-kind" title={kindHelp}>{kindTag}</span>
+      <span class="ce-lang">{lang}</span>
+      <button type="button" class="ce-copy" data-ce-copy aria-label={`Copy ${label}`}>
+        <svg class="i-copy" width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="9" y="9" width="12" height="12" rx="2"/><path d="M5 15V5a2 2 0 0 1 2-2h10"/></svg>
+        <span data-ce-copy-text aria-live="polite">Copy</span>
+      </button>
+    </span>
+  </figcaption>
+  <slot />
+</figure>
+
+<script>
+  document.querySelectorAll<HTMLElement>('[data-code-editor]').forEach((box) => {
+    const btn = box.querySelector<HTMLButtonElement>('[data-ce-copy]');
+    const text = box.querySelector<HTMLElement>('[data-ce-copy-text]');
+    const pre = box.querySelector('pre');
+    if (!btn || !text || !pre) return;
+    btn.addEventListener('click', async () => {
+      try {
+        await navigator.clipboard.writeText(pre.textContent ?? '');
+        text.textContent = 'Copied';
+      } catch {
+        text.textContent = 'Select to copy';
+      }
+      setTimeout(() => (text.textContent = 'Copy'), 1600);
+    });
+  });
+</script>
+
+<style>
+  .code-editor {
+    margin: 12px 0 16px; border: 1px solid #31473f; border-radius: 8px; overflow: hidden;
+    background: #15241f; color: #dfebe3; min-width: 0;
+  }
+  .ce-head {
+    display: flex; align-items: center; justify-content: space-between; gap: 12px;
+    padding: 7px 10px 7px 14px; border-bottom: 1px solid #ffffff14; background: #112019;
+    font: 500 12px var(--font-sans); color: #b7d3c4;
+  }
+  .ce-label { display: inline-flex; align-items: center; gap: 7px; min-width: 0; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .ce-label svg { flex: none; color: #6fdaa4; }
+  .is-syntax .ce-label { color: #e8cf90; }
+  .ce-tools { display: inline-flex; align-items: center; gap: 8px; flex: none; }
+  .ce-kind { padding: 1px 6px; border-radius: 4px; border: 1px solid #ffffff1f; font: 600 10px var(--font-sans); letter-spacing: .04em; text-transform: uppercase; color: #9fc4b6; }
+  .is-program .ce-kind, .is-unity .ce-kind { border-color: #6fdaa455; color: #6fdaa4; }
+  .is-syntax .ce-kind { border-color: #e8cf9055; color: #e8cf90; }
+  .ce-lang { font: 600 10.5px var(--font-mono); letter-spacing: .04em; color: #82998e; }
+  .ce-copy {
+    min-height: 24px;
+    display: inline-flex; align-items: center; gap: 6px; padding: 4px 7px; border: 0; border-radius: 5px;
+    background: transparent; color: #d4e2d9; font: 500 11.5px var(--font-sans); cursor: pointer;
+  }
+  .ce-copy:hover { background: #ffffff15; }
+  .ce-copy:focus-visible { outline: 2px solid #6fdaa4; outline-offset: 1px; }
+
+  /* The fenced block rendered by Shiki: always use its dark palette on the dark panel */
+  .code-editor :global(pre.astro-code) {
+    margin: 0 !important; padding: 14px 16px 14px 0 !important; border: 0 !important; border-radius: 0 !important;
+    background: transparent !important; overflow-x: auto; tab-size: 4;
+    font: 12.5px/1.75 var(--font-mono) !important;
+    font-variant-ligatures: none !important; font-feature-settings: "liga" 0, "calt" 0 !important;
+  }
+  .code-editor :global(pre.astro-code),
+  .code-editor :global(pre.astro-code span) { color: var(--shiki-dark) !important; }
+  .code-editor :global(code) { counter-reset: ce-line; }
+  .code-editor :global(.line) { counter-increment: ce-line; }
+  .code-editor :global(.line)::before {
+    content: counter(ce-line); display: inline-block; width: 30px; margin-right: 16px; padding-left: 4px;
+    text-align: right; color: #6b8a7f; font-size: 11px; user-select: none;
+  }
+  .code-editor.no-lines :global(pre.astro-code) { padding-left: 16px !important; }
+  .code-editor.no-lines :global(.line)::before { content: none; }
+  /* The site-wide hover copy button is replaced by the header button here */
+  .code-editor :global(.copy-btn) { display: none; }
+  @media (max-width: 600px) {
+    .code-editor :global(pre.astro-code) { font-size: 12px !important; }
+    .code-editor :global(.line)::before { width: 22px; margin-right: 12px; font-size: 10px; }
+  }
+</style>

@@ -1,0 +1,122 @@
+---
+// Interactive lab for Topic 6.3: predict, then drop a ball onto a collider with Is Trigger on or off.
+// Controls are native, so they work by keyboard. Without JavaScript the explanation is simply visible.
+---
+<section class="trg-lab" data-trigger-lab aria-label="Interactive lab">
+  <span class="l-label">Try it</span>
+  <fieldset class="l-choice">
+    <legend>Predict: with Is Trigger on, the falling ball will…</legend>
+    <label><input type="radio" name="trg-predict" value="stop" /> stop on top of the box</label>
+    <label><input type="radio" name="trg-predict" value="through" /> pass through to the floor</label>
+  </fieldset>
+  <svg viewBox="0 0 400 180" aria-hidden="true">
+    <rect x="0" y="0" width="400" height="180" class="frame" />
+    <line x1="0" y1="170" x2="400" y2="170" class="ground" />
+    <rect data-zone x="130" y="95" width="140" height="25" class="zone" />
+    <circle data-ball cx="200" cy="20" r="8" class="ball" />
+  </svg>
+  <label class="l-check"><input type="checkbox" data-trigger /> Is Trigger</label>
+  <div class="l-buttons">
+    <button type="button" data-act="run">Drop</button>
+    <button type="button" data-act="step">Step 0.1 s</button>
+    <button type="button" data-act="reset">Reset</button>
+  </div>
+  <dl class="l-values" role="status">
+    <div><dt>Height</dt><dd data-v="y">6 m</dd></div>
+    <div><dt>Velocity</dt><dd data-v="v">0 m/s</dd></div>
+    <div class="wide"><dt>Status</dt><dd data-v="state">Falling</dd></div>
+  </dl>
+  <p class="l-feedback" data-feedback hidden></p>
+  <p class="l-reveal" data-reveal>A solid collider blocks the ball. With Is Trigger on, the box doesn't block anything: the ball passes through, and Unity can tell your scripts that it entered.</p>
+</section>
+
+<script>
+  const fmt = (n: number) => { const r = Math.round(n * 100) / 100; return String(r === 0 ? 0 : r); };
+  document.querySelectorAll<HTMLElement>('[data-trigger-lab]').forEach((root) => {
+    const q = <T extends Element>(s: string) => root.querySelector<T>(s)!;
+    const trigger = q<HTMLInputElement>('[data-trigger]');
+    const zone = q('[data-zone]');
+    const reveal = q<HTMLElement>('[data-reveal]'), feedback = q<HTMLElement>('[data-feedback]');
+    const DT = 0.02, G = 9.81, R = 0.3, TOP = 3, BOTTOM = 2, START = 6, PX = 25;
+    let y = START, v = 0, done = false, entered = false, raf = 0, last = 0;
+    const toY = (h: number) => 170 - h * PX * 1.0;
+    const show = (k: string, t: string) => { q(`[data-v="${k}"]`).textContent = t; };
+
+    function status() {
+      if (done) return trigger.checked ? 'Landed on floor: the trigger was entered and left' : 'Stopped on top of the collider';
+      if (trigger.checked && y - R < TOP && y + R > BOTTOM) return 'Inside the trigger';
+      return 'Falling';
+    }
+    function render() {
+      show('y', `${fmt(y)} m`);
+      show('v', `${fmt(v)} m/s`);
+      show('state', status());
+      q('[data-ball]').setAttribute('cy', String(toY(y)));
+      zone.setAttribute('class', trigger.checked ? 'zone is-trigger' : 'zone');
+      if (done) {
+        reveal.hidden = false;
+        const pick = root.querySelector<HTMLInputElement>('input[name="trg-predict"]:checked');
+        if (pick && trigger.checked) {
+          feedback.hidden = false;
+          feedback.textContent = pick.value === 'through' ? 'Your prediction was right.' : 'Not quite. Read why below.';
+        }
+      }
+    }
+    function tick() {
+      if (done) return;
+      v += G * DT;
+      y -= v * DT;
+      if (trigger.checked && y - R < TOP) entered = true;
+      const floor = trigger.checked ? R : TOP + R;
+      if (y <= floor) { y = floor; v = 0; done = true; }
+    }
+    function stop() { cancelAnimationFrame(raf); raf = 0; last = 0; }
+    function reset() { stop(); y = START; v = 0; done = false; entered = false; reveal.hidden = true; feedback.hidden = true; render(); }
+    function loop(ts: number) {
+      const due = last ? Math.min(15, Math.max(1, Math.round((ts - last) / (DT * 1000)))) : 1;
+      last = ts;
+      for (let i = 0; i < due && !done; i++) tick();
+      render();
+      raf = done ? 0 : requestAnimationFrame(loop);
+    }
+    root.addEventListener('click', (e) => {
+      const act = (e.target as HTMLElement).closest<HTMLElement>('[data-act]')?.dataset.act;
+      if (act === 'reset') reset();
+      if (act === 'step') { stop(); for (let i = 0; i < 5 && !done; i++) tick(); render(); }
+      if (act === 'run') {
+        if (done) reset();
+        if (matchMedia('(prefers-reduced-motion: reduce)').matches) { while (!done) tick(); render(); }
+        else if (!raf) raf = requestAnimationFrame(loop);
+      }
+    });
+    trigger.addEventListener('change', reset);
+    reset();
+  });
+</script>
+
+<style>
+  .trg-lab { margin: 4px 0 18px; padding: 14px 16px; border: 1px solid color-mix(in srgb, var(--accent) 35%, var(--border)); border-radius: 10px; background: var(--bg-elev); }
+  .l-label { display: block; font-size: 10.5px; font-weight: 700; letter-spacing: .1em; text-transform: uppercase; color: color-mix(in srgb, var(--accent) 80%, var(--text)); }
+  .trg-lab svg { display: block; width: 100%; max-width: 480px; height: auto; margin: 0 auto 10px; border-radius: 6px; }
+  .frame { fill: var(--bg-soft); stroke: var(--border-strong); }
+  .ground { stroke: var(--border-strong); stroke-width: 2; }
+  .zone { fill: var(--accent-soft); stroke: var(--accent); stroke-width: 2; }
+  .zone.is-trigger { fill: none; stroke-dasharray: 6 4; }
+  .ball { fill: var(--bad); }
+  .l-choice { margin: 4px 0 10px; padding: 0; border: 0; font-size: 14px; }
+  .l-choice legend { margin-bottom: 4px; padding: 0; font-weight: 600; }
+  .l-choice label { display: inline-flex; align-items: center; gap: 5px; min-height: 28px; margin-right: 14px; cursor: pointer; }
+  .l-choice input, .l-check input { accent-color: var(--accent); }
+  .l-check { display: inline-flex; align-items: center; gap: 6px; min-height: 28px; font-size: 14px; font-weight: 600; cursor: pointer; }
+  .l-buttons { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 8px; }
+  .l-buttons button { min-height: 34px; padding: 0 14px; border: 1px solid var(--border-strong); border-radius: 7px; background: var(--bg-soft); color: var(--text); font: 600 13.5px var(--font-sans); cursor: pointer; }
+  .l-buttons button:first-child { background: var(--accent); border-color: var(--accent); color: var(--accent-ink); }
+  .l-values { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 8px; margin: 10px 0 0 !important; }
+  .l-values div { padding: 8px 10px; border-radius: 6px; background: var(--bg-soft); }
+  .l-values .wide { grid-column: span 2; }
+  .l-values dt { font-size: 11px; font-weight: 700; letter-spacing: .05em; text-transform: uppercase; color: var(--text-muted); }
+  .l-values dd { margin: 2px 0 0; font: 600 14px/1.4 var(--font-mono); overflow-wrap: anywhere; }
+  .l-feedback { margin: 10px 0 0 !important; font-size: 14px; font-weight: 700; }
+  .l-reveal { margin: 8px 0 0 !important; padding: 9px 12px; border-left: 3px solid var(--accent); background: var(--bg-soft); font-size: 14px; line-height: 1.55; }
+  @media (max-width: 600px) { .l-values { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
+</style>

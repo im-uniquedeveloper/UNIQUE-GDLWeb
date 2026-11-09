@@ -1,0 +1,682 @@
+---
+topic: stage-05-maths/spaces
+minutes: 45
+description: Understand world, local, screen and viewport space, and convert positions between them.
+level: beginner
+---
+import Callout from '../../../components/Callout.astro';
+import Subtopic from '../../../components/Subtopic.astro';
+import Part from '../../../components/Part.astro';
+import Mistake from '../../../components/Mistake.astro';
+import Exercise from '../../../components/Exercise.astro';
+import Quiz from '../../../components/Quiz.astro';
+import Question from '../../../components/Question.astro';
+import Concept from '../../../components/lesson/Concept.astro';
+import Def from '../../../components/lesson/Def.astro';
+import Points from '../../../components/lesson/Points.astro';
+import Why from '../../../components/lesson/Why.astro';
+import Code from '../../../components/lesson/Code.astro';
+import More from '../../../components/lesson/More.astro';
+import LineNotes from '../../../components/lesson/LineNotes.astro';
+import ChapterNav from '../../../components/lesson/ChapterNav.astro';
+import Formula from '../../../components/lesson/Formula.astro';
+import Steps from '../../../components/lesson/Steps.astro';
+import SpacesFigure from '../../../components/lesson/SpacesFigure.astro';
+import SpaceLab from '../../../components/lesson/SpaceLab.astro';
+
+<ChapterNav groups={[
+  { label: "Overview", ids: ["what-youll-learn"] },
+  { label: "Concepts", ids: ["learn-it-step-by-step"] },
+  { label: "Worked Example", ids: ["worked-example"] },
+  { label: "Unity Example", ids: ["unity-usage"] },
+  { label: "Practice", ids: ["common-mistakes", "practice-exercises", "quick-check"] },
+  { label: "Recap", ids: ["recap", "cheat-sheet", "official-docs"] },
+]} />
+
+## What you'll learn
+
+- **Four spaces:** what world, local, screen and viewport positions measure.
+- **Local and world:** convert points and directions with `Transform`.
+- **Screen and world:** connect pixels to positions in the scene with `Camera`.
+
+The numbers in this lesson are worked in 2D so they are easy to draw. The same steps apply in 3D.
+
+## Learn it step by step
+
+<Part topic="stage-05-maths/spaces" n={1}>
+
+<Subtopic id="stage-05-maths/spaces/four-spaces" flat>
+
+<Concept title="What a coordinate space is">
+
+<Def>A coordinate space is a way of measuring position from a chosen starting point. The same place can have different numbers in different spaces.</Def>
+
+<Points>
+
+- Every space has an origin (where it starts) and units.
+- A position only makes sense once you know its space.
+
+</Points>
+
+<Why>Many position bugs are correct numbers used in the wrong space.</Why>
+
+<SpacesFigure kind="spaces" />
+
+</Concept>
+
+<Concept title="World space">
+
+<Def>World space is the one coordinate system shared by the whole scene.</Def>
+
+<Points>
+
+- It starts at the scene origin, `(0, 0, 0)`.
+- `transform.position` is a world position.
+- Use it when objects need to agree on where something is.
+
+</Points>
+
+</Concept>
+
+<Concept title="Local space">
+
+<Def>Local space measures a position from a parent object.</Def>
+
+<Points>
+
+- `transform.localPosition` is measured from the parent.
+- Moving the parent moves the child in the world, but its local position stays the same.
+- The parent's scale changes what one local unit means in the world.
+
+</Points>
+
+</Concept>
+
+<Concept title="Screen space">
+
+<Def>Screen space measures a position in pixels on the display.</Def>
+
+<Points>
+
+- `(0, 0)` is the lower-left pixel.
+- The numbers depend on the screen's resolution.
+
+</Points>
+
+</Concept>
+
+<Concept title="Viewport space">
+
+<Def>Viewport space measures a position as a fraction of the camera's view.</Def>
+
+<Points>
+
+- The lower-left corner is `(0, 0)` and the upper-right corner is `(1, 1)`.
+- The centre is always `(0.5, 0.5)`, at any resolution.
+
+</Points>
+
+<SpaceLab kind="spaces" />
+
+| Space | Origin | Units | Example |
+|---|---|---|---|
+| World | scene origin | Unity units | `(6, 2)` |
+| Local | parent | Unity units, affected by parent scale | `(2, 1)` |
+| Screen | lower-left | pixels | `(1608, 756)` |
+| Viewport | lower-left | 0 to 1 | `(0.84, 0.7)` |
+
+</Concept>
+
+</Subtopic>
+
+</Part>
+
+<Part topic="stage-05-maths/spaces" n={2}>
+
+<Subtopic id="stage-05-maths/spaces/transform-point" flat>
+
+<Concept title="Local point to world point" code="TransformPoint">
+
+<Def>`TransformPoint` takes a position measured from an object and gives its world position.</Def>
+
+<Points>
+
+- It uses the object's position, rotation and scale.
+- The order is scale, then rotate, then move.
+
+</Points>
+
+<Why>A gun's muzzle stays in the same local place, however the player moves and turns.</Why>
+
+<Formula expr="world = parent position + rotate(scale × local)" symbols={[
+  { s: "local", d: "the point, measured from the parent" },
+  { s: "scale", d: "the parent's scale" },
+  { s: "rotate", d: "turn by the parent's rotation" },
+  { s: "parent position", d: "where the parent is in the world" },
+]} />
+
+<Steps rows={[
+  { step: "Scale", calc: "2 × (1, 0)", value: "(2, 0)" },
+  { step: "Rotate 90°", calc: "(2, 0) turns to point up", value: "(0, 2)" },
+  { step: "Add position", calc: "(4, 1) + (0, 2)", value: "(4, 3)" },
+]} result="World point (4, 3)" title="Parent at (4, 1), rotated 90°, scale 2, local point (1, 0)" />
+
+<SpaceLab kind="transform" />
+
+<Code kind="snippet">
+
+```csharp
+Vector3 localPoint = new Vector3(1f, 0f, 0f);
+Vector3 worldPoint = transform.TransformPoint(localPoint);
+```
+
+</Code>
+
+</Concept>
+
+<Concept title="World point to local point" code="InverseTransformPoint">
+
+<Def>`InverseTransformPoint` takes a world position and gives its position measured from an object.</Def>
+
+<Points>
+
+- It undoes `TransformPoint`, with the steps in reverse order.
+- Measured from an object, a positive `x` is on its right and a positive `z` is in front of it.
+
+</Points>
+
+<Steps rows={[
+  { step: "Subtract position", calc: "(4, 3) − (4, 1)", value: "(0, 2)" },
+  { step: "Rotate back 90°", calc: "(0, 2) turns back", value: "(2, 0)" },
+  { step: "Divide by scale", calc: "(2, 0) ÷ 2", value: "(1, 0)" },
+]} result="Local point (1, 0)" title="The same example, reversed" />
+
+<Code kind="snippet">
+
+```csharp
+Vector3 enemyWorld = new Vector3(4f, 3f, 0f);
+Vector3 enemyLocal = transform.InverseTransformPoint(enemyWorld);
+```
+
+</Code>
+
+</Concept>
+
+<Concept title="Points and directions" code="TransformDirection">
+
+<Def>A direction says which way, not where. `TransformDirection` turns a direction by an object's rotation and keeps its length.</Def>
+
+<Points>
+
+- It ignores the object's position and scale.
+- In the example above, local direction `(1, 0)` becomes world direction `(0, 1)`.
+
+</Points>
+
+<SpacesFigure kind="pointdir" />
+
+<Code kind="snippet">
+
+```csharp
+Vector3 localForward = new Vector3(0f, 0f, 1f);
+Vector3 worldForward = transform.TransformDirection(localForward);
+```
+
+</Code>
+
+</Concept>
+
+</Subtopic>
+
+</Part>
+
+<Part topic="stage-05-maths/spaces" n={3}>
+
+<Subtopic id="stage-05-maths/spaces/screen-world" flat>
+
+<Concept title="Pixels and viewport">
+
+<Def>To turn pixels into viewport values, divide by the screen size. To go back, multiply.</Def>
+
+<Formula expr="viewport = pixel ÷ screen size" symbols={[
+  { s: "pixel", d: "the position in pixels" },
+  { s: "screen size", d: "the width and height in pixels" },
+]} />
+
+<Steps rows={[
+  { step: "Divide x", calc: "480 ÷ 1920", value: "0.25" },
+  { step: "Divide y", calc: "270 ÷ 1080", value: "0.25" },
+]} result="Viewport (0.25, 0.25)" title="Pixel (480, 270) on a 1920 × 1080 screen" />
+
+</Concept>
+
+<Concept title="Screen to world" code="ScreenToWorldPoint">
+
+<Def>`ScreenToWorldPoint` turns a pixel, plus a distance from the camera, into a world position.</Def>
+
+<Points>
+
+- A pixel alone does not say how far away the point is.
+- The `z` value is that distance, and it must be between the camera's near and far clip planes.
+
+</Points>
+
+<Why>Use it to drag a sprite or place an object where the player points.</Why>
+
+<Code kind="snippet">
+
+```csharp
+Vector3 pixel = new Vector3(960f, 540f, 10f);
+Vector3 world = cam.ScreenToWorldPoint(pixel);
+```
+
+</Code>
+
+<More title="How an orthographic camera works this out">
+
+An orthographic camera's size is half of its view height. With size 5 at 16:9, half the height is 5 and half the width is 5 × 16 ÷ 9, about 8.89.
+
+<Formula expr="world x = camera x + (viewport x − 0.5) × 2 × half width" />
+
+<Steps rows={[
+  { step: "Centre it", calc: "0.75 − 0.5", value: "0.25" },
+  { step: "Scale to the view", calc: "0.25 × 2 × 8.89", value: "4.44" },
+]} result="World x ≈ 4.44" title="Camera at x = 0, viewport x = 0.75" />
+
+</More>
+
+</Concept>
+
+<Concept title="World to screen" code="WorldToScreenPoint">
+
+<Def>`WorldToScreenPoint` tells you which pixel a world position appears at.</Def>
+
+<Points>
+
+- The `x` and `y` values are pixels.
+- The `z` value is the distance from the camera.
+
+</Points>
+
+<Why>Use it to place a health label over an enemy.</Why>
+
+<Code kind="snippet">
+
+```csharp
+Vector3 enemy = new Vector3(4f, 3f, 0f);
+Vector3 pixelPosition = cam.WorldToScreenPoint(enemy);
+```
+
+</Code>
+
+</Concept>
+
+<Concept title="Ray through a pixel" code="ScreenPointToRay">
+
+<Def>`ScreenPointToRay` makes a ray in the world that passes through a pixel on the screen.</Def>
+
+<Points>
+
+- The ray starts on the camera's near plane.
+- It ignores the `z` value you give it.
+- Use it to find what is under the mouse in 3D, as covered with <a href="/learn/stage-06-physics/queries/">6.9 Physics queries</a>.
+
+</Points>
+
+<SpacesFigure kind="ray" />
+
+<Code kind="snippet">
+
+```csharp
+Ray ray = cam.ScreenPointToRay(new Vector3(960f, 540f, 0f));
+```
+
+</Code>
+
+</Concept>
+
+</Subtopic>
+
+</Part>
+
+## Worked example
+
+A coin sits on a platform. Where does it appear on a 1920 × 1080 screen? The platform is at `(3, 2)` with no rotation and scale 1, and the coin's local position is `(1, 1)`. The orthographic camera is at `(0, 0)` with size 5, so half the view is 8.89 wide and 5 tall.
+
+<Steps rows={[
+  { step: "Local to world", calc: "(3, 2) + (1, 1)", value: "(4, 3)" },
+  { step: "Viewport x", calc: "(4 + 8.89) ÷ 17.78", value: "0.725" },
+  { step: "Viewport y", calc: "(3 + 5) ÷ 10", value: "0.8" },
+  { step: "Pixel x", calc: "0.725 × 1920", value: "1392" },
+  { step: "Pixel y", calc: "0.8 × 1080", value: "864" },
+]} result="Screen (1392, 864)" title="From local position to pixel" />
+
+Each step uses one conversion from this lesson. In Unity, `TransformPoint` and `WorldToScreenPoint` do this work for you.
+
+## Unity usage
+
+The conversions in a real Unity script.
+
+<Code kind="unity" title="SpaceExamples.cs">
+
+```csharp
+using UnityEngine;
+
+public class SpaceExamples : MonoBehaviour
+{
+    [SerializeField] private Camera _camera;
+    [SerializeField] private Transform _gun;
+
+    public Vector3 MuzzlePosition()
+    {
+        return _gun.TransformPoint(new Vector3(0f, 0.2f, 1f));
+    }
+
+    public Vector3 FireDirection()
+    {
+        return _gun.TransformDirection(new Vector3(0f, 0f, 1f));
+    }
+
+    public Vector3 ScreenPosition(Vector3 worldPoint)
+    {
+        return _camera.WorldToScreenPoint(worldPoint);
+    }
+
+    public Ray RayThroughPixel(Vector3 pixel)
+    {
+        return _camera.ScreenPointToRay(pixel);
+    }
+}
+```
+
+</Code>
+
+<LineNotes items={[
+  {
+    "line": "10",
+    "code": "return _gun.TransformPoint(new Vector3(0f, 0.2f, 1f));",
+    "note": "The muzzle is fixed in the gun's local space. This gives its current world position."
+  },
+  {
+    "line": "15",
+    "code": "return _gun.TransformDirection(new Vector3(0f, 0f, 1f));",
+    "note": "The gun's forward direction in the world. It only turns with the gun."
+  },
+  {
+    "line": "20",
+    "code": "return _camera.WorldToScreenPoint(worldPoint);",
+    "note": "Finds the pixel for a world position, such as for a label."
+  },
+  {
+    "line": "25",
+    "code": "return _camera.ScreenPointToRay(pixel);",
+    "note": "Makes a ray from the camera through a pixel, such as for clicking on ground."
+  }
+]} />
+
+| Game feature | Use | Track |
+|---|---|---|
+| Muzzle point on a moving gun | `TransformPoint` | 2D and 3D |
+| Enemy to my left or right | `InverseTransformPoint` | 2D and 3D |
+| Dragging a sprite with the mouse | `ScreenToWorldPoint` | 2D |
+| Clicking on 3D ground | `ScreenPointToRay` | 3D |
+| Health label above an enemy | `WorldToScreenPoint` | 2D and 3D |
+| Target on the right half of the view | viewport x above 0.5 | 2D and 3D |
+
+## Common mistakes
+
+<Mistake n={1} title="Mixing local and world positions">
+<div slot="wrong">
+
+```text
+Compare a child's localPosition
+with another object's position.
+```
+
+</div>
+<div slot="right">
+
+```text
+Compare position with position.
+Both are in world space.
+```
+
+</div>
+Numbers from two different spaces can't be compared directly.
+</Mistake>
+
+<Mistake n={2} title="Using TransformPoint on a direction">
+<div slot="wrong">
+
+```text
+TransformPoint(forward)
+The result includes position.
+```
+
+</div>
+<div slot="right">
+
+```text
+TransformDirection(forward)
+The result only turns.
+```
+
+</div>
+A direction has no location, so the object's position must not be added.
+</Mistake>
+
+<Mistake n={3} title="Leaving z at 0 in ScreenToWorldPoint">
+<div slot="wrong">
+
+```text
+Perspective camera, pixel z = 0.
+The result is at the camera.
+```
+
+</div>
+<div slot="right">
+
+```text
+Set z to the distance from the
+camera, between the clip planes.
+```
+
+</div>
+A pixel covers many depths, so you must say how far away you mean.
+</Mistake>
+
+<Mistake n={4} title="Assuming y starts at the top">
+<div slot="wrong">
+
+```text
+Screen (0, 0) is the top-left.
+```
+
+</div>
+<div slot="right">
+
+```text
+Screen (0, 0) is the lower-left.
+```
+
+</div>
+Many other tools start at the top, but Unity's screen and viewport spaces start at the lower-left.
+</Mistake>
+
+<Mistake n={5} title="Forgetting the parent's scale">
+<div slot="wrong">
+
+```text
+Local (2, 0), parent scale 3:
+2 units from the parent.
+```
+
+</div>
+<div slot="right">
+
+```text
+Local (2, 0), parent scale 3:
+6 units from the parent.
+```
+
+</div>
+A parent's scale stretches the distances of its children in world space.
+</Mistake>
+
+## Practice exercises
+
+Work these on paper first. Open the hints if you are stuck.
+
+<Exercise n={1} tier="warmup" title="Name the space">
+
+Which space is each position in?
+
+- A. `(960, 540)` measured in pixels
+- B. `(0.25, 0.8)` where the corners are 0 and 1
+- C. `(12, 0, 7)` measured from the scene origin
+- D. `(0, 1, 0)` measured from a character's hand
+
+<div slot="hints">
+
+- Ask where each position is measured from.
+
+</div>
+<div slot="solution">
+
+A is screen, B is viewport, C is world and D is local.
+
+</div>
+</Exercise>
+
+<Exercise n={2} tier="warmup" title="Local to world">
+
+A parent is at `(3, 5)` with no rotation and scale 1. Its child's local position is `(2, -1)`. What is the child's world position?
+
+<div slot="hints">
+
+- With no rotation and scale 1, only the last step is left.
+
+</div>
+<div slot="solution">
+
+`(3, 5) + (2, -1) = (5, 4)`.
+
+</div>
+</Exercise>
+
+<Exercise n={3} tier="apply" title="All three steps">
+
+A parent is at `(2, 2)`, rotated 90°, with scale 3. What is the world position of local point `(1, 0)`?
+
+<div slot="hints">
+
+- Scale first: `3 × (1, 0)`.
+- A 90° turn moves a point on the x axis to the y axis.
+- Add the parent's position last.
+
+</div>
+<div slot="solution">
+
+Scale gives `(3, 0)`, rotating gives `(0, 3)`, and adding the position gives `(2, 5)`.
+
+</div>
+</Exercise>
+
+<Exercise n={4} tier="apply" title="Pixels and fractions">
+
+The screen is 1280 × 720.
+
+1. What is the viewport position of pixel `(320, 360)`?
+2. What is the pixel position of viewport `(0.5, 0.25)`?
+
+<div slot="hints">
+
+- Divide to get a viewport value, and multiply to get pixels.
+
+</div>
+<div slot="solution">
+
+1. `(320 ÷ 1280, 360 ÷ 720) = (0.25, 0.5)`
+2. `(0.5 × 1280, 0.25 × 720) = (640, 180)`
+
+</div>
+</Exercise>
+
+<Exercise n={5} tier="challenge" title="Choose the right tool">
+
+Pick the method for each feature, and say which spaces it converts between.
+
+- A. Spawn a bullet at the end of a gun that the player is holding
+- B. Send the bullet the way the gun is facing
+- C. Find which 3D object the mouse is over
+- D. Draw a name tag over a character
+- E. Decide whether a target is on the guard's left or right
+
+<div slot="hints">
+
+- Is the input a point, a direction or a pixel?
+
+</div>
+<div slot="solution">
+
+- A. `TransformPoint`: local to world
+- B. `TransformDirection`: local direction to world direction
+- C. `ScreenPointToRay`: screen to a world ray
+- D. `WorldToScreenPoint`: world to screen
+- E. `InverseTransformPoint`: world to local, then check the sign of `x`
+
+</div>
+</Exercise>
+
+## Quick check
+
+<Quiz>
+<Question n={1} q="What is the viewport position of the centre of the view?" options={["`(0, 0)`", "`(0.5, 0.5)`", "`(1, 1)`", "It depends on the resolution"]} answer={1}>
+Viewport values are fractions, so the centre is always half way.
+</Question>
+<Question n={2} q="Where is screen position `(0, 0)` in Unity?" options={["Top-left", "Centre", "Lower-left", "Lower-right"]} answer={2}>
+Unity's screen space starts at the lower-left pixel.
+</Question>
+<Question n={3} q="What does a child's local position measure from?" options={["The scene origin", "The camera", "Its parent", "The screen"]} answer={2}>
+Local positions are measured from the parent.
+</Question>
+<Question n={4} q="What order does `TransformPoint` apply?" options={["Move, rotate, scale", "Scale, rotate, move", "Rotate, move, scale", "Only move"]} answer={1}>
+The local point is scaled, then rotated, then moved.
+</Question>
+<Question n={5} q="What does `TransformDirection` ignore?" options={["Rotation only", "Position and scale", "Rotation and scale", "Nothing"]} answer={1}>
+It only turns the direction, and keeps its length.
+</Question>
+<Question n={6} q="What does `z` mean in `ScreenToWorldPoint`?" options={["A pixel height", "The distance from the camera", "The rotation", "It is ignored"]} answer={1}>
+A pixel needs a distance to become a single point in the world.
+</Question>
+<Question n={7} q="Which method suits clicking on 3D ground?" options={["`TransformPoint`", "`WorldToScreenPoint`", "`ScreenPointToRay`", "`InverseTransformPoint`"]} answer={2}>
+A ray through the pixel can be tested against the ground.
+</Question>
+</Quiz>
+
+## Recap
+
+- A position only makes sense when you know its space.
+- World is shared, local is measured from a parent, screen is in pixels, and viewport is 0 to 1.
+- `TransformPoint` scales, rotates and then moves. `InverseTransformPoint` undoes it.
+- `TransformDirection` only turns a direction.
+- Screen and viewport both start at the lower-left.
+- `ScreenToWorldPoint` needs a distance, and `ScreenPointToRay` makes a ray through a pixel.
+
+**You'll use this again in:** <a href="/learn/stage-05-maths/vectors/">5.2 Vectors</a> · <a href="/learn/stage-05-maths/dot/">5.3 Dot product</a> · <a href="/learn/stage-06-physics/queries/">6.9 Physics queries</a> · <a href="/learn/stage-07-gameplay/cameras/">7.6 Camera systems</a>
+
+## Cheat sheet
+
+| I have | I want | Use |
+|---|---|---|
+| local point | world point | `TransformPoint` |
+| world point | local point | `InverseTransformPoint` |
+| local direction | world direction | `TransformDirection` |
+| pixel and distance | world point | `ScreenToWorldPoint` |
+| world point | pixel | `WorldToScreenPoint` |
+| pixel | ray into the scene | `ScreenPointToRay` |
+
+## Official docs
+
+- Unity: [`Transform.TransformPoint`](https://docs.unity3d.com/ScriptReference/Transform.TransformPoint.html), [`InverseTransformPoint`](https://docs.unity3d.com/ScriptReference/Transform.InverseTransformPoint.html) and [`TransformDirection`](https://docs.unity3d.com/ScriptReference/Transform.TransformDirection.html)
+- Unity: [`Camera.ScreenToWorldPoint`](https://docs.unity3d.com/ScriptReference/Camera.ScreenToWorldPoint.html), [`WorldToScreenPoint`](https://docs.unity3d.com/ScriptReference/Camera.WorldToScreenPoint.html), [`WorldToViewportPoint`](https://docs.unity3d.com/ScriptReference/Camera.WorldToViewportPoint.html) and [`ScreenPointToRay`](https://docs.unity3d.com/ScriptReference/Camera.ScreenPointToRay.html)
