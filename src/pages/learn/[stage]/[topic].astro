@@ -2,29 +2,38 @@
 import { getCollection, render } from 'astro:content';
 import DocsLayout from '../../../layouts/DocsLayout.astro';
 import Badge from '../../../components/Badge.astro';
+import CoordinateArchiveRedirect from '../../../components/lesson/CoordinateArchiveRedirect.astro';
+import GroupedLessonReader from '../../../components/lesson/GroupedLessonReader.astro';
 import type { TocItem } from '../../../components/Toc.astro';
 import {
-  flatTopics, neighbours, stageUrl, topicUrl, stageName, trackKey, getStage, type Stage, type Topic,
+  archivedTopicIds, flatTopics, neighbours, stageUrl, topicUrl, stageName, trackKey, getStage, type Stage, type Topic,
 } from '../../../lib/roadmap';
-import { partsForTopic, chapterForTopic, resolveCourse } from '../../../lib/courses';
+import { encodeProgressGroups, partsForTopic, progressGroupsForTopicId, chapterForTopic, resolveCourse } from '../../../lib/courses';
 
 export async function getStaticPaths() {
-  return flatTopics.map(({ stage, topic }) => ({
+  const paths = flatTopics.map(({ stage, topic }) => ({
     params: { stage: stage.id, topic: topic.slug },
-    props: { stage, topic },
+    props: { stage, topic, archiveRedirect: false },
   }));
+  const active = flatTopics.find(({ topic }) => topic.id === 'stage-05-maths/spaces-empty');
+  if (active && archivedTopicIds.has('stage-05-maths/spaces')) {
+    paths.push({ params: { stage: active.stage.id, topic: 'spaces' }, props: { ...active, archiveRedirect: true } });
+  }
+  return paths;
 }
 
-interface Props { stage: Stage; topic: Topic }
-const { stage, topic } = Astro.props;
+interface Props { stage: Stage; topic: Topic; archiveRedirect: boolean }
+const { stage, topic, archiveRedirect } = Astro.props;
 
 const allLessons = await getCollection('lessons');
-const lesson = allLessons.find((l) => l.data.topic === topic.id);
+const lesson = archiveRedirect ? undefined : allLessons.find((l) => l.data.topic === topic.id);
 const rendered = lesson ? await render(lesson) : undefined;
 const Content = rendered?.Content;
 
 // Learner-facing parts (course data): named groups of this topic's subtopics. Empty if not split.
 const parts = partsForTopic(topic.id);
+const progressGroups = progressGroupsForTopicId(topic.id);
+const progressByPart = parts.length > 0 && progressGroups.length === parts.length;
 // Chapter-style header (course breadcrumb, chapter label, level badge) only for lessons that opt in via `level`.
 const chapterView = lesson?.data.level ? chapterForTopic(topic.id) : undefined;
 
@@ -55,6 +64,45 @@ if (rendered) {
     }
   }
 }
+if (topic.id === 'stage-05-maths/spaces-empty') {
+  const sections = [
+    ['Four spaces', {
+      'coordinates-in-2d-and-3d': '2D and 3D', 'the-four-spaces-at-a-glance': 'Compare spaces',
+      'world-space': 'World space', 'local-space': 'Local space', 'screen-space': 'Screen space', 'viewport-space': 'Viewport space',
+    }],
+    ['Transform conversions', {
+      'meet-the-transform': 'Transform properties', 'point-conversions-location-in-one-frame-to-another': 'Points',
+      'direction-conversions-which-way-not-where': 'Directions', 'vector-conversions-an-offset-with-a-length': 'Displacements',
+      'set-a-position-or-move-by-an-offset': 'Position and movement', 'complete-transform-conversion-example': 'Unity example',
+    }],
+    ['Camera conversions', {
+      'screen-pixels-and-viewport-fractions': 'Pixels and viewport', 'world-positions-projected-by-a-camera': 'Camera projection',
+      'example-world-position-to-screen-pixels': 'Screen example', 'example-world-position-to-viewport-coordinates': 'Viewport example',
+      'camera-rays-pixel-or-view-centre': 'Camera rays', 'complete-camera-centre-ray-example': 'Raycast example',
+      'common-mistakes': 'Common mistakes', practice: 'Practice', 'quick-check': 'Quiz',
+      'conversion-cheat-sheet': 'Cheat sheet', recap: 'Recap', 'official-unity-references': 'Unity references',
+    }],
+  ] as const;
+  toc.splice(0, toc.length, ...topic.subtopics.flatMap((s, index): TocItem[] => {
+    const [label, headings] = sections[index];
+    return [
+      { id: s.slug, text: label, depth: 2, section: s.slug },
+      ...Object.entries(headings).map(([id, text]): TocItem => ({ id, text, depth: 2, section: s.slug })),
+    ];
+  }));
+}
+// These Unity Engine lessons present one roadmap subtopic at a time while
+// keeping the same stable roadmap IDs for progress and in-page navigation.
+if (['stage-03-engine/editor', 'stage-03-engine/assets', 'stage-03-engine/packages'].includes(topic.id)) {
+  toc.splice(0, toc.length, ...topic.subtopics.map((s) => ({
+    id: s.slug, text: s.title, num: s.num, depth: 3 as const, progressId: s.id,
+  })));
+}
+if (['stage-03-engine/gameobject-component', 'stage-03-engine/transforms', 'stage-03-engine/scenes', 'stage-03-engine/prefabs', 'stage-03-engine/tags-layers', 'stage-03-engine/render-pipelines', 'stage-03-engine/cameras', 'stage-03-engine/lighting-basics'].includes(topic.id)) {
+  toc.splice(0, toc.length, ...parts.map((part) => ({
+    id: part.id, text: part.title, num: `${topic.num}.${part.num}`, depth: 2 as const, part: true,
+  })));
+}
 const progressIds = topic.subtopics.map((s) => s.id);
 
 const { prev, next } = neighbours(topic.id);
@@ -64,13 +112,15 @@ const before = idx > 0
   : stage.prerequisites.map((id) => getStage(id)!).map((s) => ({ label: `${stageName(s)}: ${s.title}`, href: stageUrl(s) }));
 const url = topicUrl(stage, topic);
 ---
-<DocsLayout
+{archiveRedirect ? <CoordinateArchiveRedirect /> : <DocsLayout
   title={`${topic.num} ${topic.title}`}
   description={lesson?.data.description}
   currentStage={stage.id}
   currentTopic={topic.id}
   toc={toc}
   progressIds={lesson ? progressIds : []}
+  progressGroups={lesson ? progressGroups : []}
+  progressLabel={progressByPart ? 'learning sections' : 'subtopics'}
   classroom={classroom}
 >
   <div class="lesson-head" data-lesson-url={url} data-lesson-title={`${topic.num} ${topic.title}`}>
@@ -98,8 +148,8 @@ const url = topicUrl(stage, topic);
       <span class="badge track" style={`--track: var(--track-${trackKey(stage)})`}>{stage.track}</span>
       <Badge kind={topic.priority} />
       {topic.markers.map((m) => <Badge kind={m} />)}
-      {parts.length > 0 && <span class="badge time">{parts.length} parts</span>}
-      <span class="badge time">{topic.subtopics.length} subtopics</span>
+      {parts.length > 0 && !progressByPart && <span class="badge time">{parts.length} parts</span>}
+      <span class="badge time">{progressGroups.length} {progressByPart ? 'sections' : 'subtopics'}</span>
       {lesson && <span class="badge time">⏱ ~{lesson.data.minutes} min</span>}
     </div>
     {before.length > 0 && (
@@ -113,16 +163,18 @@ const url = topicUrl(stage, topic);
       </div>
     )}
     {lesson && (
-      <div class="lesson-progress" data-progress-group={progressIds.join(',')}>
+      <div class="lesson-progress" data-progress-units={encodeProgressGroups(progressGroups)} data-progress-unit-label={progressByPart ? 'sections' : 'subtopics'}>
         <div class="bar"><span data-progress-bar></span></div>
-        <span data-progress-text>0 of {progressIds.length} subtopics understood</span>
+        <span data-progress-text>0 of {progressGroups.length} {progressByPart ? 'sections' : 'subtopics'} understood</span>
       </div>
     )}
   </div>
 
   {Content ? (
     <article class="prose">
-      <Content />
+      {parts.length && ['stage-03-engine/gameobject-component', 'stage-03-engine/transforms', 'stage-03-engine/scenes', 'stage-03-engine/prefabs', 'stage-03-engine/tags-layers', 'stage-03-engine/render-pipelines', 'stage-03-engine/cameras', 'stage-03-engine/lighting-basics'].includes(topic.id)
+        ? <GroupedLessonReader topic={topic} groups={parts}><Content /></GroupedLessonReader>
+        : <Content />}
     </article>
   ) : (
     <article class="prose">
@@ -181,4 +233,4 @@ const url = topicUrl(stage, topic);
       )
     )}
   </nav>
-</DocsLayout>
+</DocsLayout>}

@@ -1,0 +1,236 @@
+---
+interface Props { kind: 'folders' | 'workflow' | 'texture' | 'guid' }
+const { kind } = Astro.props;
+const folders = [
+  ['Scenes', 'TrainingRoom.unity', 'A saved scene. Its GameObjects appear in Hierarchy when you open it.'],
+  ['Scripts', 'DoorController.cs', 'A runtime component. Match the script filename to its MonoBehaviour class.'],
+  ['Art', 'WallBrick_BaseColor.png · Crate.fbx', 'Organize textures and models into subfolders as the project grows.'],
+  ['Audio', 'Door_Open.wav', 'A source sound you can preview as an AudioClip.'],
+  ['Fonts', 'InterfaceSans.ttf', 'A source font you can use to create a TextMeshPro font asset.'],
+];
+const projectFolders = [
+  ['Packages', 'Package configuration, including the manifest and lock file.'],
+  ['ProjectSettings', 'Shared settings such as input, physics, and graphics.'],
+  ['Library', 'Generated import data and caches. Unity can rebuild this folder.'],
+];
+const workflow = [
+  ['External file', 'Start with Icon.png in your file browser.'],
+  ['Assets folder', 'Copy the PNG into Assets/Game/Art. Unity detects the file.'],
+  ['Import settings', 'Select the PNG in Project. In Inspector, set Texture Type to Sprite (2D and UI), then Apply.'],
+  ['Imported asset', 'Unity reimports the PNG and makes its sprite available in Project.'],
+  ['Component usage', 'Assign the sprite to a Sprite Renderer on a GameObject.'],
+];
+---
+
+{kind === 'folders' && (
+  <div class="asset-visual folder-tree" aria-label="Example Unity project folder explorer">
+    <strong>Unity project</strong>
+    <details open>
+      <summary>Assets/</summary>
+      <p>Scenes, scripts, art, audio, and other project assets live here.</p>
+      <details open>
+        <summary>Game/</summary>
+        <p>One possible home for your own game files.</p>
+        {folders.map(([folder, files, description]) => (
+          <details><summary>{folder}/</summary><p><code>{files}</code><br />{description}</p></details>
+        ))}
+      </details>
+    </details>
+    {projectFolders.map(([folder, description]) => (
+      <details><summary>{folder}/</summary><p>{description}</p></details>
+    ))}
+  </div>
+)}
+
+{kind === 'workflow' && (
+  <div class="asset-visual" data-asset-workflow role="group" aria-label="Asset import workflow">
+    <ol class="flow-steps">
+      {workflow.map(([label, description], index) => (
+        <li><button type="button" data-flow-step data-description={description} aria-current={index === 0 ? 'step' : undefined}>
+          <span>{index + 1}</span>{label}
+        </button></li>
+      ))}
+    </ol>
+    <p class="asset-readout" data-flow-readout aria-live="polite">{workflow[0][1]}</p>
+    <div class="asset-controls">
+      <button type="button" data-flow-play>Play</button>
+      <button type="button" data-flow-pause disabled>Pause</button>
+      <button type="button" data-flow-reset>Reset</button>
+    </div>
+  </div>
+)}
+
+{kind === 'texture' && (
+  <div class="asset-visual" data-asset-texture role="group" aria-label="Texture Max Size simulation">
+    <label>Imported Max Size
+      <select data-texture-size>
+        <option value="512">512</option><option value="256">256</option><option value="128" selected>128</option>
+      </select>
+    </label>
+    <div class="texture-pair">
+      <figure><canvas width="512" height="512" data-texture-source role="img" aria-label="Original 512 pixel brick pattern"></canvas><figcaption>Source · 512 × 512</figcaption></figure>
+      <figure><canvas width="128" height="128" data-texture-preview role="img" aria-label="Downsampled brick pattern"></canvas><figcaption data-texture-caption aria-live="polite">Imported · 128 × 128</figcaption></figure>
+    </div>
+    <p>Simulation. Both previews use the same display size so you can compare fine detail. Unity’s result also depends on its resize filter, compression, and platform settings.</p>
+  </div>
+)}
+
+{kind === 'guid' && (
+  <div class="asset-visual" data-asset-guid role="group" aria-label="Asset reference safety simulator">
+    <dl class="guid-flow">
+      <div><dt>1 · Asset path</dt><dd data-guid-file>Art/WallBrick.png</dd></div>
+      <div><dt>2 · Companion metadata</dt><dd data-guid-meta>Art/WallBrick.png.meta</dd></div>
+      <div><dt>3 · Asset GUID</dt><dd data-guid-value>A1 (shortened)</dd></div>
+      <div><dt>4 · Material reference</dt><dd>Looks up GUID A1</dd></div>
+    </dl>
+    <p class="asset-readout" data-guid-result aria-live="polite">Reference resolves. The material finds WallBrick.png by its GUID.</p>
+    <div class="asset-controls">
+      <button type="button" data-guid-action="rename">Rename in Project</button>
+      <button type="button" data-guid-action="move">Move in Project</button>
+      <button type="button" data-guid-action="broken">Move image alone</button>
+      <button type="button" data-guid-action="reset">Reset</button>
+    </div>
+  </div>
+)}
+
+<script>
+  document.querySelectorAll<HTMLElement>('[data-asset-workflow]').forEach((visual) => {
+    const steps = [...visual.querySelectorAll<HTMLButtonElement>('[data-flow-step]')];
+    const readout = visual.querySelector<HTMLElement>('[data-flow-readout]')!;
+    const play = visual.querySelector<HTMLButtonElement>('[data-flow-play]')!;
+    const pause = visual.querySelector<HTMLButtonElement>('[data-flow-pause]')!;
+    let current = 0;
+    let timer: number | undefined;
+
+    function showStep(index: number) {
+      current = index;
+      steps.forEach((step, i) => {
+        if (i === index) step.setAttribute('aria-current', 'step');
+        else step.removeAttribute('aria-current');
+      });
+      readout.textContent = steps[index].dataset.description ?? '';
+    }
+
+    function stop() {
+      window.clearInterval(timer);
+      timer = undefined;
+      play.disabled = false;
+      pause.disabled = true;
+    }
+
+    steps.forEach((step, index) => step.addEventListener('click', () => {
+      stop();
+      showStep(index);
+    }));
+    play.addEventListener('click', () => {
+      if (timer !== undefined) return;
+      if (current === steps.length - 1) showStep(0);
+      play.disabled = true;
+      pause.disabled = false;
+      pause.focus();
+      timer = window.setInterval(() => {
+        showStep(current + 1);
+        if (current === steps.length - 1) {
+          const restoreFocus = document.activeElement === pause;
+          stop();
+          if (restoreFocus) play.focus();
+        }
+      }, 2000);
+    });
+    pause.addEventListener('click', () => { stop(); play.focus(); });
+    visual.querySelector('[data-flow-reset]')?.addEventListener('click', () => { stop(); showStep(0); });
+    const subtopic = visual.closest('[data-subtopic]');
+    if (subtopic) {
+      new MutationObserver(() => {
+        if (subtopic.hasAttribute('hidden')) stop();
+      }).observe(subtopic, { attributeFilter: ['hidden'] });
+    }
+  });
+
+  document.querySelectorAll<HTMLElement>('[data-asset-texture]').forEach((visual) => {
+    const source = visual.querySelector<HTMLCanvasElement>('[data-texture-source]')!;
+    const preview = visual.querySelector<HTMLCanvasElement>('[data-texture-preview]')!;
+    const select = visual.querySelector<HTMLSelectElement>('[data-texture-size]')!;
+    const caption = visual.querySelector<HTMLElement>('[data-texture-caption]')!;
+    const context = source.getContext('2d');
+    if (!context) return;
+
+    context.fillStyle = '#e1c7a6';
+    context.fillRect(0, 0, 512, 512);
+    for (let row = 0; row < 16; row++) {
+      for (let column = -1; column < 8; column++) {
+        const x = column * 64 + (row % 2) * 32;
+        const y = row * 32;
+        context.fillStyle = ['#a94c35', '#bb6443', '#92402e'][(row + column + 3) % 3];
+        context.fillRect(x, y, 62, 30);
+        context.fillStyle = '#ed9f72';
+        for (let detail = 3; detail < 61; detail += 4) {
+          context.fillRect(x + detail, y + 3 + ((detail * 7 + row * 3) % 23), 2, 1);
+        }
+      }
+    }
+
+    function updatePreview() {
+      const size = Number(select.value);
+      preview.width = size;
+      preview.height = size;
+      const destination = preview.getContext('2d');
+      if (destination) {
+        destination.imageSmoothingQuality = 'high';
+        destination.drawImage(source, 0, 0, size, size);
+      }
+      caption.textContent = `Imported · ${size} × ${size}`;
+    }
+    select.addEventListener('change', updatePreview);
+    updatePreview();
+  });
+
+  const scenarios = {
+    reset: ['Art/WallBrick.png', 'A1', 'Reference resolves. The material finds WallBrick.png by its GUID.'],
+    rename: ['Art/BrickWall.png', 'A1', 'Reference resolves. Unity renamed the image and its .meta together.'],
+    move: ['Textures/WallBrick.png', 'A1', 'Reference resolves. Unity moved the image and its .meta together.'],
+    broken: ['Textures/WallBrick.png', 'B2', 'Missing reference. The original .meta was left behind. Unity imported the moved image with a new GUID (B2), while the material still looks for A1.'],
+  };
+  document.querySelectorAll<HTMLElement>('[data-asset-guid]').forEach((visual) => {
+    const file = visual.querySelector<HTMLElement>('[data-guid-file]')!;
+    const meta = visual.querySelector<HTMLElement>('[data-guid-meta]')!;
+    const value = visual.querySelector<HTMLElement>('[data-guid-value]')!;
+    const result = visual.querySelector<HTMLElement>('[data-guid-result]')!;
+    visual.querySelectorAll<HTMLButtonElement>('[data-guid-action]').forEach((button) => {
+      button.addEventListener('click', () => {
+        const action = button.dataset.guidAction as keyof typeof scenarios;
+        const [path, guid, message] = scenarios[action];
+        file.textContent = path;
+        meta.textContent = `${path}.meta`;
+        value.textContent = `${guid} (shortened)`;
+        result.textContent = message;
+      });
+    });
+  });
+</script>
+
+<style>
+  .asset-visual { margin: 1rem 0; padding: clamp(.65rem, 3vw, 1rem); border: 1px solid var(--border); border-radius: 10px; background: var(--bg-soft); }
+  .asset-visual p { margin: .55rem 0 0; }
+  .folder-tree details { padding: .3rem 0 .3rem .65rem; border-inline-start: 1px solid var(--border); }
+  .folder-tree summary { cursor: pointer; color: var(--accent); font-weight: 650; }
+  .folder-tree p { padding-inline-start: .7rem; }
+  .asset-visual :is(button, select) { min-height: 2.5rem; padding: .35rem .55rem; border: 1px solid var(--border); border-radius: 6px; background: var(--bg-elev); color: var(--text); font: inherit; }
+  .asset-visual button { cursor: pointer; }
+  .asset-visual button:disabled { opacity: .55; cursor: default; }
+  .asset-visual :is(button, select, summary):focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+  .asset-controls { display: flex; gap: .45rem; flex-wrap: wrap; margin-top: .75rem; }
+  .flow-steps, .guid-flow, .texture-pair { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 8rem), 1fr)); gap: .5rem; }
+  .asset-visual .flow-steps { list-style: none; margin: 0; padding: 0; }
+  .flow-steps li { margin: 0; }
+  .flow-steps button { height: 100%; width: 100%; text-align: start; transition: background-color .2s, border-color .2s; }
+  .flow-steps span { display: block; color: var(--accent); font-weight: 700; }
+  .flow-steps [aria-current="step"] { background: var(--accent-soft); border-color: var(--accent); }
+  .asset-readout, .guid-flow div { padding: .55rem; background: var(--bg-elev); border: 1px solid var(--border); border-radius: 6px; }
+  .texture-pair figure { margin: .75rem 0 0; }
+  .texture-pair canvas { display: block; width: 100%; height: auto; aspect-ratio: 1; image-rendering: pixelated; }
+  .texture-pair figcaption { margin-top: .25rem; }
+  .guid-flow dt { font-weight: 700; }
+  .guid-flow dd { margin: .25rem 0 0; overflow-wrap: anywhere; }
+  @media (prefers-reduced-motion: reduce) { .flow-steps button { transition: none; } }
+</style>

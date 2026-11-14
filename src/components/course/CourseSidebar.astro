@@ -9,7 +9,9 @@
 //  - a small per-chapter "n/m done" appears once there is progress in that chapter
 // Uses the shared .sidebar class, so it becomes the slide-out drawer below 1200px.
 import DrawerNav from '../DrawerNav.astro';
+import SidebarSubtopics from '../SidebarSubtopics.astro';
 import type { ResolvedChapter } from '../../lib/courses';
+import { encodeProgressGroups } from '../../lib/courses';
 
 interface Props {
   courseTitle: string;
@@ -63,7 +65,11 @@ const book = 'M2 5.5A1.5 1.5 0 0 1 3.5 4H9a3 3 0 0 1 3 3v13a2.5 2.5 0 0 0-2.5-2.
             <ul class="cs-topics" id={`cs-${c.id}`} hidden={!open}>
               {c.topics.map((t) => {
                 const subs = t.topic.subtopics.map((s) => s.id).join(',');
+                const progressUnits = encodeProgressGroups(t.progressGroups);
                 const active = t.topic.id === currentTopic;
+                const topicDisclosure = ['stage-03-engine/assets', 'stage-03-engine/packages'].includes(t.topic.id);
+                const expandable = t.topic.subtopics.length > 0;
+                const childListId = `cs-subtopics-${t.topic.id}`;
                 const inner = (
                   <>
                     <span class="cs-status" aria-hidden="true">
@@ -74,17 +80,38 @@ const book = 'M2 5.5A1.5 1.5 0 0 1 3.5 4H9a3 3 0 0 1 3 3v13a2.5 2.5 0 0 0-2.5-2.
                     </span>
                     <span class="cs-tnum">{t.topic.num}</span>
                     <span class="cs-ttitle">{t.topic.title}</span>
+                    <span class="cs-count" data-sidebar-count>0/{t.progressGroups.length}</span>
                     <span class="sr-only" data-cs-sr>{t.hasLesson ? '(lesson ready)' : '(coming soon)'}</span>
                   </>
                 );
                 return (
                   <li>
-                    {t.hasLesson ? (
-                      <a class:list={['cs-topic', 'is-ready', { 'is-active': active }]} href={t.url} data-subs={subs}
-                        aria-current={active ? 'page' : undefined}>{inner}</a>
+                    {expandable ? (
+                      <>
+                        <div class="cs-topic-parent">
+                          {topicDisclosure ? (
+                            <button type="button" class:list={['cs-topic', 'cs-topic-disclosure', 'is-ready', { 'is-active': active }]}
+                              data-subs={subs} data-progress-units={progressUnits} data-sidebar-toggle aria-expanded={String(active)}
+                              aria-controls={childListId} aria-label={`${active ? 'Collapse' : 'Expand'} ${t.topic.title} subtopics`}>
+                              {inner}
+                              <svg class="cs-disclosure-chevron" width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m9 6 6 6-6 6"/></svg>
+                            </button>
+                          ) : (
+                            <a class:list={['cs-topic', t.hasLesson ? 'is-ready' : 'is-soon', { 'is-active': active }]} href={t.url} data-subs={subs} data-progress-units={progressUnits}
+                              aria-current={active ? 'page' : undefined}>{inner}</a>
+                          )}
+                          {!topicDisclosure && <button type="button" class="cs-subtoggle"
+                            data-sidebar-toggle
+                            aria-expanded={active ? 'true' : 'false'}
+                            aria-controls={childListId} aria-label={`${active ? 'Collapse' : 'Expand'} ${t.topic.title} subtopics`}>
+                            <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m9 6 6 6-6 6"/></svg>
+                          </button>}
+                        </div>
+                        <SidebarSubtopics topic={t.topic} url={t.url} id={childListId} open={active} groups={t.parts} />
+                      </>
                     ) : (
-                      <span class:list={['cs-topic', 'is-soon', { 'is-active': active }]} data-subs={subs}
-                        aria-disabled="true" aria-current={active ? 'page' : undefined} title="Lesson coming soon">{inner}</span>
+                      <a class:list={['cs-topic', t.hasLesson ? 'is-ready' : 'is-soon', { 'is-active': active }]} href={t.url} data-subs={subs} data-progress-units={progressUnits}
+                        aria-current={active ? 'page' : undefined}>{inner}</a>
                     )}
                   </li>
                 );
@@ -140,44 +167,11 @@ const book = 'M2 5.5A1.5 1.5 0 0 1 3.5 4H9a3 3 0 0 1 3 3v13a2.5 2.5 0 0 0-2.5-2.
     scroller.scrollTop += top - scroller.clientHeight / 3;
   }
 
-  // Progress (same store as lessons): ✓ all subtopics · ◐ some · per-chapter "n/m done"
-  function renderStatus() {
-    let progress: Record<string, true> = {};
-    try { progress = JSON.parse(localStorage.getItem('ugdl-progress') || '{}'); } catch { /* ignore */ }
-    document.querySelectorAll<HTMLElement>('.course-sidebar .cs-chapter').forEach((ch) => {
-      let done = 0;
-      const rows = [...ch.querySelectorAll<HTMLElement>('.cs-topic[data-subs]')];
-      rows.forEach((row) => {
-        const ids = row.dataset.subs ? row.dataset.subs.split(',') : [];
-        const n = ids.filter((id) => progress[id]).length;
-        const isDone = ids.length > 0 && n === ids.length;
-        row.classList.toggle('is-done', isDone);
-        row.classList.toggle('is-started', n > 0 && !isDone);
-        if (isDone) done++;
-        const sr = row.querySelector<HTMLElement>('[data-cs-sr]');
-        if (sr) {
-          const base = row.classList.contains('is-ready') ? 'lesson ready' : 'coming soon';
-          sr.textContent = `(${base}${isDone ? ', completed' : n > 0 ? `, ${n} of ${ids.length} subtopics understood` : ''})`;
-        }
-      });
-      const chip = ch.querySelector<HTMLElement>('[data-cs-chprog]');
-      if (chip) {
-        chip.hidden = done === 0;
-        chip.textContent = `· ${done}/${rows.length} done`;
-      }
-    });
-  }
-  renderStatus();
-  window.addEventListener('storage', (e) => e.key === 'ugdl-progress' && renderStatus());
-  // Ticking "Mark as understood" on a lesson page updates the sidebar immediately
-  document.addEventListener('change', (e) => {
-    if ((e.target as Element).matches?.('input[data-progress-id]')) setTimeout(renderStatus, 0);
-  });
 </script>
 
 <style>
   /* Compact "classroom" sidebar, modelled on the old Learning Studio .left-sidebar */
-  .course-sidebar { padding: 20px 14px 0; background: var(--bg-elev); border-right: 1px solid var(--border); }
+  .course-sidebar { padding: 20px 10px 0; background: var(--bg-elev); border-right: 1px solid var(--border); }
   /* Wide screens: fills its grid column; header + overview stay pinned, only the chapter list scrolls.
      (Below 1200px the shared drawer sets the width.) */
   @media (min-width: 1200px) {
@@ -223,10 +217,10 @@ const book = 'M2 5.5A1.5 1.5 0 0 1 3.5 4H9a3 3 0 0 1 3 3v13a2.5 2.5 0 0 0-2.5-2.
   .cs-chapter.is-current .cs-row { box-shadow: inset 2px 0 0 var(--accent); border-radius: 0 8px 8px 0; }
 
   /* Lessons: status icon · number · title, indented under the chapter */
-  .cs-topics { list-style: none; margin: 0; padding: 2px 0 8px 6px; display: grid; gap: 2px; }
+  .cs-topics { list-style: none; margin: 0; padding: 2px 0 8px 4px; display: grid; gap: 3px; }
   .cs-topics[hidden] { display: none; }
   .cs-topic {
-    display: flex; align-items: flex-start; gap: 9px; padding: 8px 10px; border-radius: 8px;
+    display: flex; align-items: flex-start; gap: 7px; padding: 7px 8px; border-radius: 8px;
     border: 1px solid transparent; font-size: 12.5px; line-height: 1.45; color: var(--text-muted);
   }
   .cs-topic.is-ready:hover { background: var(--bg-soft); color: var(--text); text-decoration: none; }
@@ -246,10 +240,24 @@ const book = 'M2 5.5A1.5 1.5 0 0 1 3.5 4H9a3 3 0 0 1 3 3v13a2.5 2.5 0 0 0-2.5-2.
   .cs-topic.is-started .i-half { display: block; color: var(--accent); }
   .cs-topic.is-done .i-ring, .cs-topic.is-done .i-dot, .cs-topic.is-done .i-half { display: none; }
   .cs-topic.is-done .i-check { display: block; color: var(--ok); }
-  .cs-tnum { flex: none; min-width: 26px; margin-top: 1px; font: 500 11px var(--font-mono); opacity: .8; white-space: nowrap; }
+  .cs-tnum { flex: none; min-width: 32px; margin-top: 1px; font: 500 11px var(--font-mono); opacity: .8; white-space: nowrap; }
   .cs-topic.is-ready .cs-tnum { color: var(--accent); opacity: 1; }
   .cs-ttitle { flex: 1; min-width: 0; }
+  .cs-count { flex: none; margin-left: 2px; color: var(--text-muted); font-size: .7rem; white-space: nowrap; }
   .cs-row:focus-visible, .cs-topic:focus-visible, .cs-overview:focus-visible { outline: 2px solid var(--accent); outline-offset: 1px; }
+
+  /* The Coordinate Spaces duplicate and Unity Editor lesson expose child topics here. */
+  .cs-topic-parent { display: flex; align-items: stretch; gap: 2px; }
+  .cs-topic-parent > .cs-topic { flex: 1; min-width: 0; }
+  .cs-topic-disclosure { width: 100%; border: 0; background: transparent; font-family: inherit; text-align: start; cursor: pointer; }
+  .cs-disclosure-chevron { flex: none; margin-inline-start: auto; }
+  .cs-topic-disclosure[aria-expanded='true'] .cs-disclosure-chevron { transform: rotate(90deg); }
+  .cs-topic-disclosure:focus-visible { outline: 2px solid var(--accent); outline-offset: 1px; }
+  .cs-subtoggle { flex: none; align-self: center; display: grid; place-items: center; width: 28px; height: 30px; margin-right: 4px; border: 0; border-radius: 6px; color: var(--text-muted); background: transparent; cursor: pointer; }
+  .cs-subtoggle:hover { color: var(--accent); background: var(--bg-soft); }
+  .cs-subtoggle[aria-expanded='true'] svg { transform: rotate(90deg); }
+  .cs-subtoggle svg { transition: transform .16s ease; }
+  .cs-subtoggle:focus-visible { outline: 2px solid var(--accent); outline-offset: 1px; }
 
   /* Collapsed (wide screens only) */
   .cs-reopen {

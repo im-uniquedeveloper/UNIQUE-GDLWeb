@@ -31,9 +31,9 @@ const { tag, short } = card[course.key] ?? { tag: '', short: course.description 
     <span>{course.lessonsReady > 0 ? `${course.lessonsReady} ${course.lessonsReady === 1 ? 'lesson' : 'lessons'} ready` : 'Lessons coming soon'}</span>
   </p>
   {course.subtopicIds.length > 0 && (
-    <span class="cc-progress" data-progress-group={course.subtopicIds.join(',')}>
+    <span class="cc-progress" data-progress-units={course.progressGroups.map((g) => g.subtopicIds.join(',')).join('|')} data-progress-unit-label="learning sections">
       <span class="bar"><span data-progress-bar></span></span>
-      <span class="cc-progress-text" data-progress-text>0 of {course.subtopicIds.length} subtopics understood</span>
+      <span class="cc-progress-text" data-progress-text>0 of {course.subtopicCount} learning sections understood</span>
     </span>
   )}
   <span class="cc-cta">

@@ -1,8 +1,15 @@
 // Client behaviour shared by every page. All storage access is wrapped so the
 // site still works when localStorage is blocked (private mode, etc.).
 
-const TOTAL_SUBTOPICS = 599;
+const ARCHIVED_PROGRESS_PREFIX = 'stage-05-maths/spaces/';
 const PROGRESS_KEY = 'ugdl-progress';
+const EDITOR_LEGACY_IDS = [
+  'stage-03-engine/editor/windows',
+  'stage-03-engine/editor/navigation',
+  'stage-03-engine/editor/play-mode',
+  'stage-03-engine/editor/layouts',
+  'stage-03-engine/editor/settings',
+];
 
 function load<T>(key: string, fallback: T): T {
   try {
@@ -20,8 +27,50 @@ function save(key: string, value: unknown) {
   }
 }
 
+function progressUnits(element: HTMLElement): string[][] {
+  const encoded = element.dataset.progressUnits;
+  if (encoded !== undefined) {
+    return encoded.split('|').map((unit) => unit.split(',').filter(Boolean)).filter((unit) => unit.length > 0);
+  }
+  return (element.dataset.progressGroup ?? '').split(',').filter(Boolean).map((id) => [id]);
+}
+const completedUnits = (units: string[][]) => units.filter((ids) => ids.every((id) => progress[id] === true)).length;
+
 /* ---------- Progress (keyed by the PDF's subtopic IDs) ---------- */
-let progress: Record<string, true> = load(PROGRESS_KEY, {});
+let progress: Record<string, boolean> = load(PROGRESS_KEY, {});
+
+const groupedLessonProgress: Record<string, string[]> = {
+  'stage-03-engine/assets/project-folders': ['stage-03-engine/assets/folders', 'stage-03-engine/assets/special-folders'],
+  'stage-03-engine/assets/asset-import': ['stage-03-engine/assets/importing', 'stage-03-engine/assets/import-settings'],
+  'stage-03-engine/packages/basics': ['stage-03-engine/packages/registry', 'stage-03-engine/packages/package-versions'],
+};
+const groupedLegacyIds = Object.values(groupedLessonProgress).flat();
+let lessonProgressMigrated = false;
+for (const [id, oldIds] of Object.entries(groupedLessonProgress)) {
+  if (!Object.hasOwn(progress, id) && oldIds.every((oldId) => progress[oldId] === true)) {
+    progress[id] = true;
+    lessonProgressMigrated = true;
+  }
+}
+if (lessonProgressMigrated) {
+  save(PROGRESS_KEY, progress);
+}
+
+// Keep the five historical Editor progress keys. Carry a checkmark to a new
+// grouped subtopic only when every old section represented by it was complete.
+const groupedEditorProgress: Record<string, string[]> = {
+  'stage-03-engine/editor/windows-workspace': [EDITOR_LEGACY_IDS[0], EDITOR_LEGACY_IDS[3]],
+  'stage-03-engine/editor/scene-navigation-tools': [EDITOR_LEGACY_IDS[1]],
+  'stage-03-engine/editor/play-mode-settings': [EDITOR_LEGACY_IDS[2], EDITOR_LEGACY_IDS[3], EDITOR_LEGACY_IDS[4]],
+};
+let editorProgressMigrated = false;
+for (const [newId, oldIds] of Object.entries(groupedEditorProgress)) {
+  if (oldIds.every((id) => progress[id]) && !progress[newId]) {
+    progress[newId] = true;
+    editorProgressMigrated = true;
+  }
+}
+if (editorProgressMigrated) save(PROGRESS_KEY, progress);
 
 function renderProgress() {
   // Checkboxes
@@ -30,35 +79,73 @@ function renderProgress() {
   });
   // TOC ticks
   document.querySelectorAll<HTMLElement>('[data-progress-ref]').forEach((a) => {
-    a.classList.toggle('done', !!progress[a.dataset.progressRef!]);
+    const done = !!progress[a.dataset.progressRef!];
+    a.classList.toggle('done', done);
+    const status = a.querySelector('[data-sidebar-subtopic-status]');
+    if (status) status.textContent = done ? 'Completed' : 'Not completed';
+  });
+  document.querySelectorAll<HTMLElement>('[data-progress-refs]').forEach((a) => {
+    const ids = (a.dataset.progressRefs ?? '').split(',').filter(Boolean);
+    const done = ids.length > 0 && ids.every((id) => progress[id] === true);
+    a.classList.toggle('done', done);
+    const status = a.querySelector('[data-sidebar-subtopic-status]');
+    if (status) status.textContent = done ? 'Completed' : 'Not completed';
   });
   // Sidebar topic dots
-  document.querySelectorAll<HTMLElement>('.side-topic[data-subs]').forEach((a) => {
-    const ids = a.dataset.subs ? a.dataset.subs.split(',') : [];
-    const done = ids.filter((id) => progress[id]).length;
+  document.querySelectorAll<HTMLElement>('.sidebar [data-subs]').forEach((a) => {
+    const units = progressUnits(a);
+    const done = completedUnits(units);
+    const complete = units.length > 0 && done === units.length;
+    const count = a.querySelector('[data-sidebar-count]');
+    if (count) {
+      count.textContent = `${done}/${units.length}`;
+      count.setAttribute('aria-label', `${done} of ${units.length} learning sections completed`);
+    }
+    a.classList.toggle('is-done', complete);
+    a.classList.toggle('is-started', done > 0 && !complete);
     const dot = a.querySelector<HTMLElement>('.dot');
-    if (dot) dot.dataset.state = ids.length && done === ids.length ? 'done' : done > 0 ? 'partial' : '';
+    if (dot) dot.dataset.state = complete ? 'done' : done > 0 ? 'partial' : '';
+  });
+  document.querySelectorAll<HTMLElement>('[data-cs-chprog]').forEach((chip) => {
+    const topics = chip.closest('[data-cs-chapter]')?.querySelectorAll('.cs-topic[data-subs]');
+    if (!topics) return;
+    const done = [...topics].filter((topic) => topic.classList.contains('is-done')).length;
+    chip.hidden = done === 0;
+    chip.textContent = `· ${done}/${topics.length} done`;
   });
   // Progress groups (lesson header, TOC box, stage page)
-  document.querySelectorAll<HTMLElement>('[data-progress-group]').forEach((g) => {
-    const ids = g.dataset.progressGroup!.split(',').filter(Boolean);
-    const done = ids.filter((id) => progress[id]).length;
+  document.querySelectorAll<HTMLElement>('[data-progress-group], [data-progress-units]').forEach((g) => {
+    const units = progressUnits(g);
+    const done = completedUnits(units);
     const text = g.querySelector('[data-progress-text]');
     const bar = g.querySelector<HTMLElement>('[data-progress-bar]');
-    if (text) text.textContent = `${done} of ${ids.length} subtopics understood`;
-    if (bar) bar.style.width = ids.length ? `${(done / ids.length) * 100}%` : '0';
+    const label = g.dataset.progressUnitLabel ?? 'subtopics';
+    if (text) text.textContent = `${done} of ${units.length} ${label} understood`;
+    if (bar) bar.style.width = units.length ? `${(done / units.length) * 100}%` : '0';
     // Opt-in: only show the group once the learner has real progress in it
     if (g.hasAttribute('data-hide-empty')) g.hidden = done === 0;
   });
   const overall = document.querySelector('[data-overall-progress]');
-  if (overall) overall.textContent = `${Object.keys(progress).length} / ${TOTAL_SUBTOPICS}`;
+  if (overall) {
+    const legacyIds = new Set([...EDITOR_LEGACY_IDS, ...groupedLegacyIds]);
+    const aggregates = (document.body.dataset.progressAggregateGroups ?? '')
+      .split('|').map((group) => group.split(',').filter(Boolean)).filter((group) => group.length > 1);
+    const aggregateIds = new Set(aggregates.flat());
+    const individualDone = Object.keys(progress).filter((id) => progress[id] && !legacyIds.has(id) &&
+      !aggregateIds.has(id) && !id.startsWith(ARCHIVED_PROGRESS_PREFIX)).length;
+    const aggregateDone = completedUnits(aggregates);
+    const total = Number(document.body.dataset.progressTotal) || 0;
+    overall.textContent = `${individualDone + aggregateDone} / ${total}`;
+  }
 }
 
 document.addEventListener('change', (e) => {
   const cb = e.target as HTMLInputElement;
   if (!cb.matches?.('input[data-progress-id]')) return;
   const id = cb.dataset.progressId!;
-  if (cb.checked) progress[id] = true;
+  // An explicit unchecked state prevents a legacy checkmark from returning on reload.
+  if (Object.hasOwn(groupedLessonProgress, id)) progress[id] = cb.checked;
+  else if (cb.checked) progress[id] = true;
   else delete progress[id];
   save(PROGRESS_KEY, progress);
   renderProgress();
@@ -99,6 +186,34 @@ document.querySelector('[data-menu-close]')?.addEventListener('click', () => set
 document.addEventListener('keydown', (e) => e.key === 'Escape' && setNav(false));
 document.querySelectorAll('.sidebar a').forEach((a) => a.addEventListener('click', () => setNav(false)));
 
+document.querySelectorAll<HTMLButtonElement>('[data-sidebar-toggle]').forEach((button) => {
+  button.addEventListener('click', () => {
+    const children = document.getElementById(button.getAttribute('aria-controls') ?? '');
+    if (!children) return;
+    const open = children.hidden;
+    children.hidden = !open;
+    button.setAttribute('aria-expanded', String(open));
+  });
+});
+
+function highlightSidebarSubtopic() {
+  const path = location.pathname.replace(/\/$/, '');
+  document.querySelectorAll<HTMLAnchorElement>('[data-sidebar-subtopic]').forEach((link) => {
+    const samePage = link.pathname.replace(/\/$/, '') === path;
+    const hash = decodeURIComponent(location.hash.slice(1));
+    const grouped = link.dataset.readerGroup;
+    const groupSlugs = (link.dataset.readerSlugs ?? '').split(',');
+    const isCurrent = samePage && (grouped ? link.hash.slice(1) === hash || groupSlugs.includes(hash) : link.hash === location.hash);
+    if (isCurrent) {
+      link.setAttribute('aria-current', 'location');
+    } else {
+      link.removeAttribute('aria-current');
+    }
+  });
+}
+highlightSidebarSubtopic();
+window.addEventListener('hashchange', highlightSidebarSubtopic);
+
 // Keep the current topic visible in the sidebar
 document.querySelector('.side-topic[aria-current="page"]')?.scrollIntoView({ block: 'center' });
 
@@ -111,7 +226,8 @@ filter?.addEventListener('input', () => {
     let hits = 0;
     stage.querySelectorAll<HTMLElement>('.side-topic').forEach((a) => {
       const show = !q || a.dataset.filter!.includes(q);
-      a.style.display = show ? '' : 'none';
+      const row = a.closest<HTMLElement>('[data-sidebar-topic-row]');
+      if (row) row.hidden = !show;
       if (show) hits++;
     });
     stage.querySelectorAll<HTMLElement>('.side-group, .side-overview').forEach((el) => (el.style.display = q ? 'none' : ''));
@@ -251,12 +367,22 @@ const tocTargets = [...new Set([...document.querySelectorAll<HTMLElement>('[data
   .filter((el): el is HTMLElement => !!el);
 if (tocTargets.length) {
   const setActive = () => {
-    const y = window.scrollY + 120;
-    let current = tocTargets[0].id;
-    for (const el of tocTargets) if (el.getBoundingClientRect().top + window.scrollY <= y) current = el.id;
-    document.querySelectorAll<HTMLElement>('[data-toc-link]').forEach((a) => a.classList.toggle('active', a.dataset.tocLink === current));
+    const visible = tocTargets.filter((el) => !el.closest('[hidden]'));
+    let current = visible[0]?.id;
+    const scrollPadding = parseFloat(getComputedStyle(document.documentElement).scrollPaddingTop) || 0;
+    for (const el of visible) {
+      const scrollMargin = parseFloat(getComputedStyle(el).scrollMarginTop) || 0;
+      if (el.getBoundingClientRect().top <= Math.max(120, scrollPadding + scrollMargin + 2)) current = el.id;
+    }
+    document.querySelectorAll<HTMLElement>('[data-toc-link]').forEach((a) => {
+      const active = a.dataset.tocLink === current && !a.closest('li[hidden]');
+      a.classList.toggle('active', active);
+      if (active) a.setAttribute('aria-current', 'location');
+      else a.removeAttribute('aria-current');
+    });
   };
   window.addEventListener('scroll', setActive, { passive: true });
+  document.addEventListener('lesson:section-changed', setActive);
   setActive();
 }
 

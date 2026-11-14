@@ -1,0 +1,79 @@
+---
+interface Props { kind: 'tags' | 'layers' | 'sorting' }
+const { kind } = Astro.props;
+---
+<section class="tl-visual" data-tl-visual={kind} aria-label={`Interactive ${kind} learning model`}>
+  <p class="tl-label">Educational simulation · does not change Unity project settings</p>
+  {kind === 'tags' && <>
+    <div class="tl-tag-row"><label>GameObject <select data-tag-object><option>Player</option><option>Enemy</option><option>Crate</option></select></label><label>Tag <select data-tag-value><option>Player</option><option>Enemy</option><option>Untagged</option></select></label></div>
+    <div class="tl-result" aria-live="polite"><code>other.CompareTag("Player")</code><strong data-tag-result>True</strong></div>
+    <p class="tl-readout" data-tag-note>Tags are identifiers. They do not create a collision or change physics behavior.</p>
+  </>}
+  {kind === 'layers' && <>
+    <div class="tl-matrix" role="group" aria-label="Example Physics Layer Collision Matrix"><strong>Physics collision matrix</strong><div class="tl-matrix-grid"><span></span><span>Player</span><span>Enemy</span><span>Player</span><label><input type="checkbox" data-collision="player-player" checked aria-label="Player collides with Player" /></label><label><input type="checkbox" data-collision="player-enemy" checked aria-label="Player collides with Enemy" /></label><span>Enemy</span><label><input type="checkbox" data-collision="enemy-player" checked aria-label="Enemy collides with Player" /></label><label><input type="checkbox" data-collision="enemy-enemy" aria-label="Enemy collides with Enemy" /></label></div></div>
+    <div class="tl-filter"><strong>Separate filters for the same targets</strong><label><input type="checkbox" data-camera-layer checked /> Camera draws Enemy layer</label><label><input type="checkbox" data-ray-layer checked /> Raycast includes Enemy layer</label><p data-layer-result aria-live="polite">Camera: visible · Raycast: included</p></div>
+    <p class="tl-readout">The matrix models layer-pair physics filtering. Actual contacts also need suitable Collider/Rigidbody setup. Camera culling and raycast LayerMasks are separate filters.</p>
+  </>}
+  {kind === 'sorting' && <>
+    <div class="tl-sort-controls"><label>Back sprite Sorting Layer <select data-back-layer><option>Background</option><option>Actors</option><option>Foreground</option></select></label><label>Front sprite Sorting Layer <select data-front-layer><option>Actors</option><option>Background</option><option>Foreground</option></select></label><label>Front Order in Layer <input type="range" min="-2" max="4" step="1" value="1" data-front-order /><output data-order-value>1</output></label></div>
+    <div class="tl-stage" aria-label="Simulated overlapping 2D sprites"><span data-sprite-back>Background sprite</span><span data-sprite-front>Player sprite</span></div>
+    <p class="tl-readout" data-sort-result aria-live="polite">Player is drawn in front under this simple same-camera 2D example.</p>
+  </>}
+</section>
+
+<script>
+  document.querySelectorAll<HTMLElement>('[data-tl-visual]').forEach((root) => {
+    if (root.dataset.tlVisual === 'tags') {
+      const object = root.querySelector<HTMLSelectElement>('[data-tag-object]')!;
+      const tag = root.querySelector<HTMLSelectElement>('[data-tag-value]')!;
+      const defaults: Record<string, string> = { Player: 'Player', Enemy: 'Enemy', Crate: 'Untagged' };
+      const render = () => {
+        const assigned = tag.value;
+        root.querySelector('[data-tag-result]')!.textContent = String(assigned === 'Player');
+        root.querySelector('[data-tag-note]')!.textContent = `${object.value} is tagged ${assigned}. CompareTag("Player") returns ${assigned === 'Player'}; the label alone does not change collisions.`;
+      };
+      object.addEventListener('change', () => { tag.value = defaults[object.value]; render(); });
+      tag.addEventListener('change', render);
+      render();
+    }
+    if (root.dataset.tlVisual === 'layers') {
+      const render = () => {
+        const camera = root.querySelector<HTMLInputElement>('[data-camera-layer]')!.checked;
+        const ray = root.querySelector<HTMLInputElement>('[data-ray-layer]')!.checked;
+        root.querySelector('[data-layer-result]')!.textContent = `Camera: ${camera ? 'visible' : 'hidden'} · Raycast: ${ray ? 'included' : 'excluded'}`;
+      };
+      root.querySelectorAll<HTMLInputElement>('input').forEach((input) => input.addEventListener('change', () => {
+        const pair = input.dataset.collision;
+        const opposite = pair === 'player-enemy' ? 'enemy-player' : pair === 'enemy-player' ? 'player-enemy' : '';
+        if (opposite) root.querySelector<HTMLInputElement>(`[data-collision="${opposite}"]`)!.checked = input.checked;
+        render();
+      }));
+    }
+    if (root.dataset.tlVisual === 'sorting') {
+      const back = root.querySelector<HTMLSelectElement>('[data-back-layer]')!;
+      const front = root.querySelector<HTMLSelectElement>('[data-front-layer]')!;
+      const order = root.querySelector<HTMLInputElement>('[data-front-order]')!;
+      const render = () => {
+        const orderedLayers = ['Background', 'Actors', 'Foreground'];
+        const backRank = orderedLayers.indexOf(back.value), frontRank = orderedLayers.indexOf(front.value);
+        const frontDrawnLast = frontRank > backRank || (frontRank === backRank && Number(order.value) > 0);
+        root.querySelector('[data-order-value]')!.textContent = order.value;
+        const stage = root.querySelector<HTMLElement>('[data-sprite-front]')!.parentElement!;
+        const frontEl = root.querySelector<HTMLElement>('[data-sprite-front]')!;
+        const backEl = root.querySelector<HTMLElement>('[data-sprite-back]')!;
+        stage.append(frontDrawnLast ? frontEl : backEl);
+        root.querySelector('[data-sort-result]')!.textContent = frontDrawnLast ? 'Player is drawn in front under this simple same-camera 2D example.' : 'Background is drawn in front under this simple same-camera 2D example.';
+      };
+      [back, front, order].forEach((control) => control.addEventListener('input', render));
+      render();
+    }
+  });
+</script>
+
+<style>
+  .tl-visual{margin:1rem 0 1.35rem;padding:clamp(.75rem,2.5vw,1rem);border:1px solid var(--border);border-radius:10px;background:var(--bg-soft);color:var(--text)}.tl-label{margin:0 0 .7rem;color:var(--text-muted);font-size:.73rem;font-weight:700;letter-spacing:.04em;text-transform:uppercase}.tl-visual :is(button,select,input){accent-color:var(--accent)}.tl-visual :is(select,input){min-height:2rem;max-width:100%;padding:.35rem;border:1px solid var(--border);border-radius:6px;background:var(--bg-elev);color:var(--text);font:inherit}.tl-visual :is(button,select,input):focus-visible{outline:2px solid var(--accent);outline-offset:2px}.tl-tag-row,.tl-sort-controls{display:flex;flex-wrap:wrap;gap:.65rem}.tl-tag-row label,.tl-sort-controls label,.tl-filter label{display:grid;gap:.3rem;color:var(--text-muted);font-size:.78rem}.tl-result{display:flex;justify-content:space-between;align-items:center;gap:.7rem;margin-top:.65rem;padding:.75rem;border:1px solid var(--border);border-radius:8px;background:var(--bg-elev)}.tl-result strong{font:700 1rem var(--font-mono);color:var(--accent)}.tl-readout{margin:.65rem 0 0!important;padding:.65rem .75rem;border-radius:7px;background:var(--bg-elev);color:var(--text-muted);font-size:.82rem;line-height:1.5}
+  .tl-matrix{padding:.8rem;border:1px solid var(--border);border-radius:8px;background:var(--bg-elev)}.tl-matrix>strong,.tl-filter>strong{display:block;margin-bottom:.5rem;font-size:.84rem}.tl-matrix-grid{display:grid;grid-template-columns:1fr repeat(2,minmax(3rem,1fr));gap:.3rem;align-items:center;text-align:center}.tl-matrix-grid span{font-size:.75rem;color:var(--text-muted)}.tl-matrix-grid label{display:grid;place-items:center;min-height:2.2rem;border:1px solid var(--border);border-radius:6px;background:var(--bg-soft)}.tl-filter{display:grid;gap:.4rem;margin-top:.65rem;padding:.8rem;border:1px solid var(--border);border-radius:8px;background:var(--bg-elev)}.tl-filter label{display:flex;align-items:center;gap:.5rem}.tl-filter p{margin:.2rem 0 0!important;color:var(--accent);font:600 .78rem var(--font-mono)}
+  .tl-sort-controls{align-items:end}.tl-sort-controls label{flex:1;min-width:140px}.tl-sort-controls input[type=range]{width:100%}.tl-sort-controls output{font:600 .8rem var(--font-mono)}.tl-stage{position:relative;isolation:isolate;display:grid;place-items:center;min-height:180px;margin-top:.7rem;overflow:hidden;border:1px solid var(--border);border-radius:8px;background:linear-gradient(145deg,var(--bg-elev),var(--bg-soft))}.tl-stage span{display:grid;place-items:center;width:140px;height:100px;border:1px solid color-mix(in srgb,var(--accent) 50%,var(--border));border-radius:14px;background:color-mix(in srgb,var(--accent-soft) 86%,transparent);font-size:.8rem;font-weight:700;text-align:center;transition:transform .22s,background-color .22s}.tl-stage span+span{position:absolute;transform:translate(25px,15px);background:color-mix(in srgb,var(--accent) 35%,var(--bg-elev))}.tl-stage span:first-child{transform:translate(-25px,-15px)}.tl-stage span[data-sprite-front]:first-child{transform:translate(-25px,-15px)}.tl-stage span[data-sprite-back]:last-child{transform:translate(25px,15px)}
+  @media(max-width:560px){.tl-tag-row,.tl-sort-controls{display:grid;grid-template-columns:1fr}.tl-stage{min-height:150px}.tl-stage span{width:112px;height:82px}}
+  @media(prefers-reduced-motion:reduce){.tl-visual *{scroll-behavior:auto!important;transition:none!important;animation:none!important}}
+</style>

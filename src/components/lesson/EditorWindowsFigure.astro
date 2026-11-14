@@ -1,0 +1,75 @@
+---
+const windows = [
+  { name: 'Scene', role: 'Edit and arrange objects.', x: 177, y: 121, targetX: 177, targetY: 34 },
+  { name: 'Game', role: 'Preview what the game camera renders. Select this tab to switch from Scene.', x: 247, y: 88, targetX: 219, targetY: 34 },
+  { name: 'Hierarchy', role: 'Find and select objects in the open scene.', x: 67, y: 105, targetX: 36, targetY: 34 },
+  { name: 'Inspector', role: 'View the selected item’s properties and components.', x: 648, y: 112, targetX: 635, targetY: 34 },
+  { name: 'Project', role: 'Browse project assets, such as scenes, scripts, and materials.', x: 28, y: 384, targetX: 24, targetY: 323 },
+  { name: 'Console', role: 'Read logs, warnings, and errors. Select this tab to switch from Project.', x: 120, y: 373, targetX: 80, targetY: 323 },
+];
+---
+
+<figure class="editor-windows-figure">
+  <div class="editor-windows-image">
+    <img
+      src="https://connect-mediagw.unity.com/h1/20250731/learn/images/fe2ece4d-7511-4bbd-9111-708ee9e64a2d_2.4.1_-_Set_up_the_Editor_s_Layout.png"
+      alt="Unity Editor workspace with numbered arrows. Hierarchy is on the left, Scene and Game are in the center, Inspector is on the right, and Project and Console share the bottom panel. The numbered key follows."
+      loading="lazy"
+    />
+    <svg viewBox="0 0 793 509" preserveAspectRatio="none" aria-hidden="true">
+      <defs>
+        <marker id="editor-window-arrow" viewBox="0 0 12 12" refX="11" refY="6" markerWidth="12" markerHeight="12" markerUnits="userSpaceOnUse" orient="auto">
+          <path d="M1 1 L11 6 L1 11 Z" fill="#ffe17a" stroke="#182126" stroke-width="1.5" stroke-linejoin="round" />
+        </marker>
+      </defs>
+      {windows.map(({ x, y, targetX, targetY }, index) => (
+        <g>
+          <line x1={x} y1={y} x2={targetX} y2={targetY} class="arrow-outline" />
+          <line x1={x} y1={y} x2={targetX} y2={targetY} class="arrow-line" marker-end="url(#editor-window-arrow)" />
+          <circle cx={x} cy={y} r="19" />
+          <text x={x} y={y} dy=".35em" text-anchor="middle">{index + 1}</text>
+        </g>
+      ))}
+    </svg>
+  </div>
+  <figcaption>
+    <ol class="editor-windows-key">
+      {windows.map(({ name, role }, index) => (
+        <li><span class="window-number" aria-hidden="true">{index + 1}</span><div><strong>{name}</strong><br />{role}</div></li>
+      ))}
+    </ol>
+    <p>Unity Learn screenshot with numbered arrows added. Your tabs may be docked in different places. <a href="https://learn.unity.com/tutorial/set-up-the-unity-editor?version=6.3">Source screenshot on Unity Learn</a>.</p>
+  </figcaption>
+</figure>
+
+<style>
+  .editor-windows-figure { margin: 1.25rem 0; }
+  .editor-windows-image { position: relative; }
+  .editor-windows-image img { display: block; width: 100%; height: auto; }
+  svg { position: absolute; inset: 0; width: 100%; height: 100%; pointer-events: none; }
+  .arrow-outline { stroke: #182126; stroke-width: 7; }
+  .arrow-line { stroke: #ffe17a; stroke-width: 3.5; }
+  circle { fill: #ffe17a; stroke: #182126; stroke-width: 3; }
+  text { fill: #182126; font: 750 24px var(--font-sans, sans-serif); }
+  .editor-windows-figure .editor-windows-key {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(min(100%, 14rem), 1fr));
+    gap: .75rem 1rem;
+    margin: 1rem 0;
+    padding: 0;
+    list-style: none;
+    font-size: .9rem;
+  }
+  .editor-windows-key li { display: flex; gap: .55rem; margin: 0; }
+  .window-number {
+    flex: 0 0 1.5rem;
+    height: 1.5rem;
+    display: grid;
+    place-items: center;
+    border-radius: 50%;
+    background: #ffe17a;
+    color: #182126;
+    font-weight: 750;
+  }
+  figcaption p { font-size: .85rem; color: var(--text-muted); }
+</style>

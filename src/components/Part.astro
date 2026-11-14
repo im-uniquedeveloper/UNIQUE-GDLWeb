@@ -10,11 +10,13 @@ const { topic, n } = Astro.props;
 const parts = partsForTopic(topic);
 const part = parts[n - 1];
 if (!part) throw new Error(`Part ${n} is not defined for topic "${topic}" in the course data`);
+const normalizeTitle = (title: string) => title.toLowerCase().replace(/&/g, 'and').replace(/[^a-z0-9]+/g, ' ').trim();
+const duplicateSingleTitle = part.subs.length === 1 && normalizeTitle(part.title) === normalizeTitle(part.subs[0].title);
 ---
 <section class="lesson-part" id={part.id} aria-labelledby={`${part.id}-title`}>
   <header class="lesson-part-head">
     <span class="lp-kicker">Part {part.num} of {parts.length}</span>
-    <h3 id={`${part.id}-title`} class="lp-title">{part.title}</h3>
+    <h3 id={`${part.id}-title`} class:list={['lp-title', { 'sr-only': duplicateSingleTitle }]}>{part.title}</h3>
     {part.subs.length > 1 && <p class="lp-intro">{part.intro}</p>}
   </header>
   <slot />

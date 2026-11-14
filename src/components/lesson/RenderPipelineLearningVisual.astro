@@ -1,0 +1,120 @@
+---
+interface Props { kind: 'choice' | 'config' | 'versions'; title: string }
+const { kind, title } = Astro.props;
+const pipelineImage = 'https://docs.unity.com/api/media?file=/engine/6000.3/media/images/urp-example.png';
+---
+<section class="rp-visual" data-rp-visual={kind} aria-label={title}>
+  <header><span>Interactive learning model</span><button type="button" data-rp-reset>Reset</button></header>
+  <p class="rp-disclaimer">Educational visualization · selecting options does not change a Unity project.</p>
+  {kind === 'choice' && <>
+    <div class="rp-flow" aria-label="Scene objects flow through the camera and rendering pipeline to an image"><span>Scene<br />objects</span><b aria-hidden="true">→</b><span>Camera</span><b aria-hidden="true">→</b><strong data-rp-flow>URP</strong><b aria-hidden="true">→</b><span>Image</span></div>
+    <div class="rp-tabs" role="group" aria-label="Choose a rendering pipeline">
+      <button type="button" data-rp-choice="builtin" aria-pressed="false">Built-in</button>
+      <button type="button" data-rp-choice="urp" aria-pressed="true">URP</button>
+      <button type="button" data-rp-choice="hdrp" aria-pressed="false">HDRP</button>
+    </div>
+    <div class="rp-choice-info" aria-live="polite"><strong data-rp-name>Universal Render Pipeline (URP)</strong><p data-rp-copy>Scalable and configurable for a wide range of platforms and styles. It is the default pipeline for this course.</p><small data-rp-use>Common fit: projects targeting mixed hardware, including mobile and desktop.</small></div>
+    <figure class="rp-official"><img src={pipelineImage} alt="Official Unity 6.3 example illustrating the Universal Render Pipeline across different graphics styles." loading="lazy"/><figcaption>Unity’s URP cross-platform rendering example. It is an illustration, not a controlled visual comparison with Built-in or HDRP. <a href="https://docs.unity.com/en-us/engine/6000.3/manual/render-pipelines/universal-render-pipeline" target="_blank" rel="noopener">Unity 6.3 URP documentation</a>.</figcaption></figure>
+  </>}
+  {kind === 'config' && <>
+    <div class="rp-config-flow" role="group" aria-label="Select a URP configuration element">
+      <button type="button" data-rp-node="Graphics / Quality" aria-pressed="true">Graphics / Quality</button><i aria-hidden="true">→</i>
+      <button type="button" data-rp-node="URP Asset" aria-pressed="false">URP Asset</button><i aria-hidden="true">→</i>
+      <button type="button" data-rp-node="Renderer Data" aria-pressed="false">Renderer Data</button><i aria-hidden="true">→</i>
+      <button type="button" data-rp-node="Camera" aria-pressed="false">Camera</button>
+    </div>
+    <p class="rp-live" data-rp-node-copy aria-live="polite">Graphics settings can assign a default pipeline asset; quality levels can override it for a selected quality level.</p>
+    <div class="rp-quality">
+      <div class="rp-tabs" role="group" aria-label="Illustrative quality profile"><button type="button" data-rp-quality="Low" aria-pressed="false">Low</button><button type="button" data-rp-quality="Medium" aria-pressed="true">Medium</button><button type="button" data-rp-quality="High" aria-pressed="false">High</button></div>
+      <p aria-live="polite"><strong data-rp-quality-name>Medium example</strong><span data-rp-quality-copy>Balanced illustrative profile: moderate shadow detail and render scale.</span></p>
+    </div>
+    <small class="rp-note">Profile values are examples for learning; Unity project presets and hardware results vary.</small>
+  </>}
+  {kind === 'versions' && <>
+    <div class="rp-timeline" role="group" aria-label="Select a Unity version milestone">
+      <button type="button" data-rp-version="2022.3" aria-pressed="false"><b>2022.3</b><span>URP 14</span></button><i aria-hidden="true"></i>
+      <button type="button" data-rp-version="6.3" aria-pressed="true"><b>Unity 6.3</b><span>URP 17 generation</span></button><i aria-hidden="true"></i>
+      <button type="button" data-rp-version="6.5" aria-pressed="false"><b>Unity 6.5</b><span>Built-in deprecation begins</span></button><i aria-hidden="true"></i>
+      <button type="button" data-rp-version="6.7" aria-pressed="false"><b>Unity 6.7 LTS</b><span>Built-in available through this LTS</span></button>
+    </div>
+    <p class="rp-live" data-rp-version-copy aria-live="polite">Unity 6 introduced URP 17 and its Render Graph system. Unity 6.3 documentation describes the current URP Render Graph workflow.</p>
+    <div class="rp-graph" aria-label="Render Graph concept diagram"><span>Rendering passes</span><b>→</b><span>Resource dependencies</span><b>→</b><span>Optimized execution order</span></div>
+    <p class="rp-note">Render Graph is an advanced URP rendering framework. Beginners only need to recognize that it organizes render passes and the resources they use; custom passes can wait.</p>
+  </>}
+</section>
+
+<script>
+  document.querySelectorAll<HTMLElement>('[data-rp-visual]').forEach((root) => {
+    const kind = root.dataset.rpVisual;
+    const reset = root.querySelector<HTMLButtonElement>('[data-rp-reset]');
+    const clickGroup = (selector: string, attr: string, callback: (value: string) => void) => {
+      root.querySelectorAll<HTMLButtonElement>(selector).forEach((button) => button.addEventListener('click', () => {
+        root.querySelectorAll<HTMLButtonElement>(selector).forEach((other) => other.setAttribute('aria-pressed', String(other === button)));
+        callback(button.dataset[attr] || '');
+      }));
+    };
+    if (kind === 'choice') {
+      const content: Record<string, [string, string, string, string]> = {
+        builtin: ['Built-in Render Pipeline', 'Unity’s legacy built-in rendering path, still present for existing projects. Its features and shader workflows differ from SRP pipelines.', 'Common fit: maintaining projects already built with Built-in.', 'Built-in'],
+        urp: ['Universal Render Pipeline (URP)', 'Scalable and configurable for a wide range of platforms and styles. It is the default pipeline for this course.', 'Common fit: projects targeting mixed hardware, including mobile and desktop.', 'URP'],
+        hdrp: ['High Definition Render Pipeline (HDRP)', 'A Scriptable Render Pipeline with high-end rendering features for supported hardware and platforms.', 'Common fit: high-fidelity projects whose target hardware supports its requirements.', 'HDRP'],
+      };
+      clickGroup('[data-rp-choice]', 'rpChoice', (value) => {
+        const [name, copy, use, flow] = content[value];
+        root.querySelector('[data-rp-name]')!.textContent = name;
+        root.querySelector('[data-rp-copy]')!.textContent = copy;
+        root.querySelector('[data-rp-use]')!.textContent = use;
+        root.querySelector('[data-rp-flow]')!.textContent = flow;
+      });
+    }
+    if (kind === 'config') {
+      const details: Record<string, string> = {
+        'Graphics / Quality': 'Graphics settings can assign a default pipeline asset; quality levels can override it for a selected quality level.',
+        'URP Asset': 'A ScriptableObject that configures URP graphics features and quality settings.',
+        'Renderer Data': 'The URP Asset references renderer data, which defines a renderer configuration such as Universal Renderer or 2D Renderer.',
+        Camera: 'A Camera renders using the active pipeline and its assigned renderer configuration where supported.',
+      };
+      clickGroup('[data-rp-node]', 'rpNode', (value) => { root.querySelector('[data-rp-node-copy]')!.textContent = details[value]; });
+      const qualities: Record<string, string> = { Low: 'Reduced example shadow detail and render scale; illustrative only.', Medium: 'Balanced illustrative profile: moderate shadow detail and render scale.', High: 'Higher example shadow detail and render scale; may cost more GPU time.' };
+      clickGroup('[data-rp-quality]', 'rpQuality', (value) => {
+        root.querySelector('[data-rp-quality-name]')!.textContent = `${value} example`;
+        root.querySelector('[data-rp-quality-copy]')!.textContent = qualities[value];
+      });
+    }
+    if (kind === 'versions') {
+      const notes: Record<string, string> = {
+        '2022.3': 'Unity 2022.3 uses the URP 14 generation. It does not include the URP 17 Render Graph workflow.',
+        '6.3': 'Unity 6 introduced URP 17 and its Render Graph system. Unity 6.3 documentation describes the current URP Render Graph workflow.',
+        '6.5': 'Unity’s 2026 pipeline strategy says the Built-in Render Pipeline deprecation process begins in Unity 6.5. This is a future version relative to Unity 6.3.',
+        '6.7': 'Unity’s strategy says Built-in remains available through Unity 6.7 LTS. Unity has not announced a final removal version.',
+      };
+      clickGroup('[data-rp-version]', 'rpVersion', (value) => { root.querySelector('[data-rp-version-copy]')!.textContent = notes[value]; });
+    }
+    reset?.addEventListener('click', () => {
+      const first = kind === 'choice' ? '[data-rp-choice="urp"]' : kind === 'config' ? '[data-rp-node="Graphics / Quality"]' : '[data-rp-version="6.3"]';
+      root.querySelector<HTMLButtonElement>(first)?.click();
+      if (kind === 'config') root.querySelector<HTMLButtonElement>('[data-rp-quality="Medium"]')?.click();
+    });
+  });
+</script>
+
+<style>
+  .rp-visual{border:1px solid var(--border);border-radius:12px;background:var(--bg-card);padding:14px;margin:18px 0;color:var(--text);min-width:0}
+  .rp-visual>header{display:flex;justify-content:space-between;align-items:center;font-size:12px;font-weight:700;color:var(--text-muted)}
+  .rp-visual button{font:inherit;color:inherit;cursor:pointer}.rp-visual button:focus-visible{outline:2px solid var(--accent);outline-offset:2px}
+  .rp-visual [data-rp-reset]{border:1px solid var(--border);border-radius:7px;background:var(--bg);padding:5px 9px;color:var(--accent)}
+  .rp-disclaimer,.rp-note{font-size:12px;color:var(--text-muted);margin:8px 0 12px}
+  .rp-flow,.rp-graph{display:flex;align-items:center;justify-content:center;flex-wrap:wrap;gap:8px;padding:14px;background:var(--bg);border-radius:9px;text-align:center}
+  .rp-flow span,.rp-flow strong,.rp-graph span{padding:9px 11px;border-radius:8px;background:var(--bg-card);border:1px solid var(--border);font-size:13px}
+  .rp-flow strong{background:color-mix(in srgb,var(--accent) 15%,var(--bg-card));border-color:var(--accent);color:var(--accent)}
+  .rp-flow b,.rp-graph b{color:var(--accent)}
+  .rp-tabs{display:flex;gap:6px;flex-wrap:wrap;margin:12px 0}.rp-tabs button,.rp-config-flow button,.rp-timeline button{border:1px solid var(--border);border-radius:8px;background:var(--bg);padding:7px 11px}
+  .rp-tabs [aria-pressed=true],.rp-config-flow [aria-pressed=true],.rp-timeline [aria-pressed=true]{background:color-mix(in srgb,var(--accent) 14%,var(--bg-card));border-color:var(--accent);color:var(--accent);font-weight:700}
+  .rp-choice-info{padding:12px 14px;border-left:3px solid var(--accent);background:var(--bg);border-radius:4px 9px 9px 4px}.rp-choice-info p{margin:5px 0}.rp-choice-info small{color:var(--text-muted)}
+  .rp-official{margin:14px auto 0;max-width:580px}.rp-official img{display:block;width:100%;height:auto;max-height:250px;object-fit:contain;border-radius:7px}.rp-official figcaption{font-size:11px;color:var(--text-muted);margin-top:5px;line-height:1.45}.rp-official a{color:var(--accent)}
+  .rp-config-flow{display:flex;gap:6px;align-items:center;justify-content:center;flex-wrap:wrap;margin:14px 0}.rp-config-flow button{font-size:12px}.rp-config-flow i{color:var(--accent);font-style:normal}
+  .rp-live{min-height:42px;background:var(--bg);border-radius:8px;padding:10px 12px;font-size:13px;margin:10px 0}.rp-quality{display:flex;align-items:center;gap:16px;flex-wrap:wrap;border-top:1px solid var(--border);padding-top:8px}.rp-quality p{margin:0;font-size:12px}.rp-quality p span{display:block;color:var(--text-muted)}
+  .rp-timeline{display:flex;align-items:center;justify-content:center;gap:5px;flex-wrap:wrap;margin:16px 0}.rp-timeline button{display:grid;gap:3px;min-width:110px;text-align:left;font-size:11px}.rp-timeline button span{font-size:10px;color:var(--text-muted)}.rp-timeline i{width:14px;height:2px;background:var(--accent)}
+  @media(max-width:600px){.rp-visual{padding:11px}.rp-flow,.rp-graph{gap:5px;padding:9px}.rp-flow span,.rp-flow strong,.rp-graph span{padding:7px;font-size:11px}.rp-config-flow{gap:5px}.rp-config-flow button{padding:6px 7px}.rp-timeline{display:grid;grid-template-columns:1fr 1fr}.rp-timeline i{display:none}.rp-timeline button{min-width:0}}
+  @media(prefers-reduced-motion:reduce){.rp-visual *{scroll-behavior:auto!important;transition:none!important;animation:none!important}}
+</style>

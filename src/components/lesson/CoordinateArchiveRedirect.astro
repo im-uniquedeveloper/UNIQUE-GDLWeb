@@ -1,0 +1,28 @@
+---
+// The archived URL points to the active lesson without rendering archived MDX.
+const active = '/learn/stage-05-maths/spaces-empty/';
+---
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="robots" content="noindex" />
+    <link rel="canonical" href={active} />
+    <title>Coordinate Spaces</title>
+    <noscript><meta http-equiv="refresh" content={`0;url=${active}`} /></noscript>
+  </head>
+  <body>
+    <a href={active}>Open Coordinate Spaces</a>
+    <script is:inline define:vars={{ active }}>
+      const hash = location.hash.slice(1);
+      const parts = {
+        'part-1': 'coordinate-spaces', 'four-spaces': 'coordinate-spaces',
+        'part-2': 'transform-conversions', 'transform-point': 'transform-conversions',
+        'part-3': 'screen-world-conversions', 'screen-world': 'screen-world-conversions',
+        'worked-example': 'example-world-position-to-screen-pixels',
+        'unity-usage': 'complete-camera-centre-ray-example', 'practice-exercises': 'practice',
+        'cheat-sheet': 'conversion-cheat-sheet', 'official-docs': 'official-unity-references',
+      };
+      location.replace(active + (hash ? '#' + (Object.hasOwn(parts, hash) ? parts[hash] : hash) : ''));
+    </script>
+  </body>
+</html>

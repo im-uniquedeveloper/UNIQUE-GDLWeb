@@ -1,0 +1,92 @@
+---
+// Displays one named lesson Part at a time while preserving roadmap subtopic
+// anchors and the individual progress controls inside each part.
+import type { ResolvedPart } from '../../lib/courses';
+import type { Topic } from '../../lib/roadmap';
+
+interface Props { topic: Topic; groups: ResolvedPart[] }
+const { topic, groups } = Astro.props;
+const items = groups.map((group) => ({
+  id: group.id,
+  title: group.title,
+  // Visible grouped sections use their sequential section numbers; each underlying
+  // roadmap objective still retains its own number, slug, and progress ID.
+  num: `${topic.num}.${group.num}`,
+  slugs: group.subs.map((sub) => sub.slug),
+}));
+---
+<div class="grouped-reader" data-grouped-reader data-groups={JSON.stringify(items)} data-topic-title={topic.title} data-topic-num={topic.num}>
+  <slot />
+  <nav class="grouped-pager" aria-label={`${topic.title} section navigation`}>
+    <a href="#part-1" data-group-prev hidden>← Previous section</a>
+    <span data-group-position aria-live="polite"></span>
+    <a href="#part-2" data-group-next>Next section →</a>
+  </nav>
+</div>
+
+<script>
+  type GroupItem = { id: string; title: string; num: string; slugs: string[] };
+  document.querySelectorAll<HTMLElement>('[data-grouped-reader]').forEach((root) => {
+    const groups = JSON.parse(root.dataset.groups || '[]') as GroupItem[];
+    const sections = [...root.querySelectorAll<HTMLElement>(':scope > .lesson-part')];
+    const title = document.querySelector<HTMLElement>('.lesson-head h1');
+    const head = document.querySelector<HTMLElement>('.lesson-head');
+    const prev = root.querySelector<HTMLAnchorElement>('[data-group-prev]');
+    const next = root.querySelector<HTMLAnchorElement>('[data-group-next]');
+    const position = root.querySelector<HTMLElement>('[data-group-position]');
+    if (!groups.length || groups.length !== sections.length) return;
+
+    const hashId = () => {
+      try { return decodeURIComponent(location.hash.slice(1)); } catch { return ''; }
+    };
+    const indexFor = (id: string) => groups.findIndex((group) => group.id === id || group.slugs.includes(id));
+    const select = (rawId: string, scroll: boolean) => {
+      const found = indexFor(rawId);
+      const index = found < 0 ? 0 : found;
+      const group = groups[index];
+      sections.forEach((section, i) => { section.hidden = i !== index; });
+      if (title) {
+        title.replaceChildren();
+        const number = document.createElement('span');
+        number.className = 'n';
+        number.textContent = group.num;
+        title.append(number, document.createTextNode(group.title));
+      }
+      if (head) head.dataset.lessonTitle = `${group.num} ${group.title}`;
+      document.title = `${group.num} ${group.title} · ${root.dataset.topicTitle}`;
+      if (position) position.textContent = `Section ${index + 1} of ${groups.length}`;
+      if (prev) { prev.hidden = index === 0; prev.href = `#${groups[Math.max(0, index - 1)].id}`; }
+      if (next) { next.hidden = index === groups.length - 1; next.href = `#${groups[Math.min(groups.length - 1, index + 1)].id}`; }
+
+      document.querySelectorAll<HTMLAnchorElement>('[data-reader-group]').forEach((link) => {
+        if (link.pathname.replace(/\/$/, '') !== location.pathname.replace(/\/$/, '')) return;
+        const active = link.dataset.readerGroup === group.id;
+        link.classList.toggle('is-active', active);
+        if (active) link.setAttribute('aria-current', 'location');
+        else link.removeAttribute('aria-current');
+      });
+      document.querySelectorAll<HTMLAnchorElement>('[data-toc-link]').forEach((link) => {
+        link.classList.toggle('is-active', link.dataset.tocLink === group.id);
+      });
+      if (scroll) {
+        const target = group.slugs.includes(rawId) ? document.getElementById(rawId) : sections[index];
+        target?.scrollIntoView({ block: 'start', behavior: matchMedia('(prefers-reduced-motion: reduce)').matches ? 'auto' : 'smooth' });
+      }
+    };
+
+    const current = hashId();
+    if (!current) history.replaceState(null, '', `${location.pathname}${location.search}#${groups[0].id}`);
+    select(current || groups[0].id, false);
+    window.addEventListener('hashchange', () => select(hashId(), true));
+  });
+</script>
+
+<style>
+  .grouped-reader > :global(.lesson-part[hidden]) { display:none!important; }
+  .grouped-pager { display:flex; align-items:center; justify-content:space-between; gap:12px; margin:24px 0 8px; padding-top:14px; border-top:1px solid var(--border); font-size:13px; }
+  .grouped-pager a { color:var(--accent); font-weight:650; }
+  .grouped-pager span { color:var(--text-muted); font:500 12px var(--font-mono); }
+  :global(.sidebar-subtopics a.is-active), :global(.toc a.is-active) { color:var(--accent); font-weight:700; }
+  :global(.lesson-part) { scroll-margin-top:18px; }
+  @media (prefers-reduced-motion:reduce) { .grouped-pager * { scroll-behavior:auto!important; } }
+</style>

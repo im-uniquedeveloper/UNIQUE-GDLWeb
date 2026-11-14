@@ -201,5 +201,70 @@
       ]
     }
   ],
-  "topics": {}
+  "topics": {
+    "stage-03-engine/gameobject-component": {
+      "progressMode": "parts",
+      "parts": [
+        { "title": "GameObjects & Components", "intro": "See how a scene object gets its identity, data, and behavior from attached components.", "subtopics": ["container"] },
+        { "title": "Manage Components", "intro": "Add, remove, enable, or disable components on a selected GameObject.", "subtopics": ["components"] },
+        { "title": "Active State & Built-in Components", "intro": "Compare object activation with component activation, then meet common Unity components.", "subtopics": ["active", "builtin-components"] }
+      ]
+    },
+    "stage-03-engine/transforms": {
+      "progressMode": "parts",
+      "parts": [
+        { "title": "Position, Rotation & Scale", "intro": "Read the Transform component and change a GameObject's pose and size.", "subtopics": ["prs"] },
+        { "title": "Parent-Child Hierarchies", "intro": "Group objects and see how a parent affects its children.", "subtopics": ["parenting"] },
+        { "title": "Spaces, Axes & Pivots", "intro": "Compare local and world orientation, Unity's axes, and the handle or model pivot.", "subtopics": ["local-world", "coordinate-system", "pivots"] }
+      ]
+    },
+    "stage-03-engine/scenes": {
+      "progressMode": "parts",
+      "parts": [
+        { "title": "Create & Save Scenes", "intro": "Create, save, and reopen a scene file in the Unity Editor.", "subtopics": ["scene-basics"] },
+        { "title": "Scene Flow & Build List", "intro": "Organize scenes for a build and load them at runtime.", "subtopics": ["scene-list"] },
+        { "title": "Organize the Hierarchy", "intro": "Use Empty GameObjects and parent-child structure to keep a scene clear.", "subtopics": ["scene-organization"] }
+      ]
+    },
+    "stage-03-engine/prefabs": {
+      "progressMode": "parts",
+      "parts": [
+        { "title": "Prefab Basics & Instances", "intro": "Create reusable Prefab assets and understand instance overrides.", "subtopics": ["prefab-basics", "overrides"] },
+        { "title": "Nested Prefabs & Variants", "intro": "Compose Prefabs and make inherited variations without confusing the two systems.", "subtopics": ["nested", "variants"] },
+        { "title": "Prefab Mode & Unpacking", "intro": "Edit a Prefab asset in isolation or context, and understand when an instance loses its link.", "subtopics": ["prefab-mode", "unpacking"] }
+      ]
+    },
+    "stage-03-engine/tags-layers": {
+      "progressMode": "parts",
+      "parts": [
+        { "title": "Tags", "intro": "Label a GameObject so scripts can identify it.", "subtopics": ["tags"] },
+        { "title": "Layers", "intro": "Filter physics interactions, raycasts, and camera rendering with GameObject layers.", "subtopics": ["layers"] },
+        { "title": "Sorting Layers", "intro": "Control the draw order of 2D renderers with Sorting Layer and Order in Layer.", "subtopics": ["sorting-layers"] }
+      ]
+    },
+    "stage-03-engine/render-pipelines": {
+      "progressMode": "parts",
+      "parts": [
+        { "title": "Choose a Render Pipeline", "intro": "Compare Built-in, URP, and HDRP, then identify the pipeline in a project.", "subtopics": ["pipeline-choice"] },
+        { "title": "URP Assets, Renderers & Quality", "intro": "Follow how a URP Asset and its renderer data configure project rendering.", "subtopics": ["urp-asset"] },
+        { "title": "Version Changes & Render Graph", "intro": "Check current pipeline lifecycle notes and meet the URP Render Graph at a high level.", "subtopics": ["builtin-deprecated", "render-graph"] }
+      ]
+    },
+    "stage-03-engine/cameras": {
+      "progressMode": "parts",
+      "parts": [
+        { "title": "Perspective & Orthographic", "intro": "Compare how the two camera projections display depth.", "subtopics": ["projection"] },
+        { "title": "FOV, Size & Clipping", "intro": "Change the camera's view shape and near/far limits.", "subtopics": ["camera-settings"] },
+        { "title": "Viewport, Culling & URP Stacks", "intro": "Control a camera's screen rectangle, visible layers, and optional URP overlays.", "subtopics": ["viewport", "camera-stacking"] }
+      ]
+    },
+    "stage-03-engine/lighting-basics": {
+      "progressMode": "parts",
+      "parts": [
+        { "title": "Light Types & Lighting Window", "intro": "Meet the common light types and locate scene lighting controls.", "subtopics": ["light-types"] },
+        { "title": "Skybox & Environment Light", "intro": "Separate the visible sky from the environment's ambient contribution.", "subtopics": ["environment"] },
+        { "title": "Realtime & Baked Lighting", "intro": "Compare lighting that updates while playing with lighting stored in baked data.", "subtopics": ["realtime-baked"] }
+      ]
+    }
+  }
 }

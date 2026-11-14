@@ -3,7 +3,7 @@
 // lesson organisation only. Every topic keeps its roadmap ID, number, title and learning
 // order, and every subtopic keeps its ID (the progress key). validateCourse() fails the
 // build if the grouping ever drifts from the roadmap.
-import { getStage, topicUrl, type Stage, type Topic, type Subtopic } from './roadmap';
+import { archivedTopicIds, getStage, topicUrl, type Stage, type Topic, type Subtopic } from './roadmap';
 import fundamentalsData from '../data/courses/fundamentals.json';
 import dsaData from '../data/courses/dsa.json';
 import mathData from '../data/courses/math.json';
@@ -26,6 +26,8 @@ export interface ChapterDef {
 export interface TopicMeta {
   summary?: string;
   parts?: PartDef[];
+  /** Count each named Part as one learner-facing progress section. */
+  progressMode?: 'parts';
 }
 
 export interface CourseDef {
@@ -143,7 +145,9 @@ export interface ResolvedTopic {
   hasLesson: boolean;
   summary: string;
   parts: ResolvedPart[];
+  progressGroups: ProgressGroup[];
 }
+export interface ProgressGroup { id: string; subtopicIds: string[] }
 export interface ResolvedChapter extends ChapterDef {
   num: number;
   id: string;
@@ -156,7 +160,7 @@ export interface ResolvedChapter extends ChapterDef {
 export function validateCourse(def: CourseDef) {
   const stageTopics = def.stageIds.flatMap((id) => getStage(id)!.topics);
   const expected = stageTopics.map((t) => t.id);
-  const actual = def.chapters.flatMap((c) => c.topicIds);
+  const actual = def.chapters.flatMap((c) => c.topicIds).filter((id) => !archivedTopicIds.has(id));
   if (expected.join('|') !== actual.join('|')) {
     const missing = expected.filter((id) => !actual.includes(id));
     const extra = actual.filter((id) => !expected.includes(id));
@@ -167,6 +171,8 @@ export function validateCourse(def: CourseDef) {
   }
   for (const t of stageTopics) {
     const meta = def.topics[t.id];
+    if (meta?.progressMode === 'parts' && !meta.parts?.length)
+      throw new Error(`Course "${def.key}": topic ${t.num} uses part-based progress but has no parts.`);
     if (def.summaries === 'authored' && !meta?.summary)
       throw new Error(`Course "${def.key}": topic ${t.num} (${t.id}) has no summary.`);
     if (meta?.parts) {
@@ -181,7 +187,7 @@ export function validateCourse(def: CourseDef) {
         throw new Error(`Course "${def.key}": every part of topic ${t.num} needs a title, an intro and subtopics.`);
     }
   }
-  const unknown = Object.keys(def.topics).filter((id) => !expected.includes(id));
+  const unknown = Object.keys(def.topics).filter((id) => !expected.includes(id) && !archivedTopicIds.has(id));
   if (unknown.length) throw new Error(`Course "${def.key}": metadata for topics outside the course: ${unknown.join(', ')}`);
 }
 
@@ -193,6 +199,25 @@ function resolveParts(topic: Topic, parts: PartDef[] | undefined): ResolvedPart[
     subs: p.subtopics.map((slug) => topic.subtopics.find((s) => s.slug === slug)!),
   }));
 }
+
+export function progressGroupsForTopic(topic: Topic, meta: TopicMeta = {}): ProgressGroup[] {
+  const parts = resolveParts(topic, meta.parts);
+  if (meta.progressMode === 'parts' && parts.length) {
+    return parts.map((part) => ({ id: part.id, subtopicIds: part.subs.map((sub) => sub.id) }));
+  }
+  return topic.subtopics.map((sub) => ({ id: sub.slug, subtopicIds: [sub.id] }));
+}
+
+export function progressGroupsForTopicId(topicId: string): ProgressGroup[] {
+  const [stageId] = topicId.split('/');
+  const topic = getStage(stageId)?.topics.find((candidate) => candidate.id === topicId);
+  if (!topic) return [];
+  const meta = allCourses.find((course) => course.stageIds.includes(stageId))?.topics[topicId];
+  return progressGroupsForTopic(topic, meta);
+}
+
+export const encodeProgressGroups = (groups: ProgressGroup[]) =>
+  groups.map((group) => group.subtopicIds.join(',')).join('|');
 
 /** The course chapter a roadmap topic belongs to (number + title), if any. */
 export function chapterForTopic(topicId: string): { course: CourseDef; num: number; title: string } | undefined {
@@ -226,9 +251,11 @@ export function resolveCourse(def: CourseDef, lessonTopicIds: Set<string>) {
     throw new Error(`Unknown topic ${id}`);
   };
   const chapters: ResolvedChapter[] = def.chapters.map((c, i) => {
-    const topics = c.topicIds.map((id) => {
+    const topics = c.topicIds.filter((id) => !archivedTopicIds.has(id)).map((id) => {
       const { stage, topic } = find(id);
       const meta = def.topics[id];
+      const parts = resolveParts(topic, meta?.parts);
+      const progressGroups = progressGroupsForTopic(topic, meta);
       return {
         stage,
         topic,
@@ -236,7 +263,8 @@ export function resolveCourse(def: CourseDef, lessonTopicIds: Set<string>) {
         hasLesson: lessonTopicIds.has(id),
         // Hand-written summary, or the roadmap's own subtopic titles (empty when the roadmap lists none).
         summary: meta?.summary ?? topic.subtopics.map((s) => s.title).join(' · '),
-        parts: resolveParts(topic, meta?.parts),
+        parts,
+        progressGroups,
       };
     });
     return {
@@ -245,7 +273,7 @@ export function resolveCourse(def: CourseDef, lessonTopicIds: Set<string>) {
       id: `chapter-${i + 1}`,
       topics,
       stages: [...new Set(topics.map((t) => t.stage))],
-      subtopicCount: topics.reduce((n, t) => n + t.topic.subtopics.length, 0),
+      subtopicCount: topics.reduce((n, t) => n + t.progressGroups.length, 0),
     };
   });
   const allTopics = chapters.flatMap((c) => c.topics);
@@ -254,9 +282,16 @@ export function resolveCourse(def: CourseDef, lessonTopicIds: Set<string>) {
     stages,
     chapters,
     topicCount: allTopics.length,
-    subtopicCount: allTopics.reduce((n, t) => n + t.topic.subtopics.length, 0),
+    subtopicCount: allTopics.reduce((n, t) => n + t.progressGroups.length, 0),
     subtopicIds: allTopics.flatMap((t) => t.topic.subtopics.map((s) => s.id)),
+    progressGroups: allTopics.flatMap((t) => t.progressGroups),
     lessonsReady: allTopics.filter((t) => t.hasLesson).length,
     firstLesson: allTopics.find((t) => t.hasLesson),
   };
 }
+
+export const allProgressGroups = allCourses.flatMap((course) =>
+  course.stageIds.flatMap((stageId) => getStage(stageId)!.topics.filter((topic) => !archivedTopicIds.has(topic.id)).map((topic) =>
+    progressGroupsForTopic(topic, course.topics[topic.id]),
+  )).flat(),
+);

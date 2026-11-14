@@ -1,0 +1,248 @@
+---
+interface Props { kind: 'windows' | 'navigation' | 'play-mode' | 'layouts' | 'inspector' | 'settings'; title: string; description: string }
+const { kind, title, description } = Astro.props;
+---
+<section class="editor-demo" data-editor-demo={kind} aria-label={title}>
+  <div class="ed-head"><span>Try it</span><button type="button" data-ed-reset>Reset</button></div>
+  <p class="ed-description">{description}</p>
+
+  {kind === 'windows' && (
+    <>
+      <div class="ed-workspace" aria-label="Simplified Unity Editor window map">
+        <div class="ed-toolbar">Toolbar · Play controls · Layout</div>
+        <div class="ed-main">
+          <div class="ed-stack"><div class="ed-tab">Hierarchy</div><div class="ed-tab">Scene</div></div>
+          <div class="ed-views"><div class="ed-view">Scene view<small>Edit the scene</small></div><div class="ed-view game">Game view<small>Camera output</small></div></div>
+          <div class="ed-stack"><div class="ed-tab">Inspector</div><div class="ed-tab">Selected object settings</div></div>
+        </div>
+        <div class="ed-bottom"><span>Project · Assets in this project</span><span>Console · Logs, warnings, errors</span></div>
+      </div>
+      <div class="ed-buttons" role="group" aria-label="Choose an Editor window">
+        {['Scene','Game','Hierarchy','Inspector','Project','Console'].map((windowName, i) => <button type="button" data-ed-window={windowName} aria-pressed={i === 0 ? 'true' : 'false'}>{windowName}</button>)}
+      </div>
+      <p class="ed-readout" data-ed-readout aria-live="polite">Scene view: arrange and edit objects in the open scene.</p>
+    </>
+  )}
+
+  {kind === 'navigation' && (
+    <>
+      <div class="ed-axis-scene">
+        <svg viewBox="0 0 420 220" role="img" aria-labelledby="ed-nav-title ed-nav-desc">
+          <title id="ed-nav-title">Object transform gizmo</title><desc id="ed-nav-desc">A selected cube with world and local axes. Controls change the tool mode, object rotation, handle orientation, and handle position.</desc>
+          <defs><marker id="ed-arrow-red" markerWidth="8" markerHeight="8" refX="6" refY="3" orient="auto"><path d="M0 0L6 3L0 6Z" fill="#ef6c63"/></marker><marker id="ed-arrow-green" markerWidth="8" markerHeight="8" refX="6" refY="3" orient="auto"><path d="M0 0L6 3L0 6Z" fill="#41b883"/></marker><marker id="ed-arrow-blue" markerWidth="8" markerHeight="8" refX="6" refY="3" orient="auto"><path d="M0 0L6 3L0 6Z" fill="#5497e8"/></marker></defs>
+          <path d="M20 182H400M55 204V18" class="ed-gridline"/><path d="M45 182L178 120M45 182L300 182M45 182L45 52" class="ed-world"/>
+          <text x="305" y="177" class="ed-label">World X</text><text x="50" y="42" class="ed-label">World Y</text><text x="48" y="200" class="ed-muted">world origin</text>
+          <g data-ed-object transform="translate(220 118) rotate(-25)"><path d="M-16-24L12-40L42-24L14-8Z M-16-24V13L14 31V-8 M14-8L42-24V13L14 31" class="ed-cube"/><circle cx="0" cy="0" r="4" class="ed-pivot"/></g>
+          <g data-ed-axes><path d="M220 118L345 118" class="ed-local-x" marker-end="url(#ed-arrow-red)"/><path d="M220 118L220 38" class="ed-local-y" marker-end="url(#ed-arrow-green)"/></g>
+          <text x="350" y="122" class="ed-label">X</text><text x="224" y="35" class="ed-label">Y</text>
+          <circle data-ed-center cx="13" cy="-4" r="16" class="ed-center-ring" transform="translate(220 118) rotate(-25)" visibility="hidden"/><text x="250" y="206" class="ed-read-svg" data-ed-nav-caption>Move · Local · Pivot</text>
+        </svg>
+      </div>
+      <div class="ed-controls">
+        <label>Tool<select data-ed-tool><option>Move</option><option>Rotate</option><option>Scale</option></select></label>
+        <label>Object rotation <output data-ed-rotation-out>25°</output><input data-ed-rotation type="range" min="0" max="180" step="5" value="25"/></label>
+      </div>
+      <div class="ed-buttons" role="group" aria-label="Gizmo orientation"><button type="button" data-ed-space="Local" aria-pressed="true">Local</button><button type="button" data-ed-space="Global" aria-pressed="false">Global</button></div>
+      <div class="ed-buttons" role="group" aria-label="Gizmo position"><button type="button" data-ed-pivot="Pivot" aria-pressed="true">Pivot</button><button type="button" data-ed-pivot="Center" aria-pressed="false">Center</button></div>
+      <p class="ed-readout" data-ed-readout aria-live="polite">Move · Local · Pivot. The object is rotated 25°.</p>
+    </>
+  )}
+
+  {kind === 'play-mode' && (
+    <>
+      <div class="ed-play-sim" data-ed-play-sim="stopped">
+        <div class="ed-play-bar"><button type="button" data-ed-play aria-pressed="false">▶ Enter Play Mode</button><span data-ed-play-status>EDIT MODE</span></div>
+        <div class="ed-cube-stage"><div class="ed-cube-card" data-ed-cube>Cube</div><div><strong>Inspector → Transform → Position X</strong><p>Saved scene value: <code>0</code></p><p>Current value: <output data-ed-value>0</output></p></div></div>
+        <button type="button" class="ed-change" data-ed-change disabled>Move Cube during Play Mode (+4)</button>
+      </div>
+      <p class="ed-readout" data-ed-readout aria-live="polite">Enter Play Mode, change the simulated value, then stop. The value returns to the saved scene value.</p>
+    </>
+  )}
+
+  {kind === 'layouts' && (
+    <>
+      <div class="ed-layout" data-ed-layout="side-by-side" aria-label="Simplified dockable Editor layout">
+        <div class="ed-dock-left"><div class="ed-tab">Hierarchy</div><div class="ed-tab">Project</div></div>
+        <div class="ed-dock-center"><div class="ed-tab">Scene</div><div class="ed-tab">Game</div><div class="ed-layout-canvas">Scene work area</div><div class="ed-tab ed-console-tab">Console</div></div>
+        <div class="ed-dock-right"><div class="ed-tab">Inspector</div><div class="ed-inspector-content"><strong>Selected object</strong><span>Transform</span><span>Position · Rotation · Scale</span></div></div>
+      </div>
+      <div class="ed-buttons" role="group" aria-label="Choose a window arrangement"><button type="button" data-ed-layout-button="side-by-side" aria-pressed="true">Side by side</button><button type="button" data-ed-layout-button="tabs" aria-pressed="false">Tabbed windows</button></div>
+      <p class="ed-readout" data-ed-readout aria-live="polite">Drag a window tab to dock it elsewhere. Layout changes affect the workspace, not the game scene.</p>
+    </>
+  )}
+
+  {kind === 'inspector' && (
+    <>
+      <div class="ed-inspector-demo" aria-label="Inspector mode comparison">
+        <div class="ed-tab">Inspector · Cube</div>
+        <div class="ed-inspector-content"><strong data-ed-inspector-mode>Normal Inspector</strong><span>Transform</span><span>Position · Rotation · Scale</span><span data-ed-private hidden>Serialized and private properties</span></div>
+      </div>
+      <div class="ed-buttons"><button type="button" data-ed-debug aria-pressed="false">Switch to Debug mode</button></div>
+      <p class="ed-readout" data-ed-readout aria-live="polite">Normal mode shows the usual component controls. Debug mode exposes lower-level serialized data.</p>
+    </>
+  )}
+
+  {kind === 'settings' && (
+    <>
+      <div class="ed-setting-switch" role="group" aria-label="Classify the setting">
+        <button type="button" data-ed-setting-type="preferences" aria-pressed="true">Preferences</button>
+        <button type="button" data-ed-setting-type="project" aria-pressed="false">Project Settings</button>
+      </div>
+      <label class="ed-setting-select">Choose a setting
+        <select data-ed-setting>
+          <option value="theme">Editor theme</option>
+          <option value="external-editor">External script editor</option>
+          <option value="input">Active Input Handling</option>
+          <option value="quality">Quality settings</option>
+        </select>
+      </label>
+      <div class="ed-setting-panels"><div><strong>Preferences</strong><span>Personal Editor choices on this computer</span></div><div><strong>Project Settings</strong><span>Settings for this project, commonly shared with the team</span></div></div>
+      <p class="ed-readout" data-ed-readout aria-live="polite">Editor theme belongs in Preferences.</p>
+    </>
+  )}
+</section>
+
+<script>
+  document.querySelectorAll<HTMLElement>('[data-editor-demo]').forEach((root) => {
+    const kind = root.dataset.editorDemo;
+    const readout = root.querySelector<HTMLElement>('[data-ed-readout]');
+    const setPressed = (selector: string, current: HTMLElement) => root.querySelectorAll<HTMLElement>(selector).forEach((el) => el.setAttribute('aria-pressed', String(el === current)));
+    const updateNavigation = () => {
+      const rotation = Number(root.querySelector<HTMLInputElement>('[data-ed-rotation]')?.value || 25);
+      const tool = root.querySelector<HTMLSelectElement>('[data-ed-tool]')?.value || 'Move';
+      const space = root.querySelector<HTMLElement>('[data-ed-space][aria-pressed="true"]')?.dataset.edSpace || 'Local';
+      const pivot = root.querySelector<HTMLElement>('[data-ed-pivot][aria-pressed="true"]')?.dataset.edPivot || 'Pivot';
+      root.querySelector<HTMLOutputElement>('[data-ed-rotation-out]')!.value = `${rotation}°`;
+      root.querySelector<SVGGElement>('[data-ed-object]')!.setAttribute('transform', `translate(220 118) rotate(${-rotation})`);
+      root.querySelector<SVGGElement>('[data-ed-axes]')!.setAttribute('transform', space === 'Local' ? `rotate(${-rotation} 220 118)` : '');
+      root.querySelector<SVGCircleElement>('[data-ed-center]')!.setAttribute('transform', `translate(220 118) rotate(${-rotation})`);
+      root.querySelector<SVGCircleElement>('[data-ed-center]')!.setAttribute('visibility', pivot === 'Center' ? 'visible' : 'hidden');
+      root.querySelector<SVGTextElement>('[data-ed-nav-caption]')!.textContent = `${tool} · ${space} · ${pivot}`;
+      if (readout) readout.textContent = `${tool} tool · ${space} axes · ${pivot} handle. ${space === 'Local' ? 'Axes rotate with the selected object.' : 'Axes stay aligned to the scene.'} ${pivot === 'Center' ? 'The handle is centered on the visible bounds.' : 'The handle is at the object pivot.'}`;
+    };
+
+    root.addEventListener('click', (event) => {
+      const target = (event.target as HTMLElement).closest<HTMLElement>('button');
+      if (!target) return;
+      if (target.matches('[data-ed-window]')) {
+        setPressed('[data-ed-window]', target);
+        const text: Record<string, string> = {
+          Scene: 'Scene view: arrange and edit objects in the open scene.', Game: 'Game view: preview what the active Camera renders for the player.',
+          Hierarchy: 'Hierarchy: browse GameObjects in the currently open scene and their parent-child structure.',
+          Inspector: 'Inspector: inspect and edit the selected object, asset, or setting.',
+          Project: 'Project: browse assets stored in this project, such as scenes, scripts, and textures.',
+          Console: 'Console: review logs, warnings, and errors from Unity and your scripts.',
+        };
+        if (readout) readout.textContent = text[target.dataset.edWindow || 'Scene'];
+      }
+      if (target.matches('[data-ed-space]')) { setPressed('[data-ed-space]', target); updateNavigation(); }
+      if (target.matches('[data-ed-pivot]')) { setPressed('[data-ed-pivot]', target); updateNavigation(); }
+      if (target.matches('[data-ed-play]')) {
+        const sim = root.querySelector<HTMLElement>('[data-ed-play-sim]')!;
+        const playing = sim.dataset.edPlaySim !== 'playing';
+        sim.dataset.edPlaySim = playing ? 'playing' : 'stopped';
+        target.setAttribute('aria-pressed', String(playing));
+        target.textContent = playing ? '■ Stop Play Mode' : '▶ Enter Play Mode';
+        root.querySelector<HTMLElement>('[data-ed-play-status]')!.textContent = playing ? 'PLAY MODE · TEMPORARY' : 'EDIT MODE';
+        root.querySelector<HTMLButtonElement>('[data-ed-change]')!.disabled = !playing;
+        if (!playing) root.querySelector<HTMLOutputElement>('[data-ed-value]')!.value = '0';
+        if (readout) readout.textContent = playing ? 'Play Mode is running. Changes to this scene are temporary and reset when you stop.' : 'Play Mode stopped. The scene value is back to 0.';
+      }
+      if (target.matches('[data-ed-change]')) {
+        root.querySelector<HTMLOutputElement>('[data-ed-value]')!.value = '4';
+        root.querySelector<HTMLElement>('[data-ed-cube]')!.style.transform = 'translateX(42px)';
+        if (readout) readout.textContent = 'During Play Mode the simulated Cube moves and its temporary X value is 4. Stop Play Mode to restore the saved value.';
+      }
+      if (target.matches('[data-ed-layout-button]')) {
+        setPressed('[data-ed-layout-button]', target);
+        root.querySelector<HTMLElement>('[data-ed-layout]')!.dataset.edLayout = target.dataset.edLayoutButton || 'side-by-side';
+        if (readout) readout.textContent = target.dataset.edLayoutButton === 'tabs' ? 'Tabbed layout: Scene and Game share a dock area; select a tab to switch views.' : 'Side-by-side layout: Scene and Game remain visible together.';
+      }
+      if (target.matches('[data-ed-debug]')) {
+        const debug = target.getAttribute('aria-pressed') !== 'true';
+        target.setAttribute('aria-pressed', String(debug));
+        target.textContent = debug ? 'Switch to Normal mode' : 'Switch to Debug mode';
+        root.querySelector<HTMLElement>('[data-ed-inspector-mode]')!.textContent = debug ? 'Debug Inspector' : 'Normal Inspector';
+        root.querySelector<HTMLElement>('[data-ed-private]')!.hidden = !debug;
+        if (readout) readout.textContent = debug ? 'Debug mode exposes lower-level and private properties. Which values can be edited depends on the selected item and field. Return to Normal for the usual Inspector controls.' : 'Normal mode shows the usual component controls and custom Inspector UI.';
+      }
+      if (target.matches('[data-ed-setting-type]')) {
+        setPressed('[data-ed-setting-type]', target);
+        updateSettings();
+      }
+    });
+
+    const updateSettings = () => {
+      const type = root.querySelector<HTMLElement>('[data-ed-setting-type][aria-pressed="true"]')?.dataset.edSettingType || 'preferences';
+      const setting = root.querySelector<HTMLSelectElement>('[data-ed-setting]')?.value || 'theme';
+      const expected = setting === 'theme' || setting === 'external-editor' ? 'preferences' : 'project';
+      if (readout) readout.textContent = `“${setting === 'theme' ? 'Editor theme' : setting === 'external-editor' ? 'External script editor' : setting === 'input' ? 'Active Input Handling' : 'Quality settings'}” belongs in ${expected === 'preferences' ? 'Preferences' : 'Project Settings'}. ${type === expected ? 'Correct.' : 'Choose the other settings window.'}`;
+    };
+    root.addEventListener('change', (event) => {
+      const target = event.target as HTMLElement;
+      if (target.matches('[data-ed-tool], [data-ed-rotation]')) updateNavigation();
+      if (target.matches('[data-ed-setting]')) updateSettings();
+    });
+    root.querySelector<HTMLButtonElement>('[data-ed-reset]')?.addEventListener('click', () => {
+      if (kind === 'windows') {
+        const first = root.querySelector<HTMLButtonElement>('[data-ed-window="Scene"]')!; setPressed('[data-ed-window]', first);
+        if (readout) readout.textContent = 'Scene view: arrange and edit objects in the open scene.';
+      }
+      if (kind === 'navigation') {
+        root.querySelector<HTMLInputElement>('[data-ed-rotation]')!.value = '25'; root.querySelector<HTMLSelectElement>('[data-ed-tool]')!.value = 'Move';
+        const local = root.querySelector<HTMLElement>('[data-ed-space="Local"]')!; const pivot = root.querySelector<HTMLElement>('[data-ed-pivot="Pivot"]')!;
+        setPressed('[data-ed-space]', local); setPressed('[data-ed-pivot]', pivot); updateNavigation();
+      }
+      if (kind === 'play-mode') {
+        root.querySelector<HTMLButtonElement>('[data-ed-play]')!.click();
+        const sim = root.querySelector<HTMLElement>('[data-ed-play-sim]')!;
+        if (sim.dataset.edPlaySim === 'playing') root.querySelector<HTMLButtonElement>('[data-ed-play]')!.click();
+        root.querySelector<HTMLElement>('[data-ed-cube]')!.style.transform = '';
+        root.querySelector<HTMLOutputElement>('[data-ed-value]')!.value = '0';
+      }
+      if (kind === 'layouts') {
+        const button = root.querySelector<HTMLButtonElement>('[data-ed-layout-button="side-by-side"]')!; setPressed('[data-ed-layout-button]', button);
+        root.querySelector<HTMLElement>('[data-ed-layout]')!.dataset.edLayout = 'side-by-side';
+        if (readout) readout.textContent = 'Drag a window tab to dock it elsewhere. Layout changes affect the workspace, not the game scene.';
+      }
+      if (kind === 'inspector') {
+        const debug = root.querySelector<HTMLButtonElement>('[data-ed-debug]')!;
+        debug.setAttribute('aria-pressed','false'); debug.textContent = 'Switch to Debug mode';
+        root.querySelector<HTMLElement>('[data-ed-inspector-mode]')!.textContent = 'Normal Inspector';
+        root.querySelector<HTMLElement>('[data-ed-private]')!.hidden = true;
+        if (readout) readout.textContent = 'Normal mode shows the usual component controls. Debug mode exposes lower-level serialized data.';
+      }
+      if (kind === 'settings') {
+        const pref = root.querySelector<HTMLElement>('[data-ed-setting-type="preferences"]')!; setPressed('[data-ed-setting-type]', pref);
+        root.querySelector<HTMLSelectElement>('[data-ed-setting]')!.value = 'theme'; updateSettings();
+      }
+    });
+    if (kind === 'navigation') updateNavigation();
+    if (kind === 'settings') updateSettings();
+  });
+</script>
+
+<style>
+  .editor-demo{margin:18px 0 22px;padding:15px;border:1px solid var(--border);border-radius:10px;background:var(--bg-elev);min-width:0}
+  .ed-head{display:flex;align-items:center;justify-content:space-between;color:var(--accent);font-size:11px;font-weight:750;letter-spacing:.09em;text-transform:uppercase}
+  .ed-head button,.ed-buttons button,.ed-play-bar button,.ed-change,.ed-setting-switch button{min-height:34px;padding:6px 10px;border:1px solid var(--border);border-radius:7px;background:var(--bg-soft);color:var(--text);font:600 12px var(--font-sans);cursor:pointer}
+  .ed-head button:hover,.ed-buttons button:hover,.ed-setting-switch button:hover{border-color:var(--accent);color:var(--accent)}
+  .ed-description{margin:5px 0 12px!important;color:var(--text-muted);font-size:13px;line-height:1.5}
+  .ed-workspace,.ed-layout{border:1px solid var(--border-strong);border-radius:8px;overflow:hidden;background:var(--bg-soft);font:500 11px var(--font-sans);color:var(--text)}
+  .ed-toolbar{padding:7px 10px;background:var(--bg);border-bottom:1px solid var(--border);font-weight:650}
+  .ed-main{display:grid;grid-template-columns:minmax(76px,.8fr) minmax(160px,2.2fr) minmax(90px,1fr);gap:5px;padding:5px;min-height:130px}
+  .ed-stack{display:grid;align-content:start;gap:5px}.ed-tab{padding:7px 8px;border:1px solid var(--border);border-radius:5px;background:var(--bg-elev);font-weight:650}
+  .ed-views{display:grid;grid-template-columns:1fr 1fr;gap:5px}.ed-view{display:grid;align-content:center;justify-items:center;gap:6px;min-height:115px;border:1px solid var(--accent);border-radius:6px;background:color-mix(in srgb,var(--accent) 9%,var(--bg-elev));font-weight:700}.ed-view small{color:var(--text-muted);font-size:10px;font-weight:500}.ed-view.game{border-color:var(--info);background:color-mix(in srgb,var(--info) 8%,var(--bg-elev))}
+  .ed-bottom{display:grid;grid-template-columns:1fr 1fr;gap:5px;padding:5px;border-top:1px solid var(--border)}.ed-bottom span{padding:7px 8px;border:1px solid var(--border);border-radius:5px;background:var(--bg-elev)}
+  .ed-buttons,.ed-setting-switch{display:flex;flex-wrap:wrap;gap:7px;margin-top:10px}.ed-buttons button[aria-pressed=true],.ed-setting-switch button[aria-pressed=true]{border-color:var(--accent);background:var(--accent-soft);color:var(--accent)}
+  .ed-readout{margin:11px 0 0!important;padding:9px 11px;border-radius:6px;background:var(--bg-soft);color:var(--text);font:500 12.5px/1.55 var(--font-mono);overflow-wrap:anywhere}
+  .ed-axis-scene{border:1px solid var(--border);border-radius:8px;background:var(--bg-soft)}.ed-axis-scene svg{display:block;width:100%;max-width:600px;height:auto;margin:auto}.ed-gridline{stroke:var(--border);stroke-dasharray:3 4}.ed-world{fill:none;stroke:var(--text-muted);stroke-width:1.5;stroke-dasharray:5 4}.ed-cube{fill:var(--accent-soft);stroke:var(--accent);stroke-width:2}.ed-pivot{fill:var(--bad)}.ed-local-x{stroke:#ef6c63;stroke-width:3}.ed-local-y{stroke:#41b883;stroke-width:3}.ed-label{fill:var(--text);font:600 12px var(--font-sans)}.ed-muted,.ed-read-svg{fill:var(--text-muted);font:500 11px var(--font-sans)}.ed-center-ring{fill:none;stroke:var(--info);stroke-width:2;stroke-dasharray:3 3}
+  .ed-controls{display:grid;grid-template-columns:1fr 2fr;gap:12px;margin-top:10px}.ed-controls label,.ed-setting-select{display:grid;gap:5px;color:var(--text);font:600 12px var(--font-sans)}.ed-controls select,.ed-setting-select select{min-height:34px;padding:5px 8px;border:1px solid var(--border);border-radius:6px;background:var(--bg);color:var(--text);font:500 12px var(--font-sans)}.ed-controls output{color:var(--accent);font:600 12px var(--font-mono)}.ed-controls input{width:100%;accent-color:var(--accent)}
+  .ed-play-sim{padding:10px;border:1px solid var(--border);border-radius:8px;background:var(--bg-soft);transition:background .15s ease}.ed-play-sim[data-ed-play-sim=playing]{background:color-mix(in srgb,var(--accent) 11%,var(--bg-soft));box-shadow:inset 0 0 0 2px color-mix(in srgb,var(--accent) 25%,transparent)}.ed-play-bar{display:flex;justify-content:space-between;align-items:center;gap:10px}.ed-play-bar span{color:var(--text-muted);font-size:10px;font-weight:800;letter-spacing:.08em}.ed-play-sim[data-ed-play-sim=playing] .ed-play-bar span{color:var(--accent)}.ed-cube-stage{display:flex;align-items:center;gap:24px;min-height:100px;padding:12px}.ed-cube-card{display:grid;place-items:center;width:55px;height:55px;border:1px solid var(--accent);border-radius:8px;background:var(--accent-soft);font-size:12px;font-weight:700;transition:transform .2s ease}.ed-cube-stage p{margin:4px 0!important;color:var(--text-muted);font-size:12px}.ed-cube-stage code{font-family:var(--font-mono)}.ed-change:disabled{opacity:.5;cursor:not-allowed}
+  .ed-layout{display:grid;grid-template-columns:minmax(70px,.8fr) minmax(150px,2fr) minmax(100px,1.1fr);gap:5px;padding:5px;min-height:145px}.ed-dock-left,.ed-dock-center,.ed-dock-right{display:grid;align-content:start;gap:5px}.ed-layout-canvas{display:grid;place-items:center;min-height:65px;border:1px dashed var(--accent);border-radius:5px;color:var(--text-muted)}.ed-inspector-content{display:grid;gap:7px;padding:7px;font-size:10px}.ed-inspector-content span{padding:5px;border-radius:4px;background:var(--bg)}.ed-console-tab{font-size:10px}.ed-layout[data-ed-layout=tabs] .ed-views,.ed-layout[data-ed-layout=tabs] .ed-dock-center{display:flex;flex-wrap:wrap}.ed-layout[data-ed-layout=tabs] .ed-layout-canvas{flex:1 0 100%}.ed-layout[data-ed-layout=tabs] .ed-console-tab{display:none}
+  .ed-inspector-demo{max-width:360px;border:1px solid var(--border);border-radius:8px;overflow:hidden;background:var(--bg-soft);color:var(--text);font:500 12px var(--font-sans)}.ed-inspector-demo .ed-inspector-content{padding:12px}.ed-inspector-demo .ed-inspector-content strong{font-size:13px}
+  .ed-setting-select{margin-top:12px}.ed-setting-panels{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-top:12px}.ed-setting-panels div{display:grid;gap:6px;padding:11px;border:1px solid var(--border);border-radius:7px;background:var(--bg-soft)}.ed-setting-panels strong{font-size:12px}.ed-setting-panels span{color:var(--text-muted);font-size:11px;line-height:1.45}
+  .editor-demo button:focus-visible,.editor-demo input:focus-visible,.editor-demo select:focus-visible{outline:2px solid var(--accent);outline-offset:2px}
+  @media(max-width:600px){.editor-demo{padding:11px}.ed-main{grid-template-columns:minmax(64px,.7fr) minmax(135px,2fr) minmax(75px,.8fr);font-size:10px}.ed-tab{padding:6px 5px}.ed-views{grid-template-columns:1fr}.ed-view{min-height:68px}.ed-controls{grid-template-columns:1fr}.ed-setting-panels{grid-template-columns:1fr}.ed-layout{grid-template-columns:minmax(62px,.7fr) minmax(120px,1.6fr) minmax(82px,.9fr)}}
+  @media(prefers-reduced-motion:reduce){.editor-demo *{transition:none!important;animation:none!important}}
+</style>

@@ -1,0 +1,147 @@
+---
+// Shows one Unity Engine lesson subtopic at a time while keeping the roadmap IDs as
+// the single source of truth for anchors, progress, and sidebar labels.
+import { getStage } from '../../lib/roadmap';
+
+interface Props { topicId: string }
+const { topicId } = Astro.props;
+const [stageId] = topicId.split('/');
+const topic = getStage(stageId)?.topics.find((item) => item.id === topicId);
+if (!topic) throw new Error(`Unknown Unity Engine lesson topic: ${topicId}`);
+const isEditorLesson = topicId === 'stage-03-engine/editor';
+const isAssetsLesson = topicId === 'stage-03-engine/assets';
+const isPackagesLesson = topicId === 'stage-03-engine/packages';
+const items = topic.subtopics.map((sub) => ({ id: sub.slug, num: sub.num, title: sub.title }));
+---
+<div class="editor-reader" data-editor-reader data-topic-id={topicId} data-subtopics={JSON.stringify(items)} data-reader-title={topic.title}>
+  {isEditorLesson && <p class="editor-legacy-note" data-editor-legacy-note hidden>Earlier 3.1 completion records are preserved. This section carries forward as complete only when all earlier sections it combines were complete.</p>}
+  {isAssetsLesson && <p class="editor-legacy-note" data-editor-legacy-note hidden>Your earlier 3.2 progress is saved. A merged section carries forward as complete if both of its earlier sections were complete.</p>}
+  {isPackagesLesson && <p class="editor-legacy-note" data-editor-legacy-note hidden>Your earlier 3.3 progress is saved. Basics carries forward as complete if both Registry and Package Versions were complete.</p>}
+  <slot />
+  <nav class="editor-pager" aria-label={`${topic.title} subtopic navigation`}>
+    <a href={`#${items[0]?.id}`} data-reader-prev hidden>← Previous subtopic</a>
+    <span data-reader-position aria-live="polite"></span>
+    <a href={`#${items[1]?.id ?? items[0]?.id}`} data-reader-next>Next subtopic →</a>
+  </nav>
+</div>
+
+<script>
+  type ReaderItem = { id: string; num: string; title: string };
+  const legacyAliases: Record<string, string> = {
+    windows: 'windows-workspace',
+    layouts: 'windows-workspace',
+    navigation: 'scene-navigation-tools',
+    'play-mode': 'play-mode-settings',
+    settings: 'play-mode-settings',
+  };
+  const assetAliases: Record<string, string> = {
+    folders: 'project-folders',
+    'special-folders': 'project-folders',
+    importing: 'asset-import',
+    'import-settings': 'asset-import',
+  };
+  const packageAliases: Record<string, string> = { registry: 'basics', 'package-versions': 'basics' };
+  document.querySelectorAll<HTMLElement>('[data-editor-reader]').forEach((root) => {
+    const items = JSON.parse(root.dataset.subtopics || '[]') as ReaderItem[];
+    const sections = [...root.querySelectorAll<HTMLElement>('[data-subtopic]')];
+    const heading = document.querySelector<HTMLElement>('.lesson-head h1');
+    const head = document.querySelector<HTMLElement>('.lesson-head');
+    const prev = root.querySelector<HTMLAnchorElement>('[data-reader-prev]');
+    const next = root.querySelector<HTMLAnchorElement>('[data-reader-next]');
+    const position = root.querySelector<HTMLElement>('[data-reader-position]');
+    const legacyNote = root.querySelector<HTMLElement>('[data-editor-legacy-note]');
+    const topicId = root.dataset.topicId;
+    const aliasesByTopic: Record<string, Record<string, string>> = {
+      'stage-03-engine/editor': legacyAliases,
+      'stage-03-engine/assets': assetAliases,
+      'stage-03-engine/packages': packageAliases,
+    };
+    const aliases = aliasesByTopic[topicId ?? ''] ?? {};
+    const aliasFor = (id: string) => Object.hasOwn(aliases, id) ? aliases[id] : undefined;
+    if (!items.length || !sections.length) return;
+
+    const select = (id: string, shouldScroll: boolean) => {
+      const foundIndex = items.findIndex((item) => item.id === id);
+      const index = foundIndex < 0 ? 0 : foundIndex;
+      const selected = items[index];
+      const section = sections.find((element) => element.id === selected.id);
+      if (!section) return;
+
+      root.classList.add('is-ready');
+      sections.forEach((element) => { element.hidden = element !== section; });
+      if (heading) {
+        heading.replaceChildren();
+        const number = document.createElement('span');
+        number.className = 'n';
+        number.textContent = selected.num;
+        heading.append(number, document.createTextNode(selected.title));
+      }
+      if (head) head.dataset.lessonTitle = `${selected.num} ${selected.title}`;
+      document.title = `${selected.num} ${selected.title} · ${root.dataset.readerTitle}`;
+      if (position) position.textContent = `${index + 1} of ${items.length}`;
+      if (prev) {
+        prev.hidden = index === 0;
+        prev.href = `#${items[Math.max(0, index - 1)].id}`;
+      }
+      if (next) {
+        next.hidden = index === items.length - 1;
+        next.href = `#${items[Math.min(items.length - 1, index + 1)].id}`;
+      }
+
+      document.querySelectorAll<HTMLAnchorElement>('[data-editor-child][href]').forEach((link) => {
+        if (link.pathname.replace(/\/$/, '') !== location.pathname.replace(/\/$/, '')) return;
+        const active = link.dataset.editorChild === selected.id;
+        link.classList.toggle('is-active', active);
+        if (active) link.setAttribute('aria-current', 'location');
+        else link.removeAttribute('aria-current');
+      });
+      document.querySelectorAll<HTMLAnchorElement>('[data-toc-link]').forEach((link) => {
+        link.classList.toggle('is-active', link.dataset.tocLink === selected.id);
+      });
+      if (shouldScroll) {
+        section.scrollIntoView({ block: 'start', behavior: matchMedia('(prefers-reduced-motion: reduce)').matches ? 'auto' : 'smooth' });
+        section.querySelector<HTMLElement>('h3')?.focus({ preventScroll: true });
+      }
+    };
+
+    const idFromHash = () => {
+      try { return decodeURIComponent(location.hash.slice(1)); } catch { return ''; }
+    };
+    const firstId = items[0].id;
+    const hashId = idFromHash();
+    const alias = aliasFor(hashId);
+    const requestedId = alias || hashId;
+    if (!items.some((item) => item.id === requestedId)) {
+      history.replaceState(null, '', `${location.pathname}${location.search}#${firstId}`);
+    } else if (alias) {
+      history.replaceState(null, '', `${location.pathname}${location.search}#${alias}`);
+    }
+    if (legacyNote) {
+      try {
+        const saved = JSON.parse(localStorage.getItem('ugdl-progress') || '{}') as Record<string, boolean>;
+        legacyNote.hidden = !Object.keys(aliases).some((slug) => saved[`${topicId}/${slug}`]);
+      } catch { /* localStorage can be unavailable */ }
+    }
+    select(requestedId || firstId, false);
+    window.addEventListener('hashchange', () => {
+      const changed = idFromHash();
+      const alias = aliasFor(changed);
+      const canonical = alias || changed || firstId;
+      if (alias) history.replaceState(null, '', `${location.pathname}${location.search}#${canonical}`);
+      select(canonical, true);
+    });
+  });
+</script>
+
+<style>
+  .editor-reader [hidden] { display: none !important; }
+  .editor-legacy-note { margin:0 0 16px!important;padding:10px 12px;border:1px solid var(--border);border-left:3px solid var(--accent);border-radius:7px;background:var(--bg-soft);color:var(--text-muted);font-size:12px;line-height:1.5; }
+  .editor-reader :global(.subtopic-head h3) { scroll-margin-top: 18px; }
+  .editor-reader :global(.subtopic-head h3 a) { text-decoration: none; }
+  .editor-reader :global(.subtopic-head h3 a:focus-visible) { outline: 2px solid var(--accent); outline-offset: 3px; border-radius: 3px; }
+  .editor-pager { display:flex; align-items:center; justify-content:space-between; gap:12px; margin:22px 0 8px; padding-top:14px; border-top:1px solid var(--border); font-size:13px; }
+  .editor-pager a { color:var(--accent); font-weight:650; }
+  .editor-pager span { color:var(--text-muted); font:500 12px var(--font-mono); }
+  :global(.toc a.is-active) { color:var(--accent); font-weight:700; }
+  @media (prefers-reduced-motion:reduce) { .editor-pager,.editor-pager * { scroll-behavior:auto !important; } }
+</style>

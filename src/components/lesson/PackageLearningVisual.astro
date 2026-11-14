@@ -1,0 +1,215 @@
+---
+interface Props { kind: 'explorer' | 'install' | 'manage' | 'import' }
+const { kind } = Astro.props;
+const contexts = [
+  ['Unity Registry', 'Registry catalog', 'Browse packages Unity makes available through its registry. Look for tools such as ProBuilder.'],
+  ['In Project', 'Current project', 'Inspect installed packages, their versions, and available updates. Imported Asset Store entries can appear here too.'],
+  ['My Assets', 'Unity account library', 'Find assets acquired with your signed-in Unity account. For example, select an owned art pack to download it.'],
+];
+const steps = kind === 'install' ? [
+  ['Open Package Manager', 'In a practice project, open Window → Package Management → Package Manager.'],
+  ['Select package', 'Choose Unity Registry and search for ProBuilder.'],
+  ['Check version', 'Look at Version History and check the package docs for your Editor version.'],
+  ['Install', 'Choose an available release and click Install. Unity resolves the packages it requires.'],
+  ['Verify in Project', 'Switch to In Project and confirm the package name and installed version.'],
+] : [
+  ['Find asset', 'Find a small art pack on the Unity Asset Store and check its publisher, license, and requirements.'],
+  ['Acquire asset', 'Add the pack to your Unity account using its store page.'],
+  ['Open My Assets', 'Sign in with that same account and select the pack in Package Manager.'],
+  ['Download', 'Download the asset package if it is not already cached.'],
+  ['Import', 'Select the files you need, including their dependencies. Try the example checklist below.'],
+  ['Verify files in Project', 'Look in Assets for the selected files. The example checklist lists what this simulation copied.'],
+];
+---
+
+<div class="package-visual" data-package-visual={kind}>
+  <p class="visual-label">Educational simulation</p>
+
+  {kind === 'explorer' && (
+    <div data-package-explorer>
+      <div class="visual-controls" role="group" aria-label="Package Manager contexts">
+        {contexts.map(([label, category, description], index) => (
+          <button type="button" data-context data-category={category} data-description={description} aria-pressed={index === 0 ? 'true' : 'false'}>{label}</button>
+        ))}
+        <button type="button" data-context-reset>Reset</button>
+      </div>
+      <div class="visual-readout" aria-live="polite">
+        <strong data-context-category>{contexts[0][1]}</strong>
+        <p data-context-description>{contexts[0][2]}</p>
+      </div>
+    </div>
+  )}
+
+  {(kind === 'install' || kind === 'import') && (
+    <div data-package-flow>
+      <ol class="flow-steps">
+        {steps.map(([title, description], index) => (
+          <li><button type="button" data-package-step data-description={description} aria-current={index === 0 ? 'step' : undefined}><span>{index + 1}</span>{title}</button></li>
+        ))}
+      </ol>
+      <p class="visual-readout" data-step-description aria-live="polite">{steps[0][1]}</p>
+      <div class="visual-controls">
+        <button type="button" data-step-prev disabled>Previous</button>
+        <button type="button" data-step-next>Next</button>
+        <button type="button" data-step-reset>Reset</button>
+      </div>
+      {kind === 'import' && (
+        <div data-import-selection hidden>
+          <fieldset>
+            <legend>Example file selection</legend>
+            <label><input type="checkbox" value="Crate.png" checked /> Textures / Crate.png</label>
+            <label><input type="checkbox" value="Barrel.png" checked /> Textures / Barrel.png</label>
+            <label><input type="checkbox" value="License.txt" checked /> License.txt</label>
+          </fieldset>
+          <button type="button" data-import-confirm>Import selected in simulation</button>
+        </div>
+      )}
+      {kind === 'import' && <p class="visual-readout" data-import-result aria-live="polite" hidden></p>}
+    </div>
+  )}
+
+  {kind === 'manage' && (
+    <div data-package-manager>
+      <p><strong>Example package</strong> · These release labels are fictional.</p>
+      <label>Choose a release
+        <select data-package-release>
+          <option value="earlier">Earlier release</option>
+          <option value="newer">Newer release</option>
+        </select>
+      </label>
+      <p class="visual-readout" data-package-state aria-live="polite">Available · No release installed.</p>
+      <div class="visual-controls">
+        <button type="button" data-package-install>Install</button>
+        <button type="button" data-package-switch disabled>Update</button>
+        <button type="button" data-package-remove disabled>Remove</button>
+        <button type="button" data-package-reset>Reset</button>
+      </div>
+    </div>
+  )}
+</div>
+
+<script>
+  document.querySelectorAll<HTMLElement>('[data-package-explorer]').forEach((root) => {
+    const buttons = [...root.querySelectorAll<HTMLButtonElement>('[data-context]')];
+    const category = root.querySelector<HTMLElement>('[data-context-category]')!;
+    const description = root.querySelector<HTMLElement>('[data-context-description]')!;
+    function select(button: HTMLButtonElement) {
+      buttons.forEach((item) => item.setAttribute('aria-pressed', String(item === button)));
+      category.textContent = button.dataset.category ?? '';
+      description.textContent = button.dataset.description ?? '';
+    }
+    buttons.forEach((button) => button.addEventListener('click', () => select(button)));
+    root.querySelector('[data-context-reset]')?.addEventListener('click', () => select(buttons[0]));
+  });
+
+  document.querySelectorAll<HTMLElement>('[data-package-flow]').forEach((root) => {
+    const steps = [...root.querySelectorAll<HTMLButtonElement>('[data-package-step]')];
+    const description = root.querySelector<HTMLElement>('[data-step-description]')!;
+    const previous = root.querySelector<HTMLButtonElement>('[data-step-prev]')!;
+    const next = root.querySelector<HTMLButtonElement>('[data-step-next]')!;
+    const selection = root.querySelector<HTMLElement>('[data-import-selection]');
+    const result = root.querySelector<HTMLElement>('[data-import-result]');
+    const files = [...root.querySelectorAll<HTMLInputElement>('input[type="checkbox"]')];
+    const confirm = root.querySelector<HTMLButtonElement>('[data-import-confirm]');
+    let current = 0;
+    let imported: string[] = [];
+
+    function show(index: number) {
+      current = index;
+      steps.forEach((step, i) => {
+        if (i === index) step.setAttribute('aria-current', 'step');
+        else step.removeAttribute('aria-current');
+      });
+      description.textContent = steps[index].dataset.description ?? '';
+      previous.disabled = index === 0;
+      next.disabled = index === steps.length - 1;
+      if (selection) selection.hidden = index !== 4;
+      if (result) {
+        result.hidden = index !== steps.length - 1;
+        result.textContent = imported.length
+          ? 'Example files under Assets: ' + imported.join(', ')
+          : 'No files imported yet. Return to Import to select and confirm files.';
+      }
+    }
+
+    steps.forEach((step, index) => step.addEventListener('click', () => show(index)));
+    previous.addEventListener('click', () => {
+      show(current - 1);
+      if (previous.disabled) steps[current].focus();
+    });
+    next.addEventListener('click', () => {
+      show(current + 1);
+      if (next.disabled) steps[current].focus();
+    });
+    files.forEach((file) => file.addEventListener('change', () => {
+      if (confirm) confirm.disabled = files.every((item) => !item.checked);
+    }));
+    confirm?.addEventListener('click', () => {
+      imported = files.filter((file) => file.checked).map((file) => file.value);
+      show(steps.length - 1);
+      steps[current].focus();
+    });
+    root.querySelector('[data-step-reset]')?.addEventListener('click', () => {
+      imported = [];
+      files.forEach((file) => { file.checked = true; });
+      if (confirm) confirm.disabled = false;
+      show(0);
+    });
+  });
+
+  document.querySelectorAll<HTMLElement>('[data-package-manager]').forEach((root) => {
+    const release = root.querySelector<HTMLSelectElement>('[data-package-release]')!;
+    const state = root.querySelector<HTMLElement>('[data-package-state]')!;
+    const install = root.querySelector<HTMLButtonElement>('[data-package-install]')!;
+    const change = root.querySelector<HTMLButtonElement>('[data-package-switch]')!;
+    const remove = root.querySelector<HTMLButtonElement>('[data-package-remove]')!;
+    let installed = '';
+
+    function render() {
+      install.disabled = !!installed;
+      change.disabled = !installed || release.value === installed;
+      change.textContent = installed === 'newer' && release.value === 'earlier' ? 'Switch to earlier' : 'Update';
+      remove.disabled = !installed;
+      if (!installed) state.textContent = 'Available · No release installed.';
+      else if (installed === 'earlier') state.textContent = 'Update available · Earlier release installed. Select Newer release to update.';
+      else state.textContent = 'Installed · Newer release installed.';
+    }
+
+    function applySelection() {
+      installed = release.value;
+      render();
+      release.focus();
+    }
+
+    release.addEventListener('change', render);
+    install.addEventListener('click', applySelection);
+    change.addEventListener('click', applySelection);
+    remove.addEventListener('click', () => { installed = ''; render(); install.focus(); });
+    root.querySelector('[data-package-reset]')?.addEventListener('click', () => {
+      installed = '';
+      release.value = 'earlier';
+      render();
+    });
+  });
+</script>
+
+<style>
+  .package-visual { margin: 1rem 0; padding: clamp(.7rem, 3vw, 1rem); border: 1px solid var(--border); border-radius: 10px; background: var(--bg-soft); }
+  .package-visual p { margin: .45rem 0; }
+  .visual-label { color: var(--text-muted); font-size: .85rem; font-weight: 700; }
+  .visual-controls { display: flex; flex-wrap: wrap; gap: .45rem; margin: .6rem 0; }
+  .package-visual :is(button, select) { min-height: 2.5rem; padding: .35rem .65rem; border: 1px solid var(--border); border-radius: 6px; background: var(--bg-elev); color: var(--text); font: inherit; }
+  .package-visual button { cursor: pointer; transition: background-color .18s, border-color .18s; }
+  .package-visual button:disabled { opacity: .55; cursor: default; }
+  .package-visual :is(button, select, input):focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+  .package-visual button:is([aria-current="step"], [aria-pressed="true"]) { border-color: var(--accent); background: var(--accent-soft); }
+  .package-visual .flow-steps { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 8rem), 1fr)); gap: .5rem; padding: 0; margin: .6rem 0; list-style: none; }
+  .flow-steps li { margin: 0; }
+  .flow-steps button { width: 100%; height: 100%; text-align: start; }
+  .flow-steps span { display: block; color: var(--accent); font-weight: 750; }
+  .visual-readout { padding: .65rem; border-radius: 6px; background: var(--bg-elev); border: 1px solid var(--border); overflow-wrap: anywhere; }
+  fieldset { margin: .75rem 0; padding: .5rem .7rem; border: 1px solid var(--border); border-radius: 6px; }
+  fieldset label { display: block; margin: .35rem 0; }
+  input[type="checkbox"] { accent-color: var(--accent); }
+  @media (prefers-reduced-motion: reduce) { .package-visual button { transition: none; } }
+</style>

@@ -1,0 +1,181 @@
+---
+topic: stage-03-engine/lighting-basics
+minutes: 30
+description: Learn the basic light types, environment lighting, and the difference between realtime and baked light.
+level: beginner
+---
+
+import Subtopic from '../../../components/Subtopic.astro';
+import Part from '../../../components/Part.astro';
+import Def from '../../../components/lesson/Def.astro';
+import Points from '../../../components/lesson/Points.astro';
+import Mistake from '../../../components/Mistake.astro';
+import Exercise from '../../../components/Exercise.astro';
+import Quiz from '../../../components/Quiz.astro';
+import Question from '../../../components/Question.astro';
+import LightingLearningVisual from '../../../components/lesson/LightingLearningVisual.astro';
+
+<Part topic="stage-03-engine/lighting-basics" n={1}>
+<Subtopic id="stage-03-engine/lighting-basics/light-types">
+
+<Def>Lighting controls how light reaches surfaces and changes how a scene looks. A Light component has a type, color, intensity, and a lighting mode.</Def>
+
+### Four common light types
+
+| Type | Simple description | Basic use |
+|---|---|---|
+| Directional | Parallel light rays arrive from one direction; the source has no useful scene position. | Sun or moon. |
+| Point | Light spreads outward from a position. | Lamp or small glowing source. |
+| Spot | Light spreads from a position in a cone. | Flashlight or stage spotlight. |
+| Area | Light comes from a rectangle or disc surface, creating softer illumination. | Soft interior or product lighting when baked. |
+
+Unity's Area Lights are not runtime lights; they must be baked into lightmaps. Exact light controls and supported features differ by render pipeline. The interactive model approximates diffuse light only—it does not simulate Unity's shadows, global illumination, or pipeline-specific renderer.
+
+<figure class="unity-shot">
+  <img src="https://docs.unity.com/api/media?file=/engine/6000.3/media/images/DirectionalLightDiagram.svg" alt="Official Unity 6.3 diagram showing parallel rays from a Directional Light." loading="lazy" />
+  <figcaption>A Directional Light has parallel rays, so moving its GameObject does not change the lighting direction. Source: <a href="https://docs.unity.com/en-us/engine/6000.3/manual/lighting-overview/lighting-light-sources/components/lighting" target="_blank" rel="noopener">Unity 6.3 Manual — Types of Light</a>.</figcaption>
+</figure>
+
+<figure class="unity-shot">
+  <img src="https://docs.unity.com/api/media?file=/engine/6000.3/media/images/AreaLights.png" alt="Unity 6.3 Area Light illustration showing light emitted across a rectangular or disc-shaped surface." loading="lazy" />
+  <figcaption>Area Lights emit from a surface and must be baked. Source: <a href="https://docs.unity.com/en-us/engine/6000.3/manual/lighting-overview/lighting-light-sources/components/lighting" target="_blank" rel="noopener">Unity 6.3 Manual — Types of Light</a>.</figcaption>
+</figure>
+
+<LightingLearningVisual kind="types" title="Explore directional, point, and spot lighting in 3D" />
+
+### Try it in Unity
+
+1. Create a Cube and a Sphere on a Plane.
+2. Add a Directional Light, then rotate it. Observe how the lit faces change.
+3. Add a Point Light and move it around the shapes.
+4. Add a Spot Light and rotate it toward or away from the shapes.
+5. Select each Light and adjust its Color and Intensity in Inspector.
+6. Open **Window → Rendering → Lighting** to inspect the active scene's lighting and environment settings.
+
+**Expected result:** Directional lighting changes with rotation; Point and Spot lighting change with position and range. The Lighting window shows scene-wide lighting controls; exact Inspector fields vary with the active pipeline.
+
+<Mistake n={1} title="Moving a Directional Light to aim it">
+  <div slot="wrong">Move a Directional Light left and right expecting its rays to shift.</div>
+  <div slot="right">Rotate it to change the direction of its parallel rays. Its position is not the source location.</div>
+  For Point and Spot Lights, position matters. A Spot Light's direction matters too.
+</Mistake>
+
+<Exercise n={1} tier="warmup" title="Compare light shapes">
+  Place a Point Light near a Cube, then switch it to Spot and Directional. Move and rotate the Light and note which changes affect the result.
+  <div slot="solution">Point uses position and range. Spot uses position, direction, angle, and range. Directional uses orientation; moving its GameObject does not change the parallel ray direction.</div>
+</Exercise>
+
+<Quiz>
+  <Question n={1} q="Which Unity Light type is not available as a runtime light and must be baked?" options={["Area", "Point", "Directional"]} answer={0}>Area Lights are baked into lightmaps; they are not runtime lights.</Question>
+</Quiz>
+
+</Subtopic>
+</Part>
+
+<Part topic="stage-03-engine/lighting-basics" n={2}>
+<Subtopic id="stage-03-engine/lighting-basics/environment">
+
+<Def>A Skybox is a scene background that surrounds the camera. Environment lighting is light contributed by scene settings; a sky can supply that light, but background appearance and illumination are separate settings.</Def>
+
+### Skybox and ambient environment light
+
+<Points>
+
+- In Built-in and URP, the scene can use a Skybox Material; in HDRP, sky solutions are configured through Volumes instead of Skybox Materials.
+- In the Lighting window's **Environment** tab, the environment source can be Skybox, Gradient, or Color for supported pipelines.
+- **Ambient light** brightens surfaces even when a direct light does not point at them.
+- Environment Reflections are a separate setting that contributes to reflective surfaces.
+
+</Points>
+
+<figure class="unity-shot">
+  <img src="https://docs.unity.com/api/media?file=/engine/6000.3/media/images/HDRP-PBSky.png" alt="Official Unity example showing a High Definition Render Pipeline physically based sky." loading="lazy" />
+  <figcaption>HDRP uses its Volume-based sky system rather than a Skybox Material. Source: <a href="https://docs.unity.com/en-us/engine/6000.3/manual/creating-environments/sky/sky" target="_blank" rel="noopener">Unity 6.3 Manual — Sky solutions by render pipeline</a>.</figcaption>
+</figure>
+
+<LightingLearningVisual kind="environment" title="Compare the visible sky and ambient contribution" />
+
+### Inspect the environment settings
+
+1. Open **Window → Rendering → Lighting** and choose the **Environment** tab.
+2. In a Built-in or URP project, inspect the Skybox Material and Environment Lighting Source.
+3. Change the source or ambient intensity for a test scene, then restore it.
+4. In HDRP, inspect the active Volume's sky overrides instead; Skybox Material settings do not configure the HDRP sky.
+
+**Expected result:** The background changes when the sky source changes. Changing environment illumination also affects surface brightness; it does not follow automatically from every background change.
+
+<Mistake n={2} title="Assuming a background always lights the scene">
+  <div slot="wrong">Change the visible sky and expect every surface to receive matching ambient light automatically.</div>
+  <div slot="right">Check the Environment Lighting source and intensity as well. HDRP uses its Volume system for skies.</div>
+</Mistake>
+
+<Exercise n={2} tier="apply" title="Separate sky from illumination">
+  In a Built-in or URP test project, change the Skybox Material, then separately change Environment Lighting Source or intensity. Compare the Game view and surface brightness.
+</Exercise>
+
+</Subtopic>
+</Part>
+
+<Part topic="stage-03-engine/lighting-basics" n={3}>
+<Subtopic id="stage-03-engine/lighting-basics/realtime-baked">
+
+<Def>Realtime lighting is evaluated as the scene runs. Baked lighting is calculated ahead of time and stored as lighting data, such as lightmaps, for static scene content.</Def>
+
+### Choose when light should be calculated
+
+| Mode | When it is calculated | Useful for |
+|---|---|---|
+| Realtime | While the scene runs. | Moving lights and dynamic effects, within the project's performance budget. |
+| Baked | Before runtime, then stored in lighting data. | Static architecture and lighting that does not need to change at runtime. |
+| Mixed | Combines realtime and baked contributions according to the pipeline and selected mode. | A mix of static environment lighting and dynamic objects. |
+
+<Points>
+
+- Baking can reduce runtime light calculations for static scene content.
+- Moving a light does not automatically recalculate a baked lightmap at runtime.
+- Dynamic objects can use Light Probes to receive baked lighting from their surroundings.
+- Baked lighting requires suitable static objects, UVs, and a generated lighting data asset.
+
+</Points>
+
+<figure class="unity-shot">
+  <img src="https://docs.unity.com/api/media?file=/engine/6000.3/media/images/Light-Direct.jpg" alt="Unity 6.3 lighting example showing direct light illuminating scene surfaces." loading="lazy" />
+  <figcaption>Lighting is generated and viewed in the scene. For baked lighting, Unity stores lightmaps and related data in the project. Source: <a href="https://docs.unity.com/en-us/engine/6000.3/manual/lighting-overview" target="_blank" rel="noopener">Unity 6.3 Manual — Lighting</a>.</figcaption>
+</figure>
+
+<LightingLearningVisual kind="bake" title="Compare realtime and baked lighting concepts" />
+
+### A basic baking workflow
+
+1. Create a small scene with a Plane, a few Cubes, and a Directional Light.
+2. Mark the static environment as **Contribute Global Illumination** (or the available static-lighting option for the active workflow).
+3. Open **Window → Rendering → Lighting** and check that Baked Global Illumination is enabled for the scene.
+4. Select **Generate Lighting** and wait for the bake to finish.
+5. Move the light and inspect the scene. Generate lighting again to update the baked result.
+
+**Expected result:** Unity generates lighting data and lightmaps for the static scene. Changes to lights or static geometry require a new bake to update the stored result. Dynamic objects need an appropriate realtime light or Light Probes for baked environment contribution.
+
+<Mistake n={3} title="Expecting baked light to update while playing">
+  <div slot="wrong">Move a light at runtime and expect baked surfaces to relight automatically.</div>
+  <div slot="right">Baked light is stored data. Use realtime or mixed lighting for the parts of the scene that must respond dynamically.</div>
+  Baking can take time and create lighting assets, so start with a small test scene.
+</Mistake>
+
+<Exercise n={3} tier="apply" title="Bake a small static test scene">
+  Bake the static room, then change the Light. Observe the old baked result, regenerate lighting, and compare the updated scene.
+</Exercise>
+
+<Quiz>
+  <Question n={1} q="What happens when a baked light is moved during runtime?" options={["Its stored lightmap contribution does not automatically update", "Unity rebakes every lightmap automatically", "The Camera stops rendering the scene"]} answer={0}>Baked data is precomputed; a runtime light move does not regenerate it automatically.</Question>
+</Quiz>
+
+</Subtopic>
+</Part>
+
+<h2 id="official-unity-references">Official Unity references</h2>
+
+- [Types of Light — Unity 6.3](https://docs.unity.com/en-us/engine/6000.3/manual/lighting-overview/lighting-light-sources/components/lighting)
+- [Lighting window — Unity 6.3](https://docs.unity.com/en-us/engine/6000.3/manual/lighting-overview/lighting-reference/lighting-window)
+- [Sky and pipeline differences — Unity 6.3](https://docs.unity.com/en-us/engine/6000.3/manual/creating-environments/sky/sky)
+- [Choose a lighting setup — Unity 6.3](https://docs.unity.com/en-us/engine/6000.3/manual/lighting-overview/direct-and-indirect-lighting/lightmapping/choose-a-lighting-setup)
+- [Bake lighting — Unity 6.3](https://docs.unity.com/en-us/engine/6000.3/manual/lighting-overview/direct-and-indirect-lighting/lightmapping/baking-before-runtime/bake)

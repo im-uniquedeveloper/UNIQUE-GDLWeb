@@ -3,7 +3,7 @@ import BaseLayout from './BaseLayout.astro';
 import Sidebar from '../components/Sidebar.astro';
 import CourseSidebar from '../components/course/CourseSidebar.astro';
 import Toc, { type TocItem } from '../components/Toc.astro';
-import type { ResolvedChapter } from '../lib/courses';
+import { encodeProgressGroups, type ProgressGroup, type ResolvedChapter } from '../lib/courses';
 
 interface Props {
   title: string;
@@ -12,10 +12,12 @@ interface Props {
   currentTopic?: string;
   toc?: TocItem[];
   progressIds?: string[];
+  progressGroups?: ProgressGroup[];
+  progressLabel?: string;
   /** When set, show the course's "Your Classroom" sidebar instead of the 14-stage roadmap. */
   classroom?: { title: string; url: string; key: string; chapters: ResolvedChapter[] };
 }
-const { title, description, currentStage, currentTopic, toc = [], progressIds = [], classroom } = Astro.props;
+const { title, description, currentStage, currentTopic, toc = [], progressIds = [], progressGroups = [], progressLabel = 'learning sections', classroom } = Astro.props;
 const hasToc = toc.length > 0;
 ---
 <BaseLayout title={title} description={description} active="learn" currentStage={currentStage} activeNav={classroom?.key}>
@@ -43,9 +45,9 @@ const hasToc = toc.length > 0;
       <aside class="toc-rail" aria-label="Table of contents">
         <p class="toc-title">On this page</p>
         <Toc items={toc} />
-        {progressIds.length > 0 && (
-          <div class="toc-progress" data-progress-group={progressIds.join(',')}>
-            <span data-progress-text>0 of {progressIds.length} subtopics understood</span>
+        {(progressGroups.length > 0 || progressIds.length > 0) && (
+          <div class="toc-progress" data-progress-units={progressGroups.length ? encodeProgressGroups(progressGroups) : undefined} data-progress-group={progressGroups.length ? undefined : progressIds.join(',')} data-progress-unit-label={progressGroups.length ? progressLabel : undefined}>
+            <span data-progress-text>0 of {progressGroups.length || progressIds.length} {progressGroups.length ? progressLabel : 'subtopics'} understood</span>
             <div class="bar"><span data-progress-bar></span></div>
           </div>
         )}

@@ -1,0 +1,107 @@
+---
+interface Props { kind: 'instances' | 'overrides' | 'structure' | 'mode' }
+const { kind } = Astro.props;
+---
+<section class="prefab-visual" data-prefab-visual={kind} aria-label={`Interactive Prefab ${kind} learning model`}>
+  <p class="pv-label">Educational simulation · values here do not edit a Unity project</p>
+  {kind === 'instances' && <>
+    <div class="pv-asset"><strong>Prefab asset · Crate</strong><label>Shared size <input type="range" min="1" max="3" step="1" value="1" data-shared-size /></label><output data-shared-output>1</output></div>
+    <div class="pv-instances">{['A','B','C'].map((name) => <article data-instance={name}><strong>Instance {name}</strong><span class="pv-cube" aria-hidden="true">▰</span><label><input type="checkbox" data-override /> Override size</label><output data-instance-value>1</output></article>)}</div>
+    <p class="pv-readout" data-instance-message aria-live="polite">Change the shared asset size. Instances without an override follow it.</p>
+    <button type="button" data-prefab-reset>Reset</button>
+  </>}
+  {kind === 'overrides' && <>
+    <div class="pv-override"><div><span>Prefab asset value</span><strong data-asset-value>1</strong></div><div><label>Instance override <input data-instance-override type="range" min="1" max="3" step="1" value="2" /></label><strong data-override-value>2</strong></div></div>
+    <p class="pv-readout" data-override-message aria-live="polite">The instance currently differs from the asset.</p>
+    <div class="pv-buttons"><button type="button" data-apply>Apply to asset</button><button type="button" data-revert>Revert instance</button><button type="button" data-prefab-reset>Reset</button></div>
+  </>}
+  {kind === 'structure' && <>
+    <div class="pv-tabs" role="group" aria-label="Compare nested Prefabs and variants"><button type="button" data-structure="nested" aria-pressed="true">Nested Prefab</button><button type="button" data-structure="variant" aria-pressed="false">Prefab Variant</button></div>
+    <div class="pv-tree" data-prefab-tree aria-live="polite"><strong>Robot.prefab</strong><span>└── Weapon.prefab · keeps its own asset link</span></div>
+    <p class="pv-readout" data-structure-message>A nested Prefab is a Prefab instance contained inside another Prefab. It remains linked to its own asset.</p>
+  </>}
+  {kind === 'mode' && <>
+    <div class="pv-flow"><span>Scene instance</span><b>→</b><span>Prefab Mode</span><b>→</b><span>Save asset</span></div>
+    <div class="pv-tabs" role="group" aria-label="Choose Prefab operation"><button type="button" data-prefab-mode="isolation" aria-pressed="true">Isolation</button><button type="button" data-prefab-mode="context" aria-pressed="false">Context</button><button type="button" data-prefab-mode="unpack" aria-pressed="false">Unpack</button></div>
+    <p class="pv-readout" data-mode-message aria-live="polite">Isolation hides the rest of the scene while editing the Prefab asset. Saving affects linked instances.</p>
+    <button type="button" data-prefab-reset>Reset</button>
+  </>}
+</section>
+
+<script>
+  document.querySelectorAll<HTMLElement>('[data-prefab-visual]').forEach((root) => {
+    const kind = root.dataset.prefabVisual;
+    if (kind === 'instances') {
+      const shared = root.querySelector<HTMLInputElement>('[data-shared-size]')!;
+      const message = root.querySelector<HTMLElement>('[data-instance-message]')!;
+      const render = () => root.querySelectorAll<HTMLElement>('[data-instance]').forEach((card) => {
+        root.querySelector('[data-shared-output]')!.textContent = shared.value;
+        const override = card.querySelector<HTMLInputElement>('[data-override]')!.checked;
+        const output = card.querySelector<HTMLOutputElement>('[data-instance-value]')!;
+        if (!override) output.textContent = shared.value;
+        card.querySelector('.pv-cube')!.setAttribute('style', `font-size:${16 + Number(output.value) * 8}px`);
+      });
+      shared.addEventListener('input', () => { render(); message.textContent = `Asset size is ${shared.value}. Instances with no override now use that value.`; });
+      root.querySelectorAll<HTMLInputElement>('[data-override]').forEach((checkbox) => checkbox.addEventListener('change', () => {
+        const card = checkbox.closest<HTMLElement>('[data-instance]')!;
+        const output = card.querySelector<HTMLOutputElement>('[data-instance-value]')!;
+        output.textContent = checkbox.checked ? String(Math.min(3, Number(shared.value) + 1)) : shared.value;
+        if (checkbox.checked) message.textContent = `${card.dataset.instance} has an instance-only size override. It no longer follows the asset for this value.`;
+        render();
+      }));
+      root.querySelector('[data-prefab-reset]')?.addEventListener('click', () => { shared.value = '1'; root.querySelectorAll<HTMLInputElement>('[data-override]').forEach((input) => input.checked = false); render(); message.textContent = 'Change the shared asset size. Instances without an override follow it.'; });
+      render();
+    }
+    if (kind === 'overrides') {
+      let asset = 1;
+      let instance = 2;
+      const slider = root.querySelector<HTMLInputElement>('[data-instance-override]')!;
+      const render = (message: string) => {
+        root.querySelector('[data-asset-value]')!.textContent = String(asset);
+        root.querySelector('[data-override-value]')!.textContent = String(instance);
+        slider.value = String(instance);
+        root.querySelector('[data-override-message]')!.textContent = message;
+      };
+      slider.addEventListener('input', () => { instance = Number(slider.value); render('The instance has an override. Apply copies this value to the asset; Revert restores the asset value.'); });
+      root.querySelector('[data-apply]')?.addEventListener('click', () => { asset = instance; render('Applied: the Prefab asset now stores this value. Other linked instances without their own override can update.'); });
+      root.querySelector('[data-revert]')?.addEventListener('click', () => { instance = asset; render('Reverted: this instance now matches the Prefab asset.'); });
+      root.querySelector('[data-prefab-reset]')?.addEventListener('click', () => { asset = 1; instance = 2; render('The instance currently differs from the asset.'); });
+    }
+    if (kind === 'structure') {
+      root.querySelectorAll<HTMLButtonElement>('[data-structure]').forEach((button) => button.addEventListener('click', () => {
+        root.querySelectorAll('[data-structure]').forEach((item) => item.setAttribute('aria-pressed', String(item === button)));
+        const variant = button.dataset.structure === 'variant';
+        root.querySelector('[data-prefab-tree]')!.innerHTML = variant
+          ? '<strong>Base: Robot.prefab</strong><span>└── Variant: RedRobot.prefab · inherits base + stores overrides</span>'
+          : '<strong>Robot.prefab</strong><span>└── Weapon.prefab · keeps its own asset link</span>';
+        root.querySelector('[data-structure-message]')!.textContent = variant
+          ? 'A Variant inherits from one base Prefab and stores differences as overrides. It is a reusable variation, not a child instance.'
+          : 'A nested Prefab is a Prefab instance contained inside another Prefab. It remains linked to its own asset.';
+      }));
+    }
+    if (kind === 'mode') {
+      const messages: Record<string,string> = {
+        isolation: 'Isolation hides the rest of the scene while editing the Prefab asset. Saving affects linked instances.',
+        context: 'Context keeps the scene visible as a reference while the Prefab contents are edited. Other scene objects are locked.',
+        unpack: 'Unpack converts this scene instance into regular GameObjects and removes its link to the source Prefab. Nested Prefabs can remain linked.',
+      };
+      root.querySelectorAll<HTMLButtonElement>('[data-prefab-mode]').forEach((button) => button.addEventListener('click', () => {
+        root.querySelectorAll('[data-prefab-mode]').forEach((item) => item.setAttribute('aria-pressed', String(item === button)));
+        root.querySelector('[data-mode-message]')!.textContent = messages[button.dataset.prefabMode!];
+      }));
+      root.querySelector('[data-prefab-reset]')?.addEventListener('click', () => {
+        const first = root.querySelector<HTMLButtonElement>('[data-prefab-mode="isolation"]')!; first.click();
+      });
+    }
+  });
+</script>
+
+<style>
+  .prefab-visual{margin:1rem 0 1.35rem;padding:clamp(.75rem,2.5vw,1rem);border:1px solid var(--border);border-radius:10px;background:var(--bg-soft);color:var(--text)}
+  .pv-label{margin:0 0 .75rem;color:var(--text-muted);font-size:.73rem;font-weight:700;letter-spacing:.04em;text-transform:uppercase}
+  .prefab-visual button{min-height:2.4rem;padding:.4rem .7rem;border:1px solid var(--border);border-radius:7px;background:var(--bg-elev);color:var(--text);font:600 .8rem var(--font-sans);cursor:pointer}.prefab-visual button:focus-visible,.prefab-visual input:focus-visible{outline:2px solid var(--accent);outline-offset:2px}.pv-asset,.pv-instances article,.pv-override>div{display:grid;gap:.45rem;padding:.75rem;border:1px solid var(--border);border-radius:8px;background:var(--bg-elev)}
+  .pv-asset{grid-template-columns:1fr minmax(150px,2fr) 2rem;align-items:center}.pv-asset label,.pv-instances label,.pv-override label{font-size:.78rem;color:var(--text-muted)}.pv-asset input{width:100%;accent-color:var(--accent)}.pv-instances{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:.55rem;margin-top:.6rem}.pv-instances article{justify-items:center;text-align:center}.pv-cube{color:var(--accent);font-size:24px;transition:font-size .2s}.pv-instances output,.pv-override strong{font:700 .85rem var(--font-mono);color:var(--accent)}
+  .pv-readout{margin:.65rem 0!important;padding:.65rem .75rem;border-radius:7px;background:var(--bg-elev);color:var(--text-muted);font-size:.83rem;line-height:1.5}.pv-override{display:grid;grid-template-columns:1fr 1fr;gap:.55rem}.pv-override>div{align-content:start}.pv-override input{display:block;width:100%;accent-color:var(--accent)}.pv-buttons,.pv-tabs{display:flex;flex-wrap:wrap;gap:.45rem;margin:.65rem 0}.pv-tabs button[aria-pressed=true]{border-color:var(--accent);background:var(--accent-soft);color:var(--accent)}.pv-tree{display:grid;gap:.45rem;padding:.9rem;border-inline-start:2px solid var(--accent);background:var(--bg-elev);font-size:.84rem}.pv-flow{display:flex;flex-wrap:wrap;justify-content:center;align-items:center;gap:.5rem;padding:.85rem;border:1px solid var(--border);border-radius:8px;background:var(--bg-elev)}.pv-flow b{color:var(--accent)}
+  @media(max-width:560px){.pv-instances{grid-template-columns:1fr}.pv-asset{grid-template-columns:1fr auto}.pv-asset label{grid-column:1/-1;grid-row:2}.pv-override{grid-template-columns:1fr}.pv-tabs button{flex:1}}
+  @media(prefers-reduced-motion:reduce){.prefab-visual *{scroll-behavior:auto!important;transition:none!important;animation:none!important}}
+</style>

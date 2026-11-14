@@ -1,0 +1,273 @@
+---
+topic: stage-03-engine/gameobject-component
+minutes: 26
+description: Learn how Unity GameObjects use components, how activation differs from component settings, and what common built-in components do.
+level: beginner
+---
+
+import Subtopic from '../../../components/Subtopic.astro';
+import Part from '../../../components/Part.astro';
+import Def from '../../../components/lesson/Def.astro';
+import Points from '../../../components/lesson/Points.astro';
+import Mistake from '../../../components/Mistake.astro';
+import Exercise from '../../../components/Exercise.astro';
+import Quiz from '../../../components/Quiz.astro';
+import Question from '../../../components/Question.astro';
+import CoordinateScreenshot from '../../../components/lesson/CoordinateScreenshot.astro';
+import GameObjectLearningVisual from '../../../components/lesson/GameObjectLearningVisual.astro';
+
+<Part topic="stage-03-engine/gameobject-component" n={1}>
+<Subtopic id="stage-03-engine/gameobject-component/container">
+
+<Def>A GameObject is an object in a Unity scene. Components attached to it provide its data and behavior.</Def>
+
+### One object, several components
+
+Think of a GameObject as a container. A component gives it a specific job: a mesh shape, visible rendering, collision, or custom code.
+
+<figure class="unity-shot">
+  <img src="https://docs.unity.com/api/media?file=/engine/6000.3/media/images/TransformExample4.png" alt="Unity 6.3 Inspector showing a selected GameObject's Transform component with Position, Rotation, and Scale fields visible." loading="lazy" />
+  <figcaption>Unity 6.3 Inspector with the selected object's Transform properties visible. Select a GameObject in Hierarchy to inspect its components. Source: <a href="https://docs.unity.com/en-us/engine/6000.3/manual/class-transform" target="_blank" rel="noopener">Unity Manual — Introduction to transforms</a>.</figcaption>
+</figure>
+
+| Cube component | What it contributes |
+|---|---|
+| <code>Transform</code> | Position, rotation, scale, and parent relationship. |
+| <code>Mesh Filter</code> | Reference to the Cube's mesh shape. |
+| <code>Mesh Renderer</code> | Draws the mesh with its material. |
+| <code>Box Collider</code> | A box-shaped 3D collision boundary. |
+
+<GameObjectLearningVisual kind="explorer" title="Explore the Cube GameObject and its components" />
+
+<CoordinateScreenshot kind="inspector" />
+
+**Key point:** Every GameObject has one required Transform. A mesh can be present but invisible if it has no enabled Renderer.
+
+### Try it in Unity
+
+1. In a 3D project, choose **GameObject → 3D Object → Cube**.
+2. Select the Cube in **Hierarchy**.
+3. Read its component headers in the **Inspector**.
+4. Expand **Mesh Filter** to see the mesh reference and **Box Collider** to inspect its size.
+
+**Expected result:** The Cube GameObject appears in Hierarchy, and its Inspector shows Transform, Mesh Filter, Mesh Renderer, and Box Collider.
+
+<Mistake n={1} title="Treating the GameObject as the visible shape">
+  <div slot="wrong">Thinking the word “Cube” itself draws the geometry.</div>
+  <div slot="right">The Mesh Filter supplies a mesh and the Mesh Renderer draws it.</div>
+  A GameObject is the scene object; its components define what it contains and does.
+</Mistake>
+
+<Points>
+
+- The Hierarchy lists GameObjects in the open scene.
+- The Inspector lists components on the currently selected item.
+- Components can reference assets, such as a mesh or audio clip.
+- Transform is required and cannot be removed from a GameObject.
+
+</Points>
+
+</Subtopic>
+</Part>
+
+<Part topic="stage-03-engine/gameobject-component" n={2}>
+<Subtopic id="stage-03-engine/gameobject-component/components">
+
+<Def>Components can be added to a GameObject and most can be enabled or disabled. Disabling one component changes its feature without automatically turning off the whole object.</Def>
+
+### Manage one feature at a time
+
+Select a GameObject, use **Add Component** in the Inspector to attach a feature, or open a component's menu to remove it. Most behavior components have an enable checkbox in their header.
+
+<figure class="unity-shot">
+  <img src="https://docs.unity.com/api/media?file=/engine/6000.3/media/images/ComponentBrowser1.png" alt="Unity 6.3 Inspector component browser used to find and add a component to a selected GameObject." loading="lazy" />
+  <figcaption>Unity 6.3 Component Browser. Search for a component, then select it to add it to the selected GameObject. Source: <a href="https://docs.unity.com/en-us/engine/6000.3/manual/working-with-gameobjects/unity-components/using-components" target="_blank" rel="noopener">Unity Manual — Using Components</a>.</figcaption>
+</figure>
+
+<GameObjectLearningVisual kind="component-state" title="See how object, renderer, and collider states differ" />
+
+| Change | What you observe |
+|---|---|
+| Disable Mesh Renderer | The object can remain active and its Collider can still work, but its mesh is not drawn. |
+| Disable Box Collider | The mesh can remain visible, but this Collider no longer participates in 3D physics. |
+| Deactivate the GameObject | Its components are inactive in the scene; scripts do not receive normal update callbacks. |
+
+### Unity steps
+
+1. Select a Cube in **Hierarchy**.
+2. In **Inspector**, uncheck the box beside **Mesh Renderer**.
+3. Confirm the Cube disappears from the rendered view.
+4. Check the box again to restore it.
+5. To add a component, choose **Add Component**, search for <code>Rigidbody</code>, and select it.
+6. To remove a removable component, use its component menu (<code>⋮</code>) and choose **Remove Component**.
+
+**Expected result:** Renderer off hides the Cube without deactivating its GameObject. Adding Rigidbody creates a new Inspector component; removing it removes that component.
+
+### A component from C#
+
+```csharp
+using UnityEngine;
+
+public class ComponentExample : MonoBehaviour
+{
+    void Start()
+    {
+        Debug.Log(gameObject.name);
+
+        Renderer objectRenderer = GetComponent<Renderer>();
+        if (objectRenderer != null)
+        {
+            objectRenderer.enabled = false;
+        }
+    }
+}
+```
+
+**Run it:** Save this code as <code>ComponentExample.cs</code> inside <code>Assets</code>, attach it to a Cube, and press Play. The script finds the Cube's Renderer and disables it in Play Mode. Stop Play Mode to return to the saved Edit Mode state.
+
+**Expected Console output:** <code>Cube</code>. The GameObject name appears once when Play Mode starts.
+
+<Mistake n={2} title="Assuming a disabled Renderer disables collision">
+  <div slot="wrong">Uncheck Mesh Renderer and assume physics can no longer detect the object.</div>
+  <div slot="right">Renderer and Collider are separate components. Inspect each component's enabled state.</div>
+  A Renderer controls drawing; a Collider supplies a physics shape.
+</Mistake>
+
+<Points>
+
+- <code>GetComponent&lt;T&gt;()</code> searches components on the same GameObject.
+- Check for <code>null</code> if the component is optional.
+- Removing a component is different from disabling it: removed means it is no longer attached.
+- Transform is the exception: Unity requires one Transform on every GameObject.
+
+</Points>
+
+</Subtopic>
+</Part>
+
+<Part topic="stage-03-engine/gameobject-component" n={3}>
+<Subtopic id="stage-03-engine/gameobject-component/active">
+
+<Def><code>activeSelf</code> reports whether a GameObject is switched on locally. <code>activeInHierarchy</code> reports whether it is active after also checking every parent.</Def>
+
+### Parent activation flows down
+
+An active child under an inactive parent has <code>activeSelf == true</code> but <code>activeInHierarchy == false</code>. Turning off the child itself makes both values false.
+
+<figure class="unity-shot">
+  <img src="https://docs.unity.com/api/media?file=/engine/6000.3/media/images/parenting-in-hierarchy-window.png" alt="Unity 6.3 Hierarchy window showing a child GameObject nested beneath a parent GameObject." loading="lazy" />
+  <figcaption>A child appears indented under its parent in Hierarchy. Parent activation affects whether the child is active in the scene. Source: <a href="https://docs.unity.com/en-us/engine/6000.3/manual/class-transform" target="_blank" rel="noopener">Unity Manual — Transform</a>.</figcaption>
+</figure>
+
+<GameObjectLearningVisual kind="activation" title="Toggle parent and child active states" />
+
+| Child | Parent | <code>activeSelf</code> | <code>activeInHierarchy</code> |
+|---|---|---:|---:|
+| On | On | <code>true</code> | <code>true</code> |
+| On | Off | <code>true</code> | <code>false</code> |
+| Off | On | <code>false</code> | <code>false</code> |
+
+```csharp
+using UnityEngine;
+
+public class ActiveStateExample : MonoBehaviour
+{
+    [SerializeField] private GameObject parentObject;
+    [SerializeField] private GameObject childObject;
+
+    void Start()
+    {
+        Debug.Log("Parent activeSelf: " + parentObject.activeSelf);
+        Debug.Log("Child activeSelf: " + childObject.activeSelf);
+        Debug.Log("Child activeInHierarchy: " + childObject.activeInHierarchy);
+    }
+}
+```
+
+### Try it in Unity
+
+1. Create an Empty GameObject named <code>Parent</code>; create a Cube named <code>Child</code>.
+2. Drag Child onto Parent in Hierarchy.
+3. Create an active Empty GameObject named <code>StateCheckHost</code>, outside Parent.
+4. Save the code as <code>ActiveStateExample.cs</code>, attach it to <code>StateCheckHost</code>, and assign Parent and Child in Inspector.
+5. In Edit Mode, leave Child checked active and uncheck Parent; press Play and read Console.
+
+**Expected output:**
+
+```text
+Parent activeSelf: False
+Child activeSelf: True
+Child activeInHierarchy: False
+```
+
+Keep the host outside the inactive parent so its script can run.
+
+<Mistake n={3} title="Confusing local active state with hierarchy state">
+  <div slot="wrong">Assuming activeSelf becomes false when the parent is switched off.</div>
+  <div slot="right">The child's own checkbox remains activeSelf; the inactive parent makes activeInHierarchy false.</div>
+  These properties answer two different questions.
+</Mistake>
+
+</Subtopic>
+
+<Subtopic id="stage-03-engine/gameobject-component/builtin-components">
+
+<Def>Built-in components provide common scene features. A GameObject combines the components it needs for its particular job.</Def>
+
+### Component quick guide
+
+<GameObjectLearningVisual kind="catalog" title="Explore common Unity components" />
+
+| Component | Beginner description |
+|---|---|
+| **Transform** | Stores position, rotation, scale, and parent relationship. |
+| **Mesh Filter** | Holds a reference to a 3D mesh. |
+| **Mesh Renderer** | Renders a mesh and its materials. |
+| **Collider** | Defines a shape used for collision or physics queries. |
+| **Rigidbody** | Lets the 3D physics system control movement and forces. |
+| **Camera** | Renders a view of the scene. |
+| **Light** | Illuminates objects, depending on the render pipeline and scene lighting. |
+| **Audio Source** | Plays an audio clip from a GameObject. |
+| **MonoBehaviour script** | Adds custom C# behavior and Unity event methods. |
+
+### Practice
+
+<Exercise n={1} tier="warmup" title="Inspect a Cube">
+  Create a Cube, select it, and name two components it has besides its GameObject identity.
+  <div slot="hints">Look at component headers in Inspector.</div>
+  <div slot="solution">Transform, Mesh Filter, Mesh Renderer, and Box Collider are its default components. Transform is required.</div>
+</Exercise>
+
+<Exercise n={2} tier="apply" title="Hide without deactivating">
+  How can you make a Cube invisible while leaving its GameObject active?
+  <div slot="hints">Change the component that draws the mesh.</div>
+  <div slot="solution">Disable its Mesh Renderer. The GameObject and other components can remain active.</div>
+</Exercise>
+
+<Exercise n={3} tier="apply" title="Check a child under an inactive parent">
+  The child is locally checked on, while its parent is off. What values should you expect?
+  <div slot="hints">Distinguish the child's own setting from whether it is active in the scene.</div>
+  <div slot="solution">activeSelf is true; activeInHierarchy is false.</div>
+</Exercise>
+
+### Quick check
+
+<Quiz>
+  <Question n={1} q="Which component is required on every GameObject?" options={['Mesh Renderer','Transform','Rigidbody']} answer={1}>Unity requires one Transform on every GameObject.</Question>
+  <Question n={2} q="What does disabling a Mesh Renderer do?" options={['Deactivates every component','Stops that Renderer from drawing','Removes the GameObject']} answer={1}>It disables rendering; it does not automatically disable the GameObject or Collider.</Question>
+  <Question n={3} q="A child is locally active under an inactive parent. Which pair is correct?" options={['activeSelf false; activeInHierarchy true','both false','activeSelf true; activeInHierarchy false']} answer={2}>The child's own state stays on, but it is not active in the full hierarchy.</Question>
+</Quiz>
+
+### Recap
+
+A GameObject is a scene object whose components supply data and functionality. Transform is required; other components add features such as rendering, collision, physics, camera, light, audio, or scripts. Disable a component to turn off that feature. Deactivate the whole object to turn off its object and hierarchy state.
+
+### Official Unity references
+
+- [Unity 6.3 GameObjects](https://docs.unity.com/en-us/engine/6000.3/manual/working-with-gameobjects)
+- [Unity 6.3 Components](https://docs.unity.com/en-us/engine/6000.3/manual/working-with-gameobjects/unity-components/components)
+- [Unity 6.3 GameObject API](https://docs.unity.com/en-us/engine/6000.3/script-reference/unityengine/gameobject)
+- [Unity 6.3 GameObject.SetActive](https://docs.unity.com/en-us/engine/6000.3/script-reference/unityengine/gameobject/setactive)
+
+</Subtopic>
+</Part>

@@ -1,0 +1,639 @@
+---
+topic: stage-05-maths/spaces-empty
+minutes: 55
+description: Learn what coordinates mean, compare Unity's four common spaces, and convert points, directions and camera positions with practical examples.
+---
+
+import Subtopic from '../../../components/Subtopic.astro';
+import Def from '../../../components/lesson/Def.astro';
+import Points from '../../../components/lesson/Points.astro';
+import Formula from '../../../components/lesson/Formula.astro';
+import Steps from '../../../components/lesson/Steps.astro';
+import Code from '../../../components/lesson/Code.astro';
+import LineNotes from '../../../components/lesson/LineNotes.astro';
+import Output from '../../../components/lesson/Output.astro';
+import Callout from '../../../components/Callout.astro';
+import More from '../../../components/lesson/More.astro';
+import Mistake from '../../../components/Mistake.astro';
+import Exercise from '../../../components/Exercise.astro';
+import Quiz from '../../../components/Quiz.astro';
+import Question from '../../../components/Question.astro';
+import SpacesFigure from '../../../components/lesson/SpacesFigure.astro';
+import CoordinateVisualizer from '../../../components/lesson/CoordinateVisualizer.astro';
+import CoordinateSpaceReader from '../../../components/lesson/CoordinateSpaceReader.astro';
+import CoordinateScreenshot from '../../../components/lesson/CoordinateScreenshot.astro';
+
+<CoordinateSpaceReader topicId="stage-05-maths/spaces-empty">
+
+<Subtopic id="stage-05-maths/spaces-empty/coordinate-spaces">
+
+<Def>Coordinates locate a point. The coordinate space tells you which origin and axes to measure from.</Def>
+
+The same object can have different coordinates when measured from different origins. Before using a position, ask: **which space is this in?** Unity commonly uses world, local, screen and viewport space.
+
+#### Coordinates in 2D and 3D
+
+<Def>2D coordinates use X and Y. 3D coordinates add Z for depth.</Def>
+
+<CoordinateScreenshot kind="axes" />
+
+<CoordinateVisualizer kind="coordinates" title="Move a coordinate" description="Change X, Y and Z. The graph shows the X/Y slice and reports Z separately." />
+
+- In Unity world space, positive X points right, positive Y points up, and positive Z points forward.
+- World positions use Unity units. Screen X and Y use pixels, while viewport X and Y are fractions.
+
+<Code kind="snippet" title="Two and three coordinates">
+
+```csharp
+Vector2 point2D = new Vector2(3f, 2f);
+Vector3 point3D = new Vector3(3f, 2f, 5f);
+```
+
+</Code>
+
+**Expected result:** the second point is three units right, two up and five forward from its origin.
+
+#### The four spaces at a glance
+
+<SpacesFigure kind="spaces" />
+
+| Space | Reference and origin | Typical coordinates | Useful for |
+|---|---|---|---|
+| World | Scene-wide axes; origin `(0, 0, 0)` | Unity units | Placing objects or comparing their world positions |
+| Local | A selected Transform's axes; for a child, `localPosition` is relative to its parent | Unity units, affected by its Transform hierarchy | Attaching a hand, muzzle or child object |
+| Screen | Rendered Game View or player window; Camera screen origin at lower-left | Pixel X/Y, plus camera depth for Camera conversion methods | Reading a mouse position or projecting a world point |
+| Viewport | A particular Camera's rectangle; bottom-left `(0,0)`, top-right `(1,1)` | Normalized X/Y, plus depth when converting to world | Resolution-independent camera-relative positions and centre aiming |
+
+#### World Space
+
+<Def>World space measures positions from the scene’s shared origin, `(0, 0, 0)`.</Def>
+
+<SpacesFigure kind="spaces" />
+
+`transform.position` reads or sets a GameObject's world position as a `Vector3`. A Cube at `(5, 2, 0)` is five units along world X, two along world Y and on the world Z=0 plane. World positions are useful for placing scene objects, comparing objects with different parents, and giving a camera a target location.
+
+<Points>
+
+- Moving the Camera changes what it sees; it does not by itself change the Cube's world position.
+- Moving a parent can change a child's world position even while the child's `localPosition` stays fixed.
+- `Vector3.Distance(a, b)` measures the straight-line distance between two positions. Use positions expressed in the same space.
+
+</Points>
+
+<Code kind="snippet" title="Read and set world position">
+
+```csharp
+transform.position = new Vector3(5f, 2f, 0f);
+Debug.Log(transform.position);
+```
+
+</Code>
+
+**Expected result:** the Cube moves to world position `(5, 2, 0)`. The Console reports that position.
+
+#### Local Space
+
+<Def>Local Space describes a point using a particular Transform's own origin and axes. A child's `localPosition` is measured from its parent Transform.</Def>
+
+<CoordinateVisualizer kind="parent-child" title="Move and turn a parent" description="The child stays at local position (1, 0). Change the parent Transform and watch the child's world position change." />
+
+An object has its own local frame. `TransformPoint()` reads its input in that frame. A child’s `localPosition` instead uses its parent’s frame, so the parent’s position, rotation and scale affect the child’s world position.
+
+For a clear calculation, create an unparented `Parent` at world position `(3, 2, 0)`, rotation `(0, 0, 0)`, and scale `(1, 1, 1)`. Make a Cube its child and set local position to `(1, 0, 0)`. With identity rotation and unit scale, its world position is `(4, 2, 0)`.
+
+| Property on the child | Space | Value in this example |
+|---|---|---|
+| `transform.position` | World | `(4, 2, 0)` |
+| `transform.localPosition` | Parent-relative | `(1, 0, 0)` |
+
+For an unparented object, `position` and `localPosition` have equal values because there is no parent Transform to convert through. If a parent is rotated or scaled, do not simply add parent position and local position; use Transform conversion methods.
+
+#### Screen Space
+
+<Def>Screen space measures positions in pixels. Unity’s Camera screen coordinates start at the lower-left and increase right and up.</Def>
+
+<CoordinateScreenshot kind="game" />
+
+Screen coordinates are useful for reading mouse input and placing labels that follow world objects. The pixel values depend on the rendered resolution and the active Camera's pixel rectangle. A split-screen Camera may use only part of the Game View.
+
+**Example:** In a 1920 × 1080 Game View, the center is at screen pixel `(960, 540)`.
+
+#### Viewport Space
+
+<Def>Viewport Space expresses a position as a fraction of a particular Camera's view. Its X/Y values do not depend on the view's pixel resolution.</Def>
+
+<CoordinateVisualizer kind="screen-viewport" title="Pixels and normalized view" description="Move a point in the camera rectangle and change resolution. Its viewport position stays the same while the pixel values scale." />
+
+- Bottom-left is `(0, 0)`, centre is `(0.5, 0.5)`, and top-right is `(1, 1)`.
+- A point outside the Camera rectangle can have X or Y below 0 or above 1.
+- `(0.5, 0.5)` is useful for camera-centre aiming because it means the centre for any resolution.
+
+**Example:** With a full-view Camera, `(0.5, 0.5)` is still the center if you switch the Game View from 1920 × 1080 to 1280 × 720. The center pixel changes to `(640, 360)`.
+
+<Callout type="tip" title="The frame is part of the answer">
+
+`(1, 0, 0)` is not enough information by itself. It might mean a world position, a parent-relative position, a direction or a displacement. Name the space and the meaning of the numbers.
+
+</Callout>
+
+</Subtopic>
+
+<Subtopic id="stage-05-maths/spaces-empty/transform-conversions">
+
+<Def>A Transform describes a GameObject's position, rotation and scale. Its conversion methods map points, directions or offsets between that Transform's local frame and world space.</Def>
+
+#### Meet the Transform
+
+<CoordinateScreenshot kind="inspector" />
+
+| Property | Type | Meaning |
+|---|---|---|
+| `position` | `Vector3` | World position |
+| `localPosition` | `Vector3` | Position relative to the parent |
+| `rotation` | `Quaternion` | World orientation |
+| `localRotation` | `Quaternion` | Orientation relative to the parent |
+| `localScale` | `Vector3` | Scale factors along local axes, relative to the parent |
+| `forward` / `right` | `Vector3` | Current world-space directions of local +Z / +X |
+
+- The Inspector displays Euler angles in degrees. In code, `rotation` and `localRotation` use `Quaternion`. Use `Quaternion.Euler(...)` to convert angles.
+- Assigning `rotation` sets the orientation. Assigning `localScale` sets the scale factors.
+- `lossyScale` approximates world scale. Nested, rotated parents with uneven scale can make that approximation misleading.
+
+#### Point conversions: location in one frame to another
+
+<Def>`TransformPoint()` converts a point from the selected Transform's local frame to world space. `InverseTransformPoint()` converts a world point back into that Transform's local frame.</Def>
+
+<CoordinateVisualizer kind="transform-point" title="Transform a point" description="Adjust translation, rotation and uniform scale. Switch between the forward mapping and its inverse." />
+
+Both methods account for translation, rotation and scale across the Transform hierarchy. A point is a location, so translation must affect it.
+
+Use one root Transform with world position `(4, 1, 0)`, a 90° rotation around Z, and uniform scale 2. The local point is `(1, 0, 0)`.
+
+<Formula expr="world point = translation + rotation(scale × local point)" symbols={[
+  { s: "local point", d: "coordinates measured from the selected Transform" },
+  { s: "translation", d: "the Transform's world position" },
+]} />
+
+<Steps rows={[
+  { step: "Scale", calc: "(1, 0, 0) × 2", value: "(2, 0, 0)" },
+  { step: "Rotate 90° about Z", calc: "(2, 0, 0) → (0, 2, 0)", value: "(0, 2, 0)" },
+  { step: "Translate", calc: "(4, 1, 0) + (0, 2, 0)", value: "(4, 3, 0)" },
+]} result="World point (4, 3, 0)" title="Local point to world point" />
+
+<Code kind="snippet" title="Forward and inverse syntax">
+
+```csharp
+Vector3 worldPoint = transform.TransformPoint(localPoint);
+Vector3 localPoint = transform.InverseTransformPoint(worldPoint);
+```
+
+</Code>
+
+Applying `InverseTransformPoint()` to world `(4, 3, 0)` with the same Transform returns local `(1, 0, 0)`. For nested non-uniform scale and rotation, hand calculations can be unintuitive; ask Unity to perform the conversion on the Transform that defines the frame. A zero scale on an axis collapses information, so the inverse is not uniquely defined there.
+
+#### Direction conversions: which way, not where
+
+<Def>`TransformDirection()` changes a local direction into world axes. `InverseTransformDirection()` changes a world direction into local axes.</Def>
+
+<SpacesFigure kind="pointdir" />
+
+These methods apply rotation only. They ignore position and scale, and preserve the input vector's length. For local right `(1, 0, 0)` and a 90° Z rotation, the world direction is approximately `(0, 1, 0)`.
+
+<Code kind="snippet" title="Convert a direction both ways">
+
+```csharp
+Vector3 worldDirection = transform.TransformDirection(Vector3.right);
+Vector3 localDirection = transform.InverseTransformDirection(worldDirection);
+```
+
+</Code>
+
+#### Vector conversions: an offset with a length
+
+<Def>`TransformVector()` converts a local displacement into a world displacement. `InverseTransformVector()` converts the displacement back to local axes.</Def>
+
+<CoordinateVisualizer kind="point-direction" title="Same numbers, different meaning" description="A shared Transform separates location, facing and offset: translation moves only the point; scale changes the displacement length." />
+
+These calls apply rotation and scale but not translation. With the same 90° rotation and scale 2, local offset `(1, 0, 0)` becomes world offset `(0, 2, 0)`. A non-uniform scale can change both the length and direction of a vector; use `TransformDirection()` when you mean orientation only.
+
+| Method | Input → output | Transform applied | Result for the shared input |
+|---|---|---|---|
+| `TransformPoint(point)` | Local point → world point | Scale, rotate, translate | `(1,0,0)` → `(4,3,0)` |
+| `InverseTransformPoint(point)` | World point → local point | Reverses point conversion | `(4,3,0)` → `(1,0,0)` |
+| `TransformDirection(direction)` | Local direction → world direction | Rotation only | `(1,0,0)` → `(0,1,0)` |
+| `InverseTransformDirection(direction)` | World direction → local direction | Inverse rotation only | `(0,1,0)` → `(1,0,0)` |
+| `TransformVector(vector)` | Local displacement → world displacement | Rotation and scale | `(1,0,0)` → `(0,2,0)` |
+| `InverseTransformVector(vector)` | World displacement → local displacement | Inverse rotation and scale | `(0,2,0)` → `(1,0,0)` |
+
+#### Set a position or move by an offset?
+
+<Def>Assigning `transform.position` sets an exact world position. `Transform.Translate()` adds movement to the current position in either world axes or the object's own axes.</Def>
+
+Run these as separate trials, each starting at world `(2, 0, 0)`:
+
+<Code kind="snippet" title="Position assignment and Translate">
+
+```csharp
+// Absolute assignment: ends at X = 5.
+transform.position = new Vector3(5f, 0f, 0f);
+
+// Separate trial: reset, then add 5 along world X; ends at X = 7.
+transform.position = new Vector3(2f, 0f, 0f);
+transform.Translate(new Vector3(5f, 0f, 0f), Space.World);
+```
+
+</Code>
+
+`Space.World` follows the scene axes. `Space.Self` follows the object's rotated axes and is the default for `Translate` when no space is specified. If an object is rotated, a self-space right/forward movement may point in a different world direction than a world-space movement.
+
+<CoordinateVisualizer kind="world-self" title="Compare world and self movement" description="Rotate the object, then move it one unit along either fixed world axes or its own rotated axes." />
+
+<Callout type="unity" title="Physics-controlled objects">
+
+This is a coordinate-space lesson, so the example uses Transform directly. For a Rigidbody-controlled object, use the appropriate Rigidbody movement API rather than repeatedly overriding its Transform.
+
+</Callout>
+
+#### Complete Transform conversion example
+
+Create a root 3D Cube named `ConversionCube`. Attach `TransformConversionTest.cs` to it and press Play. The script configures the Transform so its results are deterministic; no Inspector references are needed.
+
+<Code kind="unity" title="TransformConversionTest.cs">
+
+```csharp
+using UnityEngine;
+
+public class TransformConversionTest : MonoBehaviour
+{
+    private void Start()
+    {
+        transform.position = new Vector3(4f, 1f, 0f);
+        transform.rotation = Quaternion.Euler(0f, 0f, 90f);
+        transform.localScale = new Vector3(2f, 2f, 2f);
+
+        Vector3 localPoint = new Vector3(1f, 0f, 0f);
+        Vector3 worldPoint = transform.TransformPoint(localPoint);
+        Vector3 localAgain = transform.InverseTransformPoint(worldPoint);
+
+        Vector3 worldDirection = transform.TransformDirection(Vector3.right);
+        Vector3 localDirection = transform.InverseTransformDirection(worldDirection);
+
+        Vector3 worldOffset = transform.TransformVector(Vector3.right);
+        Vector3 localOffset = transform.InverseTransformVector(worldOffset);
+
+        Debug.Log($"Point: {worldPoint} → local {localAgain}");
+        Debug.Log($"Direction: {worldDirection} → local {localDirection}");
+        Debug.Log($"Offset: {worldOffset} → local {localOffset}");
+    }
+}
+```
+
+</Code>
+
+<LineNotes items={[
+  { line: "8", code: "transform.rotation = Quaternion.Euler(0f, 0f, 90f);", note: "Sets the root Cube's world orientation to a 90° turn around Z." },
+  { line: "13", code: "transform.TransformPoint(localPoint)", note: "Includes scale, rotation and translation because the value is a position." },
+  { line: "16", code: "transform.TransformDirection(Vector3.right)", note: "Turns the direction but does not scale or translate it." },
+  { line: "19", code: "transform.TransformVector(Vector3.right)", note: "Turns and scales the displacement but does not add the position." },
+]} />
+
+<Output title="Expected Console values" text={"Point: (4.00, 3.00, 0.00) → local (1.00, 0.00, 0.00)\nDirection: (0.00, 1.00, 0.00) → local (1.00, 0.00, 0.00)\nOffset: (0.00, 2.00, 0.00) → local (1.00, 0.00, 0.00)"} note="Unity's Vector3.ToString formatting can vary with project settings; the mathematical values are the expected results." />
+
+<Mistake n={1} title="Using a point conversion for a direction">
+<div slot="wrong">`TransformPoint(Vector3.forward)` adds the Transform's position and scale.</div>
+<div slot="right">Use `TransformDirection` for facing, or `TransformVector` when the offset length should follow scale.</div>
+Ask whether the value means a place, a facing, or a displacement before selecting the conversion method.
+</Mistake>
+
+</Subtopic>
+
+<Subtopic id="stage-05-maths/spaces-empty/screen-world-conversions">
+
+<Def>Camera conversion methods move positions between world, screen and viewport space. Ray methods instead create a path from the Camera into the scene.</Def>
+
+#### Screen pixels and viewport fractions
+
+<Def>Screen coordinates count pixels. Viewport coordinates describe the same point as fractions of the camera’s view.</Def>
+
+<CoordinateScreenshot kind="game" />
+
+<CoordinateVisualizer kind="screen-viewport" title="Convert pixels and viewport coordinates" description="Change resolution and move the point to see pixel values scale while normalized viewport coordinates stay fixed." />
+
+<Formula expr="viewport x = screen x ÷ camera pixel width    ·    viewport y = screen y ÷ camera pixel height" />
+
+When a Camera fills a 1920 × 1080 Game View, screen pixel `(480, 270)` corresponds to viewport `(0.25, 0.25)`. The reverse multiplies by the camera's width and height. This simple arithmetic assumes the Camera occupies the full view; use the Camera conversion methods for split-screen or offset camera rectangles.
+
+<Code kind="snippet" title="Screen and viewport conversions">
+
+```csharp
+Vector3 viewport = cam.ScreenToViewportPoint(screenPosition);
+Vector3 screen = cam.ViewportToScreenPoint(viewportPosition);
+```
+
+</Code>
+
+#### World positions projected by a Camera
+
+<Def>Projection maps a world position onto the camera view. The returned depth tells you how far forward along the camera’s viewing axis the point lies.</Def>
+
+<CoordinateVisualizer kind="camera-projection" title="Project a world point" description="Move a world point in front of a camera. Compare perspective and orthographic projection and read viewport position and depth separately." />
+
+| Method | Input → output | Meaning of Z | Typical use |
+|---|---|---|---|
+| `WorldToScreenPoint(world)` | World position → screen X/Y pixels and Z depth | Camera-relative depth in world units | Place a screen label over a world object |
+| `WorldToViewportPoint(world)` | World position → normalized viewport X/Y and Z depth | Camera-relative depth in world units | Check a target's camera-relative location across resolutions |
+| `ScreenToWorldPoint(screen)` | Screen pixel X/Y plus a chosen depth → world point | Input depth from the Camera, in world units | Place an object at a known depth under the pointer |
+| `ViewportToWorldPoint(viewport)` | Viewport X/Y plus a chosen depth → world point | Input depth from the Camera, in world units | Place an object at a normalized camera-relative location |
+
+<Code kind="snippet" title="Camera conversion syntax">
+
+```csharp
+Vector3 screen = cam.WorldToScreenPoint(worldPoint);
+Vector3 viewport = cam.WorldToViewportPoint(worldPoint);
+Vector3 worldFromScreen = cam.ScreenToWorldPoint(
+    new Vector3(pixel.x, pixel.y, depthFromCamera));
+Vector3 worldFromViewport = cam.ViewportToWorldPoint(
+    new Vector3(viewportPoint.x, viewportPoint.y, depthFromCamera));
+Vector3 viewportFromPixel = cam.ScreenToViewportPoint(pixel);
+Vector3 pixelFromViewport = cam.ViewportToScreenPoint(viewportPoint);
+```
+
+</Code>
+
+For the two world-to-camera methods, Z is signed depth along the Camera's viewing axis, not a pixel and not necessarily world Z. A positive depth is in front of the Camera; a point behind it has negative depth. Viewport X/Y values outside 0–1 mean the projected point lies outside the Camera rectangle.
+
+For the two camera-to-world point methods, X/Y selects a pixel or viewport position and Z selects depth from the Camera. A single screen pixel lies along a line of possible 3D points, so it cannot identify one world point without depth or another constraint such as a raycast onto a surface.
+
+<More title="Canvas UI uses RectTransform coordinates">
+
+`WorldToScreenPoint()` returns a screen pixel. A Canvas element is positioned in its own `RectTransform` coordinate system, so use `RectTransformUtility.ScreenPointToLocalPointInRectangle()` when mapping a screen pixel into a Canvas rectangle. For Screen Space - Overlay, the camera argument is `null`; camera-based Canvas modes use their Canvas camera.
+
+</More>
+
+#### Example: world position to screen pixels
+
+Create a Cube at `(0, 0, 0)`. Put an unparented Main Camera at `(0, 0, -10)` with zero rotation, perspective projection and a full 1920 × 1080 Game View. Ensure its tag is **MainCamera**. Attach `WorldToScreenTest.cs` to the Cube and press Play. The script reads the Cube's position and logs the returned screen coordinates.
+
+<Code kind="unity" title="WorldToScreenTest.cs">
+
+```csharp
+using UnityEngine;
+
+public class WorldToScreenTest : MonoBehaviour
+{
+    private void Start()
+    {
+        Camera cam = Camera.main;
+        if (cam == null)
+        {
+            Debug.LogError("No enabled Camera is tagged MainCamera.");
+            return;
+        }
+
+        Vector3 worldPosition = transform.position;
+        Vector3 screenPosition = cam.WorldToScreenPoint(worldPosition);
+        Debug.Log($"World: {worldPosition}");
+        Debug.Log($"Screen: {screenPosition}");
+    }
+}
+```
+
+</Code>
+
+<LineNotes items={[
+  { line: "8", code: "Camera cam = Camera.main;", note: "Finds the enabled Camera tagged MainCamera." },
+  { line: "15", code: "cam.WorldToScreenPoint(worldPosition)", note: "Returns pixel X/Y and camera-relative depth Z." },
+]} />
+
+<Output title="Expected output for the stated setup" text={"World: (0.00, 0.00, 0.00)\nScreen: (960.00, 540.00, 10.00)"} note="Pixel centre depends on the rendered view size and camera pixel rectangle. Z=10 is camera depth, not a screen pixel." />
+
+#### Example: world position to viewport coordinates
+
+Use the same Cube and Camera setup. Attach `WorldToViewportTest.cs` to the Cube and press Play. The script reads the Cube's position and logs the returned viewport coordinates.
+
+<Code kind="unity" title="WorldToViewportTest.cs">
+
+```csharp
+using UnityEngine;
+
+public class WorldToViewportTest : MonoBehaviour
+{
+    private void Start()
+    {
+        Camera cam = Camera.main;
+        if (cam == null)
+        {
+            Debug.LogError("No enabled Camera is tagged MainCamera.");
+            return;
+        }
+
+        Vector3 viewportPosition = cam.WorldToViewportPoint(transform.position);
+        Debug.Log($"Viewport: {viewportPosition}");
+    }
+}
+```
+
+</Code>
+
+<Output title="Expected output for the stated setup" text="Viewport: (0.50, 0.50, 10.00)" note="X/Y is the centre of the Camera view; Z is 10 world units of camera-relative depth." />
+
+#### Camera rays: pixel or view centre
+
+<Def>`ScreenPointToRay()` creates a world-space ray through a screen pixel. `ViewportPointToRay()` creates a ray through a normalized point in a Camera's viewport.</Def>
+
+<SpacesFigure kind="ray" />
+
+Use a screen ray for mouse selection: `cam.ScreenPointToRay(Input.mousePosition)`. Use viewport `(0.5, 0.5)` for a camera-centre crosshair or fixed forward aim. Camera ray methods return a `Ray`; they do not detect an object. `Physics.Raycast()` performs the 3D physics query and can return the hit Collider and world hit point. The ray starts at the Camera's near plane; the viewport/screen Z input does not select its depth.
+
+<CoordinateVisualizer kind="camera-rays" title="Mouse ray or fixed centre ray" description="Move the simulated cursor. Mouse mode changes the ray; fixed-centre mode keeps it through viewport (0.5, 0.5). The collider graphic is a 2D teaching illustration; Unity's Physics.Raycast tests actual 3D colliders." />
+
+| Feature | `ScreenPointToRay()` | `ViewportPointToRay()` |
+|---|---|---|
+| Input | Screen pixels, such as `Input.mousePosition` | Normalized Camera coordinates, such as `(0.5, 0.5)` |
+| Common use | Select beneath the mouse | Aim through a camera-centre crosshair |
+| Returns | A world `Ray` | A world `Ray` |
+| Detects colliders alone? | No | No |
+| Next 3D physics operation | `Physics.Raycast(...)` | `Physics.Raycast(...)` |
+
+#### Complete camera-centre ray example
+
+1. Create or select an unparented **Main Camera** and set position `(0, 0, -10)` and rotation `(0, 0, 0)`. Keep its default perspective projection and clear the view toward world origin.
+2. Create an unparented 3D **Cube** at `(0, 0, 0)`. Leave its 3D **Box Collider** enabled and turn **Is Trigger** off.
+3. Create `ViewportRayTest.cs`, paste the complete class below, and attach it to **Main Camera**. `[RequireComponent]` ensures the Camera component is present; no Inspector field needs assignment.
+4. In **Project Settings → Player → Other Settings**, set **Active Input Handling** to **Input Manager (Old)** or **Both**. Restart the Editor if Unity asks. This example intentionally uses the legacy Input Manager.
+5. Enter Play Mode and left-click inside the Game View. Open the Console and check the log.
+6. Click different Game View positions while the Camera remains fixed: the test still sends a ray through viewport centre `(0.5, 0.5)`.
+7. Move the Cube sideways out of the centre ray and click again to see a miss.
+
+The click only starts a test. It does not determine the ray's direction. A centred Cube in this Camera setup should be hit; world origin alone does not guarantee a hit in a different scene.
+
+<Code kind="unity" title="ViewportRayTest.cs">
+
+```csharp
+using UnityEngine;
+
+[RequireComponent(typeof(Camera))]
+public class ViewportRayTest : MonoBehaviour
+{
+    private const float MaxDistance = 100f;
+    private Camera _camera;
+
+    private void Awake()
+    {
+        _camera = GetComponent<Camera>();
+    }
+
+    private void Update()
+    {
+        if (!Input.GetMouseButtonDown(0))
+        {
+            return;
+        }
+
+        Ray ray = _camera.ViewportPointToRay(new Vector3(0.5f, 0.5f, 0f));
+        Debug.DrawRay(ray.origin, ray.direction * MaxDistance, Color.red, 3f);
+
+        if (Physics.Raycast(ray, out RaycastHit hit, MaxDistance))
+        {
+            Debug.Log("Hit: " + hit.collider.name);
+        }
+        else
+        {
+            Debug.Log("Nothing Hit!");
+        }
+    }
+}
+```
+
+</Code>
+
+<LineNotes items={[
+  { line: "4", code: "[RequireComponent(typeof(Camera))]", note: "Unity requires this script's GameObject to have a Camera." },
+  { line: "10", code: "_camera = GetComponent<Camera>();", note: "Caches the Camera attached to Main Camera." },
+  { line: "16", code: "Input.GetMouseButtonDown(0)", note: "The click triggers a test; it does not supply the ray's direction." },
+  { line: "21", code: "ViewportPointToRay(new Vector3(0.5f, 0.5f, 0f))", note: "Creates the ray through the centre of this Camera's viewport." },
+  { line: "24", code: "Physics.Raycast(ray, out RaycastHit hit, MaxDistance)", note: "Tests 3D colliders up to 100 units from the ray origin." },
+]} />
+
+<Output title="Expected Console messages" text={"Hit: Cube\nNothing Hit!"} note="With the stated camera and Cube positions, a click should hit. Move the Cube sideways out of the centre ray to get the miss message. Different click positions still test the same centre ray." />
+
+<More title="Ray test troubleshooting">
+
+- If clicking does nothing, confirm Play Mode, click inside Game View, and enable the legacy Input Manager or Both.
+- Check that the script is attached and enabled on Main Camera, and that the Camera component is enabled.
+- Confirm the Cube has an enabled 3D Collider, is on a raycastable layer, and is actually in the Camera-centre ray path within 100 units.
+- A Cube at world origin is not automatically visible or hit; camera position and rotation determine the ray path.
+- `Physics.Raycast()` does not detect `Collider2D`. Use a suitable `Physics2D` query for 2D colliders.
+- The red debug ray appears in Scene view with Gizmos enabled and lasts three seconds.
+
+</More>
+
+#### Common mistakes
+
+<Mistake n={1} title="Treating screen pixels as world positions">
+<div slot="wrong">Pass `(x, y, 0)` from the mouse directly as a world point.</div>
+<div slot="right">Convert through the intended Camera and provide camera-relative depth, or cast a ray onto a surface.</div>
+A pixel selects a view direction. Depth or a surface intersection is still needed.
+</Mistake>
+
+<Mistake n={2} title="Expecting a ray to find a Collider">
+<div slot="wrong">Call `ScreenPointToRay()` and assume it returns the selected object.</div>
+<div slot="right">Pass the returned Ray to `Physics.Raycast()` to test 3D colliders.</div>
+Ray creation and hit detection are separate operations.
+</Mistake>
+
+#### Practice
+
+<Exercise n={1} tier="warmup" title="Name the coordinate space">
+
+Identify each: (a) pixel `(960, 540)`, (b) normalized `(0.25, 0.8)`, (c) world position `(12, 0, 7)`, (d) a child's offset `(0, 1, 0)` from its parent.
+
+<div slot="hints">Ask what the numbers are measured against and whether they are pixels or fractions.</div>
+<div slot="solution">(a) Screen, (b) Viewport, (c) World, (d) Local/parent-relative.</div>
+</Exercise>
+
+<Exercise n={2} tier="warmup" title="Convert a child position">
+
+A parent is at `(3, 5, 0)`, has identity rotation and unit scale. Its child has local position `(2, -1, 0)`. What is the child's world position?
+
+<div slot="hints">Under these assumptions, add the local offset to the parent world position.</div>
+<div slot="solution">`(3, 5, 0) + (2, -1, 0) = (5, 4, 0)`.</div>
+</Exercise>
+
+<Exercise n={3} tier="apply" title="Choose the Transform conversion">
+
+With translation `(4, 1, 0)`, Z rotation 90°, and uniform scale 2, what do local `(1, 0, 0)` values become as a point, direction and displacement?
+
+<div slot="hints">Scale the point and displacement, rotate all three, and translate only the point.</div>
+<div slot="solution">Point `(4, 3, 0)`, direction approximately `(0, 1, 0)`, displacement approximately `(0, 2, 0)`.</div>
+</Exercise>
+
+<Exercise n={4} tier="apply" title="Pixels and viewport fractions">
+
+A full-view Camera renders at 1280 × 720. Convert pixel `(320, 360)` to viewport coordinates, then convert viewport `(0.5, 0.25)` back to pixels.
+
+<div slot="hints">Divide by width and height to get fractions; multiply to get pixels.</div>
+<div slot="solution">Pixel `(320,360)` is viewport `(0.25,0.5)`. Viewport `(0.5,0.25)` is pixel `(640,180)`.</div>
+</Exercise>
+
+<Exercise n={5} tier="challenge" title="Choose the camera tool">
+
+Which calls (a) project an enemy onto pixels for a screen label, (b) make a ray through the mouse, (c) test that ray for a 3D Collider, and (d) make a fixed camera-centre ray?
+
+<div slot="hints">Separate point projection, ray creation and physics hit testing.</div>
+<div slot="solution">(a) `WorldToScreenPoint`, (b) `ScreenPointToRay`, (c) `Physics.Raycast`, (d) `ViewportPointToRay(new Vector3(0.5f, 0.5f, 0f))`.</div>
+</Exercise>
+
+#### Quick check
+
+<Quiz>
+<Question n={1} q="What is the viewport coordinate of the camera view's centre?" options={["`(0, 0)`", "`(0.5, 0.5)`", "`(1, 1)`", "It changes with resolution"]} answer={1}>Viewport coordinates are normalized fractions of that Camera's rectangle.</Question>
+<Question n={2} q="What does a child's `localPosition` measure from?" options={["The scene origin", "The camera", "Its parent Transform", "The screen"]} answer={2}>The child's local position is expressed in its parent's coordinate frame.</Question>
+<Question n={3} q="Which conversion includes position, rotation and scale for a local point?" options={["`TransformDirection`", "`TransformPoint`", "`ScreenPointToRay`", "`WorldToViewportPoint`"]} answer={1}>A point is a location, so `TransformPoint` applies the complete Transform.</Question>
+<Question n={4} q="What does `TransformDirection` ignore?" options={["Rotation", "Position and scale", "The input length", "World axes"]} answer={1}>It rotates the direction, preserving its magnitude while ignoring position and scale.</Question>
+<Question n={5} q="What does Z mean in `ScreenToWorldPoint` input?" options={["Pixel height", "Depth from the Camera in world units", "World Z coordinate", "It is ignored"]} answer={1}>Screen X/Y gives a ray; camera-relative depth selects a point on it.</Question>
+<Question n={6} q="Does `ViewportPointToRay` detect a Collider by itself?" options={["Yes", "Only 2D colliders", "No; use a physics query", "Only at viewport centre"]} answer={2}>It creates a Ray. `Physics.Raycast` tests that ray against 3D colliders.</Question>
+<Question n={7} q="Why does clicking different screen locations not change the ray in `ViewportRayTest.cs`?" options={["Unity ignores the mouse", "The script always uses viewport `(0.5, 0.5)`", "The Cube fixes the ray", "`Physics.Raycast` centres rays"]} answer={1}>The mouse click triggers the test; fixed viewport coordinates define the ray direction.</Question>
+</Quiz>
+
+#### Conversion cheat sheet
+
+| Input | Desired result | Method |
+|---|---|---|
+| Local point | World point | `TransformPoint` |
+| World point | Local point | `InverseTransformPoint` |
+| Local direction | World direction | `TransformDirection` |
+| World direction | Local direction | `InverseTransformDirection` |
+| Local displacement | World displacement | `TransformVector` |
+| World displacement | Local displacement | `InverseTransformVector` |
+| World point | Screen pixels + camera depth | `WorldToScreenPoint` |
+| Screen pixel + camera depth | World point | `ScreenToWorldPoint` |
+| World point | Viewport X/Y + camera depth | `WorldToViewportPoint` |
+| Viewport X/Y + camera depth | World point | `ViewportToWorldPoint` |
+| Screen pixels | Viewport coordinates | `ScreenToViewportPoint` |
+| Viewport coordinates | Screen pixels | `ViewportToScreenPoint` |
+| Screen pixel | World ray | `ScreenPointToRay` |
+| Viewport coordinate | World ray | `ViewportPointToRay` |
+| World ray | 3D collider hit result | `Physics.Raycast` |
+
+#### Recap
+
+- World positions use the scene frame; `localPosition` uses the parent frame.
+- `TransformPoint` converts locations, `TransformDirection` converts facing, and `TransformVector` converts scaled offsets.
+- Screen X/Y are pixels; viewport X/Y are normalized fractions of a Camera view.
+- Camera point conversions need camera-relative depth to identify one 3D point. A ray plus physics query answers which Collider lies along a path.
+
+#### Official Unity references
+
+- [Transform properties and conversion methods — Unity 6.3](https://docs.unity.com/en-us/engine/6000.3/script-reference/unityengine/transform)
+- [Transform.Translate and Space — Unity 6.3](https://docs.unity.com/en-us/engine/6000.3/script-reference/unityengine/transform/translate)
+- [Camera coordinate conversion methods — Unity 6.3](https://docs.unity.com/en-us/engine/6000.3/script-reference/unityengine/camera)
+- [Camera.ScreenToWorldPoint — Unity 6.3](https://docs.unity.com/en-us/engine/6000.3/script-reference/unityengine/camera/screentoworldpoint)
+- [Camera.ViewportPointToRay — Unity 6.3](https://docs.unity.com/en-us/engine/6000.3/script-reference/unityengine/camera/viewportpointtoray)
+- [Physics.Raycast — Unity 6.3](https://docs.unity.com/en-us/engine/6000.3/script-reference/unityengine/physics/raycast)
+- [Legacy Input Manager — Unity 6.3](https://docs.unity.com/en-us/engine/6000.3/manual/input/legacy/class-input-manager)
+- [RectTransformUtility.ScreenPointToLocalPointInRectangle — Unity 6.3](https://docs.unity.com/en-us/engine/6000.3/script-reference/unityengine/recttransformutility/screenpointtolocalpointinrectangle)
+
+</Subtopic>
+
+</CoordinateSpaceReader>

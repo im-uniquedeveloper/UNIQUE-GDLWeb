@@ -1,0 +1,259 @@
+---
+topic: stage-03-engine/transforms
+minutes: 30
+description: Use the Transform component to position, rotate, and scale objects, understand parent-child inheritance, and choose local or world editing tools.
+level: beginner
+---
+
+import Subtopic from '../../../components/Subtopic.astro';
+import Part from '../../../components/Part.astro';
+import Def from '../../../components/lesson/Def.astro';
+import Points from '../../../components/lesson/Points.astro';
+import Mistake from '../../../components/Mistake.astro';
+import Exercise from '../../../components/Exercise.astro';
+import Quiz from '../../../components/Quiz.astro';
+import Question from '../../../components/Question.astro';
+import CoordinateScreenshot from '../../../components/lesson/CoordinateScreenshot.astro';
+import TransformLearningVisual from '../../../components/lesson/TransformLearningVisual.astro';
+
+<Part topic="stage-03-engine/transforms" n={1}>
+<Subtopic id="stage-03-engine/transforms/prs">
+
+<Def>A Transform stores a GameObject's position, rotation, scale, and parent relationship. You can change these values in the Inspector or from C#.</Def>
+
+### Position, rotation, and scale
+
+Position moves an object, rotation turns it, and scale changes its size relative to its original mesh and parent.
+
+<CoordinateScreenshot kind="inspector" />
+
+| Transform value | Meaning | C# property |
+|---|---|---|
+| Position | Where the object is | <code>transform.position</code> |
+| Rotation | Which way it is oriented | <code>transform.rotation</code> |
+| Scale | How large it is relative to its mesh and parent | <code>transform.localScale</code> |
+
+Rotation is stored by Unity as a <code>Quaternion</code>. The Inspector displays rotation with Euler angles in degrees because they are easier for people to edit. Assign a Quaternion when setting <code>transform.rotation</code> from code.
+
+<CoordinateScreenshot kind="axes" />
+
+Unity's axis colors are red for X, green for Y, and blue for Z. Positive X points right, positive Y points up, and positive Z points forward.
+
+<TransformLearningVisual kind="prs" title="Adjust a Cube's position, rotation, and scale" />
+
+### A small C# example
+
+```csharp
+using UnityEngine;
+
+public class TransformExample : MonoBehaviour
+{
+    void Start()
+    {
+        transform.position = new Vector3(3f, 2f, 0f);
+        transform.rotation = Quaternion.Euler(0f, 0f, 30f);
+        transform.localScale = new Vector3(2f, 2f, 2f);
+    }
+}
+```
+
+With no parent, the assigned position and rotation are world values. Local scale is a multiplier, not a measurement in meters.
+
+### Try it in Unity
+
+1. Create a Cube and select it.
+2. In Inspector, set Position to (3, 2, 0), Rotation to (0, 0, 30), and Scale to (2, 2, 2).
+3. To test the script, save it as <code>TransformExample.cs</code> under <code>Assets</code>, attach it to a Cube, and press Play.
+4. Stop Play Mode to return to the saved scene values.
+
+**Expected result:** The Cube moves right and up from the origin, turns around Z, and becomes twice its original scale on all axes.
+
+<Mistake n={1} title="Using scale as a real-world size">
+  <div slot="wrong">Assume Scale X = 2 means the object is exactly two meters wide.</div>
+  <div slot="right">Scale multiplies the imported mesh size and inherited parent scale.</div>
+  For physics, Unity assumes one world unit corresponds to one meter by default; projects still need a consistent modeling scale.
+</Mistake>
+
+<Points>
+
+- Every GameObject has a Transform.
+- Position and rotation can be world values; local values are relative to the parent.
+- Scale 1 preserves the imported mesh scale; scale 2 doubles it.
+- Avoid zero scale. Parent and child scale can combine in surprising ways.
+
+</Points>
+
+</Subtopic>
+</Part>
+
+<Part topic="stage-03-engine/transforms" n={2}>
+<Subtopic id="stage-03-engine/transforms/parenting">
+
+<Def>A parent-child hierarchy groups GameObjects. A child follows its parent, while its local Transform values describe its placement relative to that parent.</Def>
+
+### Parent changes are inherited
+
+Drag one GameObject onto another in Hierarchy to make it a child. Moving, rotating, or scaling the parent changes the child's world pose even when the child's local values stay fixed.
+
+<figure class="unity-shot">
+  <img src="https://docs.unity.com/api/media?file=/engine/6000.3/media/images/parenting-in-hierarchy-window.png" alt="Unity 6.3 Hierarchy window with a child GameObject indented beneath its parent." loading="lazy" />
+  <figcaption>Hierarchy shows parent-child relationships through indentation. Source: <a href="https://docs.unity.com/en-us/engine/6000.3/manual/class-transform" target="_blank" rel="noopener">Unity Manual — Transform</a>.</figcaption>
+</figure>
+
+<TransformLearningVisual kind="parent-child" title="Change parent Transform and child local position" />
+
+Assume a parent at world position (2, 0, 0), with zero rotation and scale (1, 1, 1). Give its child local position (1, 0, 0):
+
+| Parent Transform | Child local position | Child world position |
+|---|---|---|
+| Position (2, 0, 0), no rotation, scale 1 | (1, 0, 0) | (3, 0, 0) |
+| Position (2, 0, 0), Z rotation 90°, scale 1 | (1, 0, 0) | (2, 1, 0) |
+| Position (2, 0, 0), no rotation, uniform scale 2 | (1, 0, 0) | (4, 0, 0) |
+
+These are separate examples. Rotation turns the local offset; scale changes its length; parent position then places the result in world space.
+
+### Try it in Unity
+
+1. Create an Empty GameObject named <code>Parent</code> and a Cube named <code>Child</code>.
+2. Drag Child onto Parent in Hierarchy.
+3. Set Parent Position to (2, 0, 0); set Child Local Position to (1, 0, 0).
+4. Rotate Parent around Z to 90°, then reset rotation and set its Scale to (2, 2, 2).
+5. Observe Child's world position in Inspector or Scene view.
+6. Drag Child out of Parent to unparent it.
+
+**Expected result:** With parent at (2,0,0), child world position is (3,0,0). Parent rotation or scale changes the child's world position. Unparenting changes the relationship and can change displayed local values.
+
+<Points>
+
+- A GameObject can have one parent and many children.
+- Child local position is relative to the parent Transform, including parent rotation and scale.
+- With no parent, local and world position values are equal.
+- Non-uniform parent scale combined with child rotation can skew the result; avoid that hierarchy when unwanted.
+
+</Points>
+
+<Mistake n={2} title="Reading a child local value as a world position">
+  <div slot="wrong">See Child Local Position (1, 0, 0) and expect it to be one unit from the scene origin.</div>
+  <div slot="right">Read its parent and parent Transform too, or inspect the child's world position.</div>
+  Local values belong to the parent frame; world values belong to the scene frame.
+</Mistake>
+
+</Subtopic>
+</Part>
+
+<Part topic="stage-03-engine/transforms" n={3}>
+<Subtopic id="stage-03-engine/transforms/local-world">
+
+<Def>World space uses the scene axes. Local space uses the selected object's axes; a Transform's local position is measured relative to its parent.</Def>
+
+### Position and tool orientation
+
+<code>transform.position</code> is the object's world position. <code>transform.localPosition</code> is its parent-relative position. The Scene tool's Local/Global setting changes handle orientation; it does not change the object's Transform values by itself.
+
+<figure class="unity-shot">
+  <img src="https://docs.unity.com/api/media?file=/engine/6000.3/media/images/game-objects-transform-modes.png" alt="Unity 6.3 Scene view showing transform tool handles around a selected GameObject." loading="lazy" />
+  <figcaption>The Scene view transform handles let you edit a selected object. Local/Global controls handle orientation; Pivot/Center controls handle position. Source: <a href="https://docs.unity.com/en-us/engine/6000.3/manual/working-with-scenes/scenes-manage-gameobjects/positioning-game-objects" target="_blank" rel="noopener">Unity Manual — Positioning GameObjects</a>.</figcaption>
+</figure>
+
+<TransformLearningVisual kind="local-world" title="Compare Local and Global transform handles" />
+
+| Setting | Handle orientation | Helpful when |
+|---|---|---|
+| Local | Axes rotate with the selected object | Moving along the object's own angled direction |
+| Global | Axes stay aligned with the scene | Moving along fixed world directions |
+
+### Try it in Unity
+
+1. Rotate a Cube to 45° on Z.
+2. Select the Move tool (<code>W</code>) and switch between **Local** and **Global** in the Scene toolbar.
+3. Drag the red handle and compare its direction.
+4. Inspect Position in the Inspector; switching handle mode alone should not change the value.
+
+**Expected result:** In Local mode the X handle follows the Cube's orientation. In Global mode X stays aligned with the scene X axis.
+
+</Subtopic>
+
+<Subtopic id="stage-03-engine/transforms/coordinate-system">
+
+<Def>Unity places 3D objects on X, Y, and Z axes. Positive X points right, positive Y points up, and positive Z points forward.</Def>
+
+### Axes and units
+
+<CoordinateScreenshot kind="axes" />
+
+Unity describes its 3D coordinates as left-handed. For this beginner lesson, remember the visible axis directions above; rotation conventions can be more subtle than the axis labels alone suggest.
+
+Unity's physics system assumes one world unit represents one meter by default. This is a useful project convention, not a guarantee enforced by every Transform or asset. Mesh import scale and project choices can change the practical size.
+
+<TransformLearningVisual kind="prs" title="Read Unity's X and Y axes while changing a Transform" />
+
+**Try it:** Create a Cube at (0,0,0), then set Position X to 2 in Inspector.  
+**Expected result:** It moves two world units along positive X, shown as the red axis.
+
+<Mistake n={3} title="Assuming one unit is enforced as one meter">
+  <div slot="wrong">Treat every model as correctly sized because its Transform Scale is (1, 1, 1).</div>
+  <div slot="right">Check the imported mesh dimensions and establish a consistent project scale.</div>
+  Unity's physics default treats one world unit as one meter, but imported assets can use different scales.
+</Mistake>
+
+</Subtopic>
+
+<Subtopic id="stage-03-engine/transforms/pivots">
+
+<Def>The Scene tool handle can sit at an object's pivot or at the center of selected bounds. A model's actual pivot is its origin, around which the mesh rotates.</Def>
+
+### Tool pivot and model pivot are different
+
+**Pivot/Center** changes the Scene handle position; **Local/Global** changes its orientation. Neither setting moves mesh vertices or edits the imported model origin. If a model rotates around an awkward point, adjust its origin in a modeling tool or place it under a parent GameObject and rotate that parent.
+
+<TransformLearningVisual kind="pivot" title="Compare Pivot and Center handle position with model origin" />
+
+### Try it in Unity
+
+1. Select a Cube and rotate it.
+2. In the Scene toolbar, switch between **Pivot** and **Center**.
+3. With multiple objects selected, compare where the handle appears.
+4. Switch **Local/Global** separately and compare the handle's axes.
+5. To test a model origin, create an Empty parent, place the model as its child, then rotate the parent.
+
+**Expected result:** Pivot/Center changes the handle placement. Local/Global changes its orientation. Rotating the wrapper parent moves the model around the wrapper's origin.
+
+**Common mistake:** Do not expect the Center handle mode to repair a model whose actual origin is misplaced.
+
+<Exercise n={1} tier="warmup" title="Move, rotate, and scale">
+  Change a Cube's Inspector Position, Rotation, and Scale. Which value changes its size?
+  <div slot="hints">Scale is a multiplier on the mesh.</div>
+  <div slot="solution">Scale changes the object's size relative to the mesh and its parent.</div>
+</Exercise>
+
+<Exercise n={2} tier="apply" title="Predict a child's world position">
+  A parent is at (2,0,0), has no rotation and scale 1; its child is at local (1,0,0). What is the child's world position?
+  <div slot="hints">Add the local offset to the parent position under these assumptions.</div>
+  <div slot="solution">(3,0,0). If the parent rotates or scales, the local offset changes before it is added.</div>
+</Exercise>
+
+<Exercise n={3} tier="apply" title="Choose the right editing frame">
+  A rotated object should move along scene X. Which Scene handle orientation should you use?
+  <div slot="hints">Use the axes that stay aligned to the scene.</div>
+  <div slot="solution">Global. Local follows the object's rotated axes.</div>
+</Exercise>
+
+<Quiz>
+  <Question n={1} q="What does transform.localPosition describe for a child?" options={['Its position relative to its parent','Its world position from the scene origin','Its mesh size']} answer={0}>Local position is parent-relative.</Question>
+  <Question n={2} q="Which way does Unity's positive Y axis point?" options={['Down','Up','Forward']} answer={1}>Unity uses Y-up orientation.</Question>
+  <Question n={3} q="What changes when you switch Pivot to Center?" options={['The model mesh origin','The Scene tool handle position','Object scale']} answer={1}>The setting changes the tool handle position, not mesh geometry or Transform scale.</Question>
+</Quiz>
+
+### Recap
+
+Transform is position, rotation, and scale plus a parent relationship. Parent changes affect child world transforms. Local values are parent-relative; world values are scene-relative. Unity's positive axes are X right, Y up, and Z forward. Pivot/Center changes handle position; Local/Global changes handle orientation. For conversions between coordinate spaces, continue to [Math 5.1 Coordinate Spaces](/learn/stage-05-maths/spaces-empty/).
+
+### Official Unity references
+
+- [Unity 6.3: Introduction to Transforms](https://docs.unity.com/en-us/engine/6000.3/manual/class-transform)
+- [Unity 6.3: Position GameObjects](https://docs.unity.com/en-us/engine/6000.3/manual/working-with-scenes/scenes-manage-gameobjects/positioning-game-objects)
+- [Unity 6.3: Rotation and orientation](https://docs.unity.com/en-us/engine/6000.3/manual/working-with-gameobjects/gameobject-fundamentals/rotation-orientation)
+- [Unity 6.3: Quaternion and Euler rotations](https://docs.unity.com/en-us/engine/6000.3/manual/working-with-gameobjects/gameobject-fundamentals/rotation-orientation/quaternion-and-euler-rotations-in-unity)
+
+</Subtopic>
+</Part>

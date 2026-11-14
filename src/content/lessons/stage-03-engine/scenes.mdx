@@ -1,0 +1,232 @@
+---
+topic: stage-03-engine/scenes
+minutes: 24
+description: Create and save scenes, organize multi-scene builds, and keep the Hierarchy easy to navigate.
+level: beginner
+---
+
+import Subtopic from '../../../components/Subtopic.astro';
+import Part from '../../../components/Part.astro';
+import Def from '../../../components/lesson/Def.astro';
+import Points from '../../../components/lesson/Points.astro';
+import Mistake from '../../../components/Mistake.astro';
+import Exercise from '../../../components/Exercise.astro';
+import Quiz from '../../../components/Quiz.astro';
+import Question from '../../../components/Question.astro';
+import SceneLearningVisual from '../../../components/lesson/SceneLearningVisual.astro';
+
+<Part topic="stage-03-engine/scenes" n={1}>
+<Subtopic id="stage-03-engine/scenes/scene-basics">
+
+<Def>A Scene is a file that stores GameObjects and their setup for a particular part of a Unity game. A project can contain separate scenes for menus, levels, and other game areas.</Def>
+
+### Create, save, and reopen a scene
+
+Scene files use the <code>.unity</code> extension. They store scene objects and component values, and reference other project assets such as models, materials, and scripts.
+
+<figure class="unity-shot">
+  <img src="https://docs.unity.com/api/media?file=/engine/6000.3/media/images/SceneAssetsInProjectView_01.png" alt="Unity 6.3 Project window showing saved scene assets in a project folder." loading="lazy" />
+  <figcaption>Saved scenes appear as assets in the Project window. Source: <a href="https://docs.unity.com/en-us/engine/6000.3/manual/working-with-scenes/scenes-working-with" target="_blank" rel="noopener">Unity 6.3 Manual — Creating, loading, and saving scenes</a>.</figcaption>
+</figure>
+
+<Points>
+
+- **Create:** Use **File → New Scene**, choose a template, and create the scene.
+- **Save:** Use **File → Save Scene**. For a new scene, choose a name and save it under <code>Assets/Scenes</code>.
+- **Open:** Double-click a scene asset in Project, or use **File → Open Scene**.
+- Saving a scene saves its setup. Scripts, textures, materials, and project settings are separate assets or project settings and are saved separately.
+- If a scene has unsaved changes, Unity asks whether to save or discard them before switching away.
+
+</Points>
+
+<SceneLearningVisual kind="save" title="Simulate creating, editing, saving, and reopening a scene" />
+
+### Try it in Unity
+
+1. In the Project window, create a folder named <code>Scenes</code> inside <code>Assets</code>.
+2. Choose **File → New Scene**, select a suitable 3D template, and choose **Create**.
+3. Add a Camera if the template does not already contain one. Add a Cube from **GameObject → 3D Object → Cube**.
+4. Choose **File → Save Scene**, name it <code>MainMenu</code>, and save it in <code>Assets/Scenes</code>.
+5. In Project, double-click <code>MainMenu</code> to reopen it.
+
+**Expected result:** The Hierarchy lists the Camera and Cube. The Project window contains <code>MainMenu.unity</code>. Reopening the saved scene restores those objects and their saved values.
+
+<Mistake n={1} title="Saving the project instead of the scene">
+  <div slot="wrong">Assume that saving a script or project setting also saves changes to the open scene.</div>
+  <div slot="right">Save the scene with **File → Save Scene**. Save other changed assets or settings through their own workflows.</div>
+  The scene is a project asset, but its save operation is separate from editing other assets.
+</Mistake>
+
+<Exercise n={1} tier="warmup" title="Create and reopen MainMenu">
+  Create <code>MainMenu</code> under <code>Assets/Scenes</code>, add a Camera and Cube, save it, and reopen it. What confirms the scene was saved?
+  <div slot="hints">Check both the Project window and the reopened Hierarchy.</div>
+  <div slot="solution">The Project window shows <code>MainMenu.unity</code>, and the reopened scene's Hierarchy still lists the Camera and Cube.</div>
+</Exercise>
+
+<Quiz>
+  <Question n={1} q="What does a .unity file represent?" options={['A scene and its GameObjects and setup','A C# script only','The entire Unity Editor installation']} answer={0}>A Unity scene asset stores scene setup and references to project assets.</Question>
+  <Question n={2} q="How do you open a saved scene from the Project window?" options={['Double-click the scene asset','Press Play without selecting it','Rename a GameObject']} answer={0}>Double-clicking a scene asset opens it for editing.</Question>
+</Quiz>
+
+<Points>
+
+- Scene changes need to be saved to the scene asset.
+- A scene file is different from the overall project folder.
+- Unity may prompt you before leaving a scene with unsaved changes.
+
+</Points>
+
+</Subtopic>
+</Part>
+
+<Part topic="stage-03-engine/scenes" n={2}>
+<Subtopic id="stage-03-engine/scenes/scene-list">
+
+<Def>Multiple scenes organize different parts of a game into separate files. A build's Scene List controls which scenes are included and their order.</Def>
+
+### Scene files, build inclusion, and runtime loading
+
+Common scenes include <code>MainMenu</code>, <code>Level01</code>, <code>Level02</code>, and <code>GameOver</code>. A scene file can exist in Project but still be unavailable to a built Player until it is included in the build's scene list.
+
+In Unity 6.3, open **File → Build Profiles**. Platform profiles show their Scene List by default. For a custom build profile, use **Add Settings → Scene List**. Add open scenes, drag scene assets into the list, enable or exclude entries, and drag rows to change their order. The first enabled scene has build index 0 and is the usual startup scene.
+
+<figure class="unity-shot">
+  <img src="https://docs.unity.com/api/media?file=/engine/6000.3/media/images/hierarchy-window.png" alt="Unity 6.3 Hierarchy window listing GameObjects under a scene." loading="lazy" />
+  <figcaption>When scenes are open, the Hierarchy shows each scene and its objects. The Build Profiles Scene List separately determines which scenes ship in a build. Source: <a href="https://docs.unity.com/en-us/engine/6000.3/manual/unity-editor/editor-windows-views-reference/hierarchy-window" target="_blank" rel="noopener">Unity 6.3 Manual — The Hierarchy window</a>.</figcaption>
+</figure>
+
+<SceneLearningVisual kind="flow" title="Select an active scene and reorder the simulated build scene list" />
+
+### Load a scene in C#
+
+<code>SceneManager.LoadScene()</code> loads a scene at runtime. It does **not** add a scene to the build list; include the scene in Build Profiles separately.
+
+```csharp
+using UnityEngine;
+using UnityEngine.SceneManagement;
+
+public class LoadLevel01OnPlay : MonoBehaviour
+{
+    private void Start()
+    {
+        SceneManager.LoadScene(
+            "Assets/Scenes/Level01.unity",
+            LoadSceneMode.Single
+        );
+    }
+}
+```
+
+This complete example loads <code>Level01</code> when the GameObject starts. <code>Single</code> unloads the currently loaded scene before loading the new one. For an additional scene, use <code>LoadSceneMode.Additive</code>; the first scene remains loaded.
+
+### Try it in Unity
+
+1. Save two scenes: <code>MainMenu</code> and <code>Level01</code>, both under <code>Assets/Scenes</code>.
+2. Open **File → Build Profiles**. Select the platform profile you will test. If using a custom build profile, choose **Add Settings → Scene List**.
+3. Add <code>MainMenu</code> and <code>Level01</code>. Keep both enabled and put <code>MainMenu</code> first.
+4. Create an Empty GameObject in <code>MainMenu</code> named <code>SceneLoader</code>. Save the code above as <code>LoadLevel01OnPlay.cs</code> under <code>Assets/Scripts</code> and attach it to that object.
+5. Press Play while <code>MainMenu</code> is open.
+
+**Expected result:** Play Mode switches to <code>Level01</code>. The original <code>MainMenu</code> scene remains a project file. If you build the game, the same enabled scene list determines which scenes are available and which scene starts first.
+
+<Mistake n={2} title="Loading a scene that is not in the build">
+  <div slot="wrong">Assume a scene file under Assets is automatically included in every build.</div>
+  <div slot="right">Add it to the active Scene List and keep it enabled. Runtime loading cannot add missing scenes to the build.</div>
+  A saved scene asset and a build-included scene are related, but they are not the same state.
+</Mistake>
+
+<Exercise n={2} tier="apply" title="Build a two-scene flow">
+  Add <code>MainMenu</code> and <code>Level01</code> to a Scene List. Which scene has build index 0 if MainMenu is the first enabled row?
+  <div slot="hints">Indexes start at zero and use enabled rows in list order.</div>
+  <div slot="solution"><code>MainMenu</code> has build index 0 and is the default first scene.</div>
+</Exercise>
+
+<Quiz>
+  <Question n={1} q="What does the Build Profiles Scene List control?" options={['Which scenes are included and their order','Which scripts compile','Which GameObjects are selected']} answer={0}>Scene inclusion and order are managed in the Scene List.</Question>
+  <Question n={2} q="What does LoadSceneMode.Additive do?" options={['Loads another scene alongside loaded scenes','Deletes all scene assets','Adds a scene to the build list']} answer={0}>Additive loading keeps existing scenes loaded while adding another at runtime.</Question>
+  <Question n={3} q="Does SceneManager.LoadScene add a scene to the build?" options={['No, the scene must already be available in the build','Yes, it changes Build Profiles','Only when used in Start']} answer={0}>Build inclusion is configured in the Scene List before runtime.</Question>
+</Quiz>
+
+<Points>
+
+- Build Profiles replaced the older Build Settings window name.
+- A scene asset can exist without being enabled for a build.
+- Use **Single** for one-at-a-time scene flow; use **Additive** to keep scenes loaded together.
+- Full asset paths help distinguish scenes with the same file name.
+
+</Points>
+
+</Subtopic>
+</Part>
+
+<Part topic="stage-03-engine/scenes" n={3}>
+<Subtopic id="stage-03-engine/scenes/scene-organization">
+
+<Def>An Empty GameObject is a GameObject with a Transform but no additional functional components by default. It can act as a named parent for related scene objects.</Def>
+
+### Group objects in the Hierarchy
+
+Create one with **GameObject → Create Empty**. Rename it, then drag related objects onto it in Hierarchy. Child objects inherit the parent's movement, rotation, and scale. A neutral container often starts at Position (0, 0, 0), Rotation (0, 0, 0), and Scale (1, 1, 1), but choose values to suit the scene.
+
+<figure class="unity-shot">
+  <img src="https://docs.unity.com/api/media?file=/engine/6000.3/media/images/parenting-in-hierarchy-window.png" alt="Unity 6.3 Hierarchy window showing child GameObjects nested beneath a parent." loading="lazy" />
+  <figcaption>Indentation in Hierarchy shows parent-child grouping. Source: <a href="https://docs.unity.com/en-us/engine/6000.3/manual/unity-editor/editor-windows-views-reference/hierarchy-window/hierarchy" target="_blank" rel="noopener">Unity 6.3 Manual — Manage GameObjects in the Hierarchy</a>.</figcaption>
+</figure>
+
+```text
+MainScene
+├── Environment
+│   ├── Ground
+│   ├── Trees
+│   └── Buildings
+├── Player
+├── Enemies
+│   ├── Enemy_01
+│   └── Enemy_02
+└── UI
+    ├── HUD
+    └── PauseMenu
+```
+
+These are example names, not required Unity folder names. Keep hierarchies shallow enough to scan. If you parent objects, their local Transform values become relative to the new parent; their world positions may change if the parent has a non-zero position, rotation, or scale.
+
+<SceneLearningVisual kind="hierarchy" title="Explore a scene hierarchy and observe a parent affecting a child's world position" />
+
+### Try it in Unity
+
+1. Choose **GameObject → Create Empty** and name the object <code>Environment</code>.
+2. Reset its Transform to Position (0, 0, 0), Rotation (0, 0, 0), Scale (1, 1, 1) if you want a neutral parent frame.
+3. Create or select several environment objects and drag them onto <code>Environment</code> in Hierarchy.
+4. Move the parent a little, then inspect one child's Local Position and world Position.
+5. Undo or reset the parent if you do not want the group to move.
+
+**Expected result:** Environment expands to show its children. Moving the parent moves the group together; each child's local position remains measured from that parent.
+
+<Mistake n={3} title="Resetting a parent after arranging its children">
+  <div slot="wrong">Move and rotate children into place, then reset a non-neutral parent without checking the result.</div>
+  <div slot="right">Set up a neutral container before arranging children, or inspect how resetting affects the group.</div>
+  Parent transforms are inherited. Changing them can move, rotate, or resize every child in world space.
+</Mistake>
+
+<Exercise n={3} tier="apply" title="Group the environment">
+  Create an <code>Environment</code> Empty GameObject and place Ground and Trees under it. What happens to both children when you move Environment?
+  <div slot="hints">Check the Hierarchy indentation and the parent Transform.</div>
+  <div slot="solution">Both children follow the parent. Their local positions remain relative to Environment.</div>
+</Exercise>
+
+<Quiz>
+  <Question n={1} q="What does an Empty GameObject contain by default?" options={['A Transform, without additional functional components','No components at all','A Camera and Light']} answer={0}>Every GameObject has a Transform; an Empty GameObject has no additional functional components by default.</Question>
+  <Question n={2} q="What happens when you move a parent GameObject?" options={['Its children follow it','Its children are deleted','The scene becomes a build profile']} answer={0}>Children inherit their parent's Transform changes.</Question>
+</Quiz>
+
+<Points>
+
+- Empty objects help group related scene objects.
+- Names and nesting are organizational choices, not mandatory naming conventions.
+- Parent Transform changes affect children; local values are parent-relative.
+- Avoid deep nesting that makes the scene hard to scan.
+
+</Points>
+
+</Subtopic>
+</Part>

@@ -40,7 +40,12 @@ export interface Stage {
 }
 
 export const roadmap = data as unknown as { title: string; target: string; stages: Stage[] };
-export const stages: Stage[] = roadmap.stages;
+// Archived MDX and curriculum records remain available for future restoration.
+export const archivedTopicIds = new Set(['stage-05-maths/spaces']);
+export const stages: Stage[] = roadmap.stages.map((stage) => ({
+  ...stage,
+  topics: stage.topics.filter((topic) => !archivedTopicIds.has(topic.id)),
+}));
 
 export const stageUrl = (s: Stage) => `/learn/${s.id}/`;
 export const topicUrl = (s: Stage, t: Topic) => `/learn/${s.id}/${t.slug}/`;

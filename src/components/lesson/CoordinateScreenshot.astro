@@ -1,0 +1,17 @@
+---
+interface Props { kind: 'axes' | 'inspector' | 'game' }
+const { kind } = Astro.props;
+const manual = 'https://docs.unity.com/en-us/engine/6000.3/manual/';
+const sources = {
+  axes: ['TransformExample2.png', 'class-transform', 'Unity Scene view with red, green, and blue Transform axes.', 'The Scene view colors the X, Y, and Z axes red, green, and blue.', 500, 411],
+  inspector: ['TransformExample4.png', 'class-transform', 'Unity Transform component showing Position, Rotation, and Scale fields.', 'Find Position, Rotation, and Scale on the selected object’s Transform.', 500, 165],
+  game: ['game-view-window.png', 'unity-editor/editor-windows-views-reference/game-view', 'Unity Editor Game view showing the rendered game and its control bar.', 'The Game view displays the camera output. Screen coordinates describe positions in that output.', 849, 440],
+} as const;
+const [file, page, alt, caption, width, height] = sources[kind];
+const url = `https://docs.unity.com/api/media?file=/engine/6000.3/media/images/${file}`;
+---
+<figure class="coordinate-shot">
+  <a href={url}><img src={url} {alt} {width} {height} loading="lazy"
+    style={`--shot-width: ${Math.min(width, 360 * width / height)}px`} /></a>
+  <figcaption>{caption} <a href={manual + page}>Unity 6.3 User Manual</a></figcaption>
+</figure>

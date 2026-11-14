@@ -1,0 +1,123 @@
+---
+topic: stage-03-engine/packages
+minutes: 22
+description: Find and manage Unity packages, check compatibility, and safely bring Asset Store files into your project.
+level: beginner
+---
+
+import Subtopic from '../../../components/Subtopic.astro';
+import Def from '../../../components/lesson/Def.astro';
+import Quiz from '../../../components/Quiz.astro';
+import Question from '../../../components/Question.astro';
+import EditorSubtopicReader from '../../../components/lesson/EditorSubtopicReader.astro';
+import PackageLearningVisual from '../../../components/lesson/PackageLearningVisual.astro';
+
+<EditorSubtopicReader topicId="stage-03-engine/packages">
+
+<Subtopic id="stage-03-engine/packages/basics">
+
+<Def>Unity Package Manager (UPM) manages packages that add tools or features to your project. The Package Manager window lets you browse, install, update, and remove packages.</Def>
+
+- Open **Window → Package Management → Package Manager**.
+- Choose a context in the left panel, select a package in the list, and inspect its details on the right.
+- **Unity Registry** is the catalog, **In Project** shows your project's packages, and **My Assets** shows products acquired by your signed-in account.
+
+<figure class="unity-shot">
+  <a href="https://docs.unity.com/api/media?file=/engine/6000.3/media/images/upm-ui.png"><img src="https://docs.unity.com/api/media?file=/engine/6000.3/media/images/upm-ui.png" alt="Unity Package Manager window with labeled navigation, package list, package details, and project action controls." loading="lazy" /></a>
+  <figcaption>Find the context at C, package list at H, details at I, and package actions at J. <a href="https://docs.unity.com/en-us/engine/6000.3/manual/packages-list/upm-ui-window/upm-ui">Unity 6.3 Manual · Package Manager window reference</a>.</figcaption>
+</figure>
+
+<PackageLearningVisual kind="explorer" />
+
+### Built-in or registry?
+
+| Source | Where it comes from | What you control |
+|---|---|---|
+| **Built-in** | Unity Editor modules, such as Physics | Enable or disable supported modules. The Editor supplies their versions. |
+| **Unity Registry** | Unity's online package catalog, such as ProBuilder | Install and choose among available releases that suit your Editor and project. |
+
+A package can support specific Editor versions, and dependencies can constrain which release Unity installs. Check the package's version documentation for your Editor. [Built-in packages](https://docs.unity.com/en-us/engine/6000.3/manual/packages-list/packages-all/pack-build) · [Navigation panel](https://docs.unity.com/en-us/engine/6000.3/manual/packages-list/upm-ui-window/upm-ui-nav)
+
+### Try it in Unity
+
+Open Package Manager, select **Unity Registry**, and search for **ProBuilder**. Then switch to **In Project** and inspect an installed package's version. Open **My Assets** to see the library for your signed-in account.
+
+**Expected result.** Switching contexts changes the list. Viewing a package leaves your project as it was.
+
+**Common mistake.** Searching **My Assets** for a Unity Registry package, or expecting another Unity account's purchases to appear there.
+
+</Subtopic>
+
+<Subtopic id="stage-03-engine/packages/install-update">
+
+<Def>Installing a UPM package adds it to the current project. A dependency is another package it needs in order to work.</Def>
+
+- Use **Version History** to inspect available releases and check compatibility before installing or changing versions.
+- Unity resolves dependencies together. Another package or feature set can restrict version changes or disable removal.
+- Check **In Project** after a change to see the version that actually resolved.
+
+<PackageLearningVisual kind="install" />
+
+### Try install, update, and remove
+
+<PackageLearningVisual kind="manage" />
+
+### Try it in Unity
+
+1. Open a disposable project. In **Package Manager → Unity Registry**, search for **ProBuilder**, Unity's level design tool.
+2. Select it, inspect **Version History**, and click **Install** for a suitable release. If ProBuilder is already installed, inspect it in **In Project**.
+3. Wait for Unity to finish, then confirm the installed version in **In Project**. Use the **Dependencies** tab where available to inspect requirements.
+4. If an appropriate alternative release is available, use the version's **Update** action. If a feature set locks the version, Unity 6.3 puts **Unlock** under **Manage**. For this exercise, leave the lock in place and inspect why it exists.
+5. When finished, select **Manage → Remove** if it is available and the practice project has no content that needs ProBuilder.
+
+**Expected result.** The installed package and version appear in **In Project**. After an allowed removal, it disappears from the installed list.
+
+**Common mistake.** Forcing a change when **Remove** is disabled. Inspect the dependency or feature set first. A supported built-in module uses **Enable** or **Disable** instead.
+
+[ProBuilder compatibility](https://docs.unity.com/en-us/engine/6000.3/manual/packages-list/packages-all/pack-safe/com-unity-probuilder) · [Install from a registry](https://docs.unity.com/en-us/engine/6000.3/manual/packages-list/managing-packages-window/upm-ui-actions/upm-ui-install) · [Switch versions](https://docs.unity.com/en-us/engine/6000.3/manual/packages-list/managing-packages-window/upm-ui-actions/upm-ui-update) · [Remove a package](https://docs.unity.com/en-us/engine/6000.3/manual/packages-list/managing-packages-window/upm-ui-actions/upm-ui-remove)
+
+</Subtopic>
+
+<Subtopic id="stage-03-engine/packages/asset-store">
+
+<Def>The Unity Asset Store is a marketplace for game assets and tools. Products you acquire appear in My Assets when you use the same Unity account.</Def>
+
+| What you acquired | What Unity does |
+|---|---|
+| **Asset package** (`.unitypackage`) | Downloads an archive, then imports selected files under `Assets/`. |
+| **UPM package** | Installs a package dependency managed through Package Manager and typically shown under **Packages** in the Project window. |
+
+<figure class="unity-shot">
+  <a href="https://docs.unity.com/api/media?file=/engine/6000.3/media/images/upm-ui-import.png"><img src="https://docs.unity.com/api/media?file=/engine/6000.3/media/images/upm-ui-import.png" alt="Download action in the Package Manager details panel for an acquired Asset Store package." loading="lazy" /></a>
+  <figcaption>In My Assets, select an acquired asset package to see its Download action when it is not cached. <a href="https://docs.unity.com/en-us/engine/6000.3/manual/packages-list/managing-packages-window/upm-ui-actions-ap/upm-ui-import">Unity 6.3 Manual · Download and import an asset package</a>.</figcaption>
+</figure>
+
+<figure class="unity-shot">
+  <a href="https://docs.unity.com/api/media?file=/engine/6000.3/media/images/upm-ui-import-assets.png"><img src="https://docs.unity.com/api/media?file=/engine/6000.3/media/images/upm-ui-import-assets.png" alt="Import Unity Package dialog with file and folder checkboxes and an Import button." loading="lazy" /></a>
+  <figcaption>Review the file checklist before confirming Import. Keep the files your selected assets depend on. <a href="https://docs.unity.com/en-us/engine/6000.3/manual/packages-list/managing-packages-window/upm-ui-actions-ap/upm-ui-import">Unity 6.3 Manual · Import window</a>.</figcaption>
+</figure>
+
+<PackageLearningVisual kind="import" />
+
+### Try it in Unity
+
+1. In a practice project, use a small texture-only `.unitypackage` you already own. If you need an example, search the [Unity Asset Store](https://assetstore.unity.com/) for a free 2D texture pack and review its license, publisher, and requirements before acquiring it.
+2. Open **Package Manager → My Assets**, sign in with the same account, and select the pack. Click **Download** if shown.
+3. Select **Import … to project**, review the checklist, and keep the textures and their required files. Click **Import** to confirm.
+4. Find the files under **Assets** in the Project window. You can also check **My Assets → Imported Assets** for the selected pack.
+
+**Expected result.** Download makes the archive available to import. Import places the selected files in your project.
+
+**Common mistake.** Importing a complete project or unfamiliar scripts directly into your main project. Use a separate project to inspect them first. If an acquisition is missing, check the signed-in account and refresh **My Assets**. If an imported prefab is missing materials, review the required files and any Console messages.
+
+[Acquire an Asset Store package](https://docs.unity.com/en-us/engine/6000.3/manual/assets-and-media/asset-store/downloads/asset-packages-purchase) · [Install a UPM product from My Assets](https://docs.unity.com/en-us/engine/6000.3/manual/packages-list/managing-packages-window/upm-ui-actions/upm-ui-install2)
+
+<Quiz>
+  <Question n={1} q="Where can you verify the installed version of a UPM package?" options={['My Assets', 'In Project', 'Asset Store website']} answer={1}>In Project lists installed packages and their versions.</Question>
+  <Question n={2} q="Why might a package’s Remove action be disabled?" options={['Another package or feature set requires it', 'The package has a sample scene', 'The Console is closed']} answer={0}>Check the dependency or feature set that needs it.</Question>
+  <Question n={3} q="When do the selected files from a .unitypackage appear under Assets?" options={['After acquiring the product', 'After Download', 'After confirming Import']} answer={2}>Confirming Import copies the selected files into the project.</Question>
+</Quiz>
+
+</Subtopic>
+
+</EditorSubtopicReader>

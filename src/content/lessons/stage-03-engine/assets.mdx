@@ -1,0 +1,148 @@
+---
+topic: stage-03-engine/assets
+minutes: 25
+description: Organize a Unity project, import common files, adjust import settings, and keep asset references intact.
+level: beginner
+---
+
+import Subtopic from '../../../components/Subtopic.astro';
+import Def from '../../../components/lesson/Def.astro';
+import Exercise from '../../../components/Exercise.astro';
+import Quiz from '../../../components/Quiz.astro';
+import Question from '../../../components/Question.astro';
+import EditorSubtopicReader from '../../../components/lesson/EditorSubtopicReader.astro';
+import AssetLearningVisual from '../../../components/lesson/AssetLearningVisual.astro';
+
+<EditorSubtopicReader topicId="stage-03-engine/assets">
+
+<Subtopic id="stage-03-engine/assets/project-folders">
+
+<Def>Assets is where you keep your game files, including scenes, scripts, images, and sounds.</Def>
+
+- **Project** shows asset files. **Hierarchy** shows GameObjects in open scenes.
+- Group your own files by purpose and use descriptive names like `WallBrick_BaseColor.png`.
+- Keep third-party assets in a separate area and preserve their supplied folder structure.
+
+### Explore a sample project
+
+<AssetLearningVisual kind="folders" />
+
+<figure class="unity-shot">
+  <img src="https://connect-mediagw.unity.com/h1/20250731/learn/images/fe2ece4d-7511-4bbd-9111-708ee9e64a2d_2.4.1_-_Set_up_the_Editor_s_Layout.png" alt="Unity Editor with the Project window at the bottom. The folder tree is on the left and the selected folder's contents are on the right." loading="lazy" />
+  <figcaption>Look at the bottom panel. The Project tab shows an Assets folder tree and the selected folder’s contents. <a href="https://learn.unity.com/tutorial/set-up-the-unity-editor?version=6.3">Source screenshot on Unity Learn</a>.</figcaption>
+</figure>
+
+### Try it in Unity
+
+1. In the **Project** window, right-click **Assets** and choose **Create → Folder**.
+2. Name the folder `Game` and create a `Scenes` folder inside it.
+3. Save a practice scene there as `TrainingRoom`.
+
+**Expected result.** The scene appears under `Assets/Game/Scenes` in Project. The scene's objects appear in Hierarchy.
+
+**Common mistake.** Storing original artwork in `Library`. Keep your source files under `Assets` or in your source-art workspace and let Unity manage its cache.
+
+### Three special folders
+
+Unity recognizes these folder names and handles their contents differently.
+
+| Folder | Where it goes | Example |
+|---|---|---|
+| `Editor` | Editor only in the default assembly setup | Custom Inspector or menu script. With assembly definitions, configure the Editor assembly explicitly. |
+| `Resources` | Included in builds and loadable via `Resources.Load` | Runtime lookup by name. Prefer an Inspector reference for known assets and avoid using Resources as general storage. |
+| `Assets/StreamingAssets` | Raw files copied into the build | Bundled `levels.json`. Read through `Application.streamingAssetsPath` and use `UnityWebRequest` on Android and Web. |
+
+**Try it in Unity.** Put a sample `levels.json` in `Assets/StreamingAssets` and locate it in a desktop test build. For player saves, use `Application.persistentDataPath`. Treat bundled files as read-only.
+
+[Unity 6.3 reserved folder reference](https://docs.unity.com/en-us/engine/6000.3/manual/get-started/project-configuration/special-folders) · [StreamingAssets guide](https://docs.unity.com/en-us/engine/6000.3/manual/building-and-publishing/streaming-assets)
+
+</Subtopic>
+
+<Subtopic id="stage-03-engine/assets/asset-import">
+
+<Def>Importing is how Unity turns a source file into an asset it can preview and use. Add the file to Assets and Unity chooses an importer based on its type.</Def>
+
+<AssetLearningVisual kind="workflow" />
+
+| Source example | Imported as | How to check it |
+|---|---|---|
+| `Icon.png` | Texture, which can also be configured as a sprite | Select it and inspect the image preview. |
+| `Door_Open.wav` | AudioClip | Select it and use the Inspector preview. |
+| `Crate.fbx` | Model asset with contents such as meshes or clips | Expand it in Project or drag it into Scene. |
+| `InterfaceSans.ttf` or `.otf` | Font source asset | Select it in Project. For a TextMeshPro workflow, create a TMP font asset from the source font. |
+
+### Try it in Unity
+
+1. Pick a small image, sound, model, and font that you have permission to use.
+2. Select the destination folder in **Project** and drag the matching file from your file browser into that folder's contents. You can also copy it directly into the folder under `Assets`.
+3. Select each imported asset in **Project** and compare what the **Inspector** shows.
+
+**Expected result.** The four files appear in Project and have different previews or settings. The source files outside the Unity project remain separate copies.
+
+**Common mistake.** Expecting an imported model to appear in the scene automatically. Importing adds the model to Project. Drag it into the Scene or Hierarchy when you want an instance.
+
+### What import settings change
+
+<Def>Import settings tell Unity how to process a source file. They can change how the result looks, sounds, or performs without editing the original image, audio, or model file.</Def>
+
+| Asset | Settings to recognize | Why they matter |
+|---|---|---|
+| Texture | Texture Type, Max Size, Compression, sRGB | Choose Sprite for typical 2D sprites. Size and compression affect detail and memory. Color textures usually use sRGB. Data maps such as masks usually need linear sampling. |
+| Audio | Load Type, Compression Format, Quality | A short sound effect may suit **Decompress On Load**. Long music may suit **Streaming**. Compare memory and playback costs on your target device. |
+| Model | Scale Factor, material import options, animation import options | Scale affects imported size. Material and animation options affect which data you can use from the file. |
+
+<AssetLearningVisual kind="texture" />
+
+### Compare two imports of one texture
+
+1. Import a large, detailed image and select it in **Project**.
+2. In the **Inspector**, set its **Max Size** to `128` in the default platform settings, then click **Apply**.
+3. Compare the preview with a larger Max Size and apply again. Check whether a platform override is active if the result differs from what you expect.
+
+**Expected result.** Unity reimports the texture. The smaller version can lose visible detail, while the source file on disk keeps its original dimensions.
+
+**Common mistake.** Changing an importer setting and forgetting **Apply**, or editing the Inspector for a GameObject instead of selecting its source asset in Project.
+
+<Exercise n={1} tier="apply" title="Choose a texture setting">
+  You need to use a PNG with transparent edges in a Sprite Renderer. Which import setting should you check first?
+  <div slot="solution">Select the PNG in Project, set Texture Type to Sprite (2D and UI), then apply the change. Check that the source image has an alpha channel.</div>
+</Exercise>
+
+[Unity 6.3 guide to importing assets](https://docs.unity.com/en-us/engine/6000.3/manual/assets-and-media/import-assets/importing-assets)
+
+</Subtopic>
+
+<Subtopic id="stage-03-engine/assets/meta-guids">
+
+<Def>A .meta file is Unity's companion file for an asset or folder. It stores a GUID, which gives the asset a stable identity, and can also store import settings.</Def>
+
+- Rename or move assets in **Project** to keep their matching metadata.
+- A reference can also use a local file ID to pick a specific item, such as one sprite in a spritesheet.
+- Commit each asset with its `.meta` file.
+
+<AssetLearningVisual kind="guid" />
+
+### Try a safe rename
+
+1. In a practice project, assign a texture to a material, or assign a sprite to a Sprite Renderer.
+2. In **Project**, rename the image asset.
+3. Select the material or Sprite Renderer again and inspect the assigned field. In your file browser, show hidden files if needed and look for the renamed `.meta` beside the asset.
+
+**Expected result.** The renamed asset stays assigned and keeps the same GUID.
+
+**Common mistake.** Moving the source file alone in the file browser. If Unity can't find the original metadata, it can generate a new GUID, leaving existing references pointed at the old one. Use the Project window for moves, commit assets with their matching `.meta` files, and restore the original pair from version control when recovering missing references.
+
+[Unity 6.3 asset metadata reference](https://docs.unity.com/en-us/engine/6000.3/manual/assets-and-media/import-assets/asset-metadata)
+
+### Check your understanding
+
+<Quiz>
+  <Question n={1} q="Where do you find an imported image asset?" options={['Hierarchy', 'Project', 'Console']} answer={1}>Project shows assets. Hierarchy shows objects in the open scene.</Question>
+  <Question n={2} q="Where do you change the imported size limit of a texture?" options={['The asset’s Inspector import settings', 'The scene camera', 'The file name']} answer={0}>Select the source asset in Project and edit Max Size in its importer.</Question>
+  <Question n={3} q="What should move alongside an asset to preserve its identity?" options={['The Library folder', 'Its matching .meta file', 'The Console log']} answer={1}>The matching .meta file contains its GUID.</Question>
+  <Question n={4} q="Which folder ships a raw file with the player?" options={['Editor', 'Resources', 'StreamingAssets']} answer={2}>StreamingAssets preserves raw files for runtime access.</Question>
+</Quiz>
+
+</Subtopic>
+
+</EditorSubtopicReader>

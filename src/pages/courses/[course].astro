@@ -51,9 +51,9 @@ const chapterSpan = (stageId: string) => {
           </ul>
         </header>
 
-        <section class="co-card co-progress" data-progress-group={course.subtopicIds.join(',')} aria-label="Your progress">
+        <section class="co-card co-progress" data-progress-units={course.progressGroups.map((g) => g.subtopicIds.join(',')).join('|')} data-progress-unit-label="learning sections" aria-label="Your progress">
           <div class="cp-row">
-            <p class="cp-count" data-progress-text>0 of {course.subtopicCount} subtopics understood</p>
+            <p class="cp-count" data-progress-text>0 of {course.subtopicCount} learning sections understood</p>
             {course.firstLesson ? (
               <a class="btn primary sm" href={course.firstLesson.url}>
                 Start Learning
@@ -182,7 +182,7 @@ const chapterSpan = (stageId: string) => {
                 ))}
               </dd>
             </div>
-            <div><dt>Size</dt><dd>{course.chapters.length} chapters · {course.topicCount} topics · {course.subtopicCount} subtopics</dd></div>
+            <div><dt>Size</dt><dd>{course.chapters.length} chapters · {course.topicCount} topics · {course.subtopicCount} learning sections</dd></div>
             <div><dt>Lessons</dt><dd>{course.lessonsReady} of {course.topicCount} ready; the rest are marked Coming soon.</dd></div>
             <div><dt>Progress</dt><dd>Saved in this browser. Lesson availability and your progress are tracked separately.</dd></div>
             <div><dt>Chapters</dt><dd>Chapters group the roadmap topics for easier browsing. Topic numbers, titles and order are exactly as in the roadmap ({listText(stageList)}).</dd></div>

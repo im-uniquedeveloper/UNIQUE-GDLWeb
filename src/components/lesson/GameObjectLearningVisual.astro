@@ -1,0 +1,126 @@
+---
+interface Props { kind: 'explorer' | 'catalog' | 'component-state' | 'activation'; title: string }
+const { kind, title } = Astro.props;
+const componentInfo = [
+  ['Transform', 'Stores position, rotation, scale, and parent relationship.', 'Every GameObject has exactly one; Unity does not let you remove it.'],
+  ['Mesh Filter', 'Holds a reference to the 3D mesh shape.', 'A shape alone is not visible until a renderer draws it.'],
+  ['Mesh Renderer', 'Draws the mesh using its materials.', 'Disable this component to hide the mesh while the object stays active.'],
+  ['Box Collider', 'Provides a box-shaped 3D collision boundary.', 'It detects or participates in 3D physics interactions.'],
+  ['Rigidbody', 'Lets 3D physics control motion and forces.', 'Use with a suitable 3D Collider for physical collision.'],
+  ['Camera', 'Defines a view that can render the scene.', 'At least one enabled camera is needed to show a game view.'],
+  ['Light', 'Adds illumination to a scene.', 'Its visible effect depends on render pipeline and lighting settings.'],
+  ['Audio Source', 'Plays an audio clip in the scene.', 'It can play once or continue, depending on its settings.'],
+  ['MonoBehaviour script', 'Adds custom C# behavior to a GameObject.', 'The script must compile and be attached to the object.'],
+];
+---
+<section class="go-visual" data-go-visual={kind} aria-label={title}>
+  <div class="go-vis-head"><span>Interactive learning model</span><button type="button" data-go-reset>Reset</button></div>
+  <p class="go-vis-caption">A simplified teaching visualization. It is not a live Unity Editor window.</p>
+  {(kind === 'explorer' || kind === 'catalog') && <>
+    <div class="go-explorer">
+      <div class="go-object"><span class="go-cube" aria-hidden="true">◇</span><strong>{kind === 'catalog' ? 'GameObject' : 'Cube GameObject'}</strong><small>{kind === 'catalog' ? 'Choose a component to explore' : 'One scene object · four core components'}</small></div>
+      <div class="go-links" aria-hidden="true"><span></span><span></span><span></span><span></span></div>
+      <div class="go-components" role="group" aria-label="Choose a Cube component">
+        {(kind === 'catalog' ? componentInfo : componentInfo.slice(0, 4)).map(([name], i) => <button type="button" data-go-component={name} aria-pressed={i === 0 ? 'true' : 'false'}>{name}</button>)}
+      </div>
+    </div>
+    <div class="go-readout" aria-live="polite"><strong data-go-name>Transform</strong><span data-go-description>{componentInfo[0][1]}</span><small data-go-note>{componentInfo[0][2]}</small></div>
+  </>}
+  {kind === 'component-state' && <>
+    <div class="go-state-layout">
+      <div class="go-stage" data-go-stage>
+        <div class="go-demo-cube"><span>Cube</span></div><span class="go-collider-ring" aria-hidden="true"></span>
+        <span class="go-stage-label" data-go-state-label>Visible · active · collider on</span>
+      </div>
+      <div class="go-toggles" role="group" aria-label="Change simulated Unity states">
+        <label><input type="checkbox" data-go-active checked /> GameObject active</label>
+        <label><input type="checkbox" data-go-renderer checked /> Mesh Renderer enabled</label>
+        <label><input type="checkbox" data-go-collider checked /> Box Collider enabled</label>
+      </div>
+    </div>
+    <p class="go-readout" data-go-message aria-live="polite">The Cube is visible and active. Its Collider is enabled.</p>
+  </>}
+  {kind === 'activation' && <>
+    <div class="go-activation-tree">
+      <label class="go-node parent"><input type="checkbox" data-go-parent checked /> <strong>Parent</strong></label>
+      <div class="go-branch"><label class="go-node"><input type="checkbox" data-go-child checked /> <strong>Child</strong></label></div>
+    </div>
+    <div class="go-values"><div><small>Child activeSelf</small><output data-go-self>true</output></div><div><small>Child activeInHierarchy</small><output data-go-hierarchy>true</output></div></div>
+    <p class="go-readout" data-go-message aria-live="polite">The child and its parent are both active, so the child is active in the scene.</p>
+  </>}
+</section>
+
+<script>
+  const definitions: Record<string, [string, string]> = {
+    Transform: ['Stores position, rotation, scale, and parent relationship.', 'Every GameObject has exactly one; Unity does not let you remove it.'],
+    'Mesh Filter': ['Holds a reference to the 3D mesh shape.', 'A shape alone is not visible until a renderer draws it.'],
+    'Mesh Renderer': ['Draws the mesh using its materials.', 'Disable this component to hide the mesh while the object stays active.'],
+    'Box Collider': ['Provides a box-shaped 3D collision boundary.', 'It detects or participates in 3D physics interactions.'],
+    Rigidbody: ['Lets the 3D physics system control motion and forces.', 'Use with a suitable 3D Collider for physical collision.'],
+    Camera: ['Defines a view that can render the scene.', 'At least one enabled camera is needed to show a game view.'],
+    Light: ['Adds illumination to a scene.', 'Its visible effect depends on render pipeline and lighting settings.'],
+    'Audio Source': ['Plays an audio clip in the scene.', 'It can play once or continue, depending on its settings.'],
+    'MonoBehaviour script': ['Adds custom C# behavior to a GameObject.', 'The script must compile and be attached to the object.'],
+  };
+  document.querySelectorAll<HTMLElement>('[data-go-visual]').forEach((root) => {
+    const kind = root.dataset.goVisual;
+    const update = () => {
+      if (kind === 'component-state') {
+        const active = root.querySelector<HTMLInputElement>('[data-go-active]')!.checked;
+        const renderer = root.querySelector<HTMLInputElement>('[data-go-renderer]')!.checked;
+        const collider = root.querySelector<HTMLInputElement>('[data-go-collider]')!.checked;
+        root.querySelector<HTMLElement>('[data-go-stage]')!.dataset.active = String(active);
+        root.querySelector<HTMLElement>('[data-go-stage]')!.dataset.visible = String(active && renderer);
+        root.querySelector<HTMLElement>('[data-go-stage]')!.dataset.collider = String(active && collider);
+        root.querySelector<HTMLElement>('[data-go-state-label]')!.textContent = (active ? 'Active' : 'Inactive') + ' · ' + (active && renderer ? 'visible' : 'not rendered') + ' · collider ' + (active && collider ? 'on' : 'off');
+        root.querySelector<HTMLElement>('[data-go-message]')!.textContent = !active ? 'The entire GameObject is inactive, so none of its components run in the scene.' : !renderer ? 'Only rendering is disabled: the GameObject stays active, and the Collider can still work.' : !collider ? 'The Cube remains visible; its Collider is disabled.' : 'The Cube is visible and active. Its Collider is enabled.';
+      }
+      if (kind === 'activation') {
+        const parent = root.querySelector<HTMLInputElement>('[data-go-parent]')!.checked;
+        const child = root.querySelector<HTMLInputElement>('[data-go-child]')!.checked;
+        root.querySelector<HTMLOutputElement>('[data-go-self]')!.value = String(child);
+        root.querySelector<HTMLOutputElement>('[data-go-hierarchy]')!.value = String(parent && child);
+        root.querySelector<HTMLElement>('.go-node.parent')!.dataset.active = String(parent);
+        root.querySelector<HTMLElement>('.go-node:not(.parent)')!.dataset.active = String(child && parent);
+        root.querySelector<HTMLElement>('[data-go-message]')!.textContent = !child ? 'The child is locally off: both activeSelf and activeInHierarchy are false.' : !parent ? 'The child keeps activeSelf = true, but its inactive parent makes activeInHierarchy false.' : 'The child and its parent are both active, so the child is active in the scene.';
+      }
+    };
+    root.addEventListener('click', (event) => {
+      const button = (event.target as HTMLElement).closest<HTMLButtonElement>('[data-go-component]');
+      if (button) {
+        root.querySelectorAll('[data-go-component]').forEach((item) => item.setAttribute('aria-pressed', String(item === button)));
+        const values = definitions[button.dataset.goComponent!] || ['', ''];
+        root.querySelector('[data-go-name]')!.textContent = button.dataset.goComponent!;
+        root.querySelector('[data-go-description]')!.textContent = values[0];
+        root.querySelector('[data-go-note]')!.textContent = values[1];
+      }
+    });
+    root.addEventListener('change', update);
+    root.querySelector<HTMLButtonElement>('[data-go-reset]')?.addEventListener('click', () => {
+      root.querySelectorAll<HTMLInputElement>('input[type=checkbox]').forEach((input) => { input.checked = true; });
+      root.querySelectorAll<HTMLButtonElement>('[data-go-component]').forEach((button, i) => button.setAttribute('aria-pressed', String(i === 0)));
+    if (kind === 'explorer' || kind === 'catalog') {
+        root.querySelector('[data-go-name]')!.textContent = 'Transform';
+        root.querySelector('[data-go-description]')!.textContent = definitions.Transform[0];
+        root.querySelector('[data-go-note]')!.textContent = definitions.Transform[1];
+      }
+      update();
+    });
+    update();
+  });
+</script>
+
+<style>
+  .go-visual{margin:16px 0 22px;padding:15px;border:1px solid var(--border);border-radius:10px;background:var(--bg-elev);color:var(--text);min-width:0}
+  .go-vis-head{display:flex;align-items:center;justify-content:space-between;color:var(--accent);font-size:11px;font-weight:750;letter-spacing:.08em;text-transform:uppercase}.go-vis-head button{padding:6px 10px;border:1px solid var(--border);border-radius:7px;background:var(--bg-soft);color:var(--text);font:600 12px var(--font-sans);cursor:pointer}
+  .go-vis-caption{margin:6px 0 12px!important;color:var(--text-muted);font-size:12px;line-height:1.45}
+  .go-explorer{display:grid;grid-template-columns:minmax(140px,.75fr) 52px minmax(200px,1.25fr);align-items:center;gap:12px;padding:14px;border:1px solid var(--border);border-radius:8px;background:var(--bg-soft)}
+  .go-object{display:grid;justify-items:center;gap:5px;padding:14px 8px;border:1px solid var(--accent);border-radius:8px;background:var(--bg-elev);text-align:center}.go-object strong{font-size:13px}.go-object small{color:var(--text-muted);font-size:11px;line-height:1.4}.go-cube{display:grid;place-items:center;width:48px;height:43px;color:var(--accent);font-size:40px;line-height:1}
+  .go-links{display:grid;gap:10px}.go-links span{height:1px;background:var(--accent);opacity:.65}.go-components{display:grid;grid-template-columns:1fr 1fr;gap:7px}.go-components button,.go-toggles label{min-height:40px;padding:8px;border:1px solid var(--border);border-radius:7px;background:var(--bg-elev);color:var(--text);font:600 12px var(--font-sans);text-align:left;cursor:pointer}.go-components button[aria-pressed=true]{border-color:var(--accent);background:var(--accent-soft);color:var(--accent)}
+  .go-readout{display:grid;gap:5px;margin:10px 0 0!important;padding:10px 12px;border-radius:7px;background:var(--bg-soft);font-size:13px;line-height:1.5}.go-readout span,.go-readout small{color:var(--text-muted)}
+  .go-state-layout{display:grid;grid-template-columns:minmax(180px,1fr) minmax(180px,1fr);gap:12px}.go-stage{position:relative;display:grid;place-items:center;gap:10px;min-height:150px;padding:12px;border:1px solid var(--border);border-radius:8px;background:var(--bg-soft);overflow:hidden}.go-demo-cube{display:grid;place-items:center;width:70px;height:70px;border:2px solid var(--accent);border-radius:10px;background:var(--accent-soft);color:var(--accent);font-weight:700;transition:opacity .2s ease,transform .2s ease}.go-collider-ring{position:absolute;width:84px;height:84px;border:2px dashed var(--info);border-radius:12px;transition:opacity .2s ease}.go-stage[data-visible=false] .go-demo-cube{opacity:0}.go-stage[data-active=false] .go-demo-cube{transform:scale(.85)}.go-stage[data-collider=false] .go-collider-ring{opacity:.15}.go-stage-label{position:relative;z-index:1;color:var(--text-muted);font:500 10px var(--font-mono);text-align:center}.go-toggles{display:grid;align-content:center;gap:7px}.go-toggles label{display:flex;align-items:center;gap:8px;cursor:pointer}.go-toggles input,.go-node input{accent-color:var(--accent)}
+  .go-activation-tree{display:grid;justify-items:center;gap:10px;padding:12px;border:1px solid var(--border);border-radius:8px;background:var(--bg-soft)}.go-node{display:flex;align-items:center;gap:8px;padding:9px 13px;border:1px solid var(--border);border-radius:7px;background:var(--bg-elev);font-size:13px}.go-node[data-active=false]{opacity:.5}.go-branch{position:relative;padding-top:12px;border-top:2px solid var(--border-strong)}.go-branch:before{content:'';position:absolute;top:-13px;left:50%;height:13px;border-left:2px solid var(--border-strong)}.go-values{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-top:9px}.go-values div{display:grid;gap:4px;padding:10px;border:1px solid var(--border);border-radius:7px;background:var(--bg-soft)}.go-values small{color:var(--text-muted);font-size:11px}.go-values output{color:var(--accent);font:700 15px var(--font-mono)}
+  .go-visual button:focus-visible,.go-visual input:focus-visible{outline:2px solid var(--accent);outline-offset:2px}
+  @media(max-width:620px){.go-visual{padding:11px}.go-explorer{grid-template-columns:1fr;gap:7px}.go-links{display:none}.go-state-layout{grid-template-columns:1fr}.go-components{grid-template-columns:1fr 1fr}}
+  @media(prefers-reduced-motion:reduce){.go-visual *{transition:none!important;animation:none!important}}
+</style>

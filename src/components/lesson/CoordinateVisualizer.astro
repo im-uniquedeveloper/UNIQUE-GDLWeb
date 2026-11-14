@@ -1,0 +1,251 @@
+---
+// Lightweight, keyboard-operable SVG demonstrations used only by spaces-empty.mdx.
+// The static SVG state is meaningful without JavaScript; controls enhance it in place.
+type Kind = 'coordinates' | 'parent-child' | 'screen-viewport' | 'transform-point' | 'point-direction' | 'world-self' | 'camera-projection' | 'camera-rays';
+interface Props { kind: Kind; title: string; description: string }
+const { kind, title, description } = Astro.props;
+---
+<section class="cv" data-coordinate-viz={kind} aria-label={title}>
+  <div class="cv-head"><span>Interactive diagram</span><button type="button" data-reset>Reset</button></div>
+  <p class="cv-description">{description}</p>
+  {kind === 'coordinates' && <>
+    <svg viewBox="0 0 420 220" role="img" aria-label="Two-dimensional coordinate plane with a movable point and a separate Z-depth readout">
+      <line x1="24" y1="110" x2="396" y2="110" class="axis"/><line x1="210" y1="16" x2="210" y2="204" class="axis"/>
+      <text x="394" y="101" class="lbl">+X</text><text x="219" y="22" class="lbl">+Y</text><circle cx="210" cy="110" r="4" class="origin"/><text x="218" y="126" class="muted">(0, 0)</text>
+      <circle data-point cx="264" cy="74" r="8" class="point"/><text data-point-label x="274" y="66" class="lbl">(3, 2)</text>
+      <text x="24" y="211" class="muted">Z is the third coordinate (depth in this view).</text>
+    </svg>
+    <div class="cv-controls cv-grid-3">
+      <label>X <output data-out="x">3</output><input data-in="x" type="range" min="-8" max="8" step="1" value="3"/></label>
+      <label>Y <output data-out="y">2</output><input data-in="y" type="range" min="-5" max="5" step="1" value="2"/></label>
+      <label>Z <output data-out="z">5</output><input data-in="z" type="range" min="-8" max="8" step="1" value="5"/></label>
+    </div>
+    <p class="cv-readout" data-readout aria-live="polite">Vector3 (3, 2, 5)</p>
+  </>}
+  {kind === 'parent-child' && <>
+    <svg viewBox="0 0 420 240" role="img" aria-label="A parent Transform and child offset on world axes">
+      <line x1="16" y1="130" x2="404" y2="130" class="axis"/><line x1="210" y1="15" x2="210" y2="225" class="axis"/>
+      <g data-parent><rect x="-10" y="-10" width="20" height="20" rx="4" class="parent"/><line x1="0" y1="0" x2="30" y2="0" class="local-axis"/><line x1="0" y1="0" x2="0" y2="-25" class="local-axis-y"/></g>
+      <line data-child-link x1="210" y1="130" x2="260" y2="105" class="link"/><circle data-child cx="260" cy="105" r="7" class="point"/>
+      <circle cx="210" cy="130" r="3" class="origin"/><text x="17" y="22" class="muted">World axes</text><text data-parent-label x="230" y="158" class="lbl">Parent (3, 2)</text>
+    </svg>
+    <div class="cv-controls cv-grid-2">
+      <label>Parent world X <output data-out="px">3</output><input data-in="px" type="range" min="-4" max="4" step="1" value="3"/></label>
+      <label>Parent world Y <output data-out="py">2</output><input data-in="py" type="range" min="-3" max="3" step="1" value="2"/></label>
+      <label>Parent rotation <output data-out="rot">0</output>°<input data-in="rot" type="range" min="0" max="330" step="15" value="0"/></label>
+      <label>Parent scale <output data-out="sc">1</output>×<input data-in="sc" type="range" min="0.5" max="2" step="0.5" value="1"/></label>
+    </div>
+    <p class="cv-readout" data-readout aria-live="polite">Child local position stays (1, 0); child world position is (4, 2).</p>
+  </>}
+  {kind === 'screen-viewport' && <>
+    <svg viewBox="0 0 420 240" role="img" aria-label="Camera rectangle with a movable point and fixed viewport centre">
+      <rect x="40" y="18" width="340" height="194" rx="4" class="view-frame"/><line x1="210" y1="18" x2="210" y2="212" class="grid"/><line x1="40" y1="115" x2="380" y2="115" class="grid"/>
+      <circle cx="210" cy="115" r="6" class="centre"/><text x="218" y="107" class="muted">(0.5, 0.5) centre</text><circle data-point cx="159" cy="76" r="8" class="point"/>
+      <text x="40" y="230" class="muted">(0, 0)</text><text x="338" y="230" class="muted">(1, 1)</text>
+    </svg>
+    <div class="cv-controls cv-grid-2">
+      <label>Viewport X <output data-out="x">0.35</output><input data-in="x" type="range" min="0" max="1" step="0.01" value="0.35"/></label>
+      <label>Viewport Y <output data-out="y">0.70</output><input data-in="y" type="range" min="0" max="1" step="0.01" value="0.70"/></label>
+      <label class="cv-select">Simulated resolution<select data-in="resolution"><option value="1280x720">1280 × 720</option><option value="1920x1080" selected>1920 × 1080</option><option value="2560x1440">2560 × 1440</option></select></label>
+    </div>
+    <p class="cv-readout" data-readout aria-live="polite">Viewport (0.35, 0.70) · Screen (672, 756) px at 1920 × 1080.</p>
+  </>}
+  {kind === 'transform-point' && <>
+    <svg viewBox="0 0 420 240" role="img" aria-label="Local point transformed by scale, rotation, then translation">
+      <line x1="15" y1="140" x2="405" y2="140" class="axis"/><line x1="210" y1="15" x2="210" y2="225" class="axis"/>
+      <circle data-origin cx="290" cy="115" r="5" class="origin"/><line data-link x1="290" y1="115" x2="290" y2="65" class="link"/><circle data-point cx="290" cy="65" r="8" class="point"/>
+      <text data-parent-label x="298" y="132" class="muted">Transform origin</text><text x="18" y="22" class="muted">Forward: local → world · inverse: world → local</text>
+    </svg>
+    <div class="cv-controls cv-grid-2">
+      <label>Translation X <output data-out="tx">4</output><input data-in="tx" type="range" min="-3" max="5" step="1" value="4"/></label>
+      <label>Translation Y <output data-out="ty">1</output><input data-in="ty" type="range" min="-3" max="4" step="1" value="1"/></label>
+      <label>Rotation Z <output data-out="rot">90</output>°<input data-in="rot" type="range" min="0" max="330" step="15" value="90"/></label>
+      <label>Uniform scale <output data-out="sc">2</output>×<input data-in="sc" type="range" min="0.5" max="3" step="0.5" value="2"/></label>
+    </div>
+    <div class="cv-mode"><label><input type="radio" name="transform-mode" value="forward" checked/> Forward conversion</label><label><input type="radio" name="transform-mode" value="inverse"/> Inverse conversion</label></div>
+    <p class="cv-readout" data-readout aria-live="polite">Local (1, 0, 0) → World (4, 3, 0)</p>
+  </>}
+  {kind === 'point-direction' && <>
+    <svg viewBox="0 0 420 220" role="img" aria-label="Three matching local inputs produce a translated point, rotated direction and rotated scaled displacement">
+      <line x1="16" y1="110" x2="404" y2="110" class="axis"/><line x1="210" y1="15" x2="210" y2="205" class="axis"/>
+      <circle data-point-result cx="290" cy="70" r="8" class="point"/><line data-dir x1="210" y1="110" x2="210" y2="60" class="dir"/><line data-vector x1="210" y1="110" x2="210" y2="20" class="vector"/>
+      <text x="18" y="22" class="legend-point">Point</text><text x="93" y="22" class="legend-dir">Direction</text><text x="190" y="22" class="legend-vector">Displacement</text>
+      <text x="220" y="125" class="muted">shared world origin</text>
+    </svg>
+    <div class="cv-controls cv-grid-2">
+      <label>Translation X <output data-out="tx">4</output><input data-in="tx" type="range" min="-3" max="5" step="1" value="4"/></label>
+      <label>Translation Y <output data-out="ty">1</output><input data-in="ty" type="range" min="-3" max="4" step="1" value="1"/></label>
+      <label>Rotation Z <output data-out="rot">90</output>°<input data-in="rot" type="range" min="0" max="330" step="15" value="90"/></label>
+      <label>Uniform scale <output data-out="sc">2</output>×<input data-in="sc" type="range" min="0.5" max="3" step="0.5" value="2"/></label>
+    </div>
+    <p class="cv-readout" data-readout aria-live="polite">For T=(4,1), rotation=90°, scale=2: point (4,3), direction (0,1), displacement (0,2).</p>
+    <p class="cv-note">All three inputs are numerically (1, 0, 0). Meaning determines the method: location, facing, or offset.</p>
+  </>}
+  {kind === 'world-self' && <>
+    <svg viewBox="0 0 420 220" role="img" aria-label="Object on world axes with a forward arrow rotated with the object">
+      <line x1="18" y1="110" x2="402" y2="110" class="axis"/><line x1="210" y1="15" x2="210" y2="205" class="axis"/>
+      <line x1="210" y1="110" x2="210" y2="40" class="world-arrow"/><text x="218" y="42" class="muted">World +Y</text>
+      <g data-object><rect x="-12" y="-12" width="24" height="24" rx="4" class="parent"/><line x1="0" y1="0" x2="0" y2="-38" class="local-axis-y"/><path d="M-5 -32 0 -40 5 -32" class="axis-tip"/></g>
+      <text x="18" y="22" class="muted">Move buttons apply one unit per press.</text>
+    </svg>
+    <div class="cv-controls cv-grid-2">
+      <label>Object rotation <output data-out="rot">90</output>°<input data-in="rot" type="range" min="0" max="330" step="15" value="90"/></label>
+      <div class="cv-buttons"><button type="button" data-move="world-x">World +X</button><button type="button" data-move="world-y">World +Y</button><button type="button" data-move="self-x">Self +X</button><button type="button" data-move="self-y">Self +Y</button></div>
+    </div>
+    <p class="cv-readout" data-readout aria-live="polite">Position (0, 0). Local axes rotate with the object.</p>
+  </>}
+  {kind === 'camera-projection' && <>
+    <svg viewBox="0 0 420 230" role="img" aria-label="World point projected through a camera onto its viewport; depth is shown separately">
+      <path d="M24 93 64 110 24 127Z" class="camera-shape"/><text x="19" y="149" class="muted">Camera</text><line x1="145" y1="24" x2="145" y2="206" class="plane"/><text x="112" y="222" class="muted">camera view</text>
+      <line data-projection-ray x1="64" y1="110" x2="320" y2="80" class="link"/><circle data-world-point cx="320" cy="80" r="8" class="point"/><circle data-projected cx="145" cy="90" r="6" class="centre"/>
+      <text x="154" y="88" class="muted">projected position</text><text x="332" y="82" class="lbl">world point</text>
+    </svg>
+    <div class="cv-controls cv-grid-2">
+      <label>World X <output data-out="x">2</output><input data-in="x" type="range" min="-5" max="5" step="0.5" value="2"/></label>
+      <label>World Y <output data-out="y">1</output><input data-in="y" type="range" min="-4" max="4" step="0.5" value="1"/></label>
+      <label>Camera depth Z <output data-out="z">8</output><input data-in="z" type="range" min="1" max="15" step="1" value="8"/></label>
+      <label class="cv-select">Projection<select data-in="projection"><option value="perspective" selected>Perspective · 60° vertical FOV</option><option value="orthographic">Orthographic · 10 units high</option></select></label>
+    </div>
+    <p class="cv-readout" data-readout aria-live="polite">Perspective camera looks along +Z. Viewport point is calculated from X, Y and camera depth.</p>
+  </>}
+  {kind === 'camera-rays' && <>
+    <svg viewBox="0 0 500 230" role="img" aria-label="Camera ray passes through a selected viewport point and may hit a collider on the target plane">
+      <path d="M20 101 58 115 20 129Z" class="camera-shape"/><text x="13" y="151" class="muted">Camera</text><line x1="95" y1="20" x2="95" y2="210" class="plane"/><text x="67" y="226" class="muted">near plane</text>
+      <rect x="335" y="89" width="42" height="52" rx="4" class="collider"/><text x="323" y="162" class="muted">3D collider</text>
+      <line data-ray x1="58" y1="115" x2="480" y2="115" class="ray"/><circle data-hit cx="355" cy="115" r="6" class="hit"/>
+      <circle data-cursor cx="300" cy="115" r="5" class="point"/><text x="101" y="32" class="muted">Ray direction follows mouse pixel or viewport centre.</text>
+    </svg>
+    <div class="cv-mode"><label><input type="radio" name="ray-mode" value="mouse" checked/> Mouse-position ray</label><label><input type="radio" name="ray-mode" value="center"/> Fixed viewport-centre ray</label></div>
+    <div class="cv-controls cv-grid-2">
+      <label>Simulated mouse X <output data-out="x">0.50</output><input data-in="x" type="range" min="0" max="1" step="0.01" value="0.50"/></label>
+      <label>Simulated mouse Y <output data-out="y">0.50</output><input data-in="y" type="range" min="0" max="1" step="0.01" value="0.50"/></label>
+    </div>
+    <p class="cv-readout" data-readout aria-live="polite">Viewport (0.50, 0.50): ray created; collider query hits.</p>
+  </>}
+</section>
+
+<script>
+  const fmt = (n: number, digits = 2) => {
+    const rounded = Number(n.toFixed(digits));
+    return String(Object.is(rounded, -0) ? 0 : rounded);
+  };
+  const pair = (x: number, y: number) => `(${fmt(x)}, ${fmt(y)})`;
+  document.querySelectorAll<HTMLElement>('[data-coordinate-viz]').forEach((root) => {
+    const q = <T extends Element>(selector: string) => root.querySelector<T>(selector)!;
+    const v = (key: string) => Number(root.querySelector<HTMLInputElement>(`[data-in="${key}"]`)?.value || 0);
+    const out = (key: string, value: string | number) => { const el = root.querySelector<HTMLOutputElement>(`[data-out="${key}"]`); if (el) el.value = String(value); };
+    const attr = (el: Element, attrs: Record<string, string | number>) => Object.entries(attrs).forEach(([k, value]) => el.setAttribute(k, String(value)));
+    const readout = q<HTMLElement>('[data-readout]');
+    const origin = (x: number, y: number) => ({ x: 210 + x * 25, y: 130 - y * 25 });
+
+    const update = () => {
+      const kind = root.dataset.coordinateViz;
+      if (kind === 'coordinates') {
+        const x = v('x'), y = v('y'), z = v('z'); out('x', x); out('y', y); out('z', z);
+        const px = 210 + x * 18, py = 110 - y * 18;
+        attr(q('[data-point]'), { cx: px, cy: py }); attr(q('[data-point-label]'), { x: px + 11, y: py - 9 });
+        q<SVGTextElement>('[data-point-label]').textContent = pair(x, y);
+        readout.textContent = `Vector3 (${fmt(x, 0)}, ${fmt(y, 0)}, ${fmt(z, 0)})`;
+      } else if (kind === 'parent-child') {
+        const px = v('px'), py = v('py'), rot = v('rot'), sc = v('sc'), r = rot * Math.PI / 180;
+        ['px','py','rot','sc'].forEach((key) => out(key, v(key)));
+        const [lx, ly] = [1, 0], wx = px + sc * (lx * Math.cos(r) - ly * Math.sin(r)), wy = py + sc * (lx * Math.sin(r) + ly * Math.cos(r));
+        const p = origin(px, py), c = origin(wx, wy);
+        attr(q('[data-parent]'), { transform: `translate(${p.x} ${p.y}) rotate(${-rot}) scale(${sc})` });
+        attr(q('[data-child-link]'), { x1: p.x, y1: p.y, x2: c.x, y2: c.y }); attr(q('[data-child]'), { cx: c.x, cy: c.y });
+        attr(q('[data-parent-label]'), { x: p.x + 12, y: p.y + 25 }); q<SVGTextElement>('[data-parent-label]').textContent = `Parent ${pair(px,py)}`;
+        readout.textContent = `Child local position stays (1, 0); with parent rotation ${fmt(rot,0)}° and scale ${fmt(sc)}, world position is ${pair(wx,wy)}.`;
+      } else if (kind === 'screen-viewport') {
+        const x = v('x'), y = v('y'); out('x', fmt(x)); out('y', fmt(y));
+        const px = 40 + x * 340, py = 212 - y * 194; attr(q('[data-point]'), { cx: px, cy: py });
+        const [w,h] = q<HTMLSelectElement>('[data-in="resolution"]').value.split('x').map(Number);
+        readout.textContent = `Viewport ${pair(x,y)} · Screen (${Math.round(x*w)}, ${Math.round(y*h)}) px at ${w} × ${h}.`;
+      } else if (kind === 'transform-point') {
+        const tx = v('tx'), ty = v('ty'), rot = v('rot'), sc = v('sc'), r = rot*Math.PI/180;
+        ['tx','ty','rot','sc'].forEach((key) => out(key, v(key)));
+        const inverse = root.querySelector<HTMLInputElement>('input[name="transform-mode"]:checked')?.value === 'inverse';
+        const local = { x: 1, y: 0 };
+        const world = { x: tx + sc*(local.x*Math.cos(r)-local.y*Math.sin(r)), y: ty + sc*(local.x*Math.sin(r)+local.y*Math.cos(r)) };
+        const p = inverse ? { x: ((world.x-tx)*Math.cos(r)+(world.y-ty)*Math.sin(r))/sc, y: (-(world.x-tx)*Math.sin(r)+(world.y-ty)*Math.cos(r))/sc } : world;
+        const screen = origin(inverse ? tx : 0, inverse ? ty : 0), target = origin(world.x,world.y);
+        attr(q('[data-origin]'), { cx: screen.x, cy: screen.y }); attr(q('[data-point]'), { cx: target.x, cy: target.y }); attr(q('[data-link]'), { x1: screen.x, y1: screen.y, x2: target.x, y2: target.y });
+        readout.textContent = inverse ? `World ${pair(world.x,world.y)} → Local ${pair(local.x,local.y)} (inverse of the displayed Transform).` : `Local ${pair(local.x,local.y)} → World ${pair(world.x,world.y)} after scale, rotate, translate.`;
+      } else if (kind === 'point-direction') {
+        const tx=v('tx'),ty=v('ty'),rot=v('rot'),s=v('sc'),r=rot*Math.PI/180;
+        ['tx','ty','rot','sc'].forEach((key)=>out(key,v(key)));
+        const p = { x: tx+s*Math.cos(r), y: ty+s*Math.sin(r) }, d={x:Math.cos(r),y:Math.sin(r)}, vec={x:s*Math.cos(r),y:s*Math.sin(r)}, o={x:210,y:110};
+        attr(q('[data-point-result]'), { cx: 210+p.x*16, cy: 110-p.y*16 });
+        attr(q('[data-dir]'), { x1:o.x,y1:o.y,x2:o.x+d.x*50,y2:o.y-d.y*50 }); attr(q('[data-vector]'), { x1:o.x+12,y1:o.y,x2:o.x+12+vec.x*45,y2:o.y-vec.y*45 });
+        readout.textContent = `T=${pair(tx,ty)}, rotation=${fmt(rot,0)}°, scale=${fmt(s)}: point ${pair(p.x,p.y)}, direction ${pair(d.x,d.y)}, displacement ${pair(vec.x,vec.y)}.`;
+      } else if (kind === 'world-self') {
+        const rot = v('rot'); out('rot', rot);
+        const state = JSON.parse(root.dataset.position || '{"x":0,"y":0}') as {x:number;y:number};
+        const p = origin(state.x,state.y);
+        q<SVGGElement>('[data-object]').setAttribute('transform', `translate(${p.x} ${p.y}) rotate(${-rot})`);
+        readout.textContent = `World position ${pair(state.x,state.y)} · local +Y points ${pair(-Math.sin(rot*Math.PI/180),Math.cos(rot*Math.PI/180))} in world axes.`;
+      } else if (kind === 'camera-projection') {
+        const x=v('x'), y=v('y'), z=Math.max(0.01,v('z')); ['x','y','z'].forEach((key)=>out(key,v(key)));
+        const projection=q<HTMLSelectElement>('[data-in="projection"]').value;
+        const aspect=16/9, halfHeight=projection==='perspective'?z*Math.tan(Math.PI/6):5, halfWidth=halfHeight*aspect;
+        const vx=0.5+x/(2*halfWidth), vy=0.5+y/(2*halfHeight);
+        const sx=145+Math.max(-95,Math.min(95,(vx-.5)*190)), sy=115-Math.max(-80,Math.min(80,(vy-.5)*160));
+        const wx=285+Math.max(-70,Math.min(70,x*12)), wy=110-Math.max(-70,Math.min(70,y*12));
+        attr(q('[data-world-point]'),{cx:wx,cy:wy}); attr(q('[data-projected]'),{cx:sx,cy:sy}); attr(q('[data-projection-ray]'),{x2:wx,y2:wy});
+        readout.textContent=`${projection} · World (${fmt(x)}, ${fmt(y)}, ${fmt(z)}) → viewport ${pair(vx,vy)}, camera depth ${fmt(z)} units. This schematic looks along +Z.`;
+      } else if (kind === 'camera-rays') {
+        const mode=root.querySelector<HTMLInputElement>('input[name="ray-mode"]:checked')?.value||'mouse';
+        const x=mode==='center'?0.5:v('x'), y=mode==='center'?0.5:v('y'); out('x',fmt(v('x')));out('y',fmt(v('y')));
+        const ex=360+(x-.5)*100, ey=115+(0.5-y)*180;
+        const t=(356-58)/(ex-58), hitY=115+(ey-115)*t, hit=ex>356&&hitY>=89&&hitY<=141;
+        attr(q('[data-ray]'),{x2:ex,y2:ey});attr(q('[data-cursor]'),{cx:95+x*340,cy:210-y*190});
+        q<SVGCircleElement>('[data-hit]').setAttribute('visibility',hit?'visible':'hidden');
+        readout.textContent=`${mode==='center'?'Fixed centre':'Mouse'} viewport ${pair(x,y)}: ray created; 2D collider illustration ${hit?'intersects':'does not intersect'}. In Unity, Physics.Raycast performs the 3D query.`;
+      }
+    };
+    root.addEventListener('input', update);
+    root.addEventListener('change', update);
+    root.querySelector<HTMLButtonElement>('[data-reset]')?.addEventListener('click',()=>{
+      root.querySelectorAll<HTMLInputElement>('input[type="range"]').forEach((el)=>{el.value=el.defaultValue;});
+      root.querySelectorAll<HTMLInputElement>('input[type="radio"]').forEach((el)=>{el.checked=el.defaultChecked;});
+      root.querySelectorAll<HTMLSelectElement>('select').forEach((el)=>{el.selectedIndex=Math.max(0,[...el.options].findIndex(option=>option.defaultSelected));});
+      root.dataset.position='{"x":0,"y":0}'; update();
+    });
+    root.querySelectorAll<HTMLButtonElement>('[data-move]').forEach((button)=>button.addEventListener('click',()=>{
+      const rot=v('rot')*Math.PI/180, state=JSON.parse(root.dataset.position||'{"x":0,"y":0}') as {x:number;y:number};
+      switch(button.dataset.move){case 'world-x':state.x+=1;break;case 'world-y':state.y+=1;break;case 'self-x':state.x+=Math.cos(rot);state.y+=Math.sin(rot);break;case 'self-y':state.x-=Math.sin(rot);state.y+=Math.cos(rot);break;}
+      root.dataset.position=JSON.stringify(state);update();
+    }));
+    update();
+  });
+</script>
+
+<style>
+  .cv { margin: 18px 0 22px; padding: 14px; border: 1px solid var(--border); border-radius: 10px; background: var(--bg-elev); min-width: 0; }
+  .cv-head { display:flex; align-items:center; justify-content:space-between; gap:12px; color:var(--accent); font-size:11px; font-weight:750; letter-spacing:.09em; text-transform:uppercase; }
+  .cv-head button, .cv-buttons button { min-height:34px; padding:6px 10px; border:1px solid var(--border); border-radius:7px; background:var(--bg-soft); color:var(--text); font:600 12px var(--font-sans); cursor:pointer; }
+  .cv-head button:hover, .cv-buttons button:hover { border-color:var(--accent); color:var(--accent); }
+  .cv-description { margin:5px 0 10px !important; color:var(--text-muted); font-size:13px; line-height:1.5; }
+  .cv svg { display:block; width:100%; max-width:560px; height:auto; margin:4px auto 12px; border-radius:7px; background:var(--bg-soft); }
+  .cv .axis { stroke:var(--border-strong); stroke-width:1.3; }
+  .cv .grid { stroke:var(--border); stroke-width:1; stroke-dasharray:3 4; }
+  .cv .view-frame { fill:var(--bg-soft); stroke:var(--border-strong); stroke-width:1.5; }
+  .cv .origin { fill:var(--text); }.cv .point { fill:var(--bad); stroke:var(--bg-elev); stroke-width:2; }
+  .cv .parent { fill:var(--accent-soft); stroke:var(--accent); stroke-width:2; }
+  .cv .local-axis,.cv .local-axis-y { stroke:var(--accent); stroke-width:2; }.cv .local-axis-y,.cv .world-arrow { stroke:var(--info); }
+  .cv .axis-tip { fill:none; stroke:var(--info); stroke-width:2; }.cv .link { stroke:var(--text-muted); stroke-dasharray:5 4; stroke-width:1.7; }
+  .cv .centre { fill:var(--info); stroke:var(--bg-elev); stroke-width:2; }.cv .dir { stroke:var(--info); stroke-width:4; }.cv .vector { stroke:var(--accent); stroke-width:4; }
+  .cv .legend-point,.cv .legend-dir,.cv .legend-vector { font:600 13px var(--font-sans); }.cv .legend-point{fill:var(--bad)}.cv .legend-dir{fill:var(--info)}.cv .legend-vector{fill:var(--accent)}
+  .cv .lbl { fill:var(--text); font:600 12px var(--font-sans); }.cv .muted { fill:var(--text-muted); font:500 11px var(--font-sans); }
+  .cv .camera-shape { fill:var(--accent-soft); stroke:var(--accent); stroke-width:2; }.cv .plane { stroke:var(--info); stroke-width:2; stroke-dasharray:4 4; }
+  .cv .collider { fill:color-mix(in srgb,var(--bad) 20%,var(--bg-elev)); stroke:var(--bad); stroke-width:2; }.cv .ray { stroke:var(--accent); stroke-width:2.5; transition:all .18s ease; }.cv .hit { fill:var(--ok); stroke:var(--bg-elev); stroke-width:2; }
+  .cv-controls { display:grid; gap:10px 16px; margin-top:10px; font-size:13px; font-weight:600; }.cv-grid-2 { grid-template-columns:repeat(2,minmax(0,1fr)); }.cv-grid-3{grid-template-columns:repeat(3,minmax(0,1fr));}
+  .cv-controls label { display:block; min-width:0; }.cv-controls output { margin-left:5px; color:var(--accent); font:600 12px var(--font-mono); }.cv-controls input[type=range] { display:block; width:100%; min-height:28px; accent-color:var(--accent); }.cv-select select { display:block; width:100%; min-height:34px; margin-top:5px; padding:5px 8px; border:1px solid var(--border); border-radius:6px; background:var(--bg); color:var(--text); font:500 12px var(--font-sans); }
+  .cv-mode { display:flex; flex-wrap:wrap; gap:8px 18px; margin:10px 0; }.cv-mode label { display:flex; align-items:center; gap:6px; min-height:30px; color:var(--text-muted); font-size:12px; cursor:pointer; }.cv-mode input { accent-color:var(--accent); }
+  .cv-buttons { display:flex; flex-wrap:wrap; align-content:center; gap:6px; }.cv-readout { margin:12px 0 0 !important; padding:9px 11px; border-radius:6px; background:var(--bg-soft); color:var(--text); font:500 12.5px/1.55 var(--font-mono); overflow-wrap:anywhere; }.cv-note { margin:8px 0 0 !important; color:var(--text-muted); font-size:12px; }
+  .cv button:focus-visible,.cv input:focus-visible,.cv select:focus-visible { outline:2px solid var(--accent); outline-offset:2px; }
+  @media(max-width:600px){.cv{padding:11px}.cv-grid-2,.cv-grid-3{grid-template-columns:minmax(0,1fr)}.cv svg{margin-left:0}.cv .muted{font-size:10px}}
+  .cv :is(circle[data-point], circle[data-child], circle[data-point-result], circle[data-world-point], circle[data-projected], circle[data-cursor]) {
+    transition: cx .16s ease-out, cy .16s ease-out;
+  }
+  @media(prefers-reduced-motion:reduce){.cv *{scroll-behavior:auto!important;transition:none!important;animation:none!important}}
+</style>

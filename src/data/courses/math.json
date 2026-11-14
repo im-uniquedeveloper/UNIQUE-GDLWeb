@@ -6,6 +6,7 @@
       "description": "Where things are and how they move: spaces, and vectors in them.",
       "topics": [
         "stage-05-maths/spaces",
+        "stage-05-maths/spaces-empty",
         "stage-05-maths/vectors"
       ]
     },
@@ -61,6 +62,9 @@
           ]
         }
       ]
+    },
+    "stage-05-maths/spaces-empty": {
+      "summary": "Learn coordinates and the four spaces, convert Transform and Camera values, and practise choosing the right method."
     },
     "stage-05-maths/vectors": {
       "parts": [

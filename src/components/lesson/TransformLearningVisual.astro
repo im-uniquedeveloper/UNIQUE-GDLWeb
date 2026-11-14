@@ -1,0 +1,255 @@
+---
+interface Props { kind: 'prs' | 'parent-child' | 'local-world' | 'pivot'; title: string }
+const { kind, title } = Astro.props;
+---
+<section class="tr-visual" data-tr-visual={kind} aria-label={title}>
+  <div class="tr-head"><span>Interactive learning model</span><button type="button" data-tr-reset>Reset</button></div>
+  <p class="tr-caption">Interactive teaching model; it is not a live Unity Editor view.</p>
+  {kind === 'prs' && <>
+    <div class="tr-mode-switch" role="group" aria-label="Choose transform model dimensions">
+      <button type="button" data-tr-mode="2d" aria-pressed="true">2D</button>
+      <button type="button" data-tr-mode="3d" aria-pressed="false">3D</button>
+    </div>
+    <div data-tr-mode-panel="2d">
+      <div class="tr-prs-stage"><div class="tr-axis-x"></div><div class="tr-axis-y"></div><div class="tr-cube" data-tr-cube>Cube</div><span class="tr-origin">World origin</span></div>
+      <p class="tr-2d-note">Simplified X-over-Y view: it shows X/Y position and Z rotation only. A real 3D Transform also has Z position and X/Y rotation, and its depth and perspective affect how it looks.</p>
+      <div class="tr-controls">
+        <label>Position X <input type="range" min="-3" max="3" step=".5" value="1" data-tr-x /><output data-tr-x-out>1</output></label>
+        <label>Position Y <input type="range" min="-3" max="3" step=".5" value="1" data-tr-y /><output data-tr-y-out>1</output></label>
+        <label>Rotation Z <input type="range" min="0" max="360" step="15" value="30" data-tr-rotation /><output data-tr-rotation-out>30°</output></label>
+        <label>Uniform scale <input type="range" min=".5" max="2" step=".1" value="1" data-tr-scale /><output data-tr-scale-out>1.0×</output></label>
+      </div>
+    </div>
+    <div class="tr-3d-panel" data-tr-mode-panel="3d" hidden>
+      <div class="tr-prs-3d-stage">
+        <canvas data-tr-webgl width="720" height="360" role="img" aria-label="Real-time WebGL view of a 3D cube, world axes, and camera perspective"></canvas>
+        <p class="tr-webgl-fallback" data-tr-webgl-fallback hidden>WebGL is unavailable in this browser. The controls and numeric Transform result still work.</p>
+      </div>
+      <p class="tr-axis-legend"><span class="x">X</span><span class="y">Y</span><span class="z">Z</span> world axes</p>
+      <p class="tr-3d-note">Real-time 3D perspective view. Drag the Camera view sliders to orbit or zoom; the Transform sliders change the cube. This is an educational WebGL visualization, not a live Unity Editor view.</p>
+      <div class="tr-3d-controls">
+        <fieldset class="tr-camera-controls"><legend>Camera view</legend>
+          <label>Orbit <input type="range" min="-180" max="180" step="5" value="35" data-tr-camera-yaw /><output data-tr-camera-yaw-out>35°</output></label>
+          <label>Tilt <input type="range" min="-10" max="80" step="5" value="25" data-tr-camera-pitch /><output data-tr-camera-pitch-out>25°</output></label>
+          <label>Zoom <input type="range" min="6" max="14" step="1" value="9" data-tr-camera-distance /><output data-tr-camera-distance-out>9</output></label>
+        </fieldset>
+        <fieldset><legend>Position · world units</legend>
+          <label>X <input type="range" min="-3" max="3" step=".5" value="1" data-tr-pos-x /><output data-tr-pos-x-out>1</output></label>
+          <label>Y <input type="range" min="-3" max="3" step=".5" value="1" data-tr-pos-y /><output data-tr-pos-y-out>1</output></label>
+          <label>Z <input type="range" min="-3" max="3" step=".5" value="0" data-tr-pos-z /><output data-tr-pos-z-out>0</output></label>
+        </fieldset>
+        <fieldset><legend>Rotation · degrees</legend>
+          <label>X <input type="range" min="-180" max="180" step="15" value="30" data-tr-rot-x /><output data-tr-rot-x-out>30°</output></label>
+          <label>Y <input type="range" min="-180" max="180" step="15" value="-30" data-tr-rot-y /><output data-tr-rot-y-out>-30°</output></label>
+          <label>Z <input type="range" min="-180" max="180" step="15" value="0" data-tr-rot-z /><output data-tr-rot-z-out>0°</output></label>
+        </fieldset>
+        <fieldset><legend>Scale · multiplier</legend>
+          <label>X <input type="range" min=".5" max="2" step=".1" value="1" data-tr-scale-x /><output data-tr-scale-x-out>1.0</output></label>
+          <label>Y <input type="range" min=".5" max="2" step=".1" value="1" data-tr-scale-y /><output data-tr-scale-y-out>1.0</output></label>
+          <label>Z <input type="range" min=".5" max="2" step=".1" value="1" data-tr-scale-z /><output data-tr-scale-z-out>1.0</output></label>
+        </fieldset>
+      </div>
+    </div>
+    <div class="tr-result"><strong>Current result</strong><p class="tr-readout" data-tr-readout aria-live="polite"></p></div>
+  </>}
+  {kind === 'parent-child' && <>
+    <div class="tr-parent-stage"><div class="tr-axis-x"></div><div class="tr-axis-y"></div><div class="tr-parent" data-tr-parent><span>Parent</span><div class="tr-child" data-tr-child>Child</div></div></div>
+    <div class="tr-controls">
+      <label>Parent X <input type="range" min="-2" max="2" step=".5" value="0" data-tr-px /><output data-tr-px-out>0</output></label>
+      <label>Parent Y <input type="range" min="-2" max="2" step=".5" value="0" data-tr-py /><output data-tr-py-out>0</output></label>
+      <label>Parent Z rotation <input type="range" min="0" max="360" step="15" value="0" data-tr-prot /><output data-tr-prot-out>0°</output></label>
+      <label>Parent uniform scale <input type="range" min=".5" max="2" step=".1" value="1" data-tr-pscale /><output data-tr-pscale-out>1.0×</output></label>
+      <label>Child local X <input type="range" min="-2" max="2" step=".5" value="1" data-tr-cx /><output data-tr-cx-out>1</output></label>
+      <label>Child local Y <input type="range" min="-2" max="2" step=".5" value="0" data-tr-cy /><output data-tr-cy-out>0</output></label>
+    </div>
+    <p class="tr-readout" data-tr-readout aria-live="polite"></p>
+  </>}
+  {kind === 'local-world' && <>
+    <div class="tr-space-stage"><div class="tr-axis-x"></div><div class="tr-axis-y"></div><div class="tr-space-object" data-tr-object><span>Rotated object</span><i></i><b></b></div><span class="tr-legend">World axes: red X · green Y</span></div>
+    <div class="tr-controls"><label>Object rotation <input type="range" min="0" max="180" step="15" value="45" data-tr-space-rotation /><output data-tr-space-rotation-out>45°</output></label><div role="group" aria-label="Transform tool orientation"><button type="button" data-tr-space="Local" aria-pressed="true">Local</button><button type="button" data-tr-space="Global" aria-pressed="false">Global</button></div></div>
+    <p class="tr-readout" data-tr-readout aria-live="polite"></p>
+  </>}
+  {kind === 'pivot' && <>
+    <div class="tr-pivot-grid">
+      <div class="tr-pivot-panel"><strong>Tool handle position</strong><div class="tr-pivot-stage"><div class="tr-pivot-shape"></div><span class="tr-pivot-dot" data-tr-handle></span></div><div role="group" aria-label="Choose the Scene tool handle position"><button type="button" data-tr-pivot="Pivot" aria-pressed="true">Pivot</button><button type="button" data-tr-pivot="Center" aria-pressed="false">Center</button></div><small data-tr-pivot-label>The handle sits at the Transform origin.</small></div>
+      <div class="tr-pivot-panel"><strong>Model origin changes rotation</strong><div class="tr-pivot-stage"><div class="tr-orbit-line"></div><div class="tr-model" data-tr-model><span>Model</span><i></i></div><span class="tr-origin-dot">Origin</span></div><label class="tr-rotate-control">Rotate model <input type="range" min="0" max="360" step="15" value="30" data-tr-model-rotation /><output data-tr-model-rotation-out>30°</output></label></div>
+    </div>
+    <p class="tr-readout" data-tr-readout aria-live="polite">Pivot/Center changes where the Scene tool handle appears. It does not move mesh vertices or change the model's actual origin.</p>
+  </>}
+</section>
+
+<script>
+  document.querySelectorAll<HTMLElement>('[data-tr-visual]').forEach((root) => {
+    const kind = root.dataset.trVisual;
+    const readout = root.querySelector<HTMLElement>('[data-tr-readout]');
+    const value = (selector: string, fallback: number) => Number(root.querySelector<HTMLInputElement>(selector)?.value ?? fallback);
+    const out = (selector: string, text: string) => { const element = root.querySelector<HTMLOutputElement>(selector); if (element) element.value = text; };
+    const canvas = kind === 'prs' ? root.querySelector<HTMLCanvasElement>('[data-tr-webgl]') : null;
+    const stage3d = canvas?.closest<HTMLElement>('.tr-prs-3d-stage') ?? null;
+    const fallback = root.querySelector<HTMLElement>('[data-tr-webgl-fallback]');
+    let gl: WebGLRenderingContext | null = null;
+    let program: WebGLProgram | null = null;
+    let cubeBuffer: WebGLBuffer | null = null;
+    let axisBuffer: WebGLBuffer | null = null;
+    let positionLocation = -1, colorLocation = -1;
+    let mvpLocation: WebGLUniformLocation | null = null;
+    const identity = () => [1,0,0,0, 0,1,0,0, 0,0,1,0, 0,0,0,1];
+    const multiply = (a: number[], b: number[]) => {
+      const result = new Array<number>(16).fill(0);
+      for (let c=0;c<4;c++) for (let r=0;r<4;r++) for (let k=0;k<4;k++) result[c*4+r] += a[k*4+r]*b[c*4+k];
+      return result;
+    };
+    const translation = (x:number,y:number,z:number) => { const m=identity(); m[12]=x; m[13]=y; m[14]=z; return m; };
+    const scaling = (x:number,y:number,z:number) => { const m=identity(); m[0]=x; m[5]=y; m[10]=z; return m; };
+    const rotateX = (a:number) => { const c=Math.cos(a),s=Math.sin(a); return [1,0,0,0, 0,c,s,0, 0,-s,c,0, 0,0,0,1]; };
+    const rotateY = (a:number) => { const c=Math.cos(a),s=Math.sin(a); return [c,0,-s,0, 0,1,0,0, s,0,c,0, 0,0,0,1]; };
+    const rotateZ = (a:number) => { const c=Math.cos(a),s=Math.sin(a); return [c,s,0,0, -s,c,0,0, 0,0,1,0, 0,0,0,1]; };
+    const normalize = (v:number[]) => { const n=Math.hypot(v[0],v[1],v[2])||1; return [v[0]/n,v[1]/n,v[2]/n]; };
+    const dot = (a:number[],b:number[]) => a[0]*b[0]+a[1]*b[1]+a[2]*b[2];
+    const cross = (a:number[],b:number[]) => [a[1]*b[2]-a[2]*b[1],a[2]*b[0]-a[0]*b[2],a[0]*b[1]-a[1]*b[0]];
+    const viewMatrix = (eye:number[]) => {
+      const forward=normalize([-eye[0],-eye[1],-eye[2]]), right=normalize(cross(forward,[0,1,0])), up=cross(right,forward);
+      return [right[0],up[0],-forward[0],0, right[1],up[1],-forward[1],0, right[2],up[2],-forward[2],0, -dot(right,eye),-dot(up,eye),dot(forward,eye),1];
+    };
+    const initWebGL = () => {
+      if (!canvas) return;
+      gl=canvas.getContext('webgl',{antialias:true,alpha:false});
+      if (!gl) { if(fallback) fallback.hidden=false; canvas.hidden=true; return; }
+      const compile=(type:number,source:string) => {
+        const shader=gl!.createShader(type); if(!shader) throw new Error('shader unavailable');
+        gl!.shaderSource(shader,source); gl!.compileShader(shader);
+        if(!gl!.getShaderParameter(shader,gl!.COMPILE_STATUS)) throw new Error(gl!.getShaderInfoLog(shader)||'shader failed');
+        return shader;
+      };
+      try {
+        const vs=compile(gl.VERTEX_SHADER,'attribute vec3 aPosition; attribute vec3 aColor; uniform mat4 uMvp; varying vec3 vColor; void main(){gl_Position=uMvp*vec4(aPosition,1.0);vColor=aColor;}');
+        const fs=compile(gl.FRAGMENT_SHADER,'precision mediump float; varying vec3 vColor; void main(){gl_FragColor=vec4(vColor,1.0);}');
+        program=gl.createProgram(); if(!program) throw new Error('program unavailable');
+        gl.attachShader(program,vs); gl.attachShader(program,fs); gl.linkProgram(program); gl.deleteShader(vs); gl.deleteShader(fs);
+        if(!gl.getProgramParameter(program,gl.LINK_STATUS)) throw new Error(gl.getProgramInfoLog(program)||'program failed');
+        positionLocation=gl.getAttribLocation(program,'aPosition'); colorLocation=gl.getAttribLocation(program,'aColor'); mvpLocation=gl.getUniformLocation(program,'uMvp');
+        const cube:number[]=[];
+        const faces=[
+          {p:[[-.5,-.5,.5],[.5,-.5,.5],[.5,.5,.5],[-.5,.5,.5]],c:[.17,.72,.66]},
+          {p:[[.5,-.5,-.5],[-.5,-.5,-.5],[-.5,.5,-.5],[.5,.5,-.5]],c:[.31,.45,.78]},
+          {p:[[.5,-.5,.5],[.5,-.5,-.5],[.5,.5,-.5],[.5,.5,.5]],c:[.88,.39,.34]},
+          {p:[[-.5,-.5,-.5],[-.5,-.5,.5],[-.5,.5,.5],[-.5,.5,-.5]],c:[.28,.66,.47]},
+          {p:[[-.5,.5,.5],[.5,.5,.5],[.5,.5,-.5],[-.5,.5,-.5]],c:[.86,.68,.28]},
+          {p:[[-.5,-.5,-.5],[.5,-.5,-.5],[.5,-.5,.5],[-.5,-.5,.5]],c:[.37,.58,.82]},
+        ];
+        for(const face of faces) for(const i of [0,1,2,0,2,3]) cube.push(...face.p[i],...face.c);
+        cubeBuffer=gl.createBuffer(); axisBuffer=gl.createBuffer(); if(!cubeBuffer||!axisBuffer) throw new Error('buffers unavailable');
+        gl.bindBuffer(gl.ARRAY_BUFFER,cubeBuffer); gl.bufferData(gl.ARRAY_BUFFER,new Float32Array(cube),gl.STATIC_DRAW);
+        const axes=[-4,0,0,.5,.18,.18, 4,0,0,.92,.27,.23, 0,-4,0,.18,.48,.3, 0,4,0,.22,.76,.42, 0,0,-4,.2,.32,.52, 0,0,4,.3,.53,.9];
+        gl.bindBuffer(gl.ARRAY_BUFFER,axisBuffer); gl.bufferData(gl.ARRAY_BUFFER,new Float32Array(axes),gl.STATIC_DRAW); gl.enable(gl.DEPTH_TEST); gl.disable(gl.CULL_FACE);
+      } catch { gl=null; if(fallback) fallback.hidden=false; canvas.hidden=true; }
+    };
+    const render3d = () => {
+      if(!gl||!program||!canvas||!stage3d||canvas.hidden) return;
+      const rect=canvas.getBoundingClientRect(); if(rect.width<1||rect.height<1) return;
+      const dpr=Math.min(window.devicePixelRatio||1,2), w=Math.max(1,Math.round(rect.width*dpr)), h=Math.max(1,Math.round(rect.height*dpr));
+      if(canvas.width!==w||canvas.height!==h){canvas.width=w;canvas.height=h;}
+      gl.viewport(0,0,w,h); const bg=getComputedStyle(stage3d).backgroundColor.match(/[\d.]+/g)?.slice(0,3).map(Number)||[238,243,244];
+      gl.clearColor(bg[0]/255,bg[1]/255,bg[2]/255,1); gl.clear(gl.COLOR_BUFFER_BIT|gl.DEPTH_BUFFER_BIT); gl.useProgram(program);
+      gl.enableVertexAttribArray(positionLocation); gl.enableVertexAttribArray(colorLocation);
+      const yaw=value('[data-tr-camera-yaw]',35)*Math.PI/180, pitch=value('[data-tr-camera-pitch]',25)*Math.PI/180, distance=value('[data-tr-camera-distance]',9);
+      const eye=[Math.sin(yaw)*Math.cos(pitch)*distance,Math.sin(pitch)*distance,Math.cos(yaw)*Math.cos(pitch)*distance];
+      const near=.1,far=100,f=1/Math.tan(Math.PI/7),aspect=w/h;
+      const projection=[f/aspect,0,0,0, 0,f,0,0, 0,0,(far+near)/(near-far),-1, 0,0,(2*far*near)/(near-far),0];
+      const vp=multiply(projection,viewMatrix(eye));
+      const draw=(buffer:WebGLBuffer,matrix:number[],mode:number,count:number)=>{gl!.bindBuffer(gl!.ARRAY_BUFFER,buffer);gl!.vertexAttribPointer(positionLocation,3,gl!.FLOAT,false,24,0);gl!.vertexAttribPointer(colorLocation,3,gl!.FLOAT,false,24,12);gl!.uniformMatrix4fv(mvpLocation,false,new Float32Array(matrix));gl!.drawArrays(mode,0,count);};
+      draw(axisBuffer!,vp,gl.LINES,6);
+      const rad=Math.PI/180;
+      const model=multiply(translation(value('[data-tr-pos-x]',1),value('[data-tr-pos-y]',1),value('[data-tr-pos-z]',0)),multiply(rotateY(value('[data-tr-rot-y]',-25)*rad),multiply(rotateX(value('[data-tr-rot-x]',25)*rad),multiply(rotateZ(value('[data-tr-rot-z]',0)*rad),scaling(value('[data-tr-scale-x]',1),value('[data-tr-scale-y]',1),value('[data-tr-scale-z]',1))))));
+      draw(cubeBuffer!,multiply(vp,model),gl.TRIANGLES,36);
+    };
+    const update = () => {
+      if (kind === 'prs') {
+        const mode=root.querySelector<HTMLButtonElement>('[data-tr-mode][aria-pressed="true"]')?.dataset.trMode||'2d';
+        root.querySelectorAll<HTMLElement>('[data-tr-mode-panel]').forEach(panel=>{panel.hidden=panel.dataset.trModePanel!==mode;});
+        if(mode==='2d') {
+          const x=value('[data-tr-x]',1), y=value('[data-tr-y]',1), angle=value('[data-tr-rotation]',30), scale=value('[data-tr-scale]',1);
+          root.querySelector<HTMLElement>('[data-tr-cube]')!.style.transform='translate('+(x*18)+'px,'+(-y*18)+'px) rotate('+(-angle)+'deg) scale('+scale+')';
+          out('[data-tr-x-out]',String(x)); out('[data-tr-y-out]',String(y)); out('[data-tr-rotation-out]',angle+'°'); out('[data-tr-scale-out]',scale.toFixed(1)+'×');
+          if(readout) readout.textContent='2D model · Position ('+x+', '+y+', 0) · Rotation Z '+angle+'° · Uniform scale '+scale.toFixed(1)+'.';
+        } else {
+          const px=value('[data-tr-pos-x]',1), py=value('[data-tr-pos-y]',1), pz=value('[data-tr-pos-z]',0);
+          const rx=value('[data-tr-rot-x]',25), ry=value('[data-tr-rot-y]',-25), rz=value('[data-tr-rot-z]',0);
+          const sx=value('[data-tr-scale-x]',1), sy=value('[data-tr-scale-y]',1), sz=value('[data-tr-scale-z]',1);
+          [['[data-tr-pos-x-out]',String(px)],['[data-tr-pos-y-out]',String(py)],['[data-tr-pos-z-out]',String(pz)],['[data-tr-rot-x-out]',rx+'°'],['[data-tr-rot-y-out]',ry+'°'],['[data-tr-rot-z-out]',rz+'°'],['[data-tr-scale-x-out]',sx.toFixed(1)],['[data-tr-scale-y-out]',sy.toFixed(1)],['[data-tr-scale-z-out]',sz.toFixed(1)]].forEach(([selector,text])=>out(selector,text));
+          out('[data-tr-camera-yaw-out]',value('[data-tr-camera-yaw]',35)+'°'); out('[data-tr-camera-pitch-out]',value('[data-tr-camera-pitch]',25)+'°'); out('[data-tr-camera-distance-out]',String(value('[data-tr-camera-distance]',9)));
+          if(readout) readout.textContent='3D model · Position ('+px+', '+py+', '+pz+') · Rotation ('+rx+'°, '+ry+'°, '+rz+'°) · Scale ('+sx.toFixed(1)+', '+sy.toFixed(1)+', '+sz.toFixed(1)+').';
+          requestAnimationFrame(render3d);
+        }
+      }
+      if (kind === 'parent-child') {
+        const px=value('[data-tr-px]',0), py=value('[data-tr-py]',0), angle=value('[data-tr-prot]',0), scale=value('[data-tr-pscale]',1), cx=value('[data-tr-cx]',1), cy=value('[data-tr-cy]',0), rad=angle*Math.PI/180;
+        const wx=px+scale*(Math.cos(rad)*cx-Math.sin(rad)*cy), wy=py+scale*(Math.sin(rad)*cx+Math.cos(rad)*cy);
+        root.querySelector<HTMLElement>('[data-tr-parent]')!.style.transform='translate('+(px*25)+'px,'+(-py*25)+'px) rotate('+(-angle)+'deg) scale('+scale+')';
+        const child=root.querySelector<HTMLElement>('[data-tr-child]')!; child.style.left=(cx*25)+'px'; child.style.top=(-cy*25)+'px';
+        [['[data-tr-px-out]',px],['[data-tr-py-out]',py],['[data-tr-prot-out]',angle+'°'],['[data-tr-pscale-out]',scale.toFixed(1)+'×'],['[data-tr-cx-out]',cx],['[data-tr-cy-out]',cy]].forEach(([s,v])=>out(String(s),String(v)));
+        if(readout) readout.textContent='Child local ('+cx+', '+cy+', 0) → world ('+wx.toFixed(2)+', '+wy.toFixed(2)+', 0). Assumes XY motion, uniform parent scale, and no 3D shear.';
+      }
+      if (kind === 'local-world') {
+        const angle=value('[data-tr-space-rotation]',45), space=root.querySelector<HTMLButtonElement>('[data-tr-space][aria-pressed="true"]')?.dataset.trSpace||'Local';
+        const object=root.querySelector<HTMLElement>('[data-tr-object]')!;
+        object.style.transform='rotate('+(-angle)+'deg)';
+        const cancel=space==='Global'?angle:0;
+        object.querySelector<HTMLElement>('i')!.style.transform='rotate('+cancel+'deg)';
+        object.querySelector<HTMLElement>('b')!.style.transform='rotate('+(-90+cancel)+'deg)';
+        root.querySelector<HTMLElement>('.tr-space-stage')!.dataset.space=space; out('[data-tr-space-rotation-out]',angle+'°');
+        if(readout) readout.textContent=space==='Local'?'Local handles rotate with the selected object; moving right follows its local right axis.':'World handles stay aligned to scene axes; moving right follows world X.';
+      }
+      if (kind === 'pivot') {
+        const mode=root.querySelector<HTMLButtonElement>('[data-tr-pivot][aria-pressed="true"]')?.dataset.trPivot||'Pivot', angle=value('[data-tr-model-rotation]',30);
+        root.querySelector<HTMLElement>('[data-tr-handle]')!.dataset.mode=mode; root.querySelector<HTMLElement>('[data-tr-pivot-label]')!.textContent=mode==='Pivot'?'The handle sits at the Transform origin.':'The handle sits at the selected bounds center.';
+        root.querySelector<HTMLElement>('[data-tr-model]')!.style.transform='rotate('+(-angle)+'deg)'; out('[data-tr-model-rotation-out]',angle+'°');
+        if(readout) readout.textContent='Pivot/Center changes the Scene tool handle position. Only the actual model origin changes how its mesh rotates.';
+      }
+    };
+    initWebGL();
+    if(canvas&&gl&&'ResizeObserver' in window) new ResizeObserver(render3d).observe(canvas);
+    new MutationObserver(render3d).observe(document.documentElement,{attributes:true,attributeFilter:['data-theme']});
+    root.addEventListener('input',update);
+    root.addEventListener('click',(event)=>{
+      const button=(event.target as HTMLElement).closest<HTMLButtonElement>('[data-tr-space], [data-tr-pivot], [data-tr-mode]'); if(!button)return;
+      const selector=button.hasAttribute('data-tr-space')?'[data-tr-space]':button.hasAttribute('data-tr-pivot')?'[data-tr-pivot]':'[data-tr-mode]';
+      root.querySelectorAll<HTMLButtonElement>(selector).forEach(item=>item.setAttribute('aria-pressed',String(item===button))); update();
+    });
+    root.querySelector<HTMLButtonElement>('[data-tr-reset]')?.addEventListener('click',()=>{
+      if(kind==='prs') {
+        const mode=root.querySelector<HTMLButtonElement>('[data-tr-mode][aria-pressed="true"]')?.dataset.trMode||'2d';
+        root.querySelectorAll<HTMLInputElement>('[data-tr-mode-panel="'+mode+'"] input[type=range]').forEach(input=>input.value=input.defaultValue);
+      } else root.querySelectorAll<HTMLInputElement>('input[type=range]').forEach(input=>input.value=input.defaultValue);
+      root.querySelectorAll<HTMLButtonElement>('[data-tr-space], [data-tr-pivot]').forEach(button=>button.setAttribute('aria-pressed',String(button.dataset.trSpace==='Local'||button.dataset.trPivot==='Pivot'))); update();
+    });
+    update();
+  });
+</script>
+
+<style>
+  .tr-visual{margin:16px 0 22px;padding:15px;border:1px solid var(--border);border-radius:10px;background:var(--bg-elev);color:var(--text);min-width:0}.tr-head{display:flex;align-items:center;justify-content:space-between;color:var(--accent);font-size:11px;font-weight:750;letter-spacing:.08em;text-transform:uppercase}.tr-head button,.tr-visual button{min-height:34px;padding:6px 10px;border:1px solid var(--border);border-radius:7px;background:var(--bg-soft);color:var(--text);font:600 12px var(--font-sans);cursor:pointer}.tr-caption{margin:6px 0 12px!important;color:var(--text-muted);font-size:12px;line-height:1.45}
+  .tr-mode-switch{display:inline-flex;gap:4px;margin:0 0 10px;padding:3px;border:1px solid var(--border);border-radius:9px;background:var(--bg-soft)}.tr-mode-switch button{min-width:52px}.tr-mode-switch button[aria-pressed=true]{border-color:var(--accent);background:var(--accent-soft);color:var(--accent)}[data-tr-mode-panel][hidden]{display:none!important}.tr-2d-note,.tr-3d-note{margin:8px 0 0!important;color:var(--text-muted);font-size:11px;line-height:1.5}.tr-3d-panel{min-width:0}
+  .tr-prs-stage,.tr-parent-stage,.tr-space-stage{position:relative;display:grid;place-items:center;min-height:190px;overflow:hidden;border:1px solid var(--border);border-radius:8px;background-color:var(--bg-soft);background-image:radial-gradient(var(--border-strong) .7px,transparent .7px);background-size:16px 16px}.tr-axis-x,.tr-axis-y{position:absolute;background:#e87570}.tr-axis-x{left:50%;right:5%;top:50%;height:2px}.tr-axis-y{top:5%;bottom:10%;left:50%;width:2px;background:#48ad7f}.tr-origin{position:absolute;left:51%;top:52%;color:var(--text-muted);font:10px var(--font-mono)}
+  .tr-cube{position:absolute;left:50%;top:50%;display:grid;place-items:center;width:54px;height:54px;margin:-27px;border:2px solid var(--accent);border-radius:8px;background:var(--accent-soft);color:var(--accent);font-size:11px;font-weight:700;transition:transform .16s ease}
+  .tr-prs-3d-stage{position:relative;display:grid;place-items:center;min-height:280px;overflow:hidden;perspective:620px;perspective-origin:50% 48%;border:1px solid var(--border);border-radius:8px;background-color:var(--bg-soft);background-image:radial-gradient(var(--border-strong) .7px,transparent .7px);background-size:17px 17px;transform-style:preserve-3d}.tr-cube-3d{position:absolute;left:50%;top:50%;width:84px;height:84px;margin:-42px;transform-style:preserve-3d;transform-origin:center;transition:transform .2s cubic-bezier(.2,.7,.25,1)}.tr-face{position:absolute;inset:0;display:grid;place-items:center;border:1px solid color-mix(in srgb,var(--accent) 75%,var(--text));background:color-mix(in srgb,var(--accent) 22%,var(--bg-elev));color:var(--text);font:650 10px var(--font-sans);backface-visibility:hidden;box-shadow:inset 0 0 18px color-mix(in srgb,var(--accent) 15%,transparent)}.tr-face-front{transform:translateZ(42px)}.tr-face-back{transform:rotateY(180deg) translateZ(42px);background:color-mix(in srgb,#6275bd 24%,var(--bg-elev))}.tr-face-right{transform:rotateY(90deg) translateZ(42px);background:color-mix(in srgb,#e87570 24%,var(--bg-elev))}.tr-face-left{transform:rotateY(-90deg) translateZ(42px);background:color-mix(in srgb,#48ad7f 24%,var(--bg-elev))}.tr-face-top{transform:rotateX(90deg) translateZ(42px);background:color-mix(in srgb,#e3bd58 28%,var(--bg-elev))}.tr-face-bottom{transform:rotateX(-90deg) translateZ(42px);background:color-mix(in srgb,#5d91db 26%,var(--bg-elev))}.tr-origin-3d{position:absolute;left:calc(50% - 7px);top:calc(50% + 55px);z-index:1;color:var(--text-muted);font:9px var(--font-mono)}.tr-axis-3d{position:absolute;z-index:2;color:var(--text);font:700 10px var(--font-mono)}.tr-axis-3d:before{position:absolute;content:'';display:block}.tr-axis-3d-x{top:calc(50% - 5px);left:calc(50% + 92px);color:#e87570}.tr-axis-3d-x:before{top:5px;right:10px;width:min(29vw,180px);border-top:2px solid #e87570}.tr-axis-3d-y{top:8%;left:calc(50% + 4px);color:#48ad7f}.tr-axis-3d-y:before{left:4px;top:12px;height:calc(40vh - 90px);max-height:100px;border-left:2px solid #48ad7f}.tr-axis-3d-z{top:calc(50% - 58px);left:calc(50% - 130px);color:#5d91db}.tr-axis-3d-z:before{top:14px;left:8px;width:95px;border-top:2px solid #5d91db;transform:rotate(-34deg);transform-origin:left center}.tr-3d-controls{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:9px;margin-top:11px}.tr-3d-controls fieldset{display:grid;gap:7px;min-width:0;margin:0;padding:9px;border:1px solid var(--border);border-radius:8px;background:var(--bg-soft)}.tr-3d-controls legend{padding:0 4px;color:var(--text-muted);font-size:10px;font-weight:650}.tr-3d-controls label{display:grid;grid-template-columns:14px minmax(0,1fr) 36px;align-items:center;gap:5px;color:var(--text-muted);font:600 10px var(--font-mono)}.tr-3d-controls input{width:100%;min-width:0;accent-color:var(--accent)}.tr-3d-controls output{color:var(--accent);text-align:right;font:500 10px var(--font-mono)}
+  .tr-controls{display:grid;grid-template-columns:1fr 1fr;gap:9px 14px;margin-top:12px}.tr-controls label,.tr-rotate-control{display:grid;grid-template-columns:auto 1fr auto;align-items:center;gap:8px;color:var(--text-muted);font-size:11px}.tr-controls input,.tr-rotate-control input{width:100%;accent-color:var(--accent)}.tr-controls output,.tr-rotate-control output{min-width:38px;color:var(--accent);font:600 11px var(--font-mono);text-align:right}.tr-readout{margin:11px 0 0!important;padding:9px 11px;border-radius:6px;background:var(--bg-soft);color:var(--text);font:500 12px/1.55 var(--font-mono);overflow-wrap:anywhere}
+  .tr-parent{position:absolute;left:50%;top:50%;width:20px;height:20px;border:2px solid var(--accent);border-radius:50%;background:var(--accent-soft);transform-origin:0 0;transition:transform .16s ease}.tr-parent>span{position:absolute;left:-28px;top:-24px;width:64px;color:var(--accent);font:600 10px var(--font-sans)}.tr-parent:after{content:'';position:absolute;left:10px;top:8px;width:34px;height:2px;background:#e87570}.tr-child{position:absolute;width:19px;height:19px;border:2px solid var(--info);border-radius:50%;background:var(--bg);color:var(--text);font:500 7px/15px var(--font-sans);text-align:center}
+  .tr-space-object{position:absolute;left:50%;top:50%;display:grid;place-items:center;width:92px;height:60px;margin:-30px -46px;border:1px solid var(--accent);border-radius:8px;background:var(--accent-soft);color:var(--text);font:600 10px var(--font-sans);transition:transform .15s ease}.tr-space-object i,.tr-space-object b{position:absolute;left:50%;top:50%;width:46px;height:2px;background:#e87570;transform-origin:left center}.tr-space-object b{background:#48ad7f;transform:rotate(-90deg)}.tr-space-stage[data-space=Local] .tr-space-object i,.tr-space-stage[data-space=Local] .tr-space-object b{transform:rotate(-45deg)}.tr-legend{position:absolute;bottom:8px;left:9px;color:var(--text-muted);font:10px var(--font-mono)}
+  .tr-space-controls [role=group],.tr-pivot-panel [role=group]{display:flex;gap:6px}.tr-space-controls button[aria-pressed=true],.tr-visual button[aria-pressed=true]{border-color:var(--accent);background:var(--accent-soft);color:var(--accent)}
+  .tr-pivot-grid{display:grid;grid-template-columns:1fr 1fr;gap:10px}.tr-pivot-panel{display:grid;align-content:start;gap:9px;padding:10px;border:1px solid var(--border);border-radius:8px;background:var(--bg-soft)}.tr-pivot-panel>strong{font-size:12px}.tr-pivot-panel>small{color:var(--text-muted);font-size:11px;line-height:1.4}.tr-pivot-panel button{flex:1}
+  .tr-pivot-stage{position:relative;display:grid;place-items:center;height:125px;border:1px solid var(--border);border-radius:6px;background:var(--bg-elev);overflow:hidden}.tr-pivot-shape{width:55px;height:55px;border:1px solid var(--accent);border-radius:6px;background:var(--accent-soft);transform:rotate(25deg)}.tr-pivot-dot{position:absolute;left:calc(50% - 38px);top:50%;width:9px;height:9px;border:2px solid #ef756e;border-radius:50%;background:var(--bg)}.tr-pivot-dot[data-mode=Center]{left:calc(50% - 4px)}.tr-model{position:absolute;left:calc(50% - 5px);top:50%;width:55px;height:40px;border:1px solid var(--info);border-radius:6px;background:color-mix(in srgb,var(--info) 15%,var(--bg-elev));transform-origin:5px 20px;transition:transform .15s ease}.tr-model span{display:grid;place-items:center;height:100%;font-size:9px}.tr-model i{position:absolute;left:0;top:18px;width:7px;height:7px;border-radius:50%;background:#ef756e}.tr-origin-dot{position:absolute;left:calc(50% - 8px);top:calc(50% - 8px);color:#ef756e;font:8px var(--font-mono)}.tr-orbit-line{position:absolute;left:calc(50% - 35px);top:calc(50% - 30px);width:70px;height:60px;border:1px dashed var(--border-strong);border-radius:50%}
+  .tr-visual button:focus-visible,.tr-visual input:focus-visible{outline:2px solid var(--accent);outline-offset:2px}
+  .tr-prs-3d-stage{position:relative;display:block;height:300px;min-height:260px;max-height:360px;overflow:hidden;border:1px solid var(--border);border-radius:8px;background:var(--bg-soft)}
+  .tr-prs-3d-stage canvas{display:block;width:100%;height:100%}
+  .tr-prs-3d-stage [hidden]{display:none!important}
+  .tr-webgl-fallback{position:absolute;inset:16px;display:grid;place-items:center;margin:0;padding:16px;border:1px dashed var(--border-strong);border-radius:8px;background:var(--bg-elev);color:var(--text-muted);text-align:center;font-size:13px}
+  .tr-axis-legend{display:flex;justify-content:flex-end;gap:9px;margin:6px 2px 0!important;color:var(--text-muted);font-size:10px}
+  .tr-axis-legend .x{color:#e87570}.tr-axis-legend .y{color:#48ad7f}.tr-axis-legend .z{color:#5d91db}
+  .tr-result{margin-top:12px;padding:9px 11px;border:1px solid var(--border);border-radius:7px;background:var(--bg-soft)}.tr-result>strong{color:var(--text-muted);font-size:10px;letter-spacing:.06em;text-transform:uppercase}.tr-result .tr-readout{margin-top:5px!important}
+  .tr-3d-controls{grid-template-columns:repeat(4,minmax(0,1fr))}.tr-3d-controls fieldset{align-content:start}.tr-3d-controls .tr-camera-controls{grid-column:span 1}
+  @media(max-width:700px){.tr-3d-controls{grid-template-columns:1fr}.tr-prs-3d-stage{min-height:240px}.tr-axis-3d-x:before{width:24vw}.tr-axis-3d-z:before{width:65px}}
+  @media(max-width:620px){.tr-visual{padding:11px}.tr-controls,.tr-pivot-grid{grid-template-columns:1fr}.tr-prs-stage,.tr-parent-stage,.tr-space-stage{min-height:165px}}
+  @media(prefers-reduced-motion:reduce){.tr-visual *{transition:none!important;animation:none!important}}
+</style>
+

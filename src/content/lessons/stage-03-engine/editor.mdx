@@ -1,0 +1,238 @@
+---
+topic: stage-03-engine/editor
+minutes: 24
+description: Learn the Unity Editor workspace, Scene navigation and tools, Play Mode, and essential Editor settings.
+level: beginner
+---
+
+import Subtopic from '../../../components/Subtopic.astro';
+import Def from '../../../components/lesson/Def.astro';
+import Points from '../../../components/lesson/Points.astro';
+import Callout from '../../../components/Callout.astro';
+import Mistake from '../../../components/Mistake.astro';
+import Exercise from '../../../components/Exercise.astro';
+import Quiz from '../../../components/Quiz.astro';
+import Question from '../../../components/Question.astro';
+import EditorSubtopicReader from '../../../components/lesson/EditorSubtopicReader.astro';
+import EditorLearningDemo from '../../../components/lesson/EditorLearningDemo.astro';
+import EditorWindowsFigure from '../../../components/lesson/EditorWindowsFigure.astro';
+
+<EditorSubtopicReader topicId="stage-03-engine/editor">
+
+<Subtopic id="stage-03-engine/editor/windows-workspace">
+
+<Def>The Unity Editor is the workspace where you build scenes, organize project assets, adjust object settings, and test a game. Its windows can be docked, resized, or grouped as tabs.</Def>
+
+### Key windows
+
+| Window | What it is for | Try this |
+|---|---|---|
+| **Scene** | Edit and arrange objects in the open scene. | Select and move a Cube. |
+| **Game** | Preview the image rendered by the active Camera. | Press Play and inspect the camera view. |
+| **Hierarchy** | List GameObjects in the open scene and their parent-child order. | Select `Main Camera`. |
+| **Inspector** | Show components and settings for the selected object, asset, or setting. | Read the Cube's Transform. |
+| **Project** | Browse assets stored in the project, such as scenes, scripts, and materials. | Find the scene asset. |
+| **Console** | Show logs, warnings, and errors from Unity and scripts. | Open an error to inspect its source. |
+
+<EditorWindowsFigure />
+
+<EditorLearningDemo kind="windows" title="Explore the Editor workspace" description="Select a window label to learn its role. The authentic screenshot above shows one real layout; the panel map here is a simplified interactive guide." />
+
+### Layouts and docking
+
+**Layout** means how Editor windows are arranged. Drag a window tab toward a highlighted docking target to place it beside, above, or below another window; tabs let multiple windows share one area. A layout changes your workspace, not the scene or its GameObjects.
+
+<EditorLearningDemo kind="layouts" title="Compare two workspace layouts" description="Switch between side-by-side and tabbed Scene/Game views. This simplified diagram demonstrates docking behavior, not an exact Unity window layout." />
+
+### Unity steps
+
+1. Select a GameObject in **Hierarchy** and watch the **Inspector** update.
+2. Compare **Scene** (editing workspace) with **Game** (Camera output).
+3. Open **Project** and find a scene or script asset; those assets are not the same list as scene objects in Hierarchy.
+4. Open **Console** and distinguish a log, warning, and error by its icon and message.
+5. Drag a window tab and release it over a highlighted dock target. Use the **Layout** menu to restore a preset if needed.
+
+**Expected result:** You can locate each window by its task and arrange the workspace without changing the scene contents.
+
+<Mistake n={1} title="Confusing Hierarchy with Project">
+  <div slot="wrong">Looking for a Cube in the Project window or a script asset in Hierarchy.</div>
+  <div slot="right">Hierarchy lists GameObjects in the open scene; Project lists files and assets in the project.</div>
+  The two windows show different kinds of things.
+</Mistake>
+
+<Points>
+
+- Selecting an object in Hierarchy normally changes what the Inspector shows, unless that Inspector is locked.
+- Scene is for editing; Game previews the active Camera's rendered view.
+- Layout presets and exact menu positions can differ by operating system and Editor version.
+
+</Points>
+
+</Subtopic>
+
+<Subtopic id="stage-03-engine/editor/scene-navigation-tools">
+
+<Def>Scene navigation changes your view of the scene. Transform tools change the selected GameObject.</Def>
+
+### Navigate without moving objects
+
+| Action | Common control | What changes |
+|---|---|---|
+| **Pan** | Hand/View tool drag or the platform's pan gesture | Scene view camera shifts sideways or vertically. |
+| **Orbit** | Hold `Alt` (Windows) or `Option` (macOS) and left-drag in a 3D Scene view | Scene view camera circles its view pivot. |
+| **Zoom** | Mouse wheel or supported trackpad gesture | Scene view camera moves closer or farther. |
+| **Frame selected** | Select an object, point at Scene view, press `F` | Scene view camera centers on the selection. |
+
+Gestures can vary with input device and preferences. The Scene Gizmo provides visible view-orientation controls. If an object seems to disappear, select it in Hierarchy and press `F` with the pointer over Scene.
+
+### Move, Rotate, and Scale
+
+Select a GameObject to show its transform handle, or **gizmo**. Use `W` for Move, `E` for Rotate, and `R` for Scale. Dragging a handle changes the selected object's Transform; choosing the View/Hand tool navigates the Scene view instead.
+
+| Setting | What it changes | Example |
+|---|---|---|
+| **Pivot / Center** | Where the transform handle is placed | Pivot uses the object's pivot; Center uses the center of its visible bounds. |
+| **Local / Global** | Which axes orient the handle | Local follows the object's rotation; Global follows the scene axes. |
+
+These are separate choices: Pivot/Center changes handle position; Local/Global changes its orientation.
+
+<EditorLearningDemo kind="navigation" title="Explore the transform gizmo" description="Choose Move, Rotate, or Scale; rotate the sample Cube and compare Local/Global axes and Pivot/Center handle positions." />
+
+### Unity steps
+
+1. Select a Cube in Hierarchy. Create one from the GameObject menu if needed.
+2. Put the pointer over Scene and press `F` to frame it.
+3. Press `W`, `E`, and `R` to choose Move, Rotate, and Scale. Drag one handle and observe the Inspector's Transform values.
+4. Rotate the Cube, then compare Local and Global orientation.
+5. Switch Pivot and Center; the handle position changes, but the Cube's geometry does not.
+6. Orbit the Scene view without dragging a gizmo; the viewpoint changes while the Cube's Transform stays the same.
+
+**Expected result:** Scene navigation changes only the view. A transform handle changes the selected object's position, rotation, or scale.
+
+<Mistake n={2} title="Moving the view when you meant to move the object">
+  <div slot="wrong">Orbiting the Scene view and expecting the selected Cube to rotate.</div>
+  <div slot="right">Check the Cube's Transform values. Use a transform tool and drag its handle to edit the object.</div>
+  The Scene view camera and selected GameObject are different things.
+</Mistake>
+
+<Mistake n={3} title="Mixing up Pivot/Center and Local/Global">
+  <div slot="wrong">Choosing Center to align the gizmo with world axes.</div>
+  <div slot="right">Use Pivot/Center for handle position and Local/Global for handle orientation.</div>
+  Each toggle controls a different part of the handle.
+</Mistake>
+
+<Exercise n={1} tier="apply" title="Recover a lost object">
+  The Cube is listed in Hierarchy but is outside the current Scene view. What should you do?
+  <div slot="hints">Think of the command that centers the Scene view on a selection.</div>
+  <div slot="solution">Select the Cube, point at the Scene view, and press `F` to frame it.</div>
+</Exercise>
+
+</Subtopic>
+
+<Subtopic id="stage-03-engine/editor/play-mode-settings">
+
+<Def>Play Mode runs the project inside the Editor so you can test it. Scene changes made while it is running are temporary and are normally reverted when you stop.</Def>
+
+### Before, during, and after a test
+
+| State | What to expect |
+|---|---|
+| **Before** | Edit Mode shows the scene values you can save. Note an object's Transform value before testing. |
+| **During** | Press Play and test in Game view. Runtime changes to scene objects are temporary. |
+| **After** | Stop Play Mode. Unity restores the scene state from before the test; reapply desired changes in Edit Mode and save. |
+
+<figure class="unity-shot">
+  <img src="https://connect-mediagw.unity.com/h1/20250821/learn/images/ab4655ee-8e86-4a2a-9d78-1f895ac9e51a_4.4_-_Change_your_Playmode_tint_color.png" alt="Unity 6.3 Preferences screenshot showing the Editor tint used to identify Play Mode" loading="lazy" />
+  <figcaption>A Play Mode tint can make the running test state easier to recognize. Source: <a href="https://learn.unity.com/tutorial/unity-editor-tips-and-tricks?version=6.3" target="_blank" rel="noopener">Unity Learn — Editor Tips and Tricks</a>.</figcaption>
+</figure>
+
+<EditorLearningDemo kind="play-mode" title="See the Play Mode reset" description="Enter the simulated test, change the Cube value, then stop. This demonstration models the Editor workflow; it does not control Unity." />
+
+### Inspector: Normal and Debug
+
+Normal mode is the usual Inspector for components and custom controls. Debug mode also shows lower-level and private properties; what can be edited depends on the selected item and field. It is not a code debugger and does not provide breakpoints.
+
+<figure class="unity-shot">
+  <img src="https://connect-mediagw.unity.com/h1/20250821/learn/images/41f7c31d-547c-45f6-a636-1228d003b450_4.6_-_The_Inspector_window_s_hidden_features-4.6.1.png" alt="Unity 6.3 Inspector screenshot from the Editor Tips and Tricks tutorial" loading="lazy" />
+  <figcaption>Use the Inspector's More menu to switch between Normal and Debug. Source: <a href="https://learn.unity.com/tutorial/unity-editor-tips-and-tricks?version=6.3" target="_blank" rel="noopener">Unity Learn — Editor Tips and Tricks</a>.</figcaption>
+</figure>
+
+<EditorLearningDemo kind="inspector" title="Compare Inspector modes" description="Switch between a simplified Normal Inspector and Debug view. The demo is illustrative; exact fields depend on the selected component." />
+
+### Preferences or Project Settings?
+
+Use **Preferences** for personal Editor choices on this computer. Use **Project Settings** for configuration that belongs to this project and may be shared with collaborators.
+
+| Preferences — my Editor | Project Settings — this project |
+|---|---|
+| Editor theme, external script editor, personal tool behavior | Input handling, quality, graphics, physics, platform behavior |
+
+On Windows, these are commonly under **Edit → Preferences** and **Edit → Project Settings**. On macOS, Preferences may appear as **Unity → Settings**. Menu wording can differ; use menu search if needed.
+
+<figure class="unity-shot">
+  <img src="https://connect-mediagw.unity.com/h1/20250821/learn/images/e8892a63-0534-4e68-b934-da20e8ddd48b_4.5_-_Disable_reloading_domain_when_entering_Play_mode_.png" alt="Unity 6.3 Project Settings screenshot showing Editor Play Mode options" loading="lazy" />
+  <figcaption>Project-level Editor Play Mode options. Source: <a href="https://learn.unity.com/tutorial/unity-editor-tips-and-tricks?version=6.3" target="_blank" rel="noopener">Unity Learn — Editor Tips and Tricks</a>.</figcaption>
+</figure>
+
+<EditorLearningDemo kind="settings" title="Choose the right settings window" description="Choose a setting and classify it as a personal Editor preference or a project-wide setting." />
+
+### Unity steps
+
+1. In Edit Mode, select a Cube and note Position X in the Inspector.
+2. Press **Play**, test the scene, then stop. If you changed the Cube during the run, check that the value returned to its saved state.
+3. Reapply a change you want to keep in Edit Mode and save the scene.
+4. Open the Inspector's More menu (`⋮`), choose **Debug** to inspect serialized data, then choose **Normal** to return.
+5. Open Preferences/Settings for a personal Editor choice, and Project Settings for project behavior such as quality or input handling.
+
+**Expected result:** Stopping Play Mode restores the pre-test scene state. Inspector Debug changes how data is displayed; Preferences and Project Settings contain different kinds of configuration.
+
+<Mistake n={4} title="Expecting Play Mode edits to be saved">
+  <div slot="wrong">Move an object while playing, stop, and assume the new scene value remains.</div>
+  <div slot="right">Stop Play Mode, repeat the change in Edit Mode, and save the scene.</div>
+  Play Mode is a test session; runtime state is not automatically written into the scene asset.
+</Mistake>
+
+<Mistake n={5} title="Treating Inspector Debug as a code debugger">
+  <div slot="wrong">Expecting Inspector Debug mode to pause C# execution at a breakpoint.</div>
+  <div slot="right">Use a configured IDE for code breakpoints. Inspector Debug displays component data.</div>
+  The shared word “Debug” refers to different tools here.
+</Mistake>
+
+<Exercise n={2} tier="apply" title="Keep a test change">
+  You moved a platform during Play Mode and want to keep its new position. What should you do?
+  <div slot="hints">Make the intended change while the scene is editable.</div>
+  <div slot="solution">Stop Play Mode, move the platform in Edit Mode, and save the scene.</div>
+</Exercise>
+
+<Exercise n={3} tier="apply" title="Find a setting">
+  Where would you look for the Editor theme? Where would you look for project quality settings?
+  <div slot="hints">Ask whether the choice belongs to your Editor or to the project.</div>
+  <div slot="solution">Editor theme: Preferences/Settings. Project quality: Project Settings.</div>
+</Exercise>
+
+### Check your understanding
+
+<Quiz>
+  <Question n={1} q="Which window previews the image rendered by the active Camera?" options={['Scene','Game','Project']} answer={1}>Game view previews the Camera output.</Question>
+  <Question n={2} q="Which pair changes the gizmo's position and orientation, respectively?" options={['Local/Global, then Pivot/Center','Pivot/Center, then Local/Global','Scene/Game']} answer={1}>Pivot/Center controls handle position; Local/Global controls handle orientation.</Question>
+  <Question n={3} q="What should you do to keep a scene change made during a Play Mode test?" options={['Leave Play Mode running','Stop, make the change in Edit Mode, and save','Switch the Console layout']} answer={1}>Changes made during Play Mode are temporary. Reapply them in Edit Mode and save.</Question>
+  <Question n={4} q="Where should you look for script errors and warnings?" options={['Console','Project','Game']} answer={0}>The Console reports logs, warnings, and errors.</Question>
+  <Question n={5} q="Where do project quality settings belong?" options={['Preferences','Project Settings','Scene view']} answer={1}>Quality settings configure the project.</Question>
+</Quiz>
+
+### Recap
+
+Use the Scene view to edit and the Game view to preview. Hierarchy lists scene objects; Project lists assets; Inspector shows the selected item's data; Console reports messages. Navigate the Scene view separately from moving an object with transform tools. Play Mode is temporary. Preferences are personal to your Editor, while Project Settings belong to the project.
+
+### Official Unity references
+
+- [Unity 6.3 Editor interface](https://docs.unity.com/en-us/engine/6000.3/manual/unity-editor)
+- [Unity 6.3 Editor windows and views](https://docs.unity.com/en-us/engine/6000.3/manual/unity-editor/editor-windows-views-reference)
+- [Unity 6.3 Gizmos and handles](https://docs.unity.com/en-us/engine/6000.3/manual/unity-editor/editor-windows-views-reference/gizmos-and-handles)
+- [Unity 6.3 Editor settings](https://docs.unity.com/en-us/engine/6000.3/manual/unity-editor/editor-settings-reference)
+- [Unity Learn: Set up the Editor (Unity 6.3)](https://learn.unity.com/tutorial/set-up-the-unity-editor?version=6.3)
+- [Unity Learn: Editor Tips and Tricks (Unity 6.3)](https://learn.unity.com/tutorial/unity-editor-tips-and-tricks?version=6.3)
+
+</Subtopic>
+
+</EditorSubtopicReader>

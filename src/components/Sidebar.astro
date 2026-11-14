@@ -2,6 +2,8 @@
 import { stages, stageUrl, topicUrl, stageName, trackKey, groupTopics, displayTitle } from '../lib/roadmap';
 import { getCollection } from 'astro:content';
 import DrawerNav from './DrawerNav.astro';
+import SidebarSubtopics from './SidebarSubtopics.astro';
+import { encodeProgressGroups, partsForTopic, progressGroupsForTopicId } from '../lib/courses';
 
 interface Props { currentStage?: string; currentTopic?: string }
 const { currentStage, currentTopic } = Astro.props;
@@ -11,7 +13,7 @@ const lessonIds = new Set((await getCollection('lessons')).map((l) => l.data.top
 <aside class="sidebar" id="sidebar" aria-label="Site and roadmap navigation">
   <DrawerNav currentStage={currentStage} />
 
-  <div class="side-label">Roadmap · 14 stages</div>
+  <div class="side-label">Roadmap · {stages.length} stages</div>
   <div class="sidebar-search">
     <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/></svg>
     <label class="sr-only" for="side-filter">Filter topics</label>
@@ -35,22 +37,37 @@ const lessonIds = new Set((await getCollection('lessons')).map((l) => l.data.top
             {groupTopics(stage).map((g) => (
               <>
                 {g.label && <div class="side-group">{g.label}</div>}
-                {g.topics.map((t) => (
+                {g.topics.map((t) => {
+                  const progressGroups = progressGroupsForTopicId(t.id);
+                  const encodedProgressGroups = encodeProgressGroups(progressGroups);
+                  return (
+                  <div data-sidebar-topic-row>
+                  <div class="roadmap-topic-row">
                   <a
                     class:list={['side-topic', { 'has-lesson': lessonIds.has(t.id) }]}
                     href={topicUrl(stage, t)}
                     aria-current={t.id === currentTopic ? 'page' : undefined}
                     data-filter={`${t.num} ${t.title} ${t.subtopics.map((s) => s.title).join(' ')}`.toLowerCase()}
                     data-subs={t.subtopics.map((s) => s.id).join(',')}
+                    data-progress-units={encodedProgressGroups}
                     title={lessonIds.has(t.id) ? 'Lesson available' : 'Lesson coming soon'}
                   >
                     <span class="num">{t.num}</span>
                     <span class="t">{t.title}</span>
+                    <span class="sidebar-count" data-sidebar-count>0/{progressGroups.length}</span>
                     {t.priority === 'later' && <span class="mini-badge">Later</span>}
                     {t.priority === 'elective' && <span class="mini-badge elective">Elective</span>}
                     <span class="dot" aria-hidden="true"></span>
                   </a>
-                ))}
+                  {t.subtopics.length > 0 && <button type="button" class="roadmap-subtoggle"
+                    data-sidebar-toggle aria-expanded={String(t.id === currentTopic)}
+                    aria-controls={`roadmap-subs-${t.id}`} aria-label={`${t.title} subtopics`}>▸</button>}
+                  </div>
+                  {t.subtopics.length > 0 && <SidebarSubtopics topic={t} url={topicUrl(stage, t)}
+                    id={`roadmap-subs-${t.id}`} open={t.id === currentTopic} groups={partsForTopic(t.id)} />}
+                  </div>
+                );
+                })}
               </>
             ))}
           </div>
@@ -64,3 +81,10 @@ const lessonIds = new Set((await getCollection('lessons')).map((l) => l.data.top
     <a href="/how-to-use/">How to use this site</a>
   </div>
 </aside>
+<style>
+  .roadmap-topic-row { display: flex; align-items: center; }
+  .roadmap-topic-row .side-topic { flex: 1; min-width: 0; }
+  .roadmap-subtoggle { flex: none; padding: .35rem; border: 0; background: transparent; color: var(--text-muted); cursor: pointer; }
+  .roadmap-subtoggle[aria-expanded="true"] { transform: rotate(90deg); }
+  .sidebar-count { flex: none; color: var(--text-muted); font-size: .7rem; }
+</style>

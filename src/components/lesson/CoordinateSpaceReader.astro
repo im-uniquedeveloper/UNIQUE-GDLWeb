@@ -1,0 +1,125 @@
+---
+// Isolated reader behavior for the new Coordinate Spaces duplicate. The content and
+// progress keys still come from roadmap.json; the URL fragment selects one subtopic.
+import { getStage } from '../../lib/roadmap';
+
+interface Props { topicId: string }
+const { topicId } = Astro.props;
+const [stageId] = topicId.split('/');
+const topic = getStage(stageId)?.topics.find((t) => t.id === topicId);
+if (!topic) throw new Error(`Unknown coordinate lesson topic: ${topicId}`);
+const navData = topic.subtopics.map((s) => ({ id: s.slug, num: s.num, title: s.title }));
+---
+<div class="coordinate-reader" data-coordinate-reader data-topic-num={topic.num}
+  data-subtopics={JSON.stringify(navData)}>
+  <slot />
+  <nav class="coordinate-pager" aria-label="Coordinate Spaces subtopic navigation">
+    <a href={`#${navData[0]?.id}`} data-reader-prev hidden>← Previous subtopic</a>
+    <span data-reader-current aria-live="polite"></span>
+    <a href={`#${navData[1]?.id ?? navData[0]?.id}`} data-reader-next>Next subtopic →</a>
+  </nav>
+</div>
+
+<script>
+  type Item = { id: string; num: string; title: string };
+  document.querySelectorAll<HTMLElement>('[data-coordinate-reader]').forEach((root) => {
+    const items = JSON.parse(root.dataset.subtopics || '[]') as Item[];
+    const sections = [...root.querySelectorAll<HTMLElement>('[data-subtopic]')];
+    const heading = document.querySelector<HTMLElement>('.lesson-head h1');
+    const lessonHead = document.querySelector<HTMLElement>('.lesson-head');
+    const prev = root.querySelector<HTMLAnchorElement>('[data-reader-prev]');
+    const next = root.querySelector<HTMLAnchorElement>('[data-reader-next]');
+    const current = root.querySelector<HTMLElement>('[data-reader-current]');
+    if (!items.length || !sections.length) return;
+
+    const select = (id: string, scroll: boolean) => {
+      const index = Math.max(0, items.findIndex((item) => item.id === id));
+      const selected = items[index];
+      const section = sections.find((el) => el.id === selected.id);
+      if (!section) return;
+      root.classList.add('is-ready');
+      sections.forEach((el) => {
+        const show = el === section;
+        el.hidden = !show;
+        const part = el.closest<HTMLElement>('.lesson-part');
+        if (part) {
+          const hasSelected = part.contains(section);
+          part.hidden = !hasSelected;
+        }
+      });
+      if (heading) {
+        heading.replaceChildren();
+        const number = document.createElement('span');
+        number.className = 'n';
+        number.textContent = selected.num;
+        heading.append(number, document.createTextNode(selected.title));
+      }
+      if (lessonHead) lessonHead.dataset.lessonTitle = `${selected.num} ${selected.title}`;
+      document.title = `${selected.num} ${selected.title} · Coordinate Spaces`;
+      if (current) current.textContent = `${index + 1} of ${items.length}`;
+      if (prev) {
+        prev.hidden = index === 0;
+        prev.href = `#${items[Math.max(0, index - 1)].id}`;
+      }
+      if (next) {
+        next.hidden = index === items.length - 1;
+        next.href = `#${items[Math.min(items.length - 1, index + 1)].id}`;
+      }
+      document.querySelectorAll<HTMLAnchorElement>('[data-coordinate-child]').forEach((link) => {
+        const active = link.dataset.coordinateChild === selected.id;
+        link.classList.toggle('is-active', active);
+        if (active) link.setAttribute('aria-current', 'location');
+        else link.removeAttribute('aria-current');
+      });
+      document.querySelectorAll<HTMLElement>('[data-toc-section]').forEach((item) => {
+        item.hidden = item.dataset.tocSection !== selected.id;
+      });
+      if (scroll) {
+        const target = document.getElementById(id) ?? section;
+        target.scrollIntoView({ block: 'start', behavior: matchMedia('(prefers-reduced-motion: reduce)').matches ? 'auto' : 'smooth' });
+      }
+      document.dispatchEvent(new Event('lesson:section-changed'));
+    };
+
+    const idFromHash = () => {
+      try { return decodeURIComponent(location.hash.slice(1)); } catch { return ''; }
+    };
+    const firstId = items[0].id;
+    const sectionFor = (id: string) => document.getElementById(id)?.closest<HTMLElement>('[data-subtopic]')?.id;
+    const initialId = idFromHash();
+    if (!sectionFor(initialId)) {
+      history.replaceState(null, '', `${location.pathname}${location.search}#${firstId}`);
+    }
+    const open = (id: string, scroll: boolean) => {
+      const sectionId = sectionFor(id) ?? firstId;
+      select(sectionId, scroll && id === sectionId);
+      if (scroll && id !== sectionId && sectionFor(id)) {
+        document.getElementById(id)?.scrollIntoView({ block: 'start' });
+        document.dispatchEvent(new Event('lesson:section-changed'));
+      }
+    };
+    open(idFromHash(), false);
+    if (initialId && sectionFor(initialId) && initialId !== sectionFor(initialId)) {
+      requestAnimationFrame(() => open(initialId, true));
+    }
+    window.addEventListener('hashchange', () => open(idFromHash(), true));
+  });
+</script>
+
+<style>
+  .coordinate-reader:not(.is-ready) [data-subtopic] { content-visibility: auto; }
+  .coordinate-reader [hidden] { display: none !important; }
+  .coordinate-pager { display: flex; align-items: center; justify-content: space-between; gap: 12px; margin: 22px 0 8px; padding-top: 14px; border-top: 1px solid var(--border); font-size: 13px; }
+  .coordinate-pager a { color: var(--accent); font-weight: 650; }
+  .coordinate-pager span { color: var(--text-muted); font: 500 12px var(--font-mono); }
+  .coordinate-reader { max-width: 76ch; margin-inline: auto; font-size: 1.0625rem; line-height: 1.72; }
+  .coordinate-reader :global(h4) { margin: 2.6rem 0 .95rem; font-size: 1.22rem; line-height: 1.35; scroll-margin-top: 5rem; }
+  .coordinate-reader :global(.lb-def) { margin-bottom: 1.2rem; }
+  .coordinate-reader :global(.lb-def .lb-body) { font-size: 1rem; }
+  .coordinate-reader :global(.coordinate-shot) { margin: 1.2rem 0 1.5rem; }
+  .coordinate-reader :global(.coordinate-shot img) { display: block; width: min(100%, var(--shot-width)); height: auto; border-radius: 7px; }
+  .coordinate-reader :global(.coordinate-shot figcaption) { margin-top: .5rem; font-size: .9rem; color: var(--text-muted); }
+  :global(.docs:has(.coordinate-reader) .toc a) { font-size: .9rem; line-height: 1.45; }
+  :global(.docs:has(.coordinate-reader) .sidebar-subtopics a) { font-size: .85rem; line-height: 1.45; }
+  @media (prefers-reduced-motion: reduce) { .coordinate-pager, .coordinate-pager * { scroll-behavior: auto !important; } }
+</style>

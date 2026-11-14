@@ -1,0 +1,32 @@
+---
+import type { Topic } from '../lib/roadmap';
+import type { ResolvedPart } from '../lib/courses';
+interface Props { topic: Topic; url: string; id: string; open: boolean; groups?: ResolvedPart[] }
+const { topic, url, id, open, groups = [] } = Astro.props;
+---
+<ul class="sidebar-subtopics" id={id} hidden={!open} aria-label={`${topic.num} ${topic.title} subtopics`}>
+  {groups.length ? groups.map((group) => (
+    <li><a href={`${url}#${group.id}`} data-sidebar-subtopic data-reader-group={group.id}
+      data-reader-slugs={group.subtopics.join(',')} data-progress-refs={group.subs.map((sub) => sub.id).join(',')}
+      aria-label={`${group.title}, section ${group.num}; tracks ${group.subs.length} roadmap objectives`}>
+      <span>{topic.num}.{group.num}</span><span>{group.title}</span><span class="sub-check" aria-hidden="true">✓</span>
+      <span class="sr-only" data-sidebar-subtopic-status>Not completed</span>
+    </a></li>
+  )) : topic.subtopics.map((sub) => (
+    <li><a href={`${url}#${sub.slug}`} data-sidebar-subtopic
+      data-editor-child={['stage-03-engine/editor', 'stage-03-engine/assets', 'stage-03-engine/packages'].includes(topic.id) ? sub.slug : undefined}
+      data-coordinate-child={topic.id === 'stage-05-maths/spaces-empty' ? sub.slug : undefined} data-progress-ref={sub.id}>
+      <span>{sub.num}</span><span>{sub.title}</span><span class="sub-check" aria-hidden="true">✓</span>
+      <span class="sr-only" data-sidebar-subtopic-status>Not completed</span>
+    </a></li>
+  ))}
+</ul>
+<style>
+  .sidebar-subtopics { list-style: none; margin: 0 0 .3rem 12px; padding: 0 0 0 6px; border-inline-start: 1px solid var(--border); }
+  .sidebar-subtopics[hidden] { display: none; }
+  a { display: grid; grid-template-columns: auto 1fr auto; gap: 6px; padding: 6px 5px; color: var(--text-muted); font-size: .75rem; line-height: 1.4; border-radius: 5px; }
+  a:is(:hover, [aria-current="location"]) { background: var(--accent-soft); color: var(--text); }
+  a:focus-visible { outline: 2px solid var(--accent); outline-offset: 1px; }
+  .sub-check { visibility: hidden; color: var(--ok); }
+  a.done .sub-check { visibility: visible; }
+</style>

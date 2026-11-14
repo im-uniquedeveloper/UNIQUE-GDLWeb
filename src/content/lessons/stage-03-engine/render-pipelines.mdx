@@ -1,0 +1,168 @@
+---
+topic: stage-03-engine/render-pipelines
+minutes: 28
+description: Choose a render pipeline, locate its settings, and understand what changes between Unity versions.
+level: beginner
+---
+
+import Subtopic from '../../../components/Subtopic.astro';
+import Part from '../../../components/Part.astro';
+import Def from '../../../components/lesson/Def.astro';
+import Points from '../../../components/lesson/Points.astro';
+import Mistake from '../../../components/Mistake.astro';
+import Exercise from '../../../components/Exercise.astro';
+import Quiz from '../../../components/Quiz.astro';
+import Question from '../../../components/Question.astro';
+import RenderPipelineLearningVisual from '../../../components/lesson/RenderPipelineLearningVisual.astro';
+
+<Part topic="stage-03-engine/render-pipelines" n={1}>
+<Subtopic id="stage-03-engine/render-pipelines/pipeline-choice">
+
+<Def>A render pipeline is the set of steps Unity uses to turn a scene into the image a camera displays. Unity offers Built-in, URP, and HDRP; each supports a different set of workflows and targets.</Def>
+
+### Three ways Unity renders a scene
+
+| Pipeline | Simple description | Typical fit |
+|---|---|---|
+| Built-in | Unity's older built-in rendering path. | Existing projects that already depend on it. |
+| URP | A configurable Scriptable Render Pipeline designed to scale across a broad range of platforms. | A flexible starting point for this course and many new projects. |
+| HDRP | A Scriptable Render Pipeline with high-fidelity features for supported hardware. | Projects that need its specific visual features and target platforms. |
+
+No pipeline makes a scene automatically faster or prettier. Results depend on project setup, supported hardware, content, and the settings used. URP is this course's default because it supports a broad range of project types; it is not the right choice for every project.
+
+<RenderPipelineLearningVisual kind="choice" title="Compare Built-in, URP, and HDRP" />
+
+### Identify the pipeline in a project
+
+1. In Unity, open **Edit → Project Settings → Graphics**.
+2. Check whether a Render Pipeline Asset is assigned. A URP asset indicates URP; an HDRP asset indicates HDRP; no SRP asset usually means Built-in.
+3. Also inspect **Project Settings → Quality**. A quality level can assign a pipeline asset that overrides the Graphics default.
+4. In the Project window, search for **t:RenderPipelineAsset** or inspect the project's Settings folder. Do not convert the project just to identify its current pipeline.
+
+**Expected result:** You can name the pipeline currently assigned to the active graphics/quality configuration. A project can contain assets for more than one configuration, so inspect the active assignment rather than relying on asset names alone.
+
+<Mistake n={1} title="Choosing only by one sample image">
+  <div slot="wrong">Assume an HDRP screenshot proves HDRP always looks better.</div>
+  <div slot="right">Compare the same scene, assets, lighting, and camera before judging visual differences. A pipeline comparison is not a quality ranking.</div>
+  The official feature matrix is a better way to check a specific feature or platform requirement.
+</Mistake>
+
+<Exercise n={1} tier="warmup" title="Identify your active pipeline">
+  Inspect Graphics and Quality settings in a Unity project. Record the assigned pipeline asset and the active quality level.
+  <div slot="solution">A URP or HDRP Render Pipeline Asset identifies an SRP configuration. If none is assigned in Graphics or the active Quality level, the project uses Built-in for that configuration.</div>
+</Exercise>
+
+</Subtopic>
+</Part>
+
+<Part topic="stage-03-engine/render-pipelines" n={2}>
+<Subtopic id="stage-03-engine/render-pipelines/urp-asset">
+
+<Def>A URP Asset is a project asset that stores settings for the Universal Render Pipeline. It can reference Renderer Data that describes how a camera renders.</Def>
+
+### Follow the URP configuration
+
+<Points>
+
+- **Graphics settings** choose a default render pipeline asset.
+- **Quality settings** can choose a different pipeline asset for a quality level.
+- The **URP Asset** stores pipeline-level settings such as shadows and rendering features.
+- **Renderer Data** describes a renderer configuration. A Universal Renderer is common for 3D; a 2D Renderer provides URP 2D lighting workflows.
+
+</Points>
+
+<RenderPipelineLearningVisual kind="config" title="Explore the URP configuration flow" />
+
+Changing pipeline or quality settings can change features, image quality, memory use, and GPU work. These are project-specific tradeoffs, not fixed Low/Medium/High values. The profile selector above uses illustrative examples only.
+
+### Inspect the assigned assets safely
+
+1. Open **Edit → Project Settings → Graphics** and note the assigned Render Pipeline Asset.
+2. Open **Edit → Project Settings → Quality** and inspect the asset assigned to each quality level.
+3. Select the URP Asset in the Project window and inspect it without changing values.
+4. Expand its referenced Renderer List and select the Renderer Data asset to see its type and settings.
+5. If using a URP template, check the project Settings folder for the generated assets.
+
+**Expected result:** You can trace the active assignment from project settings to the URP Asset and its renderer data. Some Inspector properties depend on the URP version and active renderer.
+
+<Mistake n={2} title="Changing settings while inspecting">
+  <div slot="wrong">Click controls while trying to discover how the project is configured.</div>
+  <div slot="right">Record current values first. Inspecting is enough for this exercise; do not switch pipelines or rewrite renderer settings.</div>
+  URP and HDRP assets are not interchangeable, and changing a pipeline can require material or shader conversion.
+</Mistake>
+
+<Exercise n={2} tier="apply" title="Trace a URP Asset">
+  In a URP project, identify the Graphics pipeline asset, the active Quality override (if any), and one referenced Renderer Data asset. Do not edit them.
+</Exercise>
+
+</Subtopic>
+</Part>
+
+<Part topic="stage-03-engine/render-pipelines" n={3}>
+<Subtopic id="stage-03-engine/render-pipelines/builtin-deprecated">
+
+<Def>Pipeline features and support depend on the Unity Editor and render-pipeline package version. Check documentation for the version your project actually uses.</Def>
+
+### Version and lifecycle notes
+
+<Points>
+
+- Unity 2022.3 projects commonly use URP 14; Unity 6 uses the URP 17 generation.
+- Unity introduced the URP Render Graph system in URP 17.
+- Unity's 2026 strategy says the Built-in Render Pipeline deprecation process begins in Unity 6.5. This is later than the Unity 6.3 course target.
+- Unity says Built-in will remain available through Unity 6.7 LTS; it has not announced a final removal version.
+- Unity describes its HDRP focus as maintenance for stability, regressions, and critical widely used functionality while expanding platform reach. This is more precise than calling HDRP removed or declaring a final end date.
+
+</Points>
+
+<RenderPipelineLearningVisual kind="versions" title="Explore render-pipeline version milestones" />
+
+Unity 6.3 uses the URP 17 generation. Older URP 14 projects do not include the URP 17 Render Graph workflow, so do not copy package-specific instructions across versions without checking compatibility.
+
+<Mistake n={3} title="Treating a future roadmap note as a Unity 6.3 setting">
+  <div slot="wrong">Expect the Unity 6.5 deprecation status to appear as an active warning in Unity 6.3.</div>
+  <div slot="right">Keep the note dated and distinguish current editor behavior from Unity's published later-version strategy.</div>
+</Mistake>
+
+</Subtopic>
+<Subtopic id="stage-03-engine/render-pipelines/render-graph">
+
+<Def>The URP Render Graph organizes rendering passes and the textures or other resources those passes use. It can optimize work and resource lifetimes for a frame.</Def>
+
+### The beginner-level idea
+
+<Points>
+
+- A **render pass** performs a stage of rendering work.
+- Passes read and write resources such as color or depth textures.
+- The graph tracks these dependencies and determines a valid execution order.
+- Unity 6.3 includes the Render Graph Viewer for inspecting a camera's graph. Custom passes and low-level graph APIs are later topics.
+
+</Points>
+
+<RenderPipelineLearningVisual kind="versions" title="Understand the URP Render Graph" />
+
+**Try in Unity:** In a URP project, open **Window → Analysis → Render Graph Viewer** while a camera is active. Inspect the displayed pass list; do not edit or create custom passes for this introduction.
+
+**Expected result:** You can recognize a sequence of rendering work and see that passes use resources. The viewer shows a real project graph; the diagram above is a simplified concept map.
+
+<Mistake n={4} title="Thinking the graph is a list of custom scripts">
+  <div slot="wrong">Assume every pass must be written by the developer.</div>
+  <div slot="right">URP has built-in passes. Developers only add custom passes for specialized rendering needs.</div>
+</Mistake>
+
+<Quiz>
+  <Question n={1} q="Which statement describes the Render Graph at a beginner level?" options={["It tracks render passes and their resource dependencies", "It is the GameObject Hierarchy", "It replaces the Camera component"]} answer={0}>The graph organizes rendering work and resources, not scene objects or cameras.</Question>
+  <Question n={2} q="Which pipeline is the course's default starting point?" options={["URP", "HDRP for every project", "Built-in for every new project"]} answer={0}>URP is a flexible course default, not a universal best choice.</Question>
+</Quiz>
+
+</Subtopic>
+</Part>
+
+<h2 id="official-unity-references">Official Unity references</h2>
+
+- [Choose a render pipeline — Unity 6.3](https://docs.unity.com/en-us/engine/6000.3/manual/render-pipelines/choose-a-render-pipeline)
+- [Feature comparison — Unity 6.3](https://docs.unity.com/en-us/engine/6000.3/manual/render-pipelines/choose-a-render-pipeline/feature-comparison)
+- [URP Asset and Renderer — Unity 6.3](https://docs.unity.com/en-us/engine/6000.3/manual/render-pipelines/universal-render-pipeline/urp-quality-settings/urp-asset-and-renderer)
+- [Render Graph introduction — Unity 6.3](https://docs.unity.com/en-us/engine/6000.3/manual/render-pipelines/universal-render-pipeline/customizing-urp/render-graph/introduction)
+- [Unity render-pipeline strategy for 2026](https://unity.com/topics/render-pipelines-strategy-for-2026)

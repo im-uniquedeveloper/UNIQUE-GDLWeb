@@ -1564,41 +1564,25 @@
           "subtopics": [
             {
               "num": "3.1.1",
-              "id": "stage-03-engine/editor/windows",
-              "slug": "windows",
-              "title": "Scene, Game, Hierarchy, Inspector, Project and Console windows",
+              "id": "stage-03-engine/editor/windows-workspace",
+              "slug": "windows-workspace",
+              "title": "Editor Windows & Workspace",
               "priority": "core",
               "markers": []
             },
             {
               "num": "3.1.2",
-              "id": "stage-03-engine/editor/navigation",
-              "slug": "navigation",
-              "title": "Scene navigation, gizmos, transform tools, pivot/center and local/global",
+              "id": "stage-03-engine/editor/scene-navigation-tools",
+              "slug": "scene-navigation-tools",
+              "title": "Scene Navigation & Tools",
               "priority": "core",
               "markers": []
             },
             {
               "num": "3.1.3",
-              "id": "stage-03-engine/editor/play-mode",
-              "slug": "play-mode",
-              "title": "Play Mode, and why changes made in it are lost",
-              "priority": "core",
-              "markers": []
-            },
-            {
-              "num": "3.1.4",
-              "id": "stage-03-engine/editor/layouts",
-              "slug": "layouts",
-              "title": "Layouts, docking and the Inspector's Debug mode",
-              "priority": "core",
-              "markers": []
-            },
-            {
-              "num": "3.1.5",
-              "id": "stage-03-engine/editor/settings",
-              "slug": "settings",
-              "title": "Where Preferences and Project Settings live",
+              "id": "stage-03-engine/editor/play-mode-settings",
+              "slug": "play-mode-settings",
+              "title": "Play Mode & Editor Settings",
               "priority": "core",
               "markers": []
             }
@@ -1614,41 +1598,25 @@
           "subtopics": [
             {
               "num": "3.2.1",
-              "id": "stage-03-engine/assets/folders",
-              "slug": "folders",
-              "title": "The Assets folder, folder conventions and naming",
+              "id": "stage-03-engine/assets/project-folders",
+              "slug": "project-folders",
+              "title": "Project Folders & Organization",
               "priority": "core",
               "markers": []
             },
             {
               "num": "3.2.2",
-              "id": "stage-03-engine/assets/importing",
-              "slug": "importing",
-              "title": "Importing textures, audio, models and fonts",
+              "id": "stage-03-engine/assets/asset-import",
+              "slug": "asset-import",
+              "title": "Importing Assets & Import Settings",
               "priority": "core",
               "markers": []
             },
             {
               "num": "3.2.3",
-              "id": "stage-03-engine/assets/import-settings",
-              "slug": "import-settings",
-              "title": "Import settings and why they matter",
-              "priority": "core",
-              "markers": []
-            },
-            {
-              "num": "3.2.4",
               "id": "stage-03-engine/assets/meta-guids",
               "slug": "meta-guids",
-              "title": ".meta files and GUIDs: how Unity keeps references",
-              "priority": "core",
-              "markers": []
-            },
-            {
-              "num": "3.2.5",
-              "id": "stage-03-engine/assets/special-folders",
-              "slug": "special-folders",
-              "title": "Special folders: Editor, Resources (avoid), StreamingAssets",
+              "title": "Meta Files, GUIDs & Asset Safety",
               "priority": "core",
               "markers": []
             }
@@ -1664,9 +1632,9 @@
           "subtopics": [
             {
               "num": "3.3.1",
-              "id": "stage-03-engine/packages/registry",
-              "slug": "registry",
-              "title": "Unity Registry, In Project and My Assets",
+              "id": "stage-03-engine/packages/basics",
+              "slug": "basics",
+              "title": "Package Manager Basics",
               "priority": "core",
               "markers": []
             },
@@ -1674,23 +1642,15 @@
               "num": "3.3.2",
               "id": "stage-03-engine/packages/install-update",
               "slug": "install-update",
-              "title": "Installing, updating and removing packages",
+              "title": "Installing and Managing Packages",
               "priority": "core",
               "markers": []
             },
             {
               "num": "3.3.3",
-              "id": "stage-03-engine/packages/package-versions",
-              "slug": "package-versions",
-              "title": "Built-in vs registry packages, and versions per Editor",
-              "priority": "core",
-              "markers": []
-            },
-            {
-              "num": "3.3.4",
               "id": "stage-03-engine/packages/asset-store",
               "slug": "asset-store",
-              "title": "Asset Store imports",
+              "title": "Asset Store and Asset Imports",
               "priority": "core",
               "markers": []
             }
@@ -2996,6 +2956,19 @@
               "priority": "core",
               "markers": []
             }
+          ],
+          "markers": []
+        },
+        {
+          "num": "5.1",
+          "id": "stage-05-maths/spaces-empty",
+          "slug": "spaces-empty",
+          "title": "Coordinate Spaces",
+          "priority": "core",
+          "subtopics": [
+            { "num": "5.1.1", "id": "stage-05-maths/spaces-empty/coordinate-spaces", "slug": "coordinate-spaces", "title": "Coordinate and 4 Spaces", "priority": "core", "markers": [] },
+            { "num": "5.1.2", "id": "stage-05-maths/spaces-empty/transform-conversions", "slug": "transform-conversions", "title": "Transform Point and Direction Conversions", "priority": "core", "markers": [] },
+            { "num": "5.1.3", "id": "stage-05-maths/spaces-empty/screen-world-conversions", "slug": "screen-world-conversions", "title": "Screen and World Conversions", "priority": "core", "markers": [] }
           ],
           "markers": []
         },

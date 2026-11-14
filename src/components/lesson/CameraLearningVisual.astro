@@ -1,0 +1,111 @@
+---
+interface Props { kind: 'projection' | 'frustum' | 'viewport'; title: string }
+const { kind, title } = Astro.props;
+---
+<section class="cam-visual" data-cam-visual={kind} aria-label={title}>
+  <header><span>Interactive learning model</span><button type="button" data-cam-reset>Reset</button></header>
+  <p class="cam-note">Educational visualization · it does not control a Unity Camera.</p>
+  {kind === 'projection' && <>
+    <div class="cam-stage"><canvas data-cam-canvas width="720" height="360" role="img" aria-label="Real WebGL 3D scene showing two equal cubes at different depths through an adjustable camera projection"></canvas><p data-cam-fallback hidden>WebGL is unavailable here. The projection controls remain visible.</p></div>
+    <div class="cam-toggle" role="group" aria-label="Choose camera projection"><button type="button" data-cam-mode="Perspective" aria-pressed="true">Perspective</button><button type="button" data-cam-mode="Orthographic" aria-pressed="false">Orthographic</button></div>
+    <div class="cam-controls"><label>Camera distance <input type="range" min="5" max="12" value="7" step=".5" data-cam-distance><output data-cam-distance-out>7</output></label><label>Orbit <input type="range" min="-45" max="45" value="0" step="5" data-cam-orbit><output data-cam-orbit-out>0°</output></label></div>
+    <p data-cam-copy aria-live="polite">Perspective projection makes the farther cube look smaller. Both cubes use the same world-space size.</p>
+  </>}
+  {kind === 'frustum' && <>
+    <div class="cam-toggle" role="group" aria-label="Choose view volume"><button type="button" data-cam-frustum-mode="Perspective" aria-pressed="true">Perspective</button><button type="button" data-cam-frustum-mode="Orthographic" aria-pressed="false">Orthographic</button></div>
+    <svg class="cam-frustum-svg" viewBox="0 0 620 230" role="img" aria-label="Adjustable camera view volume bounded by near and far clipping planes">
+      <path d="M44 115 L510 35 L510 195 Z" data-cam-cone fill="color-mix(in srgb,var(--accent) 14%,transparent)" stroke="var(--accent)" stroke-width="2" />
+      <path d="M44 115 L510 35 M44 115 L510 195" stroke="var(--accent)" stroke-dasharray="6 5" fill="none" />
+      <path d="M190 90 L190 140 M510 35 L510 195" stroke="var(--text-muted)" stroke-width="2" />
+      <path d="M25 100 L52 115 L25 130 Z" fill="var(--accent)" />
+      <text x="16" y="160">Camera</text><text x="157" y="164">Near</text><text x="480" y="215">Far</text><text x="263" y="38" data-cam-fov-label>FOV controls vertical angle</text>
+    </svg>
+    <div class="cam-controls"><label data-cam-fov-control>Field of View <input type="range" min="30" max="100" value="60" data-cam-fov><output data-cam-fov-out>60°</output></label><label data-cam-size-control hidden>Orthographic Size <input type="range" min="2" max="8" value="4" step=".5" data-cam-size><output data-cam-size-out>4</output></label><label>Near Clip <input type="range" min="0.1" max="4" value="1" step=".1" data-cam-near><output data-cam-near-out>1</output></label><label>Far Clip <input type="range" min="5" max="18" value="12" step=".5" data-cam-far><output data-cam-far-out>12</output></label></div>
+    <p data-cam-copy aria-live="polite">The perspective frustum widens with distance. Objects before Near or beyond Far are outside the camera's clipping range.</p>
+  </>}
+  {kind === 'viewport' && <>
+    <div class="cam-viewport-demo">
+      <div class="cam-output"><div class="cam-view" data-cam-view><span class="cam-center">(0.5, 0.5)</span><i class="cam-object one" data-cam-object="Scene"></i><i class="cam-object two" data-cam-object="Overlay"></i></div><small>Output image</small></div>
+      <div class="cam-controls cam-viewport-controls"><label>Viewport X <input type="range" min="0" max=".6" step=".05" value="0" data-v-x><output data-v-x-out>0.00</output></label><label>Viewport Y <input type="range" min="0" max=".6" step=".05" value="0" data-v-y><output data-v-y-out>0.00</output></label><label>Width <input type="range" min=".3" max="1" step=".05" value="1" data-v-w><output data-v-w-out>1.00</output></label><label>Height <input type="range" min=".3" max="1" step=".05" value="1" data-v-h><output data-v-h-out>1.00</output></label></div>
+    </div>
+    <fieldset class="cam-culling"><legend>Camera culling mask · simulated layers</legend><label><input type="checkbox" data-cull="Scene" checked> Scene</label><label><input type="checkbox" data-cull="Overlay" checked> Overlay</label><p data-cull-result aria-live="polite">Camera shows Scene and Overlay. Excluding a layer hides its objects from this camera; it does not delete or deactivate them.</p></fieldset>
+  </>}
+</section>
+
+<script>
+  document.querySelectorAll<HTMLElement>('[data-cam-visual]').forEach((root) => {
+    const kind = root.dataset.camVisual;
+    const reset = root.querySelector<HTMLButtonElement>('[data-cam-reset]');
+    const output = (selector: string, text: string) => { const el = root.querySelector<HTMLOutputElement>(selector); if (el) el.value = text; };
+    const num = (selector: string, fallback: number) => Number(root.querySelector<HTMLInputElement>(selector)?.value ?? fallback);
+    const buttons = (selector: string, dataKey: string, callback: (value: string) => void) => root.querySelectorAll<HTMLButtonElement>(selector).forEach((button) => button.addEventListener('click', () => {
+      root.querySelectorAll<HTMLButtonElement>(selector).forEach((b) => b.setAttribute('aria-pressed', String(b === button)));
+      callback(button.dataset[dataKey] || '');
+    }));
+    const refreshModeCopy = (mode: string) => {
+      const copy = root.querySelector<HTMLElement>('[data-cam-copy]');
+      if (copy) copy.textContent = mode === 'Orthographic' ? 'Orthographic projection keeps equal-size objects the same apparent size as depth changes. Orthographic Size controls the vertical half-height.' : 'Perspective projection makes the farther cube look smaller. Both cubes use the same world-space size.';
+    };
+    let gl: WebGLRenderingContext | null = null, program: WebGLProgram | null = null, buffer: WebGLBuffer | null = null;
+    let posLoc = -1, colorLoc = -1, mvpLoc: WebGLUniformLocation | null = null;
+    const id = () => [1,0,0,0,0,1,0,0,0,0,1,0,0,0,0,1];
+    const mul = (a:number[],b:number[]) => { const o=Array(16).fill(0); for(let c=0;c<4;c++)for(let r=0;r<4;r++)for(let k=0;k<4;k++)o[c*4+r]+=a[k*4+r]*b[c*4+k]; return o; };
+    const trans = (x:number,y:number,z:number) => { const m=id();m[12]=x;m[13]=y;m[14]=z;return m; };
+    const norm=(v:number[])=>{const n=Math.hypot(...v)||1;return v.map(x=>x/n)};
+    const cross=(a:number[],b:number[])=>[a[1]*b[2]-a[2]*b[1],a[2]*b[0]-a[0]*b[2],a[0]*b[1]-a[1]*b[0]];
+    const dot=(a:number[],b:number[])=>a[0]*b[0]+a[1]*b[1]+a[2]*b[2];
+    const view=(eye:number[],target:number[])=>{const f=norm([target[0]-eye[0],target[1]-eye[1],target[2]-eye[2]]),r=norm(cross([0,1,0],f)),u=cross(f,r);return [r[0],u[0],-f[0],0,r[1],u[1],-f[1],0,r[2],u[2],-f[2],0,-dot(r,eye),-dot(u,eye),dot(f,eye),1];};
+    const cube=()=>{const data:number[]=[];const faces=[{p:[[-.5,-.5,.5],[.5,-.5,.5],[.5,.5,.5],[-.5,.5,.5]],c:[.18,.72,.67]},{p:[[.5,-.5,-.5],[-.5,-.5,-.5],[-.5,.5,-.5],[.5,.5,-.5]],c:[.27,.45,.78]},{p:[[.5,-.5,.5],[.5,-.5,-.5],[.5,.5,-.5],[.5,.5,.5]],c:[.91,.42,.31]},{p:[[-.5,-.5,-.5],[-.5,-.5,.5],[-.5,.5,.5],[-.5,.5,-.5]],c:[.29,.65,.46]},{p:[[-.5,.5,.5],[.5,.5,.5],[.5,.5,-.5],[-.5,.5,-.5]],c:[.88,.69,.33]},{p:[[-.5,-.5,-.5],[.5,-.5,-.5],[.5,-.5,.5],[-.5,-.5,.5]],c:[.36,.56,.8]}];for(const face of faces)for(const i of [0,1,2,0,2,3])data.push(...face.p[i],...face.c);return data;};
+    const canvas=kind==='projection'?root.querySelector<HTMLCanvasElement>('[data-cam-canvas]'):null;
+    if(canvas){
+      gl=canvas.getContext('webgl',{antialias:true,alpha:false});
+      const fallback=root.querySelector<HTMLElement>('[data-cam-fallback]');
+      if(!gl){if(fallback)fallback.hidden=false;canvas.hidden=true;}
+      else try{
+        const compile=(type:number,src:string)=>{const s=gl!.createShader(type)!;gl!.shaderSource(s,src);gl!.compileShader(s);if(!gl!.getShaderParameter(s,gl!.COMPILE_STATUS))throw new Error('shader');return s;};
+        const vs=compile(gl.VERTEX_SHADER,'attribute vec3 p;attribute vec3 c;uniform mat4 m;varying vec3 v;void main(){gl_Position=m*vec4(p,1.0);v=c;}');
+        const fs=compile(gl.FRAGMENT_SHADER,'precision mediump float;varying vec3 v;void main(){gl_FragColor=vec4(v,1.0);}');
+        program=gl.createProgram()!;gl.attachShader(program,vs);gl.attachShader(program,fs);gl.linkProgram(program);if(!gl.getProgramParameter(program,gl.LINK_STATUS))throw new Error('link');
+        posLoc=gl.getAttribLocation(program,'p');colorLoc=gl.getAttribLocation(program,'c');mvpLoc=gl.getUniformLocation(program,'m');buffer=gl.createBuffer()!;gl.bindBuffer(gl.ARRAY_BUFFER,buffer);gl.bufferData(gl.ARRAY_BUFFER,new Float32Array(cube()),gl.STATIC_DRAW);gl.enable(gl.DEPTH_TEST);
+      }catch{gl=null;canvas.hidden=true;if(fallback)fallback.hidden=false;}
+    }
+    const render=()=>{
+      if(!gl||!program||!canvas||canvas.hidden)return;const rect=canvas.getBoundingClientRect();if(rect.width<2)return;
+      const dpr=Math.min(devicePixelRatio||1,2),w=Math.max(1,Math.round(rect.width*dpr)),h=Math.max(1,Math.round(rect.height*dpr));if(canvas.width!==w||canvas.height!==h){canvas.width=w;canvas.height=h;}
+      gl.viewport(0,0,w,h);const bg=getComputedStyle(canvas.parentElement!).backgroundColor.match(/[\d.]+/g)?.slice(0,3).map(Number)||[238,243,244];gl.clearColor(bg[0]/255,bg[1]/255,bg[2]/255,1);gl.clear(gl.COLOR_BUFFER_BIT|gl.DEPTH_BUFFER_BIT);gl.useProgram(program);gl.bindBuffer(gl.ARRAY_BUFFER,buffer);gl.enableVertexAttribArray(posLoc);gl.enableVertexAttribArray(colorLoc);gl.vertexAttribPointer(posLoc,3,gl.FLOAT,false,24,0);gl.vertexAttribPointer(colorLoc,3,gl.FLOAT,false,24,12);
+      const yaw=num('[data-cam-orbit]',0)*Math.PI/180,dist=num('[data-cam-distance]',7),pitch=0.12,eye=[Math.sin(yaw)*Math.cos(pitch)*dist,Math.sin(pitch)*dist,-Math.cos(yaw)*Math.cos(pitch)*dist],target=[0,0,1.5];
+      const near=.1,far=100,aspect=w/h,mode=root.querySelector<HTMLButtonElement>('[data-cam-mode][aria-pressed=true]')?.dataset.camMode||'Perspective';
+      let proj:number[];
+      if(mode==='Perspective'){const f=1/Math.tan(60*Math.PI/360);proj=[f/aspect,0,0,0,0,f,0,0,0,0,(far+near)/(near-far),-1,0,0,2*far*near/(near-far),0];}
+      else {const scale=2.3, left=-scale*aspect,right=scale*aspect,bottom=-scale,top=scale;proj=[2/(right-left),0,0,0,0,2/(top-bottom),0,0,0,0,-2/(far-near),0,-(right+left)/(right-left),-(top+bottom)/(top-bottom),-(far+near)/(far-near),1];}
+      const vp=mul(proj,view(eye,target));const draw=(x:number,y:number,z:number)=>{gl!.uniformMatrix4fv(mvpLoc,false,new Float32Array(mul(vp,trans(x,y,z))));gl!.drawArrays(gl!.TRIANGLES,0,36);};draw(-.9,0,.2);draw(.9,0,3.4);
+    };
+    const updateProjection=()=>{if(kind==='projection'){const mode=root.querySelector<HTMLButtonElement>('[data-cam-mode][aria-pressed=true]')?.dataset.camMode||'Perspective';output('[data-cam-distance-out]',num('[data-cam-distance]',7).toFixed(1));output('[data-cam-orbit-out]',num('[data-cam-orbit]',0)+'°');refreshModeCopy(mode);render();}};
+    if(kind==='projection'){
+      buttons('[data-cam-mode]','camMode',()=>updateProjection());
+      root.querySelectorAll<HTMLInputElement>('[data-cam-distance],[data-cam-orbit]').forEach(input=>input.addEventListener('input',updateProjection));updateProjection();
+      if(canvas&&'ResizeObserver'in window)new ResizeObserver(render).observe(canvas);
+    }
+    if(kind==='frustum'){
+      const update=()=>{const mode=root.querySelector<HTMLButtonElement>('[data-cam-frustum-mode][aria-pressed=true]')?.dataset.camFrustumMode||'Perspective';const fov=num('[data-cam-fov]',60),size=num('[data-cam-size]',4),near=num('[data-cam-near]',1),far=Math.max(num('[data-cam-far]',12),near+.5);root.querySelector<HTMLElement>('[data-cam-fov-control]')!.hidden=mode!=='Perspective';root.querySelector<HTMLElement>('[data-cam-size-control]')!.hidden=mode!=='Orthographic';const cone=root.querySelector<SVGPathElement>('[data-cam-cone]')!;if(mode==='Perspective'){const spread=30+(fov-30)*.6;cone.setAttribute('d',`M44 115 L510 ${115-spread} L510 ${115+spread} Z`);root.querySelector('[data-cam-fov-label]')!.textContent=`FOV ${fov}° · frustum widens with depth`;}else{const spread=35+(size-2)*5;cone.setAttribute('d',`M44 ${115-spread} L510 ${115-spread} L510 ${115+spread} L44 ${115+spread} Z`);root.querySelector('[data-cam-fov-label]')!.textContent=`Orthographic size ${size} · parallel sides`;}
+        output('[data-cam-fov-out]',fov+'°');output('[data-cam-size-out]',size.toFixed(1));output('[data-cam-near-out]',near.toFixed(1));output('[data-cam-far-out]',far.toFixed(1));const copy=root.querySelector<HTMLElement>('[data-cam-copy]');if(copy)copy.textContent=`${mode} view · Near ${near.toFixed(1)} and Far ${far.toFixed(1)} units bound the visible depth. Objects outside this interval are clipped.`;};
+      buttons('[data-cam-frustum-mode]','camFrustumMode',update);root.querySelectorAll<HTMLInputElement>('[data-cam-fov],[data-cam-size],[data-cam-near],[data-cam-far]').forEach(input=>input.addEventListener('input',update));update();
+    }
+    if(kind==='viewport'){
+      const update=()=>{const x=num('[data-v-x]',0),y=num('[data-v-y]',0),w=Math.min(num('[data-v-w]',1),1-x),h=Math.min(num('[data-v-h]',1),1-y);const view=root.querySelector<HTMLElement>('[data-cam-view]')!;Object.assign(view.style,{left:(x*100)+'%',bottom:(y*100)+'%',width:(w*100)+'%',height:(h*100)+'%'});[['[data-v-x-out]',x.toFixed(2)],['[data-v-y-out]',y.toFixed(2)],['[data-v-w-out]',w.toFixed(2)],['[data-v-h-out]',h.toFixed(2)]].forEach(([s,v])=>output(s,v));root.querySelectorAll<HTMLElement>('[data-cam-object]').forEach(obj=>{const visible=root.querySelector<HTMLInputElement>(`[data-cull="${obj.dataset.camObject}"]`)?.checked??true;obj.hidden=!visible;});const included=[...root.querySelectorAll<HTMLInputElement>('[data-cull]:checked')].map(el=>el.dataset.cull);root.querySelector('[data-cull-result]')!.textContent=included.length?`Camera shows ${included.join(' and ')}. Excluding a layer hides its objects from this camera; it does not delete or deactivate them.`:'Camera shows no simulated layers; scene objects remain in the scene.';};root.querySelectorAll<HTMLInputElement>('[data-v-x],[data-v-y],[data-v-w],[data-v-h],[data-cull]').forEach(input=>input.addEventListener('input',update));update();
+    }
+    reset?.addEventListener('click',()=>{root.querySelectorAll<HTMLInputElement>('input[type=range]').forEach(input=>{input.value=input.defaultValue;});root.querySelectorAll<HTMLInputElement>('[data-cull]').forEach(input=>input.checked=true);const mode=kind==='projection'?'[data-cam-mode="Perspective"]':'[data-cam-frustum-mode="Perspective"]';root.querySelector<HTMLButtonElement>(mode)?.click();if(kind==='projection')updateProjection();else if(kind==='frustum')root.querySelector<HTMLInputElement>('[data-cam-fov]')?.dispatchEvent(new Event('input'));else root.querySelector<HTMLInputElement>('[data-v-x]')?.dispatchEvent(new Event('input'));});
+  });
+</script>
+
+<style>
+  .cam-visual{border:1px solid var(--border);border-radius:12px;background:var(--bg-card);padding:14px;margin:18px 0;color:var(--text);min-width:0}.cam-visual>header{display:flex;justify-content:space-between;align-items:center;font-size:12px;font-weight:700;color:var(--text-muted)}
+  .cam-visual button{font:inherit;color:inherit;cursor:pointer}.cam-visual button:focus-visible,.cam-visual input:focus-visible{outline:2px solid var(--accent);outline-offset:2px}.cam-visual [data-cam-reset],.cam-toggle button{border:1px solid var(--border);border-radius:7px;background:var(--bg);padding:5px 9px}.cam-visual [data-cam-reset]{color:var(--accent)}
+  .cam-note{font-size:12px;color:var(--text-muted);margin:7px 0 12px}.cam-stage{height:255px;border-radius:9px;overflow:hidden;background:var(--bg)}.cam-stage canvas{width:100%;height:100%;display:block}.cam-stage p{padding:16px;color:var(--text-muted)}
+  .cam-toggle{display:flex;gap:6px;flex-wrap:wrap;margin:12px 0}.cam-toggle [aria-pressed=true]{background:color-mix(in srgb,var(--accent) 14%,var(--bg-card));border-color:var(--accent);color:var(--accent);font-weight:700}
+  .cam-controls{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px 16px;margin:12px 0}.cam-controls label{display:grid;grid-template-columns:1fr auto;align-items:center;gap:5px 10px;font-size:12px}.cam-controls input{grid-row:2;grid-column:1;width:100%;accent-color:var(--accent)}.cam-controls output{grid-column:2;grid-row:1/3;font:12px var(--font-mono);color:var(--accent)}
+  [data-cam-copy]{min-height:34px;color:var(--text-muted);font-size:13px;margin:8px 0 2px}.cam-frustum-svg{display:block;width:100%;max-height:230px;background:var(--bg);border-radius:9px}.cam-frustum-svg text{font:13px var(--font-sans);fill:var(--text-muted)}
+  .cam-viewport-demo{display:grid;grid-template-columns:minmax(0,1fr) minmax(200px,1fr);gap:16px;align-items:center}.cam-output{min-height:230px;background:color-mix(in srgb,var(--accent) 7%,var(--bg));border:1px dashed var(--border);border-radius:10px;padding:14px;display:grid;grid-template-rows:1fr auto;gap:8px}.cam-output>small{text-align:center;color:var(--text-muted)}.cam-view{position:relative;min-height:180px;border:2px solid var(--accent);background:var(--bg-card);overflow:hidden;transition:all .2s}.cam-center{position:absolute;left:50%;top:50%;transform:translate(-50%,-50%);font:10px var(--font-mono);color:var(--accent);white-space:nowrap}.cam-object{position:absolute;width:15px;height:15px;border-radius:50%;background:#e67662;box-shadow:0 0 0 3px #e6766229}.cam-object.one{left:25%;top:30%}.cam-object.two{right:25%;bottom:26%;background:#7a82d7}.cam-viewport-controls{align-self:center}.cam-culling{border:1px solid var(--border);border-radius:8px;margin:10px 0 0;padding:10px;display:flex;gap:12px;flex-wrap:wrap;font-size:12px}.cam-culling legend{font-weight:700;padding:0 4px}.cam-culling label{display:flex;align-items:center;gap:5px}.cam-culling input{accent-color:var(--accent)}.cam-culling p{width:100%;margin:0;color:var(--text-muted)}
+  @media(max-width:650px){.cam-visual{padding:11px}.cam-stage{height:210px}.cam-controls,.cam-viewport-demo{grid-template-columns:1fr}.cam-viewport-controls{margin-top:0}.cam-output{min-height:190px}.cam-view{min-height:145px}}
+  @media(prefers-reduced-motion:reduce){.cam-visual *{transition:none!important;animation:none!important}}
+</style>

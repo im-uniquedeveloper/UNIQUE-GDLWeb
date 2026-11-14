@@ -3,6 +3,7 @@ import { getCollection } from 'astro:content';
 import DocsLayout from '../../../layouts/DocsLayout.astro';
 import Badge from '../../../components/Badge.astro';
 import { stages, stageUrl, topicUrl, stageName, trackKey, getStage, type Stage } from '../../../lib/roadmap';
+import { encodeProgressGroups, progressGroupsForTopicId } from '../../../lib/courses';
 
 export async function getStaticPaths() {
   return stages.map((stage) => ({ params: { stage: stage.id }, props: { stage } }));
@@ -10,10 +11,10 @@ export async function getStaticPaths() {
 interface Props { stage: Stage }
 const { stage } = Astro.props;
 const lessonIds = new Set((await getCollection('lessons')).map((l) => l.data.topic));
-const subIds = stage.topics.flatMap((t) => t.subtopics.map((s) => s.id));
+const progressGroups = stage.topics.flatMap((topic) => progressGroupsForTopicId(topic.id));
 const i = stages.indexOf(stage);
 const nextStage = stages[i + 1];
-const subCount = subIds.length;
+const subCount = progressGroups.length;
 ---
 <DocsLayout title={`${stageName(stage)}: ${stage.title}`} description={stage.summary} currentStage={stage.id}>
   <div class="lesson-head">
@@ -23,7 +24,7 @@ const subCount = subIds.length;
     <div class="meta-row">
       <span class="badge track" style={`--track: var(--track-${trackKey(stage)})`}>{stage.track}</span>
       <span class="badge time">{stage.topics.length} topics</span>
-      <span class="badge time">{subCount} subtopics</span>
+      <span class="badge time">{subCount} learning sections</span>
     </div>
     <div class="before-box">
       <span aria-hidden="true">🧭</span>
@@ -38,7 +39,7 @@ const subCount = subIds.length;
       </div>
     </div>
     {subCount > 0 && (
-      <div class="lesson-progress" data-progress-group={subIds.join(',')}>
+      <div class="lesson-progress" data-progress-units={encodeProgressGroups(progressGroups)} data-progress-unit-label="learning sections">
         <div class="bar"><span data-progress-bar></span></div>
         <span data-progress-text>0 of {subCount} subtopics understood</span>
       </div>
@@ -55,7 +56,7 @@ const subCount = subIds.length;
             <span class="t">{t.title}</span>
             {t.priority !== 'core' && <Badge kind={t.priority} />}
             {t.markers.map((m) => <Badge kind={m} />)}
-            <span class="cnt">{lessonIds.has(t.id) ? '✓ lesson · ' : ''}{t.subtopics.length} subtopics</span>
+                <span class="cnt">{lessonIds.has(t.id) ? '✓ lesson · ' : ''}{progressGroupsForTopicId(t.id).length} learning sections</span>
           </a>
         </li>
       ))}

@@ -2,11 +2,14 @@
 // One roadmap stage as a compact list row (old Learning Studio .roadmap-item style).
 import { getCollection } from 'astro:content';
 import { displayTitle, stageName, stageUrl, trackKey, getStage, type Stage } from '../../lib/roadmap';
+import { encodeProgressGroups, progressGroupsForTopicId } from '../../lib/courses';
 
 interface Props { stage: Stage }
 const { stage } = Astro.props;
 const subIds = stage.topics.flatMap((t) => t.subtopics.map((s) => s.id));
-const lessons = (await getCollection('lessons')).filter((l) => l.data.topic.startsWith(`${stage.id}/`)).length;
+const progressGroups = stage.topics.flatMap((topic) => progressGroupsForTopicId(topic.id));
+const topicIds = new Set(stage.topics.map((topic) => topic.id));
+const lessons = (await getCollection('lessons')).filter((l) => topicIds.has(l.data.topic)).length;
 const prereqs = stage.prerequisites.map((id) => getStage(id)!);
 const step = stage.label === 'Electives' ? 'E' : stage.label;
 const trackLabel: Record<string, string> = { shared: 'Foundation', '2d': '2D track', '3d': '3D track', electives: 'Optional' };
@@ -23,7 +26,7 @@ const eitherOrder = stage.id === 'stage-09a-2d' || stage.id === 'stage-09b-3d';
           : <span class="sr-badge soon">Lessons soon</span>}
       </span>
       <span class="sr-meta">
-        {trackLabel[trackKey(stage)]} · {stage.topics.length} topics{subIds.length > 0 && ` · ${subIds.length} subtopics`}
+        {trackLabel[trackKey(stage)]} · {stage.topics.length} topics{subIds.length > 0 && ` · ${progressGroups.length} learning sections`}
       </span>
       <span class="sr-summary">{stage.summary}</span>
       <span class="sr-prereqs">
@@ -33,7 +36,7 @@ const eitherOrder = stage.id === 'stage-09a-2d' || stage.id === 'stage-09b-3d';
         {eitherOrder && <span class="sr-either">9A and 9B can be done in either order</span>}
       </span>
       {subIds.length > 0 && (
-        <span class="sr-progress" data-progress-group={subIds.join(',')} aria-hidden="true">
+        <span class="sr-progress" data-progress-units={encodeProgressGroups(progressGroups)} aria-hidden="true">
           <span class="bar"><span data-progress-bar></span></span>
         </span>
       )}
