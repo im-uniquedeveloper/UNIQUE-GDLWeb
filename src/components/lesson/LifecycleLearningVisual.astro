@@ -1,0 +1,57 @@
+---
+interface Props { kind: 'startup' | 'frames' | 'physics' | 'states' }
+const { kind } = Astro.props;
+---
+<section class="life-lab" data-life-lab={kind} aria-label="Interactive lifecycle teaching model">
+  <div class="lab-heading"><span>Interactive teaching model</span><small>Illustrative sequence · not a live Unity runtime</small></div>
+  {kind === 'startup' && <>
+    <div class="timeline" data-timeline><div class="step is-current" data-step="0"><b>1</b><strong>Awake</strong><small>Initialize references/state</small></div><div class="step" data-step="1"><b>2</b><strong>OnEnable</strong><small>Component becomes active</small></div><div class="step" data-step="2"><b>3</b><strong>Start</strong><small>Before first Update</small></div></div>
+    <div class="lab-controls"><button type="button" data-prev>Previous</button><button type="button" data-play>Play</button><button type="button" data-next>Next</button><button type="button" class="quiet" data-reset>Reset</button></div><p class="live-note" data-note aria-live="polite">Awake runs once when the script instance initializes. An inactive GameObject delays these callbacks until activation.</p>
+  </>}
+  {kind === 'frames' && <>
+    <label class="select-label">Rendered frame scenario <select data-scenario><option value="0">No fixed step this frame</option><option value="1">One fixed step</option><option value="2">Multiple fixed steps</option></select></label>
+    <div class="frame-track" aria-live="polite"><div><b>Rendered frame</b><span data-frame>Frame 1</span></div><div><b>FixedUpdate calls</b><span data-fixed>0</span></div></div>
+    <p class="live-note">A rendered frame can contain zero, one, or several fixed-timestep physics updates. Update runs once per rendered frame; FixedUpdate follows the fixed timestep.</p>
+  </>}
+  {kind === 'physics' && <>
+    <div class="sequence-flow"><span>FixedUpdate</span><i>→</i><span>Physics step</span><i>→</i><span>Physics callbacks</span><i>→</i><span>Coroutine resumes</span></div>
+    <div class="lab-controls"><button type="button" data-advance>Advance example</button><button type="button" class="quiet" data-reset>Reset</button></div><p class="live-note" data-note aria-live="polite">Coroutine yields resume at defined player-loop points, such as the next frame or after a fixed update; this is a teaching abstraction, not the full PlayerLoop.</p>
+  </>}
+  {kind === 'states' && <>
+    <div class="state-track" aria-live="polite"><span data-state="enabled" class="active">Enabled</span><i>→</i><span data-state="disabled">Disabled</span><i>→</i><span data-state="destroyed">Destroyed</span></div>
+    <div class="lab-controls"><button type="button" data-disable>Disable component</button><button type="button" data-enable>Re-enable</button><button type="button" data-destroy>Destroy</button><button type="button" class="quiet" data-reset>Reset</button></div><p class="live-note" data-note aria-live="polite">Enabled component on active GameObject. Disabling it calls OnDisable; destroying it calls OnDisable first when applicable, then OnDestroy.</p>
+  </>}
+</section>
+
+<script>
+  document.querySelectorAll<HTMLElement>('[data-life-lab]').forEach((root) => {
+    const kind = root.dataset.lifeLab;
+    if (kind === 'startup') {
+      const notes = [
+        'Awake runs once when the script instance initializes. An inactive GameObject delays these callbacks until activation.',
+        'OnEnable runs when the component is enabled on an active GameObject. It can run again after re-enabling.',
+        'Start runs once, before the first Update while the component is enabled. It follows Awake and OnEnable for this instance.'
+      ]; let index = 0; let timer: number | undefined;
+      const show = () => { root.querySelectorAll<HTMLElement>('[data-step]').forEach((el, i) => el.classList.toggle('is-current', i === index)); const n = root.querySelector<HTMLElement>('[data-note]'); if (n) n.textContent = notes[index]; };
+      root.querySelector('[data-next]')?.addEventListener('click', () => { index = Math.min(2, index + 1); show(); });
+      root.querySelector('[data-prev]')?.addEventListener('click', () => { index = Math.max(0, index - 1); show(); });
+      root.querySelector('[data-reset]')?.addEventListener('click', () => { index = 0; show(); });
+      root.querySelector('[data-play]')?.addEventListener('click', (event) => { const button = event.currentTarget as HTMLButtonElement; if (timer) { clearInterval(timer); timer = undefined; button.textContent = 'Play'; } else { button.textContent = 'Pause'; timer = window.setInterval(() => { index = (index + 1) % 3; show(); }, 1300); } });
+    }
+    if (kind === 'frames') root.querySelector<HTMLSelectElement>('[data-scenario]')?.addEventListener('change', (event) => {
+      const n = Number((event.currentTarget as HTMLSelectElement).value);
+      const f = root.querySelector<HTMLElement>('[data-fixed]'); if (f) f.textContent = String([0, 1, 3][n]);
+      const frame = root.querySelector<HTMLElement>('[data-frame]'); if (frame) frame.textContent = `Frame ${n + 1}`;
+    });
+    if (kind === 'physics') { let step = 0; const notes = ['Coroutine begins and reaches a yield instruction.', 'yield return null resumes the routine on a later frame.', 'yield return new WaitForFixedUpdate() resumes after a fixed update point.']; root.querySelector('[data-advance]')?.addEventListener('click', () => { step = (step + 1) % notes.length; const el = root.querySelector<HTMLElement>('[data-note]'); if (el) el.textContent = notes[step]; }); root.querySelector('[data-reset]')?.addEventListener('click', () => { step = 0; const el = root.querySelector<HTMLElement>('[data-note]'); if (el) el.textContent = 'Coroutine yields resume at defined player-loop points, such as the next frame or after a fixed update; this is a teaching abstraction, not the full PlayerLoop.'; }); }
+    if (kind === 'states') {
+      const note = root.querySelector<HTMLElement>('[data-note]'); let state = 'enabled';
+      const show = () => { root.querySelectorAll<HTMLElement>('[data-state]').forEach((el) => el.classList.toggle('active', el.dataset.state === state)); if (note) note.textContent = state === 'enabled' ? 'Enabled component on active GameObject. Disabling it calls OnDisable; destroying it calls OnDisable first when applicable, then OnDestroy.' : state === 'disabled' ? 'Component is disabled. OnDisable has run; Update and other enabled callbacks stop until it is enabled again.' : 'Component has been destroyed. OnDestroy is called during destruction; Unity callbacks are not a substitute for guaranteed persistent saving.'; };
+      root.querySelector('[data-disable]')?.addEventListener('click', () => { if (state !== 'destroyed') state = 'disabled'; show(); }); root.querySelector('[data-enable]')?.addEventListener('click', () => { if (state !== 'destroyed') state = 'enabled'; show(); }); root.querySelector('[data-destroy]')?.addEventListener('click', () => { state = 'destroyed'; show(); }); root.querySelector('[data-reset]')?.addEventListener('click', () => { state = 'enabled'; show(); });
+    }
+  });
+</script>
+
+<style>
+  .life-lab{margin:18px 0 22px;padding:16px;border:1px solid var(--border);border-radius:12px;background:var(--bg-soft);color:var(--text)}.lab-heading{display:flex;justify-content:space-between;gap:10px;flex-wrap:wrap;margin-bottom:15px;color:var(--accent);font-size:12px;font-weight:700}.lab-heading small{color:var(--text-muted);font-weight:450}.timeline,.frame-track,.state-track,.sequence-flow{display:flex;gap:10px;align-items:stretch;justify-content:space-between;flex-wrap:wrap}.step,.frame-track>div,.state-track span,.sequence-flow span{display:grid;gap:5px;flex:1 1 130px;padding:12px;border:1px solid var(--border);border-radius:10px;background:var(--bg);transition:border-color .18s,transform .18s}.step b{color:var(--accent);font:12px var(--font-mono)}.step strong{font-size:14px}.step small,.frame-track span{font-size:12px;color:var(--text-muted)}.step.is-current,.state-track .active{border-color:var(--accent);box-shadow:0 0 0 2px color-mix(in srgb,var(--accent),transparent 80%)}.lab-controls{display:flex;gap:8px;flex-wrap:wrap;margin:13px 0}.lab-controls button{font:inherit;cursor:pointer;border:1px solid var(--accent);border-radius:8px;padding:7px 10px;background:var(--accent);color:#fff;font-weight:650}.lab-controls .quiet{background:var(--bg);color:var(--text)}button:focus-visible,select:focus-visible{outline:3px solid color-mix(in srgb,var(--accent),transparent 50%);outline-offset:2px}.live-note{margin:8px 0 0;padding:10px 12px;border-left:3px solid var(--accent);background:var(--bg);font-size:13px;line-height:1.55}.select-label{display:flex;gap:12px;align-items:center;flex-wrap:wrap;margin-bottom:12px;font-size:13px}.select-label select{font:inherit;padding:7px 9px;border:1px solid var(--border);border-radius:7px;background:var(--bg);color:var(--text)}.sequence-flow{align-items:center}.sequence-flow span{flex:1 1 135px;text-align:center}.sequence-flow i{color:var(--accent);font-style:normal}.state-track{align-items:center}.state-track span{flex:1 1 100px;text-align:center;font-weight:650}.state-track i{color:var(--accent)}@media(max-width:620px){.sequence-flow i{display:none}.timeline{display:grid;grid-template-columns:1fr}.frame-track>div{flex-basis:100%}}@media(prefers-reduced-motion:reduce){.step{transition:none}}
+</style>

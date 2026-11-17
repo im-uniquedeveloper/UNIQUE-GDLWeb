@@ -93,12 +93,12 @@ if (topic.id === 'stage-05-maths/spaces-empty') {
 }
 // These Unity Engine lessons present one roadmap subtopic at a time while
 // keeping the same stable roadmap IDs for progress and in-page navigation.
-if (['stage-03-engine/editor', 'stage-03-engine/assets', 'stage-03-engine/packages'].includes(topic.id)) {
+if (['stage-03-engine/editor', 'stage-03-engine/assets', 'stage-03-engine/packages', 'stage-04-scripting/monobehaviour', 'stage-04-scripting/lifecycle', 'stage-04-scripting/serialization', 'stage-04-scripting/accessing', 'stage-04-scripting/null-semantics', 'stage-04-scripting/create-destroy'].includes(topic.id)) {
   toc.splice(0, toc.length, ...topic.subtopics.map((s) => ({
     id: s.slug, text: s.title, num: s.num, depth: 3 as const, progressId: s.id,
   })));
 }
-if (['stage-03-engine/gameobject-component', 'stage-03-engine/transforms', 'stage-03-engine/scenes', 'stage-03-engine/prefabs', 'stage-03-engine/tags-layers', 'stage-03-engine/render-pipelines', 'stage-03-engine/cameras', 'stage-03-engine/lighting-basics'].includes(topic.id)) {
+if (['stage-03-engine/gameobject-component', 'stage-03-engine/transforms', 'stage-03-engine/scenes', 'stage-03-engine/prefabs', 'stage-03-engine/tags-layers', 'stage-03-engine/render-pipelines', 'stage-03-engine/cameras', 'stage-03-engine/lighting-basics', 'stage-03-engine/audio-basics', 'stage-03-engine/animation-basics', 'stage-03-engine/particles-basics', 'stage-03-engine/first-build', 'stage-04-scripting/monobehaviour', 'stage-04-scripting/lifecycle', 'stage-04-scripting/serialization', 'stage-04-scripting/accessing', 'stage-04-scripting/null-semantics', 'stage-04-scripting/create-destroy'].includes(topic.id)) {
   toc.splice(0, toc.length, ...parts.map((part) => ({
     id: part.id, text: part.title, num: `${topic.num}.${part.num}`, depth: 2 as const, part: true,
   })));
@@ -171,8 +171,8 @@ const url = topicUrl(stage, topic);
   </div>
 
   {Content ? (
-    <article class="prose">
-      {parts.length && ['stage-03-engine/gameobject-component', 'stage-03-engine/transforms', 'stage-03-engine/scenes', 'stage-03-engine/prefabs', 'stage-03-engine/tags-layers', 'stage-03-engine/render-pipelines', 'stage-03-engine/cameras', 'stage-03-engine/lighting-basics'].includes(topic.id)
+    <article class:list={['prose', { 'unity-course-code': courseOfTopic?.key === 'unity' }]}>
+      {parts.length && ['stage-03-engine/gameobject-component', 'stage-03-engine/transforms', 'stage-03-engine/scenes', 'stage-03-engine/prefabs', 'stage-03-engine/tags-layers', 'stage-03-engine/render-pipelines', 'stage-03-engine/cameras', 'stage-03-engine/lighting-basics', 'stage-03-engine/audio-basics', 'stage-03-engine/animation-basics', 'stage-03-engine/particles-basics', 'stage-03-engine/first-build', 'stage-04-scripting/monobehaviour', 'stage-04-scripting/lifecycle', 'stage-04-scripting/serialization', 'stage-04-scripting/accessing', 'stage-04-scripting/null-semantics', 'stage-04-scripting/create-destroy'].includes(topic.id)
         ? <GroupedLessonReader topic={topic} groups={parts}><Content /></GroupedLessonReader>
         : <Content />}
     </article>

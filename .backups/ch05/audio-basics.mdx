@@ -1,0 +1,272 @@
+---
+topic: stage-03-engine/audio-basics
+minutes: 25
+description: Connect sound assets to scene sources, shape spatial audio, and route music and effects through mixer groups.
+level: beginner
+---
+
+import Subtopic from '../../../components/Subtopic.astro';
+import Part from '../../../components/Part.astro';
+import Def from '../../../components/lesson/Def.astro';
+import Points from '../../../components/lesson/Points.astro';
+import Mistake from '../../../components/Mistake.astro';
+import Exercise from '../../../components/Exercise.astro';
+import Quiz from '../../../components/Quiz.astro';
+import Question from '../../../components/Question.astro';
+import Code from '../../../components/lesson/Code.astro';
+import AudioLearningVisual from '../../../components/lesson/AudioLearningVisual.astro';
+
+<Part topic="stage-03-engine/audio-basics" n={1}>
+<Subtopic id="stage-03-engine/audio-basics/audio-components">
+
+<Def>An AudioClip stores sound data, an AudioSource plays and routes it, and an AudioListener receives scene sound. Together they provide the basic path from an imported sound to what the player hears.</Def>
+
+### The sound path
+
+<Points>
+
+- A clip is an asset; it does not play by itself.
+- Put an AudioSource on a GameObject and assign a clip.
+- A typical scene has one active AudioListener, often on the Main Camera.
+- **Play On Awake** starts a source when its scene begins; **Loop** repeats the clip.
+
+</Points>
+
+<figure class="unity-shot">
+  <img src="https://docs.unity.com/api/media?file=/engine/6000.3/media/images/AudioSourceInspector.png" alt="Official Unity 6.3 Audio Source Inspector showing a clip reference and playback settings." loading="lazy" />
+  <figcaption>Unity 6.3 Audio Source settings in the Inspector. Source: <a href="https://docs.unity.com/en-us/engine/6000.3/manual/audio/reference/class-audio-source/source-reference" target="_blank" rel="noopener">Audio Source component reference</a>.</figcaption>
+</figure>
+
+<AudioLearningVisual kind="chain" title="Explore the AudioClip, AudioSource, and AudioListener sound path" />
+
+### Play a sound from a script
+
+`PlayOneShot` plays a clip through an AudioSource without replacing the source's assigned clip. This is useful for a one-time effect such as a button click.
+
+<Code kind="unity" title="PlaySoundExample.cs">
+
+```csharp
+using UnityEngine;
+
+public class PlaySoundExample : MonoBehaviour
+{
+    [SerializeField] private AudioSource audioSource;
+    [SerializeField] private AudioClip clickClip;
+
+    public void PlayClick()
+    {
+        if (audioSource == null || clickClip == null)
+        {
+            Debug.LogWarning("Assign an AudioSource and AudioClip.");
+            return;
+        }
+
+        audioSource.PlayOneShot(clickClip);
+    }
+}
+```
+
+</Code>
+
+### Try it in Unity
+
+1. Create an empty GameObject named `SoundTest` and add an **Audio Source**.
+2. Import a short audio file, then drag its AudioClip into the script's `Click Clip` field.
+3. Create `PlaySoundExample.cs`, attach it to `SoundTest`, and assign the same object's AudioSource.
+4. To call `PlayClick` without a UI, temporarily add `audioSource.PlayOneShot(clickClip);` inside `Start` or `Update` on a key press. Alternatively, connect the public method to a UI Button's **On Click** event.
+5. Ensure the scene has an enabled AudioListener and press Play.
+
+**Expected result:** Calling `PlayClick` plays the assigned sound once. With Play On Awake enabled, the AudioSource's assigned clip can start when Play Mode begins.
+
+<Mistake n={1} title="No sound is heard">
+  <div slot="wrong">Assume that assigning a clip alone makes it play.</div>
+  <div slot="right">Check that the AudioSource is enabled, the clip is assigned, Play On Awake is enabled or `Play`/`PlayOneShot` is called, and there is an active listener.</div>
+  Avoid placing multiple active AudioListeners in a scene unless your setup specifically requires it.
+</Mistake>
+
+<Exercise n={1} tier="warmup" title="Connect a clip to a source">
+  Add an AudioSource to a GameObject, assign a short clip, and compare Play On Awake on and off. Keep a listener active.
+  <div slot="solution">With Play On Awake on, the clip starts when the scene enters Play Mode. With it off, use a script or another control to start it.</div>
+</Exercise>
+
+<Quiz>
+  <Question n={1} q="Which component plays an AudioClip in a scene?" options={['AudioSource','AudioListener','AudioMixerSnapshot']} answer={0}>The AudioSource references and plays the clip.</Question>
+</Quiz>
+
+</Subtopic>
+</Part>
+
+<Part topic="stage-03-engine/audio-basics" n={2}>
+<Subtopic id="stage-03-engine/audio-basics/spatial">
+
+<Def>Spatial audio changes how sound is heard based on the relationship between its AudioSource and the AudioListener. Spatial Blend moves a source between 2D playback and 3D distance and direction behavior.</Def>
+
+### 2D versus 3D sound
+
+<Points>
+
+- **2D:** sound is not positioned in the scene; moving the source does not create distance attenuation.
+- **3D:** source position and listener position matter; distance rolloff controls how volume changes.
+- The minimum distance defines the region where volume stays at its maximum; attenuation begins beyond it.
+- Unity's rolloff curve, mixer routing, and optional spatializer determine actual playback.
+
+</Points>
+
+<AudioLearningVisual kind="spatial" title="Move an AudioSource and compare illustrative spatial attenuation" />
+
+### Import settings: memory and playback tradeoffs
+
+Select an audio asset in Project and inspect its Audio Clip import settings. Choose settings for the clip's duration and how it will be used; available options can vary by target platform.
+
+| Load Type | Beginner guide |
+|---|---|
+| Decompress On Load | Can suit short effects that should start promptly; decompressed audio uses more memory. |
+| Compressed In Memory | Keeps audio compressed in memory and decodes during playback; trades some processing for lower memory use. |
+| Streaming | Reads long audio incrementally; useful for longer tracks, with streaming overhead. |
+
+Compression format and quality also affect file size, memory, CPU work, and sound quality. There is no single best setting for every clip. For Web builds, Unity's documentation lists Decompress On Load and Compressed In Memory; it does not support dynamic streaming in the same way as other platforms.
+
+<figure class="unity-shot">
+  <img src="https://docs.unity.com/api/media?file=/engine/6000.3/media/images/AudioSourceInspector.png" alt="Unity 6.3 Audio Source Inspector; the selected documentation includes related audio asset import settings." loading="lazy" />
+  <figcaption>Inspect source playback separately from the selected AudioClip's import settings. Source: <a href="https://docs.unity.com/en-us/engine/6000.3/manual/audio/reference/class-audio-clip" target="_blank" rel="noopener">Unity 6.3 Audio Clip Import Settings reference</a>.</figcaption>
+</figure>
+
+### Try it in Unity
+
+1. Create `AudioSource3D` and add an AudioSource with a short clip.
+2. Set **Spatial Blend** to 3D and position the source near the scene's AudioListener.
+3. Compare Linear and Logarithmic Rolloff, and move the source farther away.
+4. Select the clip asset in Project and inspect its load type and compression settings without changing unrelated platform overrides.
+
+**Expected result:** In 3D mode, the sound's level changes as the source moves outside its minimum distance. In 2D mode, source distance does not provide the same spatial attenuation.
+
+<Mistake n={2} title="Treating the teaching meter as Unity audio output">
+  <div slot="wrong">Assume the interactive model's percentage predicts the exact volume heard in Unity.</div>
+  <div slot="right">Use it to understand direction of change only. Real output depends on the AudioSource curve, distance, listener, mixer, and spatializer settings.</div>
+</Mistake>
+
+<Exercise n={2} tier="apply" title="Compare source distance">
+  Put an AudioSource and the AudioListener in a simple 3D scene. Compare Spatial Blend at 0 and 1, then move the source away.
+  <div slot="solution">At full 2D blend, moving the source should not create the same position-based attenuation. At full 3D blend, distance and rolloff affect the sound.</div>
+</Exercise>
+
+</Subtopic>
+<Subtopic id="stage-03-engine/audio-basics/audio-import">
+
+<Def>Audio import settings decide how Unity stores and loads a sound for a target platform. They affect memory use, loading, processing, and quality.</Def>
+
+### Choose settings for the sound
+
+Open the AudioClip in the Inspector and inspect its platform-specific options. A short click effect and a long music track have different needs, so compare settings instead of copying one preset everywhere.
+
+<Points>
+
+- Short effects often prioritize prompt playback; long tracks often prioritize lower memory use.
+- Compression can reduce size, but format and quality affect CPU work and sound detail.
+- Platform overrides can produce different import choices for different build targets.
+- Web audio has platform-specific restrictions; check the target documentation before relying on streaming.
+
+</Points>
+
+<figure class="unity-shot">
+  <img src="https://docs.unity.com/api/media?file=/engine/6000.3/media/images/AudioClipImporter50.png" alt="Unity 6.3 Audio Clip Importer settings screenshot." loading="lazy" />
+  <figcaption>Unity's official Audio Clip Import Settings reference shows Load Type and compression options. Source: <a href="https://docs.unity.com/en-us/engine/6000.3/manual/audio/reference/class-audio-clip" target="_blank" rel="noopener">Audio Clip Import Settings reference</a>.</figcaption>
+</figure>
+
+**Unity steps:** Select an imported audio file in Project. In Inspector, review Load Type, Compression Format, Quality, and platform overrides. Change one setting only in a test project, then compare behavior and build size where relevant.
+
+**Expected result:** You can explain why a short effect and long music file might use different loading choices.
+
+<Mistake n={3} title="Choosing a setting by file size alone">
+  <div slot="wrong">Use maximum compression for every sound.</div>
+  <div slot="right">Balance memory, CPU, startup behavior, and audible quality for the clip and target platform.</div>
+</Mistake>
+
+</Subtopic>
+</Part>
+
+<Part topic="stage-03-engine/audio-basics" n={3}>
+<Subtopic id="stage-03-engine/audio-basics/mixer">
+
+<Def>An Audio Mixer routes and processes AudioSources through groups before output. Snapshots store mixer parameter states that can be transitioned between, such as normal play and a quieter pause menu.</Def>
+
+### Groups and snapshots
+
+<Points>
+
+- Route music and sound effects to separate Audio Mixer Groups.
+- Groups can apply effects and feed a parent group such as Master.
+- Expose a parameter to control it from a script or UI.
+- Snapshots store group parameter states; transitioning snapshots blends between those states.
+
+</Points>
+
+<figure class="unity-shot">
+  <img src="https://docs.unity.com/api/media?file=/engine/6000.3/media/images/AudioMixer2.png" alt="Official Unity 6.3 Audio Mixer window with multiple audio groups and controls." loading="lazy" />
+  <figcaption>Audio Mixer groups provide a routing and mixing hierarchy. Source: <a href="https://docs.unity.com/en-us/engine/6000.3/manual/audio/reference/class-audio-mixer" target="_blank" rel="noopener">Unity 6.3 Audio Mixer window reference</a>.</figcaption>
+</figure>
+
+<AudioLearningVisual kind="mixer" title="Explore mixer group routing and compare snapshots" />
+
+### Set an exposed mixer volume
+
+Expose a group's volume parameter and give it the name used below. `AudioMixer.SetFloat` uses decibels, so convert a normalized 0–1 slider value to dB.
+
+<Code kind="unity" title="MusicVolumeControl.cs">
+
+```csharp
+using UnityEngine;
+using UnityEngine.Audio;
+
+public class MusicVolumeControl : MonoBehaviour
+{
+    [SerializeField] private AudioMixer mixer;
+    [SerializeField] private string exposedVolumeName = "MusicVolumeDb";
+
+    public void SetMusicVolume(float normalizedVolume)
+    {
+        if (mixer == null)
+        {
+            Debug.LogWarning("Assign an Audio Mixer.");
+            return;
+        }
+
+        float decibels = normalizedVolume <= 0.0001f
+            ? -80f
+            : Mathf.Log10(normalizedVolume) * 20f;
+
+        if (!mixer.SetFloat(exposedVolumeName, decibels))
+        {
+            Debug.LogWarning("Expose a mixer parameter with the matching name.");
+        }
+    }
+}
+```
+
+</Code>
+
+### Try it in Unity
+
+1. Create an Audio Mixer asset and add **Music** and **SFX** groups under Master.
+2. Set an AudioSource's **Output** to the Music group.
+3. Expose the Music group's volume parameter and name it `MusicVolumeDb`.
+4. Attach `MusicVolumeControl.cs` to an active GameObject and assign the mixer.
+5. Call `SetMusicVolume(0.5f)` from a UI Slider or a small test button. Do not call `AudioMixer.SetFloat` in `Awake` or `OnEnable`; call it later, such as in response to a UI event.
+
+**Expected result:** The AudioSource routes through the Music group, and moving the UI slider changes the exposed group volume. A snapshot can store a separate quieter mix for pause state.
+
+<Mistake n={4} title="A group is silent after scripting">
+  <div slot="wrong">Assume SetFloat works with any visible group control.</div>
+  <div slot="right">Expose the parameter, use its exact exposed name, assign the mixer asset, and call SetFloat after initialization.</div>
+</Mistake>
+
+<Exercise n={3} tier="apply" title="Separate music and effects">
+  Route one source to Music and another to SFX. Expose one group volume and create Normal and Paused snapshots with different group levels.
+</Exercise>
+
+<Quiz>
+  <Question n={2} q="What does an Audio Mixer Group do?" options={['Routes and processes sources as a group','Stores a scene file','Creates an AudioListener automatically']} answer={0}>Groups organize source output and can apply mixing effects.</Question>
+</Quiz>
+
+</Subtopic>
+</Part>

@@ -13,6 +13,7 @@ import Mistake from '../../../components/Mistake.astro';
 import Exercise from '../../../components/Exercise.astro';
 import Quiz from '../../../components/Quiz.astro';
 import Question from '../../../components/Question.astro';
+import Code from '../../../components/lesson/Code.astro';
 import SceneLearningVisual from '../../../components/lesson/SceneLearningVisual.astro';
 
 <Part topic="stage-03-engine/scenes" n={1}>
@@ -101,6 +102,8 @@ In Unity 6.3, open **File → Build Profiles**. Platform profiles show their Sce
 
 <code>SceneManager.LoadScene()</code> loads a scene at runtime. It does **not** add a scene to the build list; include the scene in Build Profiles separately.
 
+<Code kind="unity" title="LoadLevel01OnPlay.cs">
+
 ```csharp
 using UnityEngine;
 using UnityEngine.SceneManagement;
@@ -117,7 +120,104 @@ public class LoadLevel01OnPlay : MonoBehaviour
 }
 ```
 
+</Code>
+
 This complete example loads <code>Level01</code> when the GameObject starts. <code>Single</code> unloads the currently loaded scene before loading the new one. For an additional scene, use <code>LoadSceneMode.Additive</code>; the first scene remains loaded.
+
+### Three different scene states
+
+| Term | Meaning |
+|---|---|
+| **Loaded scene** | A scene whose GameObjects are currently loaded in the Editor or at runtime. Several scenes can be loaded together. |
+| **Active scene** | The loaded scene that receives newly created GameObjects by default and whose scene-level RenderSettings and LightmapSettings are currently used. It can be changed without unloading another loaded scene. |
+| **Build Profile Scene List** | The saved list of scenes included in a Player build, with enabled state and order. Inclusion does not mean a scene is currently loaded. |
+
+### Open and manage scenes together in the Editor
+
+The Editor workflow is separate from runtime `SceneManager` APIs:
+
+**Project scene asset → Open Scene Additive → Hierarchy scene menu → Set Active Scene / Save Scene / Unload Scene**
+
+1. In Project, right-click a scene asset and choose **Open Scene Additive**. You can also drag a scene asset into Hierarchy.
+2. In Hierarchy, each open scene has its own scene header. Open that header's **More** menu and choose **Set Active Scene** to make it the target for new objects.
+3. Use the same menu to **Save Scene**, **Save All**, or **Unload Scene**. Save changes before unloading. **Remove Scene** only removes its row from the Hierarchy; it is not the same as unloading its objects.
+4. Separately, open **File → Build Profiles** and edit the active profile's **Scene List** to decide what is included in a build.
+
+Each scene stores its own RenderSettings and LightmapSettings (including its environment and skybox settings). When you switch the active scene, Unity replaces the currently used scene-level rendering settings with the active scene's settings. Check the active scene when an additive setup seems to use an unexpected skybox or lighting configuration; loaded scenes do not simply blend all of their scene-level settings together.
+
+### Load and unload additively with C#
+
+`LoadSceneAsync` loads in the background and returns an `AsyncOperation`, so a project can continue running while a larger scene loads and can display a loading UI. This avoids the synchronous load call's common frame pause, but it does not guarantee that every load is invisible or instant. By default, the scene activates when ready. If you set `allowSceneActivation` to `false`, progress stops at 0.9 and the async operation queue waits until activation is allowed.
+
+<Code kind="unity" title="AdditiveSceneDemo.cs">
+
+```csharp
+using System.Collections;
+using UnityEngine;
+using UnityEngine.SceneManagement;
+
+public class AdditiveSceneDemo : MonoBehaviour
+{
+    [SerializeField] private string levelScenePath = "Assets/Scenes/Level01.unity";
+
+    private IEnumerator Start()
+    {
+        Scene baseScene = SceneManager.GetActiveScene();
+        AsyncOperation loading = SceneManager.LoadSceneAsync(
+            levelScenePath,
+            LoadSceneMode.Additive
+        );
+
+        if (loading == null)
+        {
+            Debug.LogError("Could not start loading the level scene.");
+            yield break;
+        }
+
+        yield return loading;
+
+        Scene levelScene = SceneManager.GetSceneByPath(levelScenePath);
+        if (!levelScene.IsValid() || !levelScene.isLoaded)
+        {
+            Debug.LogError("The level scene did not finish loading.");
+            yield break;
+        }
+
+        SceneManager.SetActiveScene(levelScene);
+        Debug.Log("Loaded and active: " + levelScene.name);
+
+        yield return new WaitForSeconds(3f);
+
+        SceneManager.SetActiveScene(baseScene);
+        AsyncOperation unloading = SceneManager.UnloadSceneAsync(levelScene);
+        if (unloading != null)
+        {
+            yield return unloading;
+            Debug.Log("Unloaded: " + levelScene.name);
+        }
+    }
+}
+```
+
+</Code>
+
+**Set up:** Save as `AdditiveSceneDemo.cs` under `Assets/Scripts`. Add `MainMenu` and `Level01` to the active platform's **File → Build Profiles → Scene List**, enable both, and save them under `Assets/Scenes` so the serialized path matches. Put a visible object in each scene. Attach the script to an active object in `MainMenu` and press Play.
+
+**Expected result:** `Level01` appears alongside `MainMenu`, becomes the active scene, and is then unloaded after three seconds. Console logs `Loaded and active: Level01` and `Unloaded: Level01`; `MainMenu` remains loaded and active.
+
+**Common mistake:** `LoadSceneAsync` does not add a scene to Build Profiles. A path typo, disabled/missing scene-list entry, or duplicate scene names can also load the wrong scene or fail; full asset paths make the intended scene explicit.
+
+### A short note on persistent managers
+
+`DontDestroyOnLoad(gameObject)` can preserve a manager across scene changes, but Unity supports this only for a root GameObject (or a component on a root GameObject). If each scene also contains a copy of that manager, both copies can persist; a project needs a deliberate duplicate-prevention strategy. Chapter 07 covers implementation details.
+
+<Code kind="snippet" title="Persistent root object" lines={false}>
+
+```csharp
+DontDestroyOnLoad(gameObject);
+```
+
+</Code>
 
 ### Try it in Unity
 
@@ -141,6 +241,12 @@ This complete example loads <code>Level01</code> when the GameObject starts. <co
   <div slot="solution"><code>MainMenu</code> has build index 0 and is the default first scene.</div>
 </Exercise>
 
+<Exercise n={3} tier="apply" title="Open and load a second scene additively">
+  In Edit Mode, open `Level01` with **Open Scene Additive**. In Play Mode, run `AdditiveSceneDemo` from `MainMenu`. Identify which scene is loaded, which is active, and which scenes are listed for the build.
+  <div slot="hints">Hierarchy scene menus control loaded and active scenes. Build Profiles controls build inclusion.</div>
+  <div slot="solution">Both scenes can be loaded at once, but only one is active. The script switches active state to Level01 and back, then unloads Level01. The Build Profiles Scene List is a separate saved configuration.</div>
+</Exercise>
+
 <Quiz>
   <Question n={1} q="What does the Build Profiles Scene List control?" options={['Which scenes are included and their order','Which scripts compile','Which GameObjects are selected']} answer={0}>Scene inclusion and order are managed in the Scene List.</Question>
   <Question n={2} q="What does LoadSceneMode.Additive do?" options={['Loads another scene alongside loaded scenes','Deletes all scene assets','Adds a scene to the build list']} answer={0}>Additive loading keeps existing scenes loaded while adding another at runtime.</Question>
@@ -153,8 +259,20 @@ This complete example loads <code>Level01</code> when the GameObject starts. <co
 - A scene asset can exist without being enabled for a build.
 - Use **Single** for one-at-a-time scene flow; use **Additive** to keep scenes loaded together.
 - Full asset paths help distinguish scenes with the same file name.
+- Runtime scene APIs are for Play Mode; use the Hierarchy scene menus or EditorSceneManager for Editor authoring.
+- An additive scene has its own saved lighting settings, while the active scene's settings are the ones currently applied.
 
 </Points>
+
+### Official Unity 6.3 references
+
+- [Set up multiple scenes](https://docs.unity.com/en-us/engine/6000.3/manual/working-with-scenes/multi-scene-editing/setupmultiplescenes)
+- [SceneManager.LoadSceneAsync](https://docs.unity.com/en-us/engine/6000.3/script-reference/unityengine/scenemanagement/scenemanager/loadsceneasync)
+- [SceneManager.UnloadSceneAsync](https://docs.unity.com/en-us/engine/6000.3/script-reference/unityengine/scenemanagement/scenemanager/unloadsceneasync)
+- [SceneManager.SetActiveScene](https://docs.unity.com/en-us/engine/6000.3/script-reference/unityengine/scenemanagement/scenemanager/setactivescene)
+- [AsyncOperation.allowSceneActivation](https://docs.unity.com/en-us/engine/6000.3/script-reference/unityengine/asyncoperation/allowsceneactivation)
+- [Object.DontDestroyOnLoad](https://docs.unity.com/en-us/engine/6000.3/script-reference/unityengine/object/dontdestroyonload)
+- [Lighting window and per-scene settings](https://docs.unity.com/en-us/engine/6000.3/manual/lighting-overview/lighting-reference/lighting-window)
 
 </Subtopic>
 </Part>
@@ -208,7 +326,7 @@ These are example names, not required Unity folder names. Keep hierarchies shall
   Parent transforms are inherited. Changing them can move, rotate, or resize every child in world space.
 </Mistake>
 
-<Exercise n={3} tier="apply" title="Group the environment">
+<Exercise n={4} tier="apply" title="Group the environment">
   Create an <code>Environment</code> Empty GameObject and place Ground and Trees under it. What happens to both children when you move Environment?
   <div slot="hints">Check the Hierarchy indentation and the parent Transform.</div>
   <div slot="solution">Both children follow the parent. Their local positions remain relative to Environment.</div>

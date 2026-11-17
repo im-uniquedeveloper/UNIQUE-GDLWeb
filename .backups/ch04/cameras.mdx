@@ -1,0 +1,249 @@
+---
+topic: stage-03-engine/cameras
+minutes: 32
+description: Choose a camera projection, adjust its viewing volume, and control the part of a scene it renders.
+level: beginner
+---
+
+import Subtopic from '../../../components/Subtopic.astro';
+import Part from '../../../components/Part.astro';
+import Def from '../../../components/lesson/Def.astro';
+import Points from '../../../components/lesson/Points.astro';
+import Mistake from '../../../components/Mistake.astro';
+import Exercise from '../../../components/Exercise.astro';
+import Quiz from '../../../components/Quiz.astro';
+import Question from '../../../components/Question.astro';
+import Code from '../../../components/lesson/Code.astro';
+import CameraLearningVisual from '../../../components/lesson/CameraLearningVisual.astro';
+
+<Part topic="stage-03-engine/cameras" n={1}>
+<Subtopic id="stage-03-engine/cameras/projection">
+
+<Def>A Camera decides which part of a scene is rendered and how 3D objects are projected onto its image. Perspective makes far objects appear smaller; orthographic keeps their apparent size unchanged with depth.</Def>
+
+### Two common projections
+
+| Projection | What happens with depth | Common use |
+|---|---|---|
+| Perspective | Parallel lines appear to meet in the distance; farther objects look smaller. | Most 3D games, including first-person and third-person views. |
+| Orthographic | Object size does not shrink with distance. The visible volume is box-shaped. | 2D games, strategy views, architectural views, and stylized 3D games. |
+
+<figure class="unity-shot">
+  <img src="https://docs.unity.com/api/media?file=/engine/6000.3/media/images/ViewFrustum.png" alt="Unity 6.3 diagram of a perspective camera view frustum with converging sides and clipping planes." loading="lazy" />
+  <figcaption>Unity's perspective view volume narrows toward the camera. Orthographic projection instead uses parallel sides. Source: <a href="https://docs.unity.com/en-us/engine/6000.3/manual/cameras/camera-view/understanding-frustum" target="_blank" rel="noopener">Unity 6.3 Manual — Understanding the camera frustum</a>.</figcaption>
+</figure>
+
+<CameraLearningVisual kind="projection" title="Compare perspective and orthographic projection in 3D" />
+
+The model uses two equal-sized 3D cubes at different depths and a real WebGL projection. Orbit and distance change the simulated camera view; the projection toggle changes how depth maps into the image.
+
+### Camera projection example
+
+This script is a complete example for a **perspective** camera. It changes the field of view when the scene starts.
+
+<Code kind="unity" title="CameraFieldOfViewExample.cs">
+
+```csharp
+using UnityEngine;
+
+public class CameraFieldOfViewExample : MonoBehaviour
+{
+    private Camera sceneCamera;
+
+    private void Awake()
+    {
+        sceneCamera = GetComponent<Camera>();
+
+        if (sceneCamera.orthographic)
+        {
+            Debug.LogWarning("Set this Camera to Perspective first.");
+            return;
+        }
+
+        sceneCamera.fieldOfView = 60f;
+        Debug.Log("Vertical field of view: " + sceneCamera.fieldOfView);
+    }
+}
+```
+
+</Code>
+
+**Setup:** Save the file as <code>CameraFieldOfViewExample.cs</code>, attach it to Main Camera, and set Projection to **Perspective**. Enter Play Mode and inspect the Console. **Expected result:** the camera uses a 60° vertical FOV and logs its value. Stop Play Mode to restore the saved scene setting.
+
+<Mistake n={1} title="Using FOV to zoom an orthographic camera">
+  <div slot="wrong">Change Field of View and expect an orthographic camera to zoom.</div>
+  <div slot="right">FOV controls Perspective projection. Orthographic cameras use Orthographic Size.</div>
+  Moving the camera also changes framing, but it changes the camera's position rather than the projection.
+</Mistake>
+
+<Exercise n={1} tier="warmup" title="Compare depth">
+  Place two same-sized Cubes at different distances in front of a Camera. Switch between Perspective and Orthographic in the Inspector.
+  <div slot="solution">The farther Cube looks smaller in Perspective. In Orthographic, both keep the same apparent size while they remain inside the clipping range.</div>
+</Exercise>
+
+<Quiz>
+  <Question n={1} q="Which projection keeps equal-size objects the same apparent size as their distance changes?" options={["Orthographic", "Perspective", "Viewport"]} answer={0}>Orthographic projection has no perspective size reduction with depth.</Question>
+</Quiz>
+
+</Subtopic>
+</Part>
+
+<Part topic="stage-03-engine/cameras" n={2}>
+<Subtopic id="stage-03-engine/cameras/camera-settings">
+
+<Def>The camera's projection settings define the shape and depth range it can show. FOV or Orthographic Size controls the view width and height; clipping planes set the nearest and farthest visible distances.</Def>
+
+### Main view settings
+
+<Points>
+
+- **Field of View (FOV):** vertical angle of a perspective camera's view, in degrees.
+- **Orthographic Size:** half the vertical viewing height, in world units.
+- **Near Clip Plane:** objects closer than this distance are not rendered.
+- **Far Clip Plane:** objects farther than this distance are not rendered.
+- **Frustum:** the 3D volume between a camera's clipping planes and view edges.
+
+</Points>
+
+<figure class="unity-shot">
+  <img src="https://docs.unity.com/api/media?file=/engine/6000.3/media/images/ViewFrustum.png" alt="Unity 6.3 illustration showing a camera view frustum bounded by near and far clipping planes." loading="lazy" />
+  <figcaption>The visible depth ends at the Near and Far planes. Source: <a href="https://docs.unity.com/en-us/engine/6000.3/manual/cameras/camera-view/understanding-frustum" target="_blank" rel="noopener">Unity 6.3 Manual — Camera view and frustum</a>.</figcaption>
+</figure>
+
+<CameraLearningVisual kind="frustum" title="Adjust FOV, orthographic size, and clipping planes" />
+
+### Try it in Unity
+
+1. Select Main Camera in Hierarchy and find the Camera component in Inspector.
+2. Set Projection to **Perspective** and adjust Field of View. Watch the Game view widen or narrow.
+3. Switch Projection to **Orthographic** and adjust Orthographic Size.
+4. Return to Perspective and change Near and Far clipping values. Put a few objects at different distances to see which leave the view.
+
+**Expected result:** FOV changes a perspective view's angle, Orthographic Size changes the box-like view's vertical size, and clipping excludes objects outside the near/far range. These settings do not move the camera.
+
+<Mistake n={2} title="Setting the far plane too close">
+  <div slot="wrong">Wonder why a distant object disappears even though it is in front of the Camera.</div>
+  <div slot="right">Check Far Clipping Plane and make sure it is greater than the object's camera-relative depth.</div>
+  A very large far plane can reduce depth-buffer precision; choose a useful range instead of setting it unnecessarily high.
+</Mistake>
+
+<Exercise n={2} tier="apply" title="Change the view, then change the camera">
+  First adjust Perspective FOV to frame an object. Then restore FOV and move the Camera instead. Compare the resulting view.
+  <div slot="solution">FOV changes the projection angle without moving the Camera. Moving the Camera changes its viewpoint and the relative positions of visible objects.</div>
+</Exercise>
+
+</Subtopic>
+</Part>
+
+<Part topic="stage-03-engine/cameras" n={3}>
+<Subtopic id="stage-03-engine/cameras/viewport">
+
+<Def>The Viewport Rect defines the rectangle where a Camera draws its image. Its X, Y, width, and height are normalized from 0 to 1 within that camera's output.</Def>
+
+### Viewport, aspect ratio, and culling
+
+<Points>
+
+- Viewport origin is bottom-left `(0, 0)`; top-right is `(1, 1)`.
+- A full-screen camera uses a viewport rectangle `(0, 0, 1, 1)`.
+- **Aspect ratio** is image width divided by image height. A different Game view shape can change framing or show more/less of the scene.
+- A Camera's **Culling Mask** selects which GameObject layers it renders. Excluded objects remain in the scene.
+
+</Points>
+
+<CameraLearningVisual kind="viewport" title="Adjust the camera viewport and culling mask" />
+
+### Assign a Camera culling mask from C#
+
+<Code kind="unity" title="CameraCullingMaskExample.cs">
+
+```csharp
+using UnityEngine;
+
+public class CameraCullingMaskExample : MonoBehaviour
+{
+    [SerializeField] private Camera targetCamera;
+    [SerializeField] private LayerMask visibleLayers;
+
+    private void Start()
+    {
+        if (targetCamera == null)
+        {
+            Debug.LogError("Assign a Camera in the Inspector.");
+            return;
+        }
+
+        targetCamera.cullingMask = visibleLayers;
+    }
+}
+```
+
+</Code>
+
+**Setup:** Add a GameObject layer named <code>Environment</code>, assign it to a Cube, attach the script to an active GameObject, drag Main Camera into **Target Camera**, then select **Environment** in **Visible Layers**. **Expected result:** Main Camera renders only objects in the chosen mask. If the mask is empty, the camera renders no ordinary layers.
+
+### Camera stacking in URP
+
+Camera stacking combines a **Base Camera** with one or more **Overlay Cameras** that render on top. It is a URP feature and, in Unity 6.3, supported with the **Universal Renderer**; it is not a universal feature of every pipeline or every URP renderer. A common use is to draw a separate UI or weapon layer over a world camera. Extra active cameras add rendering work.
+
+**Try it:** In a URP project, select a Base Camera, add an Overlay Camera in its Stack, and set the Overlay Culling Mask to the layer it should draw. **Expected result:** the Overlay renders on top of the Base output. If the Stack controls are missing, check that the project uses URP and the Universal Renderer.
+
+<Mistake n={3} title="Confusing culling with disabling an object">
+  <div slot="wrong">Assume removing a layer from the Camera mask turns off those GameObjects.</div>
+  <div slot="right">Culling only excludes those layers from that Camera's rendering. Other cameras, physics, and scripts can still use the objects.</div>
+</Mistake>
+
+<Exercise n={3} tier="apply" title="Hide one layer from one Camera">
+  Put two Cubes on separate layers, remove one layer from Main Camera's Culling Mask, and inspect the Game view.
+  <div slot="solution">The excluded Cube disappears from that camera's image but remains visible in the Hierarchy and can still be rendered by another camera that includes its layer.</div>
+</Exercise>
+
+<Quiz>
+  <Question n={1} q="What does removing a layer from a Camera's Culling Mask do?" options={["Excludes that layer from this Camera's rendering", "Deletes those GameObjects", "Disables their colliders"]} answer={0}>A Culling Mask controls rendering visibility for a Camera; it does not delete or deactivate objects.</Question>
+  <Question n={2} q="Where does URP render an Overlay Camera?" options={["On top of a Base Camera in a camera stack", "By itself as a Base Camera", "Only in the Scene view"]} answer={0}>An Overlay Camera must be used as part of a URP camera stack.</Question>
+</Quiz>
+
+</Subtopic>
+<Subtopic id="stage-03-engine/cameras/camera-stacking">
+
+<Def>URP camera stacking combines a Base Camera's output with one or more Overlay Camera outputs. It lets a project render separate layers in order.</Def>
+
+### One base, optional overlays
+
+<Points>
+
+- A Base Camera renders the main output.
+- An Overlay Camera renders over a Base Camera and cannot render independently as an overlay.
+- Camera stacks are a URP feature supported by the Universal Renderer in Unity 6.3.
+- Each active camera has rendering cost, so add one only when it solves a clear need.
+
+</Points>
+
+<figure class="unity-shot">
+  <img src="https://docs.unity.com/api/media?file=/engine/6000.3/media/images/camera-stacking-blur-background.png" alt="Unity 6.3 example illustrating combined camera outputs with different post-processing." loading="lazy" />
+  <figcaption>Illustration of combined camera outputs. Source: <a href="https://docs.unity.com/en-us/engine/6000.3/manual/cameras/urp/multiple/camera-stacking" target="_blank" rel="noopener">Unity 6.3 Manual — Set up a camera stack</a>.</figcaption>
+</figure>
+
+### Configure a simple stack
+
+1. Select the main Camera and set its URP Render Type to **Base**.
+2. Select or create a second Camera and set its Render Type to **Overlay**.
+3. On the Base Camera, add the Overlay Camera to its Stack.
+4. Give overlay-only objects their own GameObject layer and set the Overlay Camera's Culling Mask to include that layer.
+
+**Expected result:** the Base Camera renders the scene, then the Overlay Camera draws its selected layer on top. Camera stacking is separate from split-screen output and from Canvas render modes.
+
+<Mistake n={4} title="Expecting stacks in every pipeline setup">
+  <div slot="wrong">Look for Render Type and Stack in a Built-in project or a URP project using a different renderer.</div>
+  <div slot="right">Confirm the active pipeline is URP and the renderer is Universal Renderer; Unity 6.3 does not support stacking with every URP renderer.</div>
+</Mistake>
+
+</Subtopic>
+</Part>
+
+<h2 id="official-unity-references">Official Unity references</h2>
+
+- [Understanding the camera frustum — Unity 6.3](https://docs.unity.com/en-us/engine/6000.3/manual/cameras/camera-view/understanding-frustum)
+- [Camera Inspector reference for URP — Unity 6.3](https://docs.unity.com/en-us/engine/6000.3/manual/cameras/urp/camera-components-reference/camera-component-reference)
+- [Camera render types in URP — Unity 6.3](https://docs.unity.com/en-us/engine/6000.3/manual/cameras/urp/camera-types-and-render-type/introduction)
+- [Set up a camera stack — Unity 6.3](https://docs.unity.com/en-us/engine/6000.3/manual/cameras/urp/multiple/camera-stacking)

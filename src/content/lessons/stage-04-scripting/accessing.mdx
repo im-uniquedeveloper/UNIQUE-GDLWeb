@@ -1,0 +1,281 @@
+---
+topic: stage-04-scripting/accessing
+minutes: 28
+description: Find components and scene objects safely, then cache references instead of repeating broad searches.
+level: beginner
+---
+
+<p class="version-note">Examples target <strong>Unity 6.3 LTS (6000.3)</strong>.</p>
+
+import Part from '../../../components/Part.astro';
+import Subtopic from '../../../components/Subtopic.astro';
+import Def from '../../../components/lesson/Def.astro';
+import Points from '../../../components/lesson/Points.astro';
+import Mistake from '../../../components/Mistake.astro';
+import Exercise from '../../../components/Exercise.astro';
+import Quiz from '../../../components/Quiz.astro';
+import Question from '../../../components/Question.astro';
+import ComponentLookupLearningVisual from '../../../components/lesson/ComponentLookupLearningVisual.astro';
+
+<Part topic="stage-04-scripting/accessing" n={1}>
+<Subtopic id="stage-04-scripting/accessing/inspector-refs" flat>
+
+<Def>A component reference is a C# variable that points to a Unity component. Assign known scene dependencies in the Inspector; use a lookup when the component is on a known GameObject or its hierarchy.</Def>
+
+### References and lookup scope
+
+Unity's Inspector can assign a scene object or component to a serialized field. `GetComponent<T>()` searches the same GameObject; hierarchy methods search children or parents.
+
+<ComponentLookupLearningVisual kind="lookup" />
+
+| API | Search scope | Example |
+|---|---|---|
+| `GetComponent<T>()` | This GameObject | `GetComponent<Rigidbody>()` |
+| `TryGetComponent<T>(out T)` | This GameObject; returns success as `bool` | `TryGetComponent(out Collider hitbox)` |
+| `GetComponentInChildren<T>()` | This GameObject, then descendants | `GetComponentInChildren<Renderer>()` |
+| `GetComponentInParent<T>()` | This GameObject, then ancestors | `GetComponentInParent<DamageReceiver>()` |
+
+The starting GameObject is included by `GetComponentInChildren` and `GetComponentInParent`. The one-argument child lookup searches active children; use `GetComponentInChildren<T>(true)` to include inactive descendants. The starting object is searched either way. `TryGetComponent` is useful when absence is expected; Unity documents that a failed lookup does not allocate memory in the Editor.
+
+### Complete example — `PlayerReferences.cs`
+
+```csharp
+using UnityEngine;
+
+public class PlayerReferences : MonoBehaviour
+{
+    [SerializeField] private Transform cameraTarget;
+    private Rigidbody body;
+
+    private void Awake()
+    {
+        if (cameraTarget == null)
+        {
+            Debug.LogWarning("Assign Camera Target in the Inspector.", this);
+        }
+
+        if (TryGetComponent(out Rigidbody foundBody))
+        {
+            body = foundBody;
+            Debug.Log("Rigidbody found on " + gameObject.name, this);
+        }
+        else
+        {
+            Debug.LogWarning("Player needs a Rigidbody.", this);
+        }
+    }
+}
+```
+
+`cameraTarget` is an Inspector-assigned reference to a known object. `body` is discovered at runtime on the same GameObject. Both use Unity-aware `== null` checks.
+
+### Try it in Unity
+
+1. Create a `Player` GameObject and add a Rigidbody.
+2. Add a child named `CameraTarget`.
+3. Save the script as `PlayerReferences.cs`, attach it to `Player`, and drag `CameraTarget` into the field.
+4. Enter Play Mode and read the Console.
+
+**Expected result:** The Inspector field shows `CameraTarget`; the Console reports that the Rigidbody was found. Remove the Rigidbody to see the warning path.
+
+<Points title="Lookup details">
+
+- `GetComponent<T>()` returns the first matching component on that GameObject, or `null` if none exists.
+- `TryGetComponent<T>()` writes the result to its `out` parameter and returns `true` or `false`.
+- Hierarchy searches return one match. If several matches are possible and you need all of them, use a `GetComponents...` method and inspect the results.
+- Known references are usually clearer and safer when assigned explicitly in the Inspector.
+
+</Points>
+
+<Mistake n={1} title="Searching the wrong hierarchy direction">
+  <div slot="wrong">Expect `GetComponentInParent<T>()` to find a component on a child.</div>
+  <div slot="right">Use `GetComponentInChildren<T>()` for descendants and `GetComponentInParent<T>()` for ancestors. Read the search scope before choosing.</div>
+</Mistake>
+
+<p class="api-refs">Unity 6.3 API references: <a href="https://docs.unity.com/en-us/engine/6000.3/script-reference/unityengine/gameobject/getcomponent" target="_blank" rel="noopener">GetComponent</a> · <a href="https://docs.unity.com/en-us/engine/6000.3/script-reference/unityengine/gameobject/trygetcomponent" target="_blank" rel="noopener">TryGetComponent</a> · <a href="https://docs.unity.com/en-us/engine/6000.3/script-reference/unityengine/gameobject/getcomponentinchildren" target="_blank" rel="noopener">GetComponentInChildren</a> · <a href="https://docs.unity.com/en-us/engine/6000.3/script-reference/unityengine/gameobject/getcomponentinparent" target="_blank" rel="noopener">GetComponentInParent</a>.</p>
+
+</Subtopic>
+<Subtopic id="stage-04-scripting/accessing/get-component" flat>
+
+<Def>A component lookup returns a component reference from a GameObject. Check for a missing result before using it.</Def>
+
+### Read the result safely
+
+Use `GetComponent<T>()` when you expect the component to exist. Use `TryGetComponent<T>()` when the component may be optional and branch on the returned `bool`.
+
+```csharp
+Rigidbody body = GetComponent<Rigidbody>();
+if (body == null)
+{
+    Debug.LogWarning("Add a Rigidbody before using this behavior.");
+    return;
+}
+
+if (TryGetComponent(out Collider optionalCollider))
+{
+    Debug.Log("Optional Collider found: " + optionalCollider.name);
+}
+```
+
+The `true` overload of `GetComponentInChildren<T>(true)` includes inactive children. The same GameObject is always searched. `GetComponentInParent<T>(true)` can include inactive parents. These APIs are component lookups, not searches by a GameObject's name.
+
+### Quick check
+
+<Quiz>
+  <Question n={1} q="Which method checks the current GameObject and its descendants?" options={['GetComponentInChildren<T>()','GetComponentInParent<T>()','GameObject.Find()']} answer={0}>The child method checks the starting GameObject first and then searches downward.</Question>
+  <Question n={2} q="What does TryGetComponent return when no Collider is found?" options={['false, with no matching component in the out result','true with a new Collider','A scene-wide search result']} answer={0}>Its bool tells you whether the lookup succeeded.</Question>
+</Quiz>
+
+</Subtopic>
+</Part>
+
+<Part topic="stage-04-scripting/accessing" n={2}>
+<Subtopic id="stage-04-scripting/accessing/caching" flat>
+
+<Def>Caching means storing a reference after finding it, then reusing that reference. It avoids repeating the same lookup when the object or component is already known.</Def>
+
+### Find once, reuse many times
+
+<div class="flow-visual" role="img" aria-label="Caching flow: find a component once, store the reference, then reuse it; contrasted with searching again every frame."><span>Awake</span><b>Get component</b><span>Store reference</span><b>Reuse in Update</b><span>Done</span></div>
+
+<ComponentLookupLearningVisual kind="cache" />
+
+The visual counts calls only. It does not measure execution time: actual cost depends on the API, scene, and how often the lookup runs. The practical goal is to avoid unnecessary repeated searches and make dependencies clear.
+
+### Complete example — `CachedRigidbody.cs`
+
+```csharp
+using UnityEngine;
+
+[RequireComponent(typeof(Rigidbody))]
+public class CachedRigidbody : MonoBehaviour
+{
+    private Rigidbody body;
+
+    private void Awake()
+    {
+        if (!TryGetComponent(out body))
+        {
+            Debug.LogError("CachedRigidbody needs a Rigidbody.", this);
+        }
+    }
+
+    private void FixedUpdate()
+    {
+        if (body == null)
+        {
+            return;
+        }
+
+        // Reuse body here for physics work; do not search again.
+    }
+}
+```
+
+`[RequireComponent]` asks Unity to add the required Rigidbody when this script is added to a GameObject. The cached field is populated once in `Awake`; `FixedUpdate` uses the stored reference. Keep the null guard because scenes and older objects can still be misconfigured.
+
+### Try it in Unity
+
+1. Create a Cube and attach `CachedRigidbody.cs`.
+2. Confirm Unity adds a Rigidbody with the script.
+3. Enter Play Mode. For a test, add a `Debug.Log(body.name);` inside the guard.
+
+**Expected result:** The component has a Rigidbody and the lookup occurs once during initialization. No per-frame `GetComponent` call is needed.
+
+<Mistake n={2} title="Treating RequireComponent as a runtime null check">
+  <div slot="wrong">Assume the attribute repairs every existing or dynamically changed object forever.</div>
+  <div slot="right">It helps enforce dependencies when the script is added. Keep validation and a safe guard for scenes, prefabs, and runtime changes.</div>
+</Mistake>
+
+<p class="api-refs">Unity 6.3 API references: <a href="https://docs.unity.com/en-us/engine/6000.3/script-reference/unityengine/requirecomponent" target="_blank" rel="noopener">RequireComponent</a> · <a href="https://docs.unity.com/en-us/engine/6000.3/script-reference/unityengine/gameobject/trygetcomponent" target="_blank" rel="noopener">TryGetComponent</a>.</p>
+
+</Subtopic>
+</Part>
+
+<Part topic="stage-04-scripting/accessing" n={3}>
+<Subtopic id="stage-04-scripting/accessing/avoid-find" flat>
+
+<Def>`GameObject.Find()` searches by a GameObject name or hierarchy path. Use it sparingly: it searches loaded scene objects and does not cache its result.</Def>
+
+### Name search is a broad search
+
+`GameObject.Find("Player")` returns an active GameObject with that name, or `null`. Duplicate names make the result unsuitable for identifying one specific object. For a known dependency, prefer an Inspector reference; for a component on a known object, use a component lookup and cache it.
+
+### Unity 2022.3 compatibility note
+
+Older Unity 2022.3 examples commonly use `FindObjectOfType<T>()`. Unity 6.3 marks that API obsolete; for new code, use `FindFirstObjectByType<T>()`, `FindAnyObjectByType<T>()`, or `FindObjectsByType<T>()` to match your need. The older call is shown only to help you read legacy examples.
+
+<ComponentLookupLearningVisual kind="search" />
+
+</Subtopic>
+<Subtopic id="stage-04-scripting/accessing/find-by-type" flat>
+
+<Def>Type-based search finds loaded Unity objects by class instead of by name. Choose first, any, or all based on what the code actually needs.</Def>
+
+### Choose a search API
+
+| API | Result | Ordering and inactive objects |
+|---|---|---|
+| `FindFirstObjectByType<T>()` | One first matching active object | In Unity 6.3, uses the defined first-object ordering; use the inactive overload when needed |
+| `FindAnyObjectByType<T>()` | One arbitrary active match | No guarantee which instance; often preferable if any match is fine |
+| `FindObjectsByType<T>(inactive, sortMode)` | Array of matching objects | Choose `FindObjectsInactive` and `FindObjectsSortMode` explicitly |
+
+Search APIs by type do not find assets and normally exclude inactive objects. `FindObjectsByType` with `FindObjectsSortMode.None` avoids sorting; do not rely on the returned order in that mode. `GameObject.Find` is different: it searches by name/path.
+
+### Complete example — `SceneColliderSearch.cs`
+
+```csharp
+using UnityEngine;
+
+public class SceneColliderSearch : MonoBehaviour
+{
+    private void Start()
+    {
+        Collider[] colliders = Object.FindObjectsByType<Collider>(
+            FindObjectsInactive.Exclude,
+            FindObjectsSortMode.None
+        );
+
+        Debug.Log("Active scene Colliders found: " + colliders.Length);
+
+        foreach (Collider foundCollider in colliders)
+        {
+            Debug.Log(foundCollider.gameObject.name);
+        }
+    }
+}
+```
+
+### Try it in Unity
+
+1. Add 2–3 Cubes to a scene; each has a BoxCollider by default.
+2. Save the file as `SceneColliderSearch.cs` and attach it to an empty `SearchHost` GameObject.
+3. Enter Play Mode and inspect Console.
+
+**Expected result:** The script logs the number of active loaded Colliders and their GameObject names once in `Start`.
+
+<Points title="Search carefully">
+
+- `FindFirstObjectByType` is for a specific first match; `FindAnyObjectByType` makes no ordering promise.
+- `FindObjectsByType` is useful for a one-time scene scan, not a query to repeat in `Update` without a clear reason.
+- Prefer references and cached lookups when the relationship is already known.
+
+</Points>
+
+<Mistake n={3} title="Assuming a search returns the same object forever">
+  <div slot="wrong">Use `FindAnyObjectByType` when one specific instance is required.</div>
+  <div slot="right">Use `FindFirstObjectByType` for the defined first result, or store a direct reference to the object you need.</div>
+</Mistake>
+
+<p class="api-refs">Unity 6.3 API references: <a href="https://docs.unity.com/en-us/engine/6000.3/script-reference/unityengine/gameobject/find" target="_blank" rel="noopener">GameObject.Find</a> · <a href="https://docs.unity.com/en-us/engine/6000.3/script-reference/unityengine/object/findfirstobjectbytype" target="_blank" rel="noopener">FindFirstObjectByType</a> · <a href="https://docs.unity.com/en-us/engine/6000.3/script-reference/unityengine/object/findanyobjectbytype" target="_blank" rel="noopener">FindAnyObjectByType</a> · <a href="https://docs.unity.com/en-us/engine/6000.3/script-reference/unityengine/object/findobjectsbytype" target="_blank" rel="noopener">FindObjectsByType and its inactive/sort parameters</a> · <a href="https://docs.unity.com/en-us/engine/6000.3/script-reference/unityengine/object/findobjectoftype" target="_blank" rel="noopener">obsolete FindObjectOfType compatibility reference</a>.</p>
+
+<Exercise n={1} tier="warmup" title="Find once, reuse">
+  Add three Colliders to a test scene and compare a one-time `FindObjectsByType` result with an Inspector-assigned reference. Note which method makes the dependency clearest.
+  <div slot="hints">Use the search in `Start`; keep the result in a field if later code needs it.</div>
+  <div slot="solution">The scene-wide search reports all matching active Colliders. An Inspector field points to the specific assigned component and avoids searching.</div>
+</Exercise>
+
+<Quiz><Question n={1} q="Which API searches for every matching loaded component?" options={['FindObjectsByType<T>()','GetComponent<T>()','GameObject.Find()']} answer={0}>`FindObjectsByType` returns an array of matches by type.</Question></Quiz>
+
+</Subtopic>
+</Part>

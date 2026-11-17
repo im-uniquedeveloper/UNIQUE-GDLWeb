@@ -1,7 +1,7 @@
 ---
 topic: stage-03-engine/tags-layers
-minutes: 30
-description: Identify GameObjects with Tags, filter physics and camera work with Layers, and order 2D sprites with Sorting Layers.
+minutes: 34
+description: Identify GameObjects with Tags, filter physics and camera work with Layers and LayerMasks, and order 2D sprites with Sorting Layers and Sorting Groups.
 level: beginner
 ---
 
@@ -59,6 +59,19 @@ public class TagExample : MonoBehaviour
 **Setup:** Select Unity's built-in <code>Player</code> Tag from the Player GameObject's Tag dropdown. Use **Add Tag…** only when you need a new custom label. Put this script on a separate trigger-zone GameObject. Add a 3D Collider to the zone and enable **Is Trigger**. The Player needs a 3D Collider, and at least one of the two interacting objects needs a Rigidbody for 3D trigger callbacks.
 
 **Expected result:** When the tagged Player enters the zone, Console prints <code>Player entered the trigger.</code> Other tags do not print this message.
+
+### Finding objects by Tag
+
+`GameObject.FindGameObjectsWithTag("Enemy")` returns an array of every matching object, and `GameObject.FindWithTag("Player")` returns one.
+
+<Points>
+
+- Both skip **inactive** GameObjects, so a disabled enemy is never returned.
+- Both search the whole scene. Call them once in <code>Start</code> and keep the result; calling them every frame in <code>Update</code> is wasteful.
+- An undeclared tag name throws an error at runtime, so add the tag in the Inspector before you use its name in code.
+- Tags are saved project-wide in <code>ProjectSettings</code>, not per scene. Commit that folder so your team shares the same list.
+
+</Points>
 
 <Mistake n={1} title="Expecting a Tag to trigger physics">
   <div slot="wrong">Assign the Player Tag and expect Unity to create a trigger or collision.</div>
@@ -128,6 +141,34 @@ public class LayerRaycastExample : MonoBehaviour
 
 **Expected result:** When the ray points at an Enemy-layer collider within 20 units, Console prints its name. Objects on excluded Layers are ignored by this query.
 
+### Building a LayerMask in code
+
+A serialized <code>LayerMask</code> field, as above, is the clearest way to choose Layers, because you pick them in the Inspector. You will still meet these two forms in other people's scripts, so they are worth reading.
+
+```csharp
+// By name, the readable form.
+LayerMask enemies = LayerMask.GetMask("Enemy", "Boss");
+
+// By bit shift, the form most tutorials use.
+int enemyLayer = LayerMask.NameToLayer("Enemy");
+int mask = 1 << enemyLayer;
+
+// Everything EXCEPT that Layer.
+int everythingElse = ~mask;
+```
+
+A LayerMask is 32 bits, one per Layer. <code>1 &lt;&lt; 8</code> means "the bit for Layer 8", which is why the shift appears everywhere. <code>NameToLayer</code> returns a Layer **number**; <code>GetMask</code> returns a finished **mask**. Passing a raw layer number where a mask is expected is a common bug: Layer 3 would be read as the mask for Layers 0 and 1.
+
+### How many Layers you get
+
+| Layers | Which ones |
+|---|---|
+| Total Layers | 32, and the limit cannot be raised |
+| Reserved by Unity | Layers 0–7, including Default, TransparentFX, Ignore Raycast, Water and UI |
+| Yours to name | Layers 8–31, in **Edit → Project Settings → Tags and Layers** |
+
+Twenty-four user Layers sounds like plenty, but Layers are a project-wide resource shared by physics, cameras and queries. Spend them on filters you genuinely need rather than on categories a Tag would describe just as well.
+
 ### Lighting note
 
 Do not confuse a GameObject Layer with a **Rendering Layer Mask**. URP and HDRP use Rendering Layers to let lights or decals affect selected renderers; the Built-in Render Pipeline does not support this Rendering Layer feature.
@@ -147,6 +188,7 @@ Do not confuse a GameObject Layer with a **Rendering Layer Mask**. URP and HDRP 
 <Quiz>
   <Question n={1} q="Which setting controls whether a Camera renders a GameObject Layer?" options={['Camera Culling Mask','Layer Collision Matrix','Tag Manager']} answer={0}>The Camera Culling Mask includes or excludes GameObject Layers from rendering.</Question>
   <Question n={2} q="What does a LayerMask passed to Physics.Raycast do?" options={["Limits which Layers the query can hit", "Changes the object's Tag", "Changes Sorting Layer order"]} answer={0}>A LayerMask filters the physics query's candidate Layers.</Question>
+  <Question n={3} q="How many Layers does a Unity project have, and where do your own start?" options={['32 in total, with your own from Layer 8','64 in total, with your own from Layer 0','As many as you add, with no limit']} answer={0}>A LayerMask has 32 bits. Unity reserves Layers 0 to 7.</Question>
 </Quiz>
 
 </Subtopic>
@@ -186,6 +228,18 @@ Sorting Layers are configured in **Edit → Project Settings → Tags and Layers
 
 **Expected result:** The Player appears in front in this simple same-camera setup. The interactive model above demonstrates the same basic ordering rule.
 
+### Keep a multi-sprite character together
+
+A character built from several sprites — body, head, arms — has one Sprite Renderer per part, and each sorts on its own. Walk that character past a tree and its arm can be drawn behind the tree while its body is in front.
+
+Add a **Sorting Group** component to the character's root (**Add Component → Rendering → Sorting Group**). The whole group then sorts as one unit using the group's Sorting Layer and Order in Layer, while the child sprites keep their own order **within** the group.
+
+### Sorting by position in a top-down scene
+
+In a top-down or isometric game, what is "in front" changes as objects move, so a fixed Order in Layer cannot express it. Unity can sort by position along an axis instead: set the **Transparency Sort Mode** to Custom Axis and give it an axis, typically <code>(0, 1, 0)</code>, so a sprite lower on the screen draws in front.
+
+This lives in **Project Settings → Graphics** for the Built-in Render Pipeline, and on the Renderer asset when you use URP. Sorting Layer still decides the group; the axis only orders sprites inside it.
+
 <Mistake n={3} title="Using a physics Layer to order sprites">
   <div slot="wrong">Change the GameObject's Layer dropdown and expect it to move a sprite in front.</div>
   <div slot="right">Set Sorting Layer and Order in Layer on the Sprite Renderer to control 2D draw order.</div>
@@ -201,6 +255,7 @@ Sorting Layers are configured in **Edit → Project Settings → Tags and Layers
 <Quiz>
   <Question n={1} q="Which value controls a sprite's sub-order within its Sorting Layer?" options={['Order in Layer','GameObject Tag','Layer Collision Matrix']} answer={0}>Order in Layer provides the ordering value within one Sorting Layer.</Question>
   <Question n={2} q="Are Sorting Layers the same as GameObject Layers?" options={['No; Sorting Layers arrange render order, while GameObject Layers support filters','Yes; both only affect physics','Yes; both are tags']} answer={0}>They are separate systems and should be chosen for different jobs.</Question>
+  <Question n={3} q="A character's arm is drawn behind a tree while its body is in front. What fixes it?" options={['A Sorting Group on the character root','A new GameObject Layer','A higher Mass on the Rigidbody']} answer={0}>A Sorting Group makes the character's sprites sort together as one unit.</Question>
 </Quiz>
 
 <Points>
@@ -208,6 +263,7 @@ Sorting Layers are configured in **Edit → Project Settings → Tags and Layers
 - **Tag:** identify an object.
 - **Layer:** filter physics queries, collision pairs, or Camera rendering.
 - **Sorting Layer + Order in Layer:** arrange 2D renderer draw order.
+- **Sorting Group:** keep a multi-sprite object sorting as one unit.
 
 </Points>
 

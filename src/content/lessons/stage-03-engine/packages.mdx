@@ -7,6 +7,8 @@ level: beginner
 
 import Subtopic from '../../../components/Subtopic.astro';
 import Def from '../../../components/lesson/Def.astro';
+import Mistake from '../../../components/Mistake.astro';
+import Exercise from '../../../components/Exercise.astro';
 import Quiz from '../../../components/Quiz.astro';
 import Question from '../../../components/Question.astro';
 import EditorSubtopicReader from '../../../components/lesson/EditorSubtopicReader.astro';
@@ -56,6 +58,28 @@ Open Package Manager, select **Unity Registry**, and search for **ProBuilder**. 
 - Unity resolves dependencies together. Another package or feature set can restrict version changes or disable removal.
 - Check **In Project** after a change to see the version that actually resolved.
 
+### Where package choices are stored
+
+Unity reads `Packages/manifest.json` when it opens the project. Its `dependencies` list contains the packages your project requests directly; each package can also request **indirect dependencies** that it needs. Unity resolves those requirements together.
+
+After resolution, Unity writes `Packages/packages-lock.json` with the exact resolved package graph and source details. The manifest says what the project asks for; the lock file records the selected set so collaborators can reproduce resolution. Commit both files. Let Package Manager update them instead of hand-editing them as a beginner. [Project manifest](https://docs.unity.com/en-us/engine/6000.3/manual/packages-list/managing-packages-manifest/upm-manifest-prj) · [Direct and indirect dependencies](https://docs.unity.com/en-us/engine/6000.3/manual/packages-list/dependencies-lp/upm-conflicts) · [Lock files](https://docs.unity.com/en-us/engine/6000.3/manual/packages-list/dependencies-lp/upm-conflicts-auto)
+
+### Supported ways to add a UPM package
+
+| Method | Typical use |
+|---|---|
+| **Unity Registry** | Browse the official catalog and install a compatible package, such as ProBuilder. |
+| **Package name** | Use **+ → Install package by name** and enter the exact package ID; a version can be supplied when needed. |
+| **Git URL** | Install a package from a remote Git repository. Git must be available; private repositories need access configured. |
+| **Local disk** | Use **+ → Install package from disk** and choose the package's `package.json` in its root folder. |
+| **Tarball** | Use **+ → Install package from tarball** and select a local `.tgz` package archive. This is more common in package publishing workflows. |
+
+The Package Manager also accepts dependencies declared in the manifest, but its window is the safer beginner workflow because it manages the project manifest and resolves versions for you. [Package Manager add methods](https://docs.unity.com/en-us/engine/6000.3/manual/packages-list/managing-packages-window/upm-ui) · [Install by name](https://docs.unity.com/en-us/engine/6000.3/manual/packages-list/managing-packages-window/upm-ui-actions/upm-ui-quick) · [Git URL](https://docs.unity.com/en-us/engine/6000.3/manual/packages-list/managing-packages-window/upm-ui-actions/upm-ui-giturl) · [Local folder](https://docs.unity.com/en-us/engine/6000.3/manual/packages-list/managing-packages-window/upm-ui-actions/upm-ui-local) · [Local tarball](https://docs.unity.com/en-us/engine/6000.3/manual/packages-list/managing-packages-window/upm-ui-actions/upm-ui-tarball)
+
+### Optional: scoped registries and OpenUPM
+
+A **scoped registry** is an additional package server that Unity checks for package names in configured namespaces. Teams use them for private or third-party packages. OpenUPM is a community-run registry service, not a Unity service; its registry URL is `https://package.openupm.com`. Use it only when a package's publisher and source are trusted. Review its license, maintenance, code, dependencies, and version compatibility before adding it: package Editor code runs inside the Editor and can affect the project or workstation. [Unity scoped registries](https://docs.unity.com/en-us/engine/6000.3/manual/packages-list/upm-scoped) · [OpenUPM documentation](https://openupm.com/docs/)
+
 <PackageLearningVisual kind="install" />
 
 ### Try install, update, and remove
@@ -73,6 +97,20 @@ Open Package Manager, select **Unity Registry**, and search for **ProBuilder**. 
 **Expected result.** The installed package and version appear in **In Project**. After an allowed removal, it disappears from the installed list.
 
 **Common mistake.** Forcing a change when **Remove** is disabled. Inspect the dependency or feature set first. A supported built-in module uses **Enable** or **Disable** instead.
+
+<Mistake n={1} title="Editing the lock file to force a version">
+  <div slot="wrong">Changing `packages-lock.json` by hand when a package has a version conflict.</div>
+  <div slot="right">Inspect the dependency requirements and choose a compatible version through Package Manager; commit the resulting manifest and lock-file changes together.</div>
+  The lock file records Unity's resolved package set. Hand-editing it can make the package graph inconsistent.
+</Mistake>
+
+<Exercise n={1} tier="apply" title="Inspect a package dependency">
+  In a practice project, inspect ProBuilder's installed package details, dependency information, and package files without editing manifest files by hand.
+  <div slot="hints">Use **Package Manager → In Project**, then select the package and inspect its details. You can view the project manifest in a text editor without changing it.</div>
+  <div slot="solution">Open **Window → Package Management → Package Manager**, select **In Project**, and choose ProBuilder. Check its version and **Dependencies** section. In the project folder, open `Packages/manifest.json` to see the direct request and `Packages/packages-lock.json` to see resolved package entries, including indirect dependencies.</div>
+</Exercise>
+
+**Troubleshooting:** If installation fails, first check the Console and Package Manager status for an invalid package name/version, missing Git client, inaccessible repository, or network issue. If removal is disabled, look for a dependent package or feature set.
 
 [ProBuilder compatibility](https://docs.unity.com/en-us/engine/6000.3/manual/packages-list/packages-all/pack-safe/com-unity-probuilder) · [Install from a registry](https://docs.unity.com/en-us/engine/6000.3/manual/packages-list/managing-packages-window/upm-ui-actions/upm-ui-install) · [Switch versions](https://docs.unity.com/en-us/engine/6000.3/manual/packages-list/managing-packages-window/upm-ui-actions/upm-ui-update) · [Remove a package](https://docs.unity.com/en-us/engine/6000.3/manual/packages-list/managing-packages-window/upm-ui-actions/upm-ui-remove)
 
@@ -99,6 +137,10 @@ Open Package Manager, select **Unity Registry**, and search for **ProBuilder**. 
 
 <PackageLearningVisual kind="import" />
 
+### Import package samples
+
+Some UPM packages provide optional sample assets. Select the package in Package Manager and look for its **Samples** section or tab; if the publisher provided samples, select **Import** beside the one you need. Unity copies samples into `Assets/Samples/<package>/<version>/<sample>` so you can open and edit them as project assets. Samples are optional and not every package includes them. Check any sample requirements before importing; for example, a render-pipeline sample might require a compatible project setup. [Unity 6.3 Package Manager details](https://docs.unity.com/en-us/engine/6000.3/manual/packages-list/upm-ui-window/upm-ui-details) · [Package samples](https://docs.unity.com/en-us/engine/6000.3/manual/packages-list/cus-pkg-lp/cus-pkg-development/cus-samples)
+
 ### Try it in Unity
 
 1. In a practice project, use a small texture-only `.unitypackage` you already own. If you need an example, search the [Unity Asset Store](https://assetstore.unity.com/) for a free 2D texture pack and review its license, publisher, and requirements before acquiring it.
@@ -110,12 +152,26 @@ Open Package Manager, select **Unity Registry**, and search for **ProBuilder**. 
 
 **Common mistake.** Importing a complete project or unfamiliar scripts directly into your main project. Use a separate project to inspect them first. If an acquisition is missing, check the signed-in account and refresh **My Assets**. If an imported prefab is missing materials, review the required files and any Console messages.
 
+<Mistake n={2} title="Treating samples and packages as the same thing">
+  <div slot="wrong">Expecting a sample to be installed automatically with every package, or searching for it in the Unity Registry.</div>
+  <div slot="right">Check the selected package's details for a Samples section. Import a sample explicitly when one is available; it is copied into the project's `Assets/Samples` folder.</div>
+  If a later lesson refers to sample assets, confirm that the correct package and sample are installed in this project.
+</Mistake>
+
+<Exercise n={2} tier="apply" title="Find and import a package sample">
+  In a practice project, select a package that lists a sample and import one sample. Locate the copied files in Project.
+  <div slot="hints">The sample appears in the selected package's details, not as a separate package in the Registry.</div>
+  <div slot="solution">Open Package Manager, select an installed package that has a **Samples** section, choose a sample, and select **Import**. In the Project window, open `Assets/Samples` and find the package, version, and sample folders.</div>
+</Exercise>
+
 [Acquire an Asset Store package](https://docs.unity.com/en-us/engine/6000.3/manual/assets-and-media/asset-store/downloads/asset-packages-purchase) · [Install a UPM product from My Assets](https://docs.unity.com/en-us/engine/6000.3/manual/packages-list/managing-packages-window/upm-ui-actions/upm-ui-install2)
 
 <Quiz>
   <Question n={1} q="Where can you verify the installed version of a UPM package?" options={['My Assets', 'In Project', 'Asset Store website']} answer={1}>In Project lists installed packages and their versions.</Question>
   <Question n={2} q="Why might a package’s Remove action be disabled?" options={['Another package or feature set requires it', 'The package has a sample scene', 'The Console is closed']} answer={0}>Check the dependency or feature set that needs it.</Question>
   <Question n={3} q="When do the selected files from a .unitypackage appear under Assets?" options={['After acquiring the product', 'After Download', 'After confirming Import']} answer={2}>Confirming Import copies the selected files into the project.</Question>
+  <Question n={4} q="Which project file records the package versions selected after dependency resolution?" options={['Packages/packages-lock.json', 'ProjectSettings/EditorSettings.asset', 'Assets/manifest.json']} answer={0}>The lock file records the resolved package set; the manifest lists direct project dependencies.</Question>
+  <Question n={5} q="Where do imported UPM samples appear in a Unity project?" options={['Library/Samples', 'Assets/Samples', 'ProjectSettings/Samples']} answer={1}>Package samples are copied into the project's Assets/Samples folder.</Question>
 </Quiz>
 
 </Subtopic>

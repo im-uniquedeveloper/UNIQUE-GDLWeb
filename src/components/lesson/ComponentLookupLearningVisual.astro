@@ -1,0 +1,113 @@
+---
+interface Props { kind: 'lookup' | 'cache' | 'search' }
+const { kind } = Astro.props;
+---
+<section class="lookup-lab" data-lookup-lab={kind} aria-label="Interactive component and object lookup teaching model">
+  <header><span>Interactive teaching model</span><small>Browser simulation · not a live Unity Editor</small></header>
+  {kind === 'lookup' && <>
+    <div class="lookup-tree" aria-label="Sample GameObject hierarchy">
+      <div class="tree-node"><b>WorldRoot</b><span>DamageReceiver</span></div>
+      <div class="tree-node selected"><b>Player</b><span>Transform · Rigidbody · Collider · PlayerController</span></div>
+      <div class="tree-node child"><b>Visual</b><span>Transform · MeshRenderer</span></div>
+      <div class="tree-node grandchild"><b>Weapon</b><span>Transform · Collider</span></div>
+    </div>
+    <div class="lookup-actions" role="group" aria-label="Select lookup scope">
+      <button type="button" data-lookup="self" aria-pressed="true">GetComponent&lt;Rigidbody&gt;()</button>
+      <button type="button" data-lookup="try">TryGetComponent&lt;Collider&gt;()</button>
+      <button type="button" data-lookup="child">GetComponentInChildren&lt;MeshRenderer&gt;()</button>
+      <button type="button" data-lookup="parent">GetComponentInParent&lt;DamageReceiver&gt;()</button>
+      <button type="button" class="quiet" data-lookup="missing">TryGetComponent&lt;AudioSource&gt;()</button>
+    </div>
+    <p class="lookup-result" data-lookup-result aria-live="polite">Found Rigidbody on Player. The query checks this GameObject only.</p>
+  </>}
+  {kind === 'cache' && <>
+    <label class="range-row">Rendered frames to model <input type="range" min="1" max="120" value="30" data-frame-count/><output data-frame-count-out>30</output></label>
+    <div class="lookup-actions" role="group" aria-label="Choose reference strategy">
+      <button type="button" data-strategy="cached" aria-pressed="true">Cache once</button>
+      <button type="button" data-strategy="component">Look up component repeatedly</button>
+      <button type="button" data-strategy="scene">Search the scene repeatedly</button>
+    </div>
+    <div class="count-grid"><div><b data-call-count>1</b><span>lookup calls in this illustration</span></div><div><b data-reference-state>Reference reused</b><span>what the script does</span></div></div>
+    <p class="lookup-result" data-cache-note aria-live="polite">One lookup in Awake, then the stored Rigidbody reference is reused. Counts are simulated calls, not measured Unity performance.</p>
+  </>}
+  {kind === 'search' && <>
+    <div class="lookup-actions" role="group" aria-label="Choose a scene search API">
+      <button type="button" data-search="first" aria-pressed="true">Find First</button>
+      <button type="button" data-search="any">Find Any</button>
+      <button type="button" data-search="all">Find All</button>
+    </div>
+    <div class="search-scene" aria-label="Example scene with matching components"><span>Enemy A</span><span>Enemy B</span><span>Enemy C</span><span>Inactive Enemy</span></div>
+    <p class="lookup-result" data-search-note aria-live="polite">FindFirstObjectByType returns the first match in Unity 6.3's defined ordering. The highlighted result is only illustrative.</p>
+  </>}
+</section>
+
+<script>
+  document.querySelectorAll<HTMLElement>('[data-lookup-lab]').forEach((root) => {
+    const kind = root.dataset.lookupLab;
+    if (kind === 'lookup') {
+      const result = root.querySelector<HTMLElement>('[data-lookup-result]');
+      const explanations: Record<string,string> = {
+        self: 'Found Rigidbody on Player. GetComponent checks this GameObject only.',
+        try: 'Success: TryGetComponent found Collider on Player and returned true.',
+        child: 'Found MeshRenderer on Visual. GetComponentInChildren checks this object first, then descendants; it includes the starting object.',
+        parent: 'Found DamageReceiver on WorldRoot. GetComponentInParent checks this object, then its ancestors.',
+        missing: 'No AudioSource exists on Player. TryGetComponent returns false and the out reference is null.'
+      };
+      root.querySelectorAll<HTMLButtonElement>('[data-lookup]').forEach((button) => button.addEventListener('click', () => {
+        root.querySelectorAll('[data-lookup]').forEach((item) => item.setAttribute('aria-pressed', String(item === button)));
+        root.querySelectorAll('.tree-node').forEach((node) => node.classList.remove('found'));
+        const scope = button.dataset.lookup;
+        const target = scope === 'child' ? 'Visual' : scope === 'parent' ? 'WorldRoot' : 'Player';
+        root.querySelectorAll<HTMLElement>('.tree-node').forEach((node) => { if (node.querySelector('b')?.textContent === target) node.classList.add('found'); });
+        if (scope === 'missing') root.querySelectorAll('.tree-node').forEach((node) => node.classList.remove('found'));
+        if (result) result.textContent = explanations[scope || 'self'];
+      }));
+    }
+    if (kind === 'cache') {
+      let strategy = 'cached';
+      const slider = root.querySelector<HTMLInputElement>('[data-frame-count]');
+      const count = root.querySelector<HTMLElement>('[data-call-count]');
+      const state = root.querySelector<HTMLElement>('[data-reference-state]');
+      const note = root.querySelector<HTMLElement>('[data-cache-note]');
+      const output = root.querySelector<HTMLOutputElement>('[data-frame-count-out]');
+      const draw = () => {
+        const frames = Number(slider?.value || 30);
+        const calls = strategy === 'cached' ? 1 : frames;
+        if (count) count.textContent = String(calls);
+        if (state) state.textContent = strategy === 'cached' ? 'Reference reused' : strategy === 'component' ? 'Component query each frame' : 'Scene search each frame';
+        if (output) output.value = String(frames);
+        if (note) note.textContent = strategy === 'cached'
+          ? 'One lookup in Awake, then the stored Rigidbody reference is reused. Counts are simulated calls, not measured Unity performance.'
+          : `${calls} illustrative ${strategy === 'scene' ? 'scene searches' : 'component lookups'} across ${frames} rendered frames. This compares call frequency only; it is not a timing or performance benchmark.`;
+      };
+      slider?.addEventListener('input', draw);
+      root.querySelectorAll<HTMLButtonElement>('[data-strategy]').forEach((button) => button.addEventListener('click', () => {
+        strategy = button.dataset.strategy || 'cached'; root.querySelectorAll('[data-strategy]').forEach((item) => item.setAttribute('aria-pressed', String(item === button))); draw();
+      }));
+    }
+    if (kind === 'search') {
+      const note = root.querySelector<HTMLElement>('[data-search-note]');
+      const messages: Record<string,string> = {
+        first: 'FindFirstObjectByType returns the first active match using Unity 6.3’s defined ordering. The highlighted result is only illustrative.',
+        any: 'FindAnyObjectByType returns an arbitrary active match; it makes no promise which match it selects. The highlight is illustrative.',
+        all: 'FindObjectsByType returns all matching objects. Choose whether inactive objects are included and whether results are sorted.'
+      };
+      root.querySelectorAll<HTMLButtonElement>('[data-search]').forEach((button) => button.addEventListener('click', () => {
+        root.querySelectorAll('[data-search]').forEach((item) => item.setAttribute('aria-pressed', String(item === button)));
+        root.querySelectorAll('.search-scene span').forEach((item, i) => item.classList.toggle('match', button.dataset.search === 'all' ? i < 3 : i === 1));
+        if (note) note.textContent = messages[button.dataset.search || 'first'];
+      }));
+      root.querySelectorAll('.search-scene span').forEach((item, i) => item.classList.toggle('match', i === 1));
+    }
+  });
+</script>
+
+<style>
+  .lookup-lab{margin:18px 0 24px;padding:16px;border:1px solid var(--border);border-radius:12px;background:var(--bg-soft);color:var(--text)}
+  .lookup-lab header{display:flex;justify-content:space-between;gap:8px;flex-wrap:wrap;margin-bottom:13px;font-size:12px}.lookup-lab header span{font-weight:750;color:var(--accent);text-transform:uppercase;letter-spacing:.06em}.lookup-lab header small{color:var(--text-muted)}
+  .lookup-tree{display:grid;gap:7px;margin-bottom:12px}.tree-node{display:grid;grid-template-columns:minmax(92px,.5fr) 1.5fr;gap:8px;align-items:center;padding:9px 11px;border:1px solid var(--border);border-radius:8px;background:var(--bg);font-size:13px}.tree-node span{color:var(--text-muted);font:12px var(--font-mono)}.tree-node.selected{margin-left:18px}.tree-node.child{margin-left:42px}.tree-node.grandchild{margin-left:66px}.tree-node.found{outline:2px solid var(--accent);background:color-mix(in srgb,var(--accent),var(--bg) 91%)}
+  .lookup-actions{display:flex;gap:7px;flex-wrap:wrap;margin:12px 0}.lookup-lab button{max-width:100%;padding:8px 10px;border:1px solid var(--border);border-radius:8px;background:var(--bg);color:var(--text);font:600 12px var(--font-mono);cursor:pointer}.lookup-lab button[aria-pressed=true]{border-color:var(--accent);background:var(--accent);color:#fff}.lookup-lab button:focus-visible,.lookup-lab input:focus-visible{outline:3px solid color-mix(in srgb,var(--accent),transparent 50%);outline-offset:2px}
+  .lookup-result{margin:10px 0 0;padding:10px 12px;border-left:3px solid var(--accent);background:var(--bg);font-size:13px;line-height:1.55}.range-row{display:flex;align-items:center;gap:10px;flex-wrap:wrap;font-size:13px}.range-row input{flex:1;min-width:120px;accent-color:var(--accent)}.range-row output{min-width:30px;font:13px var(--font-mono)}.count-grid{display:grid;grid-template-columns:1fr 1fr;gap:10px}.count-grid div{display:grid;gap:4px;padding:12px;border:1px solid var(--border);border-radius:9px;background:var(--bg)}.count-grid b{font:700 20px var(--font-mono);color:var(--accent)}.count-grid span{font-size:12px;color:var(--text-muted)}.search-scene{display:flex;gap:8px;flex-wrap:wrap;margin:12px 0}.search-scene span{padding:12px;border:1px solid var(--border);border-radius:9px;background:var(--bg);font-size:13px}.search-scene .match{border-color:var(--accent);box-shadow:0 0 0 2px color-mix(in srgb,var(--accent),transparent 72%)}
+  @media(max-width:620px){.lookup-lab{padding:12px}.tree-node{grid-template-columns:1fr}.tree-node.selected{margin-left:10px}.tree-node.child{margin-left:22px}.tree-node.grandchild{margin-left:34px}.count-grid{grid-template-columns:1fr}}
+  @media(prefers-reduced-motion:reduce){.lookup-lab *{scroll-behavior:auto!important;transition:none!important}}
+</style>

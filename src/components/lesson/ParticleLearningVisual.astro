@@ -1,0 +1,78 @@
+---
+interface Props { kind: 'controls' | 'modes'; title: string }
+const { kind, title } = Astro.props;
+---
+<section class="particle-lab" data-particle-lab={kind} aria-label={title}>
+  <header><span>Interactive learning model</span><div><button type="button" data-particle-play aria-pressed="false">Play</button><button type="button" data-particle-reset>Reset</button></div></header>
+  <p class="particle-note">Educational canvas simulation · it illustrates particle behavior and is not Unity's Particle System renderer.</p>
+  <canvas data-particle-canvas aria-label="Animated particles emitted from a point"></canvas>
+  {kind === 'controls' && <div class="particle-controls">
+    <label>Emission rate <input type="range" min="4" max="48" value="18" data-p-rate/><output data-p-rate-out>18 / sec</output></label>
+    <label>Lifetime <input type="range" min="1" max="5" step="0.5" value="2.5" data-p-life/><output data-p-life-out>2.5 s</output></label>
+    <label>Start speed <input type="range" min="20" max="120" value="55" data-p-speed/><output data-p-speed-out>55</output></label>
+    <label>Start size <input type="range" min="2" max="10" value="5" data-p-size/><output data-p-size-out>5 px</output></label>
+    <label>Shape <select data-p-shape><option value="cone">Cone</option><option value="circle">Circle</option></select></label>
+    <label>Color <select data-p-color><option value="#32b99a">Teal</option><option value="#f59e0b">Amber</option><option value="#9c6ade">Violet</option></select></label>
+  </div>}
+  {kind === 'modes' && <div class="particle-controls mode-controls">
+    <label>Effect <select data-p-mode><option value="oneshot">One-shot burst</option><option value="loop">Looping emitter</option></select></label>
+    <label>Duration <input type="range" min="0.5" max="3" step="0.5" value="1.5" data-p-duration/><output data-p-duration-out>1.5 s</output></label>
+    <label>Emission <input type="range" min="8" max="40" value="22" data-p-mode-rate/><output data-p-mode-rate-out>22 / sec</output></label>
+    <p class="particle-live" data-p-mode-status aria-live="polite">One-shot: emission stops after 1.5 seconds; existing particles finish their own lifetimes.</p>
+  </div>}
+  <p class="particle-live" data-p-status aria-live="polite">Paused · press Play to emit particles.</p>
+</section>
+
+<script>
+  document.querySelectorAll<HTMLElement>('[data-particle-lab]').forEach((root) => {
+    const canvas = root.querySelector<HTMLCanvasElement>('[data-particle-canvas]');
+    const ctx = canvas?.getContext('2d');
+    const play = root.querySelector<HTMLButtonElement>('[data-particle-play]');
+    const kind = root.dataset.particleLab;
+    const particles: {x:number;y:number;vx:number;vy:number;age:number;life:number;size:number}[] = [];
+    let active = false, frame = 0, last = 0, emitCarry = 0, elapsed = 0;
+    const read = (selector:string, fallback:number) => Number(root.querySelector<HTMLInputElement>(selector)?.value ?? fallback);
+    const fit = () => { if (!canvas || !ctx) return; const box=canvas.getBoundingClientRect(), dpr=Math.min(devicePixelRatio||1,2); canvas.width=Math.max(1,Math.round(box.width*dpr)); canvas.height=Math.max(1,Math.round(box.height*dpr)); ctx.setTransform(dpr,0,0,dpr,0,0); };
+    const updateLabels = () => {
+      const pairs:[string,string,string][] = [['[data-p-rate]','[data-p-rate-out',' / sec'],['[data-p-life]','[data-p-life-out',' s'],['[data-p-speed]','[data-p-speed-out',''],['[data-p-size]','[data-p-size-out',' px'],['[data-p-duration]','[data-p-duration-out',' s'],['[data-p-mode-rate]','[data-p-mode-rate-out',' / sec']];
+      for (const [source, output, suffix] of pairs) { const input=root.querySelector<HTMLInputElement>(source), out=root.querySelector<HTMLOutputElement>(output+']'); if(input&&out) out.textContent=`${input.value}${suffix}`; }
+    };
+    const config = () => ({ rate: read(kind==='modes'?'[data-p-mode-rate]':'[data-p-rate]',22), life: read('[data-p-life]',2.5), speed: read('[data-p-speed]',55), size: read('[data-p-size]',5), duration: read('[data-p-duration]',1.5), shape: root.querySelector<HTMLSelectElement>('[data-p-shape]')?.value||'cone', color: root.querySelector<HTMLSelectElement>('[data-p-color]')?.value||'#32b99a', mode: root.querySelector<HTMLSelectElement>('[data-p-mode]')?.value||'oneshot' });
+    const spawn = (c:ReturnType<typeof config>) => {
+      if (!canvas) return;
+      const originX=canvas.clientWidth/2, originY=canvas.clientHeight*.82;
+      const angle=c.shape==='circle'?Math.random()*Math.PI*2:(Math.random()-.5)*1.2-Math.PI/2;
+      const speed=c.speed*(.65+Math.random()*.7);
+      particles.push({x:originX,y:originY,vx:Math.cos(angle)*speed,vy:Math.sin(angle)*speed,age:0,life:c.life*(.75+Math.random()*.5),size:c.size*(.7+Math.random()*.6)});
+      if(particles.length>180) particles.shift();
+    };
+    const render=(now:number)=>{
+      if(!canvas||!ctx)return;
+      const dt=Math.min(.05,(now-last)/1000||0);last=now;const c=config();elapsed+=dt;
+      const durationExpired=kind==='modes'&&c.mode==='oneshot'&&elapsed>c.duration;
+      if(active&&!durationExpired){emitCarry+=dt*c.rate;while(emitCarry>=1){spawn(c);emitCarry-=1;}}
+      for(let i=particles.length-1;i>=0;i--){const p=particles[i];p.age+=dt;p.x+=p.vx*dt;p.y+=p.vy*dt;p.vy-=dt*12;if(p.age>=p.life)particles.splice(i,1);}
+      const w=canvas.clientWidth,h=canvas.clientHeight;ctx.clearRect(0,0,w,h);
+      ctx.strokeStyle='rgba(120,140,150,.24)';ctx.beginPath();ctx.moveTo(16,h*.82);ctx.lineTo(w-16,h*.82);ctx.stroke();
+      ctx.fillStyle='rgba(120,140,150,.6)';ctx.beginPath();ctx.arc(w/2,h*.82,4,0,Math.PI*2);ctx.fill();
+      for(const p of particles){const alpha=Math.max(0,1-p.age/p.life),radius=p.size*(.65+.7*p.age/p.life);ctx.globalAlpha=alpha;ctx.fillStyle=c.color;ctx.beginPath();ctx.arc(p.x,p.y,radius,0,Math.PI*2);ctx.fill();}ctx.globalAlpha=1;
+      const status=root.querySelector<HTMLElement>('[data-p-status]');
+      if(status) status.textContent=active&&!durationExpired?`Playing · ${particles.length} simulated particles`:(particles.length?`Emission stopped · ${particles.length} particles finishing their lifetimes`:'Paused · press Play to emit particles.');
+      if(durationExpired&&particles.length===0) active=false;
+      frame=requestAnimationFrame(render);
+    };
+    const updateMode=()=>{const c=config(), line=root.querySelector<HTMLElement>('[data-p-mode-status]');if(line)line.textContent=c.mode==='loop'?'Looping: emission continues until paused or reset. Particle lifetime is still measured separately.':`One-shot: emission stops after ${c.duration.toFixed(1)} seconds; existing particles finish their own lifetimes.`;};
+    root.querySelectorAll<HTMLInputElement>('input[type="range"]').forEach((el)=>el.addEventListener('input',()=>{updateLabels();updateMode();}));
+    root.querySelectorAll<HTMLSelectElement>('select').forEach((el)=>el.addEventListener('change',updateMode));
+    play?.addEventListener('click',()=>{active=!active;play.setAttribute('aria-pressed',String(active));play.textContent=active?'Pause':'Play';if(active&&kind==='modes'&&config().mode==='oneshot'&&elapsed===0)elapsed=0;});
+    root.querySelector('[data-particle-reset]')?.addEventListener('click',()=>{active=false;elapsed=0;emitCarry=0;particles.length=0;last=performance.now();if(play){play.setAttribute('aria-pressed','false');play.textContent='Play';}updateMode();});
+    fit();window.addEventListener('resize',fit);updateLabels();updateMode();last=performance.now();frame=requestAnimationFrame(render);
+    root.addEventListener('astro:before-swap',()=>{cancelAnimationFrame(frame);window.removeEventListener('resize',fit);},{once:true});
+  });
+</script>
+
+<style>
+  .particle-lab{border:1px solid var(--border);border-radius:12px;padding:16px;background:var(--surface);color:var(--text);margin:18px 0}.particle-lab>header{display:flex;align-items:center;justify-content:space-between;gap:8px;font-weight:700}.particle-lab button{font:inherit;cursor:pointer;color:inherit;border:1px solid var(--border);background:var(--surface);border-radius:8px;padding:7px 10px}.particle-lab button[aria-pressed="true"]{border-color:var(--accent);color:var(--accent)}.particle-note{font-size:12px;color:var(--text-muted);margin:6px 0 10px}.particle-lab canvas{width:100%;height:220px;display:block;border-radius:10px;background:var(--surface-2,var(--surface))}.particle-controls{display:grid;grid-template-columns:repeat(3,minmax(120px,1fr));gap:12px;margin-top:14px}.particle-controls label{display:grid;gap:5px;font-size:12px;font-weight:650}.particle-controls output{font:11px var(--font-mono);color:var(--accent)}.particle-controls select{padding:6px;border-radius:7px;border:1px solid var(--border);background:var(--surface);color:var(--text)}.particle-live{font-size:12px;line-height:1.5;color:var(--text-muted);margin:12px 0 0}.mode-controls .particle-live{grid-column:1/-1;margin:0}.mode-controls{align-items:center}
+  @media(max-width:620px){.particle-lab{padding:12px}.particle-lab canvas{height:180px}.particle-controls{grid-template-columns:1fr 1fr}}
+  @media(prefers-reduced-motion:reduce){.particle-lab canvas{height:130px}}
+</style>

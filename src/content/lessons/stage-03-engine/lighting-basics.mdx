@@ -1,6 +1,6 @@
 ---
 topic: stage-03-engine/lighting-basics
-minutes: 30
+minutes: 38
 description: Learn the basic light types, environment lighting, and the difference between realtime and baked light.
 level: beginner
 ---
@@ -53,6 +53,33 @@ Unity's Area Lights are not runtime lights; they must be baked into lightmaps. E
 6. Open **Window → Rendering → Lighting** to inspect the active scene's lighting and environment settings.
 
 **Expected result:** Directional lighting changes with rotation; Point and Spot lighting change with position and range. The Lighting window shows scene-wide lighting controls; exact Inspector fields vary with the active pipeline.
+
+### Brightness and colour
+
+Two fields on the Light decide how strong and what colour its light is, and both are easy to misread.
+
+<Points>
+
+- **Intensity** is how bright the light is. A Directional Light usually needs a value near 1, while a Point or Spot Light in a room often needs much more, because its light falls off with distance.
+- **Range**, on Point and Spot Lights only, is how far the light reaches. A light that seems to do nothing is often in range of nothing.
+- **Color** can be set as a colour, or by **temperature** in kelvin when you enable that option: lower values are warm and orange like a candle, higher values are cool and blue like an overcast sky.
+
+</Points>
+
+### Shadows are a separate decision
+
+A light does not have to cast shadows, and in Unity it is a per-light setting: **Shadow Type** offers No Shadows, Hard Shadows and Soft Shadows.
+
+Shadows are also the most common reason a scene looks wrong:
+
+| Symptom | Usual cause |
+|---|---|
+| No shadows at all | The light's Shadow Type is No Shadows, or shadows are disabled in the URP Asset. |
+| Shadows vanish in the distance | **Shadow Distance** in the URP Asset. Beyond it, nothing casts a shadow. |
+| Shadows look blocky up close | Shadow resolution, or the cascade split for a Directional Light. |
+| An object floats, with a gap under its shadow | Shadow bias set too high on the light. |
+
+Shadow Distance and resolution live on the URP Asset from Topic 3.9, not on the light, which is why raising a light's intensity never fixes them.
 
 <Mistake n={1} title="Moving a Directional Light to aim it">
   <div slot="wrong">Move a Directional Light left and right expecting its rays to shift.</div>
@@ -129,6 +156,8 @@ Unity's Area Lights are not runtime lights; they must be baked into lightmaps. E
 | Baked | Before runtime, then stored in lighting data. | Static architecture and lighting that does not need to change at runtime. |
 | Mixed | Combines realtime and baked contributions according to the pipeline and selected mode. | A mix of static environment lighting and dynamic objects. |
 
+A light's mode is set by **Mode** on the Light component. Mixed is the one worth understanding, because the Lighting window chooses *how* it mixes: **Baked Indirect** keeps shadows realtime and bakes only bounced light, while **Shadowmask** also stores distant shadows so they cost less far from the camera. Both let a static scene stay baked while a moving character still casts a live shadow.
+
 <Points>
 
 - Baking can reduce runtime light calculations for static scene content.
@@ -155,6 +184,22 @@ Unity's Area Lights are not runtime lights; they must be baked into lightmaps. E
 
 **Expected result:** Unity generates lighting data and lightmaps for the static scene. Changes to lights or static geometry require a new bake to update the stored result. Dynamic objects need an appropriate realtime light or Light Probes for baked environment contribution.
 
+The Lighting window also offers **Auto Generate**, which rebakes whenever the scene changes. It is convenient in a tiny test scene and painful in a real one, because every edit starts a new bake. Leave it off and press Generate Lighting when you want a result.
+
+### Lighting a moving object
+
+A lightmap is painted onto static surfaces, so a character walking through a baked room receives nothing from it and looks oddly flat. Unity solves this by storing baked light in the *air* and sampling it per object.
+
+| Approach | What it is | When to use it |
+|---|---|---|
+| **Light Probes** | Points you place by hand, storing the light at each one. Unity blends between them for a moving object. | Older projects, and targeted spots such as a doorway. |
+| **Adaptive Probe Volumes (APV)** | A volume that fills a region with probes automatically at several densities. Added in Unity 6 and the recommended approach for new work. | Most Unity 6 projects, especially larger scenes. |
+| **Reflection Probes** | Store the surroundings as a cubemap so shiny surfaces reflect the room rather than the skybox. | Any scene with metal, glossy floors or water. |
+
+For a Unity 6 URP project, enable **Adaptive Probe Volumes** in the Lighting window's Environment settings, add one with **GameObject → Light → Adaptive Probe Volume**, and bake with Generate Lighting. Dynamic objects then pick up the room's bounced light as they move.
+
+**Why this matters:** "static lights, dynamic character" is the most common beginner lighting setup, and without probes of some kind the character never matches the room.
+
 <Mistake n={3} title="Expecting baked light to update while playing">
   <div slot="wrong">Move a light at runtime and expect baked surfaces to relight automatically.</div>
   <div slot="right">Baked light is stored data. Use realtime or mixed lighting for the parts of the scene that must respond dynamically.</div>
@@ -165,8 +210,16 @@ Unity's Area Lights are not runtime lights; they must be baked into lightmaps. E
   Bake the static room, then change the Light. Observe the old baked result, regenerate lighting, and compare the updated scene.
 </Exercise>
 
+<Exercise n={4} tier="apply" title="Light a moving object in a baked room">
+  Bake the room from the previous exercise, then add a Sphere that is **not** marked static and move it through the room in Play Mode. Add an Adaptive Probe Volume, bake again, and compare.
+  <div slot="hints">Enable Adaptive Probe Volumes in the Lighting window's Environment settings before baking.</div>
+  <div slot="solution">Before the probes exist the Sphere ignores the room's bounced light and looks flat. After baking with a probe volume it picks up the surrounding light as it moves.</div>
+</Exercise>
+
 <Quiz>
   <Question n={1} q="What happens when a baked light is moved during runtime?" options={["Its stored lightmap contribution does not automatically update", "Unity rebakes every lightmap automatically", "The Camera stops rendering the scene"]} answer={0}>Baked data is precomputed; a runtime light move does not regenerate it automatically.</Question>
+  <Question n={2} q="A character walks through a baked room and looks flat and unlit. What is missing?" options={["Probes: Light Probes or an Adaptive Probe Volume", "A second Camera", "A higher Sorting Layer"]} answer={0}>Lightmaps only cover static surfaces. Probes store baked light that moving objects can sample.</Question>
+  <Question n={3} q="Shadows disappear beyond a certain distance from the camera. Where do you look?" options={["Shadow Distance in the URP Asset", "The light's Intensity", "The skybox material"]} answer={0}>Shadow Distance is a pipeline setting, not a light setting.</Question>
 </Quiz>
 
 </Subtopic>
@@ -179,3 +232,5 @@ Unity's Area Lights are not runtime lights; they must be baked into lightmaps. E
 - [Sky and pipeline differences — Unity 6.3](https://docs.unity.com/en-us/engine/6000.3/manual/creating-environments/sky/sky)
 - [Choose a lighting setup — Unity 6.3](https://docs.unity.com/en-us/engine/6000.3/manual/lighting-overview/direct-and-indirect-lighting/lightmapping/choose-a-lighting-setup)
 - [Bake lighting — Unity 6.3](https://docs.unity.com/en-us/engine/6000.3/manual/lighting-overview/direct-and-indirect-lighting/lightmapping/baking-before-runtime/bake)
+- [Adaptive Probe Volumes — Unity 6.3](https://docs.unity.com/en-us/engine/6000.3/manual/lighting-overview/direct-and-indirect-lighting/probe-volumes/probe-volumes)
+- [Shadows in URP — Unity 6.3](https://docs.unity.com/en-us/engine/6000.3/manual/lighting-overview/shadows/shadows-in-urp)

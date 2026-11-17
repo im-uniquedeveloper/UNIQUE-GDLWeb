@@ -1,0 +1,100 @@
+---
+interface Props { kind: 'states' | 'checks' | 'debug' }
+const { kind } = Astro.props;
+---
+<section class="null-lab" data-null-lab={kind} aria-label="Interactive Unity object null teaching model">
+  <header><span>Interactive teaching model</span><small>Browser simulation · not a live Unity Editor</small></header>
+  {kind === 'states' && <>
+    <div class="null-controls" role="group" aria-label="Choose Unity object reference state">
+      <button type="button" data-null-state="managed" aria-pressed="true">Real C# null</button>
+      <button type="button" data-null-state="live">Live Unity object</button>
+      <button type="button" data-null-state="destroyed">Destroyed Unity object</button>
+    </div>
+    <div class="wrapper-diagram" aria-live="polite"><div class="managed-box"><b>Managed C# reference</b><span data-managed>no object</span></div><div class="link-line" data-link aria-hidden="true">→</div><div class="native-box"><b>Unity native object</b><span data-native>none</span></div></div>
+    <dl class="null-readout"><div><dt>obj == null</dt><dd data-equals>true</dd></div><div><dt>ReferenceEquals(obj, null)</dt><dd data-reference>true</dd></div></dl>
+    <p class="null-note" data-state-note aria-live="polite">An ordinary C# null has no managed object and no native Unity object.</p>
+  </>}
+  {kind === 'checks' && <>
+    <label class="state-select">Reference state <select data-check-state><option value="real">Real managed null</option><option value="live">Live GameObject</option><option value="destroyed">Destroyed GameObject</option><option value="unassigned">Unassigned Inspector field (Editor)</option></select></label>
+    <div class="check-table" aria-live="polite"><div><code>obj == null</code><b data-op-eq>true</b></div><div><code>ReferenceEquals(obj, null)</code><b data-op-ref>true</b></div><div><code>obj?.name</code><b data-op-access>returns null</b></div><div><code>obj ?? fallback</code><b data-op-fallback>fallback</b></div></div>
+    <p class="null-note">The simulated Editor field uses Unity's uninitialized-field placeholder behavior. Browser code does not create UnityEngine.Object wrappers or throw Unity exceptions.</p>
+  </>}
+  {kind === 'debug' && <>
+    <div class="debug-controls" role="group" aria-label="Simulate assigning an Inspector reference">
+      <button type="button" data-debug-action="run">Run</button>
+      <button type="button" data-debug-action="assign">Assign target</button>
+      <button type="button" data-debug-action="reset">Reset</button>
+    </div>
+    <div class="debug-scene" aria-live="polite">
+      <div class="debug-field"><b>Target field</b><code data-debug-field>None (GameObject)</code><span data-debug-status>Unassigned</span></div>
+      <div class="debug-console"><b>Simulated Console</b><pre data-debug-output>Press Run to check the field.</pre></div>
+    </div>
+    <p class="null-note">This Console is a browser simulation, not a Unity capture. In a real project, use the Console stack trace to open the failing script line, then check the Inspector reference.</p>
+    <ol class="debug-checklist"><li>Read the exception type and script line.</li><li>Select the GameObject with the script.</li><li>Assign the missing reference, or add a safe validation check.</li><li>Run again and confirm the expected message.</li></ol>
+  </>}
+</section>
+
+<script>
+  document.querySelectorAll<HTMLElement>('[data-null-lab]').forEach((root) => {
+    if (root.dataset.nullLab === 'states') {
+      const notes: Record<string,string> = {
+        managed: 'An ordinary C# null has no managed object and no native Unity object.',
+        live: 'A live UnityEngine.Object has both a managed wrapper and its native engine object.',
+        destroyed: 'After native destruction, the managed wrapper can remain. Unity’s overloaded == treats that detached reference as null.'
+      };
+      root.querySelectorAll<HTMLButtonElement>('[data-null-state]').forEach((button) => button.addEventListener('click', () => {
+        const state = button.dataset.nullState || 'managed'; root.querySelectorAll('[data-null-state]').forEach((item) => item.setAttribute('aria-pressed', String(item === button)));
+        const managed = root.querySelector<HTMLElement>('[data-managed]'); const native = root.querySelector<HTMLElement>('[data-native]'); const link = root.querySelector<HTMLElement>('[data-link]');
+        const equals = root.querySelector<HTMLElement>('[data-equals]'); const reference = root.querySelector<HTMLElement>('[data-reference]'); const note = root.querySelector<HTMLElement>('[data-state-note]');
+        if (managed) managed.textContent = state === 'managed' ? 'no object' : 'UnityEngine.Object wrapper';
+        if (native) native.textContent = state === 'live' ? 'alive' : state === 'destroyed' ? 'destroyed' : 'none';
+        if (link) link.textContent = state === 'managed' ? '—' : state === 'destroyed' ? '× detached' : '↔ linked';
+        if (equals) equals.textContent = state === 'live' ? 'false' : 'true';
+        if (reference) reference.textContent = state === 'managed' ? 'true' : 'false';
+        if (note) note.textContent = notes[state];
+      }));
+    }
+    if (root.dataset.nullLab === 'checks') {
+      const values: Record<string,string[]> = {
+        real: ['true','true','returns null','fallback'],
+        live: ['false','false','returns the name','obj'],
+        destroyed: ['true','false','MissingReferenceException','obj (destroyed)'],
+        unassigned: ['true','false','UnassignedReferenceException¹','obj (Editor placeholder)']
+      };
+      root.querySelector<HTMLSelectElement>('[data-check-state]')?.addEventListener('change', (event) => {
+        const state = (event.currentTarget as HTMLSelectElement).value; const result = values[state];
+        ['[data-op-eq]','[data-op-ref]','[data-op-access]','[data-op-fallback]'].forEach((selector, i) => { const cell = root.querySelector<HTMLElement>(selector); if (cell) cell.textContent = result[i]; });
+      });
+    }
+    if (root.dataset.nullLab === 'debug') {
+      let assigned = false;
+      const field = root.querySelector<HTMLElement>('[data-debug-field]');
+      const status = root.querySelector<HTMLElement>('[data-debug-status]');
+      const output = root.querySelector<HTMLElement>('[data-debug-output]');
+      root.querySelectorAll<HTMLButtonElement>('[data-debug-action]').forEach((button) => button.addEventListener('click', () => {
+        const action = button.dataset.debugAction;
+        if (action === 'reset') assigned = false;
+        if (action === 'assign') assigned = true;
+        if (field) field.textContent = assigned ? 'TargetCube (GameObject)' : 'None (GameObject)';
+        if (status) status.textContent = assigned ? 'Assigned' : 'Unassigned';
+        if (output) output.textContent = action === 'reset'
+          ? 'Press Run to check the field.'
+          : action === 'assign'
+            ? 'TargetCube assigned. Press Run to test again.'
+            : assigned
+              ? 'Target: TargetCube\nReference check passed.'
+              : 'Reference check failed.\nInspect the script line and assign Target in the Inspector.';
+      }));
+    }
+  });
+</script>
+
+<style>
+  .null-lab{margin:18px 0 24px;padding:16px;border:1px solid var(--border);border-radius:12px;background:var(--bg-soft);color:var(--text)}.null-lab header{display:flex;justify-content:space-between;gap:8px;flex-wrap:wrap;margin-bottom:13px;font-size:12px}.null-lab header span{font-weight:750;color:var(--accent);text-transform:uppercase;letter-spacing:.06em}.null-lab header small{color:var(--text-muted)}
+  .null-controls{display:flex;gap:8px;flex-wrap:wrap;margin-bottom:13px}.null-lab button,.null-lab select{padding:8px 10px;border:1px solid var(--border);border-radius:8px;background:var(--bg);color:var(--text);font:600 12px var(--font-mono);cursor:pointer}.null-lab button[aria-pressed=true]{background:var(--accent);border-color:var(--accent);color:#fff}.null-lab button:focus-visible,.null-lab select:focus-visible{outline:3px solid color-mix(in srgb,var(--accent),transparent 50%);outline-offset:2px}
+  .debug-controls{display:flex;gap:8px;flex-wrap:wrap;margin:0 0 12px}.debug-scene{display:grid;grid-template-columns:minmax(150px,.7fr) minmax(0,1.3fr);gap:10px}.debug-field,.debug-console{display:grid;gap:9px;align-content:start;padding:12px;border:1px solid var(--border);border-radius:9px;background:var(--bg)}.debug-field code,.debug-console pre{font:12px/1.55 var(--font-mono);white-space:pre-wrap;overflow-wrap:anywhere}.debug-field span{color:var(--accent);font-size:12px}.debug-console pre{margin:0;color:var(--text-muted)}.debug-checklist{margin:12px 0 0;padding-left:20px;font-size:13px;line-height:1.65}
+  .wrapper-diagram{display:grid;grid-template-columns:1fr auto 1fr;align-items:center;gap:12px}.managed-box,.native-box{display:grid;gap:8px;min-height:84px;align-content:center;padding:12px;border:1px solid var(--border);border-radius:10px;background:var(--bg)}.managed-box b,.native-box b{font-size:13px}.managed-box span,.native-box span{font:12px var(--font-mono);color:var(--accent)}.link-line{font-size:16px;font-weight:800;color:var(--accent)}.null-readout{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin:12px 0}.null-readout div{display:flex;justify-content:space-between;gap:8px;padding:9px 11px;background:var(--bg);border:1px solid var(--border);border-radius:8px}.null-readout dt,.null-readout dd{margin:0;font:12px var(--font-mono)}.null-readout dd{font-weight:800;color:var(--accent)}.null-note{margin:10px 0 0;padding:10px 12px;border-left:3px solid var(--accent);background:var(--bg);font-size:13px;line-height:1.55}.state-select{display:flex;align-items:center;gap:10px;flex-wrap:wrap;margin-bottom:12px;font-size:13px}.check-table{display:grid;gap:6px}.check-table>div{display:flex;justify-content:space-between;gap:10px;padding:9px 11px;background:var(--bg);border:1px solid var(--border);border-radius:8px}.check-table code,.check-table b{font:12px var(--font-mono)}.check-table b{color:var(--accent);text-align:right}
+  @media(max-width:600px){.null-lab{padding:12px}.wrapper-diagram{gap:6px}.managed-box,.native-box{padding:9px}.null-readout{grid-template-columns:1fr}.check-table>div{align-items:flex-start;flex-direction:column}.check-table b{text-align:left}}
+  @media(max-width:600px){.debug-scene{grid-template-columns:1fr}}
+  @media(prefers-reduced-motion:reduce){.null-lab *{transition:none!important;scroll-behavior:auto!important}}
+</style>

@@ -1,7 +1,7 @@
 ---
 topic: stage-03-engine/cameras
-minutes: 32
-description: Choose a camera projection, adjust its viewing volume, and control the part of a scene it renders.
+minutes: 36
+description: Choose a camera projection, adjust its viewing volume, control what each camera renders, and combine cameras with URP stacking.
 level: beginner
 ---
 
@@ -93,6 +93,23 @@ public class CameraFieldOfViewExample : MonoBehaviour
 
 <Def>The camera's projection settings define the shape and depth range it can show. FOV or Orthographic Size controls the view width and height; clipping planes set the nearest and farthest visible distances.</Def>
 
+### The Main Camera object
+
+A new scene contains a GameObject called **Main Camera**. Two things about it matter before you touch its settings.
+
+It carries the **MainCamera** tag, which is what makes `Camera.main` work in a script:
+
+```csharp
+// Camera.main returns the first enabled camera tagged MainCamera.
+Camera cam = Camera.main;
+```
+
+Treat it as a lookup, not a free value. Call it once in `Start` and keep the result rather than calling it every frame, and remember it returns `null` if no enabled camera carries the tag — the usual cause of a `NullReferenceException` in a camera script.
+
+It also carries an **Audio Listener**, the "ears" of the scene. A scene should have exactly one. Adding a second camera for a minimap is the common way to end up with two, and Unity then warns in the Console; remove the Audio Listener from the extra camera.
+
+Moving a camera well — following a player, framing a target, easing between shots — is a job for **Cinemachine**, a Unity package covered later in the course. The settings below are what that package ultimately drives.
+
 ### Main view settings
 
 <Points>
@@ -182,11 +199,19 @@ public class CameraCullingMaskExample : MonoBehaviour
 
 **Setup:** Add a GameObject layer named <code>Environment</code>, assign it to a Cube, attach the script to an active GameObject, drag Main Camera into **Target Camera**, then select **Environment** in **Visible Layers**. **Expected result:** Main Camera renders only objects in the chosen mask. If the mask is empty, the camera renders no ordinary layers.
 
-### Camera stacking in URP
+### More than one Camera in a scene
 
-Camera stacking combines a **Base Camera** with one or more **Overlay Cameras** that render on top. It is a URP feature and, in Unity 6.3, supported with the **Universal Renderer**; it is not a universal feature of every pipeline or every URP renderer. A common use is to draw a separate UI or weapon layer over a world camera. Extra active cameras add rendering work.
+A Culling Mask decides *what* each camera draws. When several cameras are active at once, two more things decide the result.
 
-**Try it:** In a URP project, select a Base Camera, add an Overlay Camera in its Stack, and set the Overlay Culling Mask to the layer it should draw. **Expected result:** the Overlay renders on top of the Base output. If the Stack controls are missing, check that the project uses URP and the Universal Renderer.
+<Points>
+
+- **Depth** on the Camera component sets the order. A camera with a higher Depth renders after, and therefore over, a lower one.
+- **Target Texture** sends a camera's image to a Render Texture asset instead of the screen. Point a second camera at the scene, give it a Render Texture, and show that texture on a material or UI image: that is how a minimap or a security monitor is built.
+- In URP, cameras can also be combined as a stack. That is the next subtopic.
+
+</Points>
+
+Each active camera costs rendering work, so add one when it earns its place.
 
 <Mistake n={3} title="Confusing culling with disabling an object">
   <div slot="wrong">Assume removing a layer from the Camera mask turns off those GameObjects.</div>
@@ -200,7 +225,8 @@ Camera stacking combines a **Base Camera** with one or more **Overlay Cameras** 
 
 <Quiz>
   <Question n={1} q="What does removing a layer from a Camera's Culling Mask do?" options={["Excludes that layer from this Camera's rendering", "Deletes those GameObjects", "Disables their colliders"]} answer={0}>A Culling Mask controls rendering visibility for a Camera; it does not delete or deactivate objects.</Question>
-  <Question n={2} q="Where does URP render an Overlay Camera?" options={["On top of a Base Camera in a camera stack", "By itself as a Base Camera", "Only in the Scene view"]} answer={0}>An Overlay Camera must be used as part of a URP camera stack.</Question>
+  <Question n={2} q="Two cameras both render to the screen. Which setting decides which draws on top?" options={["Depth on the Camera component", "Their order in the Hierarchy", "Their Field of View"]} answer={0}>A higher Depth renders later, so that camera's image appears over the other.</Question>
+  <Question n={3} q="What does assigning a Render Texture to a camera's Target Texture do?" options={["Sends its image to that texture instead of the screen", "Deletes the camera's view", "Forces the camera to orthographic"]} answer={0}>The texture can then be shown on a material or UI image, which is how a minimap is made.</Question>
 </Quiz>
 
 </Subtopic>
@@ -237,6 +263,17 @@ Camera stacking combines a **Base Camera** with one or more **Overlay Cameras** 
   <div slot="wrong">Look for Render Type and Stack in a Built-in project or a URP project using a different renderer.</div>
   <div slot="right">Confirm the active pipeline is URP and the renderer is Universal Renderer; Unity 6.3 does not support stacking with every URP renderer.</div>
 </Mistake>
+
+<Exercise n={4} tier="apply" title="Draw a weapon over the world">
+  Put a Cube on its own `Weapon` layer. Remove that layer from the Base Camera's Culling Mask and give it to an Overlay Camera added to the Base Camera's Stack. Move the Base Camera close to a wall and watch what happens to the Cube.
+  <div slot="hints">An Overlay Camera's Render Type must be Overlay before the Base Camera will accept it in its Stack.</div>
+  <div slot="solution">The Cube is drawn after the scene, so it stays visible instead of being clipped into the wall. This is the standard way a first-person weapon avoids poking through geometry.</div>
+</Exercise>
+
+<Quiz>
+  <Question n={1} q="Where does URP render an Overlay Camera?" options={["On top of a Base Camera in a camera stack", "By itself as a Base Camera", "Only in the Scene view"]} answer={0}>An Overlay Camera must be used as part of a URP camera stack.</Question>
+  <Question n={2} q="Stack controls are missing from your Camera Inspector. What should you check first?" options={["That the project uses URP with the Universal Renderer", "The camera's Field of View", "The scene's Sorting Layers"]} answer={0}>Stacking is a URP feature, and in Unity 6.3 it is supported by the Universal Renderer.</Question>
+</Quiz>
 
 </Subtopic>
 </Part>

@@ -1,0 +1,162 @@
+---
+topic: stage-03-engine/animation-basics
+minutes: 24
+description: Create Animation Clips, edit keyframes and curves, then connect clips with an Animator Controller.
+level: beginner
+---
+
+import Subtopic from '../../../components/Subtopic.astro';
+import Part from '../../../components/Part.astro';
+import Def from '../../../components/lesson/Def.astro';
+import Points from '../../../components/lesson/Points.astro';
+import Mistake from '../../../components/Mistake.astro';
+import Exercise from '../../../components/Exercise.astro';
+import Quiz from '../../../components/Quiz.astro';
+import Question from '../../../components/Question.astro';
+import AnimationLearningVisual from '../../../components/lesson/AnimationLearningVisual.astro';
+
+<Part topic="stage-03-engine/animation-basics" n={1}>
+<Subtopic id="stage-03-engine/animation-basics/clips">
+
+<Def>An Animation Clip stores changes to GameObject or component properties over time. The Animation window lets you create, record, and preview those changes in the Editor.</Def>
+
+### Clip and timeline
+
+<Points>
+
+- A clip can animate position, rotation, scale, color, and other supported properties.
+- The Animation window is for editing or previewing clip data.
+- A clip contains the motion; an Animator Controller can decide which clip plays and when.
+- For this first exercise, animate a Cube's X position from −2 to +2 over one second.
+
+</Points>
+
+<figure class="unity-shot">
+  <img src="https://docs.unity.com/api/media?file=/engine/6000.3/media/images/AnimationEditorBouncingCube.gif" alt="Official Unity animation-window illustration showing a cube animation and timeline." loading="lazy" />
+  <figcaption>Unity documentation demonstrates an Animation window clip with an animated Cube. Source: <a href="https://docs.unity.com/en-us/engine/6000.3/manual/animation-section/animation-mecanim/animation-clips/animation-editor-guide" target="_blank" rel="noopener">Unity 6.3 Animation window guide</a>.</figcaption>
+</figure>
+
+<AnimationLearningVisual kind="timeline" title="Scrub or play a Cube moving across an illustrative animation timeline" />
+
+### Try it in Unity
+
+1. Create a Cube and select it in the Hierarchy.
+2. Open **Window → Animation → Animation**.
+3. Choose **Create** and save a new clip in your project, for example `Slide.anim`.
+4. Enable Record, set the playhead to 0 seconds, and record the Cube at X = −2.
+5. Move the playhead to 1 second and set X = +2. Unity records another key.
+6. Turn Record off and press Play in the Animation window to preview the clip.
+
+**Expected result:** The clip animates the Cube between the two recorded positions. Unity creates or uses an Animator Controller for a newly animated GameObject when needed.
+
+<Mistake n={1} title="Editing the wrong object or property">
+  <div slot="wrong">Record while the intended Cube is not selected.</div>
+  <div slot="right">Select the target GameObject first and check that the intended property appears in the Animation window.</div>
+</Mistake>
+
+<Exercise n={1} tier="warmup" title="Make a moving Cube clip">
+  Record two X-position keys at 0 and 1 second. Turn Record off, preview the clip, and return the Cube to its starting position.
+  <div slot="solution">The timeline should show keys at the selected times, and preview should move the Cube between the recorded values.</div>
+</Exercise>
+
+<Quiz>
+  <Question n={1} q="What is stored in an Animation Clip?" options={['Changes to animated properties over time','A list of build targets','Only the current scene camera']} answer={0}>A clip stores animated property curves and their keys.</Question>
+</Quiz>
+
+</Subtopic>
+</Part>
+
+<Part topic="stage-03-engine/animation-basics" n={2}>
+<Subtopic id="stage-03-engine/animation-basics/keyframes">
+
+<Def>A keyframe stores an animated property's value at a particular time. A curve describes how Unity moves between the values at surrounding keys.</Def>
+
+### Keys, curves, and recording
+
+<Points>
+
+- A key marks a time and a property value; it does not have to be a whole frame boundary when editing curves.
+- **Record** captures changed property values as keys at the playhead time.
+- **Linear** interpolation changes at a steady rate between keys.
+- **Ease** changes start/end speed; curve tangents shape that interpolation.
+
+</Points>
+
+<figure class="unity-shot">
+  <img src="https://docs.unity.com/api/media?file=/engine/6000.3/media/images/AnimationEditorBouncingCube.gif" alt="Unity 6.3 animation curve example for a bouncing Cube, shown with the Animation window." loading="lazy" />
+  <figcaption>Unity's Curve Editor displays property values as curves with key points. Source: <a href="https://docs.unity.com/en-us/engine/6000.3/manual/animation-section/animation-mecanim/animation-clips/animation-editor-guide/animeditor-animation-curves" target="_blank" rel="noopener">Use Animation curves</a>.</figcaption>
+</figure>
+
+<AnimationLearningVisual kind="curves" title="Edit two illustrative position keys and compare linear and eased interpolation" />
+
+### Try it in Unity
+
+1. Open the Cube's clip in the Animation window and select the animated Position curve.
+2. Switch between **Dopesheet** and **Curves** to see timing keys and changing values.
+3. Select a key and adjust its tangent or interpolation to compare a steady move with an eased move.
+4. Scrub the playhead to inspect values between keys.
+
+**Expected result:** Linear interpolation moves at a constant rate between endpoints. An eased curve changes the rate across time. The browser visualization uses a smoothstep curve as a simple teaching example; Unity's actual curves use editable key tangents and can produce many curve shapes.
+
+<Mistake n={2} title="Confusing clip time with game time">
+  <div slot="wrong">Assume the timeline's 1 second always means one second of game time after playback.</div>
+  <div slot="right">A clip's time is its own timeline. Animator speed, state transitions, and playback settings can change when and how it runs.</div>
+</Mistake>
+
+<Exercise n={2} tier="apply" title="Compare interpolation">
+  Duplicate your two-key clip. Make one segment linear and one eased, then scrub through both and compare their position curves.
+</Exercise>
+
+</Subtopic>
+</Part>
+
+<Part topic="stage-03-engine/animation-basics" n={3}>
+<Subtopic id="stage-03-engine/animation-basics/animator-controller">
+
+<Def>An Animator Controller is a state machine that selects Animation Clips and defines transitions between them. Parameters provide values or signals that transition conditions can read.</Def>
+
+### States and parameters
+
+<Points>
+
+- A **state** plays a motion or clip; one state is marked as the default.
+- A **transition** connects states and can have conditions.
+- **Float**, **Integer**, and **Boolean** parameters store values; a **Trigger** is a one-shot signal.
+- A clip contains motion data; a controller organizes when motions play.
+
+</Points>
+
+<figure class="unity-shot">
+  <img src="https://docs.unity.com/api/media?file=/engine/6000.3/media/images/MecanimAnimatorControllerWindow.png" alt="Official Unity 6.3 Animator window showing controller states and connections." loading="lazy" />
+  <figcaption>Animator Controllers organize states and transitions in a graph. Source: <a href="https://docs.unity.com/en-us/engine/6000.3/manual/animation-section/animation-mecanim/animation-animator-controller/animator-window" target="_blank" rel="noopener">Unity 6.3 Animator window</a>.</figcaption>
+</figure>
+
+<AnimationLearningVisual kind="controller" title="Change an example speed parameter to move between Idle, Walk, and Run states" />
+
+### Try it in Unity
+
+1. Create an Animator Controller in the Project window and open it.
+2. Add two states using two animation clips. Choose the intended default state.
+3. Add a `Speed` Float parameter.
+4. Create a transition and add a condition such as `Speed` greater than a chosen threshold. Turn off **Has Exit Time** if the condition should control the transition immediately.
+5. Add an Animator component to the animated object and assign the controller.
+6. Enter Play Mode and change `Speed` through a script or the Animator Parameters panel while previewing.
+
+**Expected result:** The active state changes when its transition condition is satisfied. The interactive model uses example thresholds only; your controller follows the conditions you configure.
+
+<Mistake n={3} title="A transition never happens">
+  <div slot="wrong">Assume that adding a connection line automatically makes a state change.</div>
+  <div slot="right">Check the transition condition, parameter name/type, Has Exit Time, and whether the Animator has the intended controller assigned.</div>
+</Mistake>
+
+<Exercise n={3} tier="apply" title="Make a parameter-controlled transition">
+  Create Idle and Walk states, add a Boolean parameter named `IsWalking`, and configure transitions in both directions.
+  <div slot="solution">When `IsWalking` is true, the controller can transition to Walk; when false, it can return to Idle, subject to your transition settings.</div>
+</Exercise>
+
+<Quiz>
+  <Question n={2} q="What does an Animator Controller add beyond an Animation Clip?" options={['States and transition logic for choosing motions','A new audio import format','A project build profile']} answer={0}>The controller organizes clips into states and transitions.</Question>
+</Quiz>
+
+</Subtopic>
+</Part>

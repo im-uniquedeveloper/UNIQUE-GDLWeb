@@ -1,0 +1,109 @@
+---
+interface Props { kind: 'chain' | 'spatial' | 'mixer'; title: string }
+const { kind, title } = Astro.props;
+---
+<section class="audio-lab" data-audio-lab={kind} aria-label={title}>
+  <header><span>Interactive learning model</span><button type="button" data-audio-reset>Reset</button></header>
+  <p class="lab-note">Educational simulation · controls here do not change a Unity project or play an audio asset.</p>
+  {kind === 'chain' && <>
+    <div class="audio-chain" role="group" aria-label="Simplified audio path">
+      <button type="button" data-audio-node="clip" aria-pressed="true"><b>AudioClip</b><small>sound data</small></button><i aria-hidden="true">→</i>
+      <button type="button" data-audio-node="source" aria-pressed="false"><b>AudioSource</b><small>plays and routes</small></button><i aria-hidden="true">→</i>
+      <button type="button" data-audio-node="listener" aria-pressed="false"><b>AudioListener</b><small>hears the scene</small></button><i aria-hidden="true">→</i>
+      <span class="audio-output"><b>Output</b><small>speakers</small></span>
+    </div>
+    <p class="audio-live" data-audio-detail aria-live="polite">An AudioClip is the imported sound asset, such as a short WAV effect or music track.</p>
+    <div class="audio-mini-flow"><span>Optional routing</span><b>AudioSource → Audio Mixer Group → AudioListener → Output</b></div>
+  </>}
+  {kind === 'spatial' && <>
+    <div class="spatial-controls">
+      <label>Spatial Blend <input type="range" min="0" max="100" value="100" data-spatial-blend/><output data-blend-value>3D · 100%</output></label>
+      <label>Distance <input type="range" min="0" max="20" value="5" data-spatial-distance/><output data-distance-value>5 units</output></label>
+      <label>Rolloff <select data-spatial-rolloff><option value="linear">Linear</option><option value="logarithmic">Logarithmic</option><option value="custom">Custom (illustrative)</option></select></label>
+    </div>
+    <div class="spatial-scene" aria-label="Audio source and listener distance visualization">
+      <span class="listener-node"><b>◉</b><small>Listener</small></span><span class="distance-line"><i data-distance-line></i><small data-distance-caption>5 units</small></span><span class="source-node"><b>♫</b><small>AudioSource</small></span>
+    </div>
+    <p class="audio-live" data-spatial-result aria-live="polite">At this distance, the example curve estimates a quieter signal. Unity's actual result depends on source settings, mixer routing, and spatializer.</p>
+    <p class="lab-note">The level indicator is a teaching model only. Unity's audio engine and custom curves determine real attenuation.</p>
+    <div class="audio-load-types"><b>Import Load Type</b><span><strong>Decompress On Load</strong> small clips, quick playback; more memory</span><span><strong>Compressed In Memory</strong> lower memory, decode cost during play</span><span><strong>Streaming</strong> long continuous audio, stream buffer and overhead</span></div>
+  </>}
+  {kind === 'mixer' && <>
+    <div class="mixer-route"><span>Audio Sources</span><i>→</i><button type="button" data-mixer-group="Music" aria-pressed="true">Music</button><button type="button" data-mixer-group="SFX" aria-pressed="false">SFX</button><i>→</i><strong>Master</strong><i>→</i><span>Audio Output</span></div>
+    <label class="mixer-level">Selected group level <input type="range" min="0" max="100" value="75" data-mixer-level/><output data-mixer-value>75%</output></label>
+    <div class="mixer-snapshots" role="group" aria-label="Compare illustrative snapshots"><button type="button" data-snapshot="normal" aria-pressed="true">Normal gameplay</button><button type="button" data-snapshot="paused" aria-pressed="false">Paused game</button></div>
+    <p class="audio-live" data-mixer-result aria-live="polite">Normal snapshot: music and effects use their selected group levels.</p>
+    <p class="lab-note">Snapshots store mixer parameter states. The level control and snapshot are illustrative; no real Audio Mixer is modified.</p>
+  </>}
+</section>
+
+<script>
+  document.querySelectorAll<HTMLElement>('[data-audio-lab]').forEach((root) => {
+    const reset = root.querySelector<HTMLButtonElement>('[data-audio-reset]');
+    const initial = { blend: 100, distance: 5, rolloff: 'linear', group: 'Music', level: 75, snapshot: 'normal' };
+    const blend = root.querySelector<HTMLInputElement>('[data-spatial-blend]');
+    const distance = root.querySelector<HTMLInputElement>('[data-spatial-distance]');
+    const rolloff = root.querySelector<HTMLSelectElement>('[data-spatial-rolloff]');
+    const updateSpatial = () => {
+      if (!blend || !distance) return;
+      const mix = Number(blend.value), d = Number(distance.value), mode = rolloff?.value || 'linear';
+      root.querySelector('[data-blend-value]')!.textContent = mix === 0 ? '2D · 0%' : `3D · ${mix}%`;
+      root.querySelector('[data-distance-value]')!.textContent = `${d} units`;
+      root.querySelector('[data-distance-caption]')!.textContent = `${d} units`;
+      (root.querySelector('[data-distance-line]') as HTMLElement).style.width = `${Math.max(5, d / 20 * 100)}%`;
+      const attenuation = mode === 'linear' ? Math.max(0, 1 - d / 20) : 1 / (1 + d * d / 25);
+      root.querySelector('[data-spatial-result]')!.textContent = mix === 0
+        ? 'At 2D, distance-based spatial changes are removed from this simplified model.'
+        : `Illustrative level: ${Math.round(attenuation * 100)}% at ${d} units (${mode} curve). Unity's actual rolloff follows the AudioSource settings.`;
+    };
+    blend?.addEventListener('input', updateSpatial); distance?.addEventListener('input', updateSpatial); rolloff?.addEventListener('change', updateSpatial);
+    const level = root.querySelector<HTMLInputElement>('[data-mixer-level]');
+    const updateMixer = () => {
+      if (!level) return;
+      root.querySelector('[data-mixer-value]')!.textContent = `${level.value}%`;
+      const paused = root.querySelector<HTMLButtonElement>('[data-snapshot="paused"]')?.getAttribute('aria-pressed') === 'true';
+      root.querySelector('[data-mixer-result]')!.textContent = paused
+        ? `Paused snapshot: illustrative ${root.querySelector('[data-mixer-group][aria-pressed="true"]')?.textContent} level is ducked; a real snapshot applies stored mixer parameters.`
+        : `Normal snapshot: ${root.querySelector('[data-mixer-group][aria-pressed="true"]')?.textContent} group at ${level.value}%.`;
+    };
+    level?.addEventListener('input', updateMixer);
+    root.querySelectorAll<HTMLButtonElement>('[data-audio-node]').forEach((button) => button.addEventListener('click', () => {
+      root.querySelectorAll('[data-audio-node]').forEach((node) => node.setAttribute('aria-pressed', String(node === button)));
+      const notes: Record<string,string> = { clip: 'An AudioClip is the imported sound asset, such as a short WAV effect or music track.', source: 'An AudioSource references and plays a clip. It can start on scene load, loop, adjust volume/pitch, and route to a mixer group.', listener: 'An AudioListener receives the scene audio from sources. A typical scene uses one active listener, often on the camera.' };
+      root.querySelector('[data-audio-detail]')!.textContent = notes[button.dataset.audioNode || 'clip'];
+    }));
+    root.querySelectorAll<HTMLButtonElement>('[data-mixer-group]').forEach((button) => button.addEventListener('click', () => {
+      root.querySelectorAll('[data-mixer-group]').forEach((node) => node.setAttribute('aria-pressed', String(node === button))); updateMixer();
+    }));
+    root.querySelectorAll<HTMLButtonElement>('[data-snapshot]').forEach((button) => button.addEventListener('click', () => {
+      root.querySelectorAll('[data-snapshot]').forEach((node) => node.setAttribute('aria-pressed', String(node === button))); updateMixer();
+    }));
+    reset?.addEventListener('click', () => {
+      if (blend && distance && rolloff) { blend.value = '100'; distance.value = '5'; rolloff.value = 'linear'; updateSpatial(); }
+      if (level) { level.value = '75'; updateMixer(); }
+      root.querySelectorAll<HTMLButtonElement>('[data-audio-node]').forEach((node, i) => node.setAttribute('aria-pressed', String(i === 0)));
+      const detail = root.querySelector('[data-audio-detail]'); if (detail) detail.textContent = 'An AudioClip is the imported sound asset, such as a short WAV effect or music track.';
+      root.querySelectorAll<HTMLButtonElement>('[data-mixer-group]').forEach((node, i) => node.setAttribute('aria-pressed', String(i === 0)));
+      root.querySelectorAll<HTMLButtonElement>('[data-snapshot]').forEach((node, i) => node.setAttribute('aria-pressed', String(i === 0))); updateMixer();
+    });
+    updateSpatial(); updateMixer();
+  });
+</script>
+
+<style>
+  .audio-lab{border:1px solid var(--border);border-radius:12px;padding:16px;background:var(--surface);margin:18px 0;color:var(--text)}
+  .audio-lab>header{display:flex;justify-content:space-between;align-items:center;font-weight:700;font-size:14px}
+  .audio-lab button{font:inherit;color:inherit;cursor:pointer}.audio-lab>header button,.audio-chain button,.mixer-route button,.mixer-snapshots button{border:1px solid var(--border);border-radius:8px;background:var(--surface-2,var(--surface));padding:7px 10px}
+  .audio-lab button[aria-pressed="true"]{border-color:var(--accent);box-shadow:inset 0 0 0 1px var(--accent);color:var(--accent)}
+  .lab-note{font-size:12px;color:var(--text-muted);margin:6px 0 14px}
+  .audio-chain,.mixer-route{display:flex;align-items:center;justify-content:center;gap:8px;flex-wrap:wrap;padding:14px 4px}
+  .audio-chain button,.audio-output{min-width:104px;display:grid;gap:3px;text-align:center}.audio-chain small,.audio-output small{color:var(--text-muted);font-size:11px}.audio-chain i,.mixer-route i{color:var(--accent);font-style:normal;font-size:20px}
+  .audio-live{padding:12px;border-left:3px solid var(--accent);background:var(--surface-2,var(--surface));border-radius:0 8px 8px 0;min-height:46px;font-size:14px}
+  .audio-mini-flow{text-align:center;border-top:1px solid var(--border);padding-top:12px;font-size:12px;color:var(--text-muted)}.audio-mini-flow b{display:block;color:var(--text);margin-top:5px}
+  .spatial-controls{display:grid;grid-template-columns:repeat(3,minmax(130px,1fr));gap:12px}.spatial-controls label,.mixer-level{display:grid;gap:6px;font-size:12px;font-weight:650}.spatial-controls output,.mixer-level output{font:500 11px var(--font-mono);color:var(--accent)}
+  .spatial-scene{height:112px;display:flex;align-items:center;padding:0 8%;margin:10px 0}.listener-node,.source-node{display:grid;text-align:center;gap:5px;z-index:1}.listener-node b,.source-node b{font-size:25px;color:var(--accent)}.listener-node small,.source-node small{font-size:11px}.distance-line{height:2px;background:var(--border);flex:1;position:relative;margin:0 12px}.distance-line i{display:block;height:100%;width:25%;background:var(--accent);transition:width .2s}.distance-line small{position:absolute;top:7px;left:50%;transform:translateX(-50%);font:11px var(--font-mono);white-space:nowrap;color:var(--text-muted)}
+  .audio-load-types{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px;margin-top:14px;font-size:12px}.audio-load-types>b{grid-column:1/-1}.audio-load-types span{padding:9px;background:var(--surface-2,var(--surface));border-radius:8px}.audio-load-types strong{display:block;margin-bottom:4px}
+  .mixer-route>strong{padding:9px 12px;border-radius:8px;background:var(--surface-2,var(--surface))}.mixer-level{grid-template-columns:1fr minmax(100px,2fr) 40px;align-items:center;margin:10px 0}.mixer-snapshots{display:flex;gap:8px;flex-wrap:wrap;margin:12px 0}
+  @media(max-width:620px){.audio-lab{padding:12px}.spatial-controls{grid-template-columns:1fr 1fr}.spatial-controls label:last-child{grid-column:1/-1}.audio-load-types{grid-template-columns:1fr}.audio-load-types>b{grid-column:auto}.mixer-level{grid-template-columns:1fr 1fr}.mixer-level output{grid-column:2}.mixer-route{gap:5px}}
+  @media(prefers-reduced-motion:reduce){.distance-line i{transition:none}}
+</style>

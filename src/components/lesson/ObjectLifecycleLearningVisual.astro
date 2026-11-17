@@ -1,0 +1,67 @@
+---
+interface Props { kind: 'spawn' | 'active' | 'timing' | 'persistence' }
+const { kind } = Astro.props;
+---
+<section class="object-lab" data-object-lab={kind} aria-label="Interactive Unity object lifetime teaching model">
+  <header><span>Interactive teaching model</span><small>Browser simulation · not a live Unity Editor</small></header>
+  {kind === 'spawn' && <>
+    <label class="spawn-control">Spawn world X <input type="range" min="-4" max="8" value="2" data-spawn-x/><output data-spawn-x-out>2</output></label>
+    <div class="spawn-choices" role="group" aria-label="Choose instance parenting"><button type="button" data-parent-choice="none" aria-pressed="true">No parent</button><button type="button" data-parent-choice="parent" aria-pressed="false">Parent at world X = 5</button><button type="button" class="quiet" data-spawn-reset>Reset</button></div>
+    <div class="spawn-stage"><div class="parent-marker" data-parent-marker hidden>Parent · X=5</div><div class="prefab-marker" data-prefab-marker style="--pos:58%">Prefab instance</div></div>
+    <div class="spawn-values" aria-live="polite"><span>World position <b data-world-pos>(2, 0, 0)</b></span><span>Local position <b data-local-pos>(2, 0, 0)</b></span></div>
+    <p class="object-note">Illustrative assumptions: a parent at (5, 0, 0), zero rotation, unit scale. The instance is spawned at the chosen world position; its local X is world X − 5.</p>
+  </>}
+  {kind === 'active' && <>
+    <div class="object-state" data-object-state="active"><span class="cube-icon" aria-hidden="true">■</span><b data-object-label>Active GameObject</b></div>
+    <div class="object-actions"><button type="button" data-object-action="deactivate">SetActive(false)</button><button type="button" data-object-action="reactivate">SetActive(true)</button><button type="button" data-object-action="destroy">Destroy(gameObject)</button><button type="button" class="quiet" data-object-reset>Reset</button></div>
+    <dl class="object-readout"><div><dt>GameObject active?</dt><dd data-is-active>Yes</dd></div><div><dt>Reference usable?</dt><dd data-ref-valid>Yes</dd></div></dl>
+    <p class="object-note" data-object-note aria-live="polite">The object exists and its components can run normally.</p>
+  </>}
+  {kind === 'timing' && <>
+    <label class="spawn-control">Optional delay <input type="range" min="0" max="3" step="0.5" value="0" data-destroy-delay/><output data-delay-out>0 s</output></label>
+    <div class="time-track" aria-label="Destroy timing steps"><span data-time-step="0" class="active">Spawned</span><i>→</i><span data-time-step="1">Destroy requested</span><i>→</i><span data-time-step="2">Current Update ends</span><i>→</i><span data-time-step="3">Removed before render</span></div>
+    <div class="object-actions"><button type="button" data-time-next>Advance</button><button type="button" class="quiet" data-time-reset>Reset</button></div>
+    <p class="object-note" data-time-note aria-live="polite">Destroy schedules removal; it does not remove the object in the middle of the current Update call.</p>
+  </>}
+  {kind === 'persistence' && <>
+    <div class="scene-flow"><div><b>Scene A</b><span class="scene-object ordinary">Level props</span><span class="scene-object persistent">Root manager</span></div><i>→</i><div><b>Scene B</b><span class="scene-object ordinary removed">Level props unloaded</span><span class="scene-object persistent" data-persistent-manager>Root manager continues</span></div></div>
+    <label class="persist-toggle"><input type="checkbox" checked data-persistence-toggle/> Preserve the root manager with DontDestroyOnLoad</label>
+    <p class="object-note" data-persist-note aria-live="polite">Ordinary scene objects unload. Unity keeps the root manager and its children across the scene change.</p>
+  </>}
+</section>
+
+<script>
+  document.querySelectorAll<HTMLElement>('[data-object-lab]').forEach((root) => {
+    if (root.dataset.objectLab === 'spawn') {
+      let parent = false;
+      const slider=root.querySelector<HTMLInputElement>('[data-spawn-x]'); const output=root.querySelector<HTMLOutputElement>('[data-spawn-x-out]');
+      const world=root.querySelector<HTMLElement>('[data-world-pos]'); const local=root.querySelector<HTMLElement>('[data-local-pos]'); const marker=root.querySelector<HTMLElement>('[data-prefab-marker]'); const parentMarker=root.querySelector<HTMLElement>('[data-parent-marker]');
+      const update=()=>{ const x=Number(slider?.value||2); const localX=parent?x-5:x; if(output)output.value=String(x); if(world)world.textContent=`(${x}, 0, 0)`; if(local)local.textContent=`(${localX}, 0, 0)`; if(marker)marker.style.setProperty('--pos',`${((x+4)/12)*100}%`); if(parentMarker)parentMarker.hidden=!parent; };
+      slider?.addEventListener('input',update);
+      root.querySelectorAll<HTMLButtonElement>('[data-parent-choice]').forEach(btn=>btn.addEventListener('click',()=>{parent=btn.dataset.parentChoice==='parent';root.querySelectorAll('[data-parent-choice]').forEach(x=>x.setAttribute('aria-pressed',String(x===btn)));update();}));
+      root.querySelector('[data-spawn-reset]')?.addEventListener('click',()=>{parent=false;if(slider)slider.value='2';root.querySelectorAll('[data-parent-choice]').forEach(x=>x.setAttribute('aria-pressed',String((x as HTMLElement).dataset.parentChoice==='none')));update();});
+    }
+    if (root.dataset.objectLab === 'active') {
+      let state='active'; const note=root.querySelector<HTMLElement>('[data-object-note]');
+      const draw=()=>{root.dataset.objectState=state; const label=root.querySelector<HTMLElement>('[data-object-label]');const active=root.querySelector<HTMLElement>('[data-is-active]');const ref=root.querySelector<HTMLElement>('[data-ref-valid]');if(label)label.textContent=state==='active'?'Active GameObject':state==='inactive'?'Inactive GameObject':'Destroyed GameObject';if(active)active.textContent=state==='active'?'Yes':'No';if(ref)ref.textContent=state==='destroyed'?'No — Unity null':'Yes — object still exists';if(note)note.textContent=state==='active'?'The object exists and its components can run normally.':state==='inactive'?'The object still exists and its reference remains valid; its components are inactive.':'Destroy schedules removal. After it is destroyed, Unity’s object reference compares equal to null.';};
+      root.querySelectorAll<HTMLButtonElement>('[data-object-action]').forEach(btn=>btn.addEventListener('click',()=>{const action=btn.dataset.objectAction;state=action==='deactivate'?'inactive':action==='reactivate'?'active':'destroyed';draw();}));
+      root.querySelector('[data-object-reset]')?.addEventListener('click',()=>{state='active';draw();});
+    }
+    if (root.dataset.objectLab === 'timing') {
+      let step=0; const delay=root.querySelector<HTMLInputElement>('[data-destroy-delay]');const out=root.querySelector<HTMLOutputElement>('[data-delay-out]');const note=root.querySelector<HTMLElement>('[data-time-note]');
+      const draw=()=>{root.querySelectorAll<HTMLElement>('[data-time-step]').forEach((x,i)=>{x.classList.toggle('active',i===step);x.classList.toggle('done',i<step);});if(note)note.textContent=step===0?'Destroy schedules removal; it does not remove the object in the middle of the current Update call.':step===1?`Destroy(gameObject${Number(delay?.value)>0?`, ${delay?.value}f`:''}) has requested removal${Number(delay?.value)>0?' after the selected scaled-time delay':''}.`:step===2?'The current Update loop completes; the object is still part of the current call until Unity processes destruction.':'Unity processes runtime destruction after the current Update loop and before rendering.';if(out)out.value=`${delay?.value||0} s`;};
+      delay?.addEventListener('input',draw);root.querySelector('[data-time-next]')?.addEventListener('click',()=>{step=Math.min(3,step+1);draw();});root.querySelector('[data-time-reset]')?.addEventListener('click',()=>{step=0;if(delay)delay.value='0';draw();});
+    }
+    if (root.dataset.objectLab === 'persistence') {
+      const checkbox=root.querySelector<HTMLInputElement>('[data-persistence-toggle]');const manager=root.querySelector<HTMLElement>('[data-persistent-manager]');const note=root.querySelector<HTMLElement>('[data-persist-note]');
+      checkbox?.addEventListener('change',()=>{const keep=checkbox.checked;if(manager){manager.classList.toggle('removed',!keep);manager.textContent=keep?'Root manager continues':'Root manager unloads';}if(note)note.textContent=keep?'Ordinary scene objects unload. Unity keeps the root manager and its children across the scene change.':'Without DontDestroyOnLoad, the manager is an ordinary Scene A object and unloads with that scene.';});
+    }
+  });
+</script>
+
+<style>
+  .object-lab{margin:18px 0 24px;padding:16px;border:1px solid var(--border);border-radius:12px;background:var(--bg-soft);color:var(--text)}.object-lab header{display:flex;justify-content:space-between;gap:8px;flex-wrap:wrap;margin-bottom:13px;font-size:12px}.object-lab header span{font-weight:750;color:var(--accent);text-transform:uppercase;letter-spacing:.06em}.object-lab header small{color:var(--text-muted)}
+  .object-lab button{padding:8px 10px;border:1px solid var(--border);border-radius:8px;background:var(--bg);color:var(--text);font:600 12px var(--font-mono);cursor:pointer}.object-lab button:focus-visible,.object-lab input:focus-visible{outline:3px solid color-mix(in srgb,var(--accent),transparent 50%);outline-offset:2px}.object-lab button[aria-pressed=true]{background:var(--accent);border-color:var(--accent);color:#fff}.spawn-control{display:flex;align-items:center;gap:10px;flex-wrap:wrap;font-size:13px}.spawn-control input{flex:1;min-width:120px;accent-color:var(--accent)}.spawn-control output{min-width:30px;font:13px var(--font-mono)}.spawn-choices,.object-actions{display:flex;gap:8px;flex-wrap:wrap;margin:12px 0}.spawn-stage{position:relative;height:92px;margin:8px 0;padding:12px;border:1px solid var(--border);border-radius:10px;background:var(--bg);overflow:hidden}.spawn-stage:after{content:"";position:absolute;left:8%;right:8%;top:61px;height:1px;background:var(--border)}.parent-marker,.prefab-marker{position:absolute;z-index:1;top:10px;padding:7px 8px;border-radius:7px;background:var(--bg-soft);border:1px solid var(--border);font-size:11px}.parent-marker{left:50%;border-color:var(--accent)}.prefab-marker{left:var(--pos);transform:translateX(-50%);white-space:nowrap;color:var(--accent);transition:left .15s ease}.spawn-values{display:flex;gap:10px;flex-wrap:wrap}.spawn-values span{flex:1;min-width:160px;padding:9px 10px;background:var(--bg);border:1px solid var(--border);border-radius:8px;font-size:12px}.spawn-values b{display:block;margin-top:4px;font:700 13px var(--font-mono);color:var(--accent)}.object-note{margin:10px 0 0;padding:10px 12px;border-left:3px solid var(--accent);background:var(--bg);font-size:13px;line-height:1.55}.object-state{display:flex;align-items:center;gap:12px;padding:14px;background:var(--bg);border:1px solid var(--border);border-radius:10px}.cube-icon{font-size:24px;color:var(--accent)}.object-state[data-object-state=inactive]{opacity:.56}.object-state[data-object-state=destroyed]{opacity:.32;text-decoration:line-through}.object-readout{display:flex;gap:8px;flex-wrap:wrap;margin:0}.object-readout div{display:flex;justify-content:space-between;gap:12px;flex:1;min-width:180px;padding:9px 11px;background:var(--bg);border:1px solid var(--border);border-radius:8px}.object-readout dt,.object-readout dd{margin:0;font-size:12px}.object-readout dd{font-weight:750;color:var(--accent)}
+  .time-track{display:flex;align-items:center;justify-content:space-between;gap:6px;flex-wrap:wrap;margin:14px 0}.time-track span{padding:9px 10px;border:1px solid var(--border);border-radius:8px;background:var(--bg);font-size:11px}.time-track span.active{border-color:var(--accent);box-shadow:0 0 0 2px color-mix(in srgb,var(--accent),transparent 78%)}.time-track span.done{color:var(--accent)}.time-track i{font-style:normal;color:var(--accent)}.scene-flow{display:grid;grid-template-columns:1fr auto 1fr;gap:12px;align-items:center}.scene-flow>div{display:grid;gap:8px;padding:12px;background:var(--bg);border:1px solid var(--border);border-radius:10px}.scene-flow>div>b{font-size:13px}.scene-flow>i{font-style:normal;color:var(--accent);font-size:22px}.scene-object{padding:8px;border:1px solid var(--border);border-radius:7px;font-size:12px}.scene-object.persistent{border-color:var(--accent)}.scene-object.removed{opacity:.4;text-decoration:line-through}.persist-toggle{display:flex;align-items:center;gap:8px;margin-top:12px;font-size:13px}.persist-toggle input{accent-color:var(--accent)}
+  @media(max-width:620px){.object-lab{padding:12px}.scene-flow{grid-template-columns:1fr}.scene-flow>i{transform:rotate(90deg);justify-self:center}.time-track{align-items:stretch;flex-direction:column}.time-track i{align-self:center;transform:rotate(90deg)}}@media(prefers-reduced-motion:reduce){.object-lab *{transition:none!important;scroll-behavior:auto!important}}
+</style>

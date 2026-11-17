@@ -265,6 +265,88 @@
         { "title": "Skybox & Environment Light", "intro": "Separate the visible sky from the environment's ambient contribution.", "subtopics": ["environment"] },
         { "title": "Realtime & Baked Lighting", "intro": "Compare lighting that updates while playing with lighting stored in baked data.", "subtopics": ["realtime-baked"] }
       ]
+    },
+    "stage-03-engine/audio-basics": {
+      "progressMode": "parts",
+      "parts": [
+        { "title": "AudioClip, Source & Listener", "intro": "Connect a sound asset to a scene source and the listener that hears it.", "subtopics": ["audio-components"] },
+        { "title": "Spatial Sound & Import Settings", "intro": "Compare 2D and 3D sound, distance rolloff, and audio loading choices.", "subtopics": ["spatial", "audio-import"] },
+        { "title": "Mixer Groups & Snapshots", "intro": "Route music and effects through groups and compare mixer snapshots.", "subtopics": ["mixer"] }
+      ]
+    },
+    "stage-03-engine/animation-basics": {
+      "progressMode": "parts",
+      "parts": [
+        { "title": "Animation Clips & Window", "intro": "Create and preview a clip that changes GameObject properties over time.", "subtopics": ["clips"] },
+        { "title": "Keyframes, Curves & Recording", "intro": "Record property values and compare interpolation across keyframes.", "subtopics": ["keyframes"] },
+        { "title": "Animator Controller", "intro": "Connect clips with states, transitions, and parameters.", "subtopics": ["animator-controller"] }
+      ]
+    },
+    "stage-03-engine/particles-basics": {
+      "progressMode": "parts",
+      "parts": [
+        { "title": "Emission, Shape & Properties", "intro": "See how emission, lifetime, speed, size, and color shape a particle effect.", "subtopics": ["modules"] },
+        { "title": "One-shot & Looping Effects", "intro": "Compare a finite burst with an emitter that repeats over time.", "subtopics": ["one-shot-loop"] }
+      ]
+    },
+    "stage-03-engine/first-build": {
+      "progressMode": "parts",
+      "parts": [
+        { "title": "Build Profiles & Scene List", "intro": "Choose a target and decide which scenes are included and in what order.", "subtopics": ["build-profiles", "scenes-in-build"] },
+        { "title": "Player Settings", "intro": "Set the product identity and basic player options for a target.", "subtopics": ["player-settings"] },
+        { "title": "Web Build & itch.io", "intro": "Build, test, and prepare a browser game for itch.io without publishing it here.", "subtopics": ["web-itch"] }
+      ]
+    },
+    "stage-04-scripting/monobehaviour": {
+      "progressMode": "parts",
+      "parts": [
+        { "title": "Creating & Attaching Scripts", "intro": "Follow a C# script asset as it becomes a Unity-managed component on a GameObject.", "subtopics": ["create-scripts", "attach"] },
+        { "title": "MonoBehaviour vs Plain C# Classes", "intro": "Choose Unity components for scene behavior and ordinary classes for reusable data or logic.", "subtopics": ["vs-plain"] },
+        { "title": "Creating MonoBehaviour Instances Correctly", "intro": "Use Unity APIs to create components instead of constructing them with new.", "subtopics": ["no-new"] }
+      ]
+    },
+    "stage-04-scripting/lifecycle": {
+      "progressMode": "parts",
+      "parts": [
+        { "title": "Initialization — Awake, OnEnable & Start", "intro": "Learn when an active, enabled component initializes and begins its first frame.", "subtopics": ["awake-start"] },
+        { "title": "Frame Updates — Update, FixedUpdate & LateUpdate", "intro": "Place input, physics changes, and follow-up camera work in the appropriate callbacks.", "subtopics": ["updates"] },
+        { "title": "Physics & Coroutines", "intro": "Understand fixed steps, physics callbacks, and how coroutine yields resume.", "subtopics": ["physics-coroutine-order"] },
+        { "title": "Disable, Destroy & Application Events", "intro": "Observe cleanup callbacks and application state notifications.", "subtopics": ["teardown"] },
+        { "title": "Execution Order & Choosing the Right Callback", "intro": "Understand script-order limits and choose where setup, input, physics, and camera work belong.", "subtopics": ["execution-order", "what-goes-where"] }
+      ]
+    },
+    "stage-04-scripting/serialization": {
+      "progressMode": "parts",
+      "parts": [
+        { "title": "Fields, Properties & Serialization", "intro": "See how Unity saves fields and when an auto-property backing field can be exposed.", "subtopics": ["serialize-field", "field-serialize"] },
+        { "title": "Supported & Unsupported Data Types", "intro": "Recognize common serialized fields and the limits that need a different design.", "subtopics": ["can-serialize", "cannot-serialize"] },
+        { "title": "Inspector & Component Attributes", "intro": "Use presentation attributes and component behavior attributes for distinct purposes.", "subtopics": ["attributes", "component-attributes"] },
+        { "title": "OnValidate & Reset", "intro": "Validate edited values and provide defaults safely in the Editor.", "subtopics": ["validate-reset"] }
+      ]
+    },
+    "stage-04-scripting/accessing": {
+      "progressMode": "parts",
+      "parts": [
+        { "title": "Inspector References & GetComponent", "intro": "Use assigned references for known dependencies and scoped component lookup when needed.", "subtopics": ["inspector-refs", "get-component"] },
+        { "title": "Caching & Finding Objects", "intro": "Find a needed reference at a sensible time, store it, and reuse it.", "subtopics": ["caching"] },
+        { "title": "Object Search APIs & Best Practices", "intro": "Compare name search with first, any, and all object searches by type.", "subtopics": ["avoid-find", "find-by-type"] }
+      ]
+    },
+    "stage-04-scripting/null-semantics": {
+      "progressMode": "parts",
+      "parts": [
+        { "title": "Destroyed Objects & Unity Null", "intro": "See why a destroyed Unity object can compare equal to null while its C# wrapper remains.", "subtopics": ["destroyed-null"] },
+        { "title": "Null Checks & Exceptions", "intro": "Choose checks that recognize destroyed Unity objects and interpret common exception causes.", "subtopics": ["null-operators", "missing-vs-null"] },
+        { "title": "Inspector References & Debugging", "intro": "Trace an unassigned reference from its Inspector field to the Console line that uses it.", "subtopics": ["unassigned"] }
+      ]
+    },
+    "stage-04-scripting/create-destroy": {
+      "progressMode": "parts",
+      "parts": [
+        { "title": "Instantiate & Parenting", "intro": "Create prefab instances at a chosen world pose and attach them to a parent.", "subtopics": ["instantiate"] },
+        { "title": "Destroy vs SetActive", "intro": "Compare scheduled removal with temporary deactivation and reactivation.", "subtopics": ["destroy", "set-active"] },
+        { "title": "Persistence Across Scenes", "intro": "Preserve a root manager across scene loads and avoid duplicate instances.", "subtopics": ["dont-destroy"] }
+      ]
     }
   }
 }

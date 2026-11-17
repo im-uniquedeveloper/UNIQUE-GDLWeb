@@ -1,0 +1,199 @@
+---
+topic: stage-03-engine/particles-basics
+minutes: 28
+description: Shape particle effects with emission, emitter shape, simulation space, the Renderer module, and looping behavior.
+level: beginner
+---
+
+import Subtopic from '../../../components/Subtopic.astro';
+import Part from '../../../components/Part.astro';
+import Def from '../../../components/lesson/Def.astro';
+import Points from '../../../components/lesson/Points.astro';
+import Mistake from '../../../components/Mistake.astro';
+import Exercise from '../../../components/Exercise.astro';
+import Quiz from '../../../components/Quiz.astro';
+import Question from '../../../components/Question.astro';
+import Code from '../../../components/lesson/Code.astro';
+import ParticleLearningVisual from '../../../components/lesson/ParticleLearningVisual.astro';
+
+<Part topic="stage-03-engine/particles-basics" n={1}>
+<Subtopic id="stage-03-engine/particles-basics/modules">
+
+<Def>A Particle System creates and controls many small visual elements to suggest effects such as smoke, sparks, dust, or magic. Its modules control how particles spawn, move, and look.</Def>
+
+### Main, Emission, and Shape
+
+<Points>
+
+- **Emission** controls the rate and timing of new particles.
+- **Shape** defines where particles spawn and their initial direction.
+- **Start Lifetime**, **Start Speed**, **Start Size**, and **Start Color** set each particle's starting properties.
+- **Velocity over Lifetime** and **Color over Lifetime** change particles after they spawn.
+
+</Points>
+
+<figure class="unity-shot">
+  <img src="https://docs.unity.com/api/media?file=/engine/6000.3/media/images/PartSysEffectPanel.png" alt="Official Unity 6.3 Particle Effect panel in Scene view, with particle playback controls." loading="lazy" />
+  <figcaption>The Scene view Particle Effect panel lets you preview and scrub a selected system. Source: <a href="https://docs.unity.com/en-us/engine/6000.3/manual/visual-effects/particle-systems/part-sys-usage" target="_blank" rel="noopener">Create and view a Particle System</a>.</figcaption>
+</figure>
+
+<ParticleLearningVisual kind="controls" title="Adjust simulated particle emission, lifetime, speed, size, shape, and color" />
+
+### Try it in Unity
+
+1. Choose **GameObject → Effects → Particle System** to create a system.
+2. Select it and expand **Main**, **Emission**, and **Shape** in Inspector.
+3. Change one property at a time: emission rate, start lifetime, speed, size, or shape.
+4. Enable **Color over Lifetime** and edit its gradient, then enable **Velocity over Lifetime** for a simple drift.
+5. Use the Scene view Particle Effect panel to preview and reset the simulation.
+
+**Expected result:** Higher emission creates more particles over time. Lifetime changes how long spawned particles remain. Shape changes spawn positions and initial directions; color-over-lifetime changes their appearance as they age.
+
+### Simulation Space: the setting that fixes moving effects
+
+In the **Main** module, **Simulation Space** decides what already-spawned particles are attached to. It is the first thing to check whenever an effect looks wrong on a moving object.
+
+| Setting | What happens to existing particles | Use it for |
+|---|---|---|
+| **Local** (default) | They move with the emitter, as if glued to it. | An effect that should travel as one piece, such as a magic aura around a character. |
+| **World** | They stay where they were born, and the emitter leaves them behind. | Smoke, fire, dust, exhaust — anything that should trail behind something moving. |
+
+Carry a torch across a room with the default Local space and the whole flame slides rigidly sideways with the player. Switch to World and the flame trails behind, because each particle stays where it was created.
+
+**Try it in Unity:** Make a smoke effect, parent it to a Cube, and move the Cube in Play Mode. Switch Simulation Space between Local and World and move it again.
+
+**Expected result:** With Local, the whole column of smoke drags along. With World, the Cube leaves a trail behind it.
+
+### The Renderer module decides what a particle looks like
+
+Everything above controls how particles spawn and move. The **Renderer** module controls how they are drawn, and it is why a brand-new Particle System looks like a column of plain white squares.
+
+<Points>
+
+- **Material** is the particle's image. The default is an untextured white square; assigning a soft round sprite is the single biggest improvement you can make to any effect.
+- **Render Mode** is usually **Billboard**, which always faces the camera. **Stretched Billboard** stretches along the direction of travel, which suits sparks and rain.
+- **Sorting Layer** and **Order in Layer** place the effect in 2D draw order, exactly as they do for sprites in Topic 3.8.
+
+</Points>
+
+### Size over Lifetime
+
+Alongside Color over Lifetime, **Size over Lifetime** is what makes smoke read as smoke: a puff that grows as it rises and fades. Enable the module and drag its curve so size climbs from small to large while the colour gradient fades the alpha to zero.
+
+<Mistake n={1} title="Changing several modules at once">
+  <div slot="wrong">Change many values together and then guess which one changed the effect.</div>
+  <div slot="right">Start with a reset baseline and adjust one control at a time so you can see its contribution.</div>
+  Keep Max Particles reasonable while learning; particle count can affect rendering cost.
+</Mistake>
+
+<Mistake n={2} title="Leaving a moving effect in Local space">
+  <div slot="wrong">Parent a smoke or fire effect to a moving object and wonder why the whole plume slides along with it like a solid shape.</div>
+  <div slot="right">Set Simulation Space to World so each particle stays where it was born and the emitter trails behind.</div>
+  Keep Local for effects that genuinely should travel as one piece, such as an aura around a character.
+</Mistake>
+
+<Exercise n={1} tier="warmup" title="Make a rising spark effect">
+  Use a cone or circle shape, a short lifetime, moderate speed, and a warm start color. Compare a narrow emission shape with a wide one.
+</Exercise>
+
+<Exercise n={2} tier="apply" title="Make a trail of smoke">
+  Build a smoke effect: a cone shape, slow upward speed, a long lifetime, Size over Lifetime growing, and Color over Lifetime fading the alpha out. Parent it to a Cube, set Simulation Space to World, and move the Cube in Play Mode.
+  <div slot="hints">If the smoke still moves as one block, check Simulation Space rather than the curves.</div>
+  <div slot="solution">The Cube leaves a widening, fading trail behind it. In Local space the same settings produce a plume that slides rigidly with the Cube.</div>
+</Exercise>
+
+<Quiz>
+  <Question n={1} q="Which module controls the volume or surface particles spawn from?" options={['Shape','Renderer','Collision']} answer={0}>Shape defines the spawn surface or volume and initial direction.</Question>
+  <Question n={2} q="A fire effect is parented to a running player and the flames slide along rigidly. What should you change?" options={['Simulation Space to World','Start Lifetime to zero','The Sorting Layer']} answer={0}>In World space, existing particles stay where they were born, so the emitter trails them behind it.</Question>
+  <Question n={3} q="Your particles are plain white squares. Which module do you open?" options={['Renderer','Emission','Shape']} answer={0}>The Renderer module holds the Material, which is an untextured white square by default.</Question>
+</Quiz>
+
+</Subtopic>
+</Part>
+
+<Part topic="stage-03-engine/particles-basics" n={2}>
+<Subtopic id="stage-03-engine/particles-basics/one-shot-loop">
+
+<Def>A one-shot effect emits for a limited sequence and then stops emitting. A looping effect repeats its emission cycle; individual particle lifetime remains separate from the emitter's duration.</Def>
+
+### Duration, Looping, and Bursts
+
+<Points>
+
+- Turn **Looping** off for an effect such as a short explosion.
+- Turn **Looping** on for a continuing effect such as smoke.
+- **Duration** is the emitter cycle length; **Start Lifetime** is how long each particle lives.
+- **Bursts** add a group of particles at a chosen time in a cycle.
+
+</Points>
+
+<ParticleLearningVisual kind="modes" title="Compare one-shot emission with a looping particle emitter" />
+
+### Trigger a one-shot from a script
+
+Use a Particle System with Looping disabled. This small method can be connected to a UI Button or another gameplay event.
+
+<Code kind="unity" title="ParticleBurstExample.cs">
+
+```csharp
+using UnityEngine;
+
+public class ParticleBurstExample : MonoBehaviour
+{
+    [SerializeField] private ParticleSystem effect;
+
+    public void PlayBurst()
+    {
+        if (effect == null)
+        {
+            Debug.LogWarning("Assign a Particle System effect.");
+            return;
+        }
+
+        effect.Play(true);
+    }
+}
+```
+
+</Code>
+
+### Try it in Unity
+
+1. Create a Particle System and turn **Looping** off. Set a short Duration and add a Burst in Emission.
+2. Create `ParticleBurstExample.cs`, attach it to an active GameObject, and assign the Particle System.
+3. Call `PlayBurst` from a UI Button's **On Click** event, or temporarily call it from a test method.
+4. Create a second Particle System with Looping enabled to compare a repeating effect.
+
+**Expected result:** The one-shot emits its configured sequence and stops emitting; particles already alive can remain until their own lifetimes end. The looping emitter repeats until stopped.
+
+### Two settings that finish the job
+
+<Points>
+
+- **Prewarm**, in the Main module, starts a looping system as though it had already been running. Without it, a campfire lit by entering a room begins as a bare emitter and fills in over the next second. Prewarm needs Looping enabled.
+- **Stop Action**, also in Main, says what happens when the system finishes and its last particle dies: Disable or Destroy are the useful ones for a one-shot spawned at runtime, so a spent explosion does not sit in the scene forever.
+
+</Points>
+
+A one-shot you create with `Instantiate` and never clean up is a slow leak of empty GameObjects. Stop Action set to Destroy handles it without any extra script.
+
+### Beyond the Particle System
+
+Unity also has **VFX Graph**, a node-based effects tool that runs on the GPU and handles far larger particle counts. The Particle System you have learned here runs on the CPU, is simpler to set up, and is the right tool for the effects in this stage. VFX Graph is a later topic.
+
+<Quiz>
+  <Question n={1} q="A looping campfire starts empty and fills in over the first second. What fixes it?" options={['Prewarm in the Main module','A larger Start Size','Turning Looping off']} answer={0}>Prewarm starts a looping system as though it had already been running.</Question>
+  <Question n={2} q="You Instantiate an explosion effect each time something is hit. How do you stop spent objects piling up?" options={['Set Stop Action to Destroy','Raise Max Particles','Enable Prewarm']} answer={0}>Stop Action runs when the system finishes and its last particle dies.</Question>
+</Quiz>
+
+<Mistake n={3} title="Confusing emitter duration with particle lifetime">
+  <div slot="wrong">Assume every particle disappears the instant the emitter duration ends.</div>
+  <div slot="right">Duration controls the system's cycle. Each particle has its own Start Lifetime, so existing particles can outlive the emission period.</div>
+</Mistake>
+
+<Exercise n={3} tier="apply" title="Compare one-shot and looping effects">
+  Create a one-shot burst and a looping smoke effect. Play both, pause or stop them, and observe when the final particle disappears.
+</Exercise>
+
+</Subtopic>
+</Part>

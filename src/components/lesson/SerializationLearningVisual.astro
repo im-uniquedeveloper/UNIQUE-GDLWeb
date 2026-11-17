@@ -1,0 +1,50 @@
+---
+interface Props { kind: 'fields' | 'types' | 'attributes' | 'validate' }
+const { kind } = Astro.props;
+---
+<section class="serial-lab" data-serial-lab={kind} aria-label="Interactive serialization teaching model">
+  <div class="lab-head"><span>Interactive teaching model</span><small>Simulated Inspector · values are examples</small></div>
+  {kind === 'fields' && <>
+    <div class="field-layout"><div><span class="code-label">C# declaration</span><div class="code-sample"><button type="button" data-field="public" aria-pressed="true">public int health = 100;</button><button type="button" data-field="private">[SerializeField] private int health = 100;</button><button type="button" data-field="property">[field: SerializeField] public int Health &#123; get; private set; &#125;</button></div></div><div class="inspector-preview"><strong>Inspector</strong><label>Health <input type="number" value="100" data-value /></label><p data-description aria-live="polite">A public serializable field appears in the Inspector.</p></div></div>
+  </>}
+  {kind === 'types' && <>
+    <label class="type-select">Example declaration<select data-type><option value="int">int health</option><option value="object">Transform target</option><option value="custom">[Serializable] Stats data</option><option value="list">List&lt;int&gt; scores</option><option value="dict">Dictionary&lt;string, int&gt; lookup</option><option value="static">static int count</option><option value="iface">IInteractable target</option><option value="managed">[SerializeReference] IState state</option></select></label>
+    <div class="type-answer" aria-live="polite"><strong data-status>Supported field</strong><p data-reason>Unity serializes supported public fields and private fields marked with [SerializeField].</p></div>
+  </>}
+  {kind === 'attributes' && <>
+    <div class="toggle-list"><label><input type="checkbox" data-attr="header" checked /> Header</label><label><input type="checkbox" data-attr="tooltip" checked /> Tooltip</label><label><input type="checkbox" data-attr="range" checked /> Range</label><label><input type="checkbox" data-attr="space" /> Space</label><label><input type="checkbox" data-attr="hide" /> HideInInspector</label></div>
+    <div class="inspector-preview" data-preview><strong>Inspector preview</strong><h4 data-header>Movement</h4><label data-speed>Speed <input type="range" min="0" max="10" value="5" title="Speed from 0 to 10" /></label><small data-tooltip>A concise tooltip can explain this value.</small><div data-spacer></div><label>Health <input type="number" value="100" /></label></div>
+    <p class="lab-foot">RequireComponent, DisallowMultipleComponent, and ContextMenu change component/editor behavior; they are not Inspector layout attributes.</p>
+  </>}
+  {kind === 'validate' && <>
+    <div class="validate-controls"><label>Minimum <input type="number" value="0" data-min /></label><label>Maximum <input type="number" value="10" data-max /></label><label>Current <input type="number" value="4" data-current /></label><button type="button" data-reset>Reset values</button></div><p class="type-answer" data-validation aria-live="polite">Valid range: 0 to 10. Current value: 4.</p><p class="lab-foot">The simulation clamps values immediately. Real OnValidate is Editor-related and can run repeatedly as serialized data changes.</p>
+  </>}
+</section>
+
+<script>
+  document.querySelectorAll<HTMLElement>('[data-serial-lab]').forEach((root) => {
+    const kind = root.dataset.serialLab;
+    if (kind === 'fields') {
+      const description = root.querySelector<HTMLElement>('[data-description]'); const value = root.querySelector<HTMLInputElement>('[data-value]');
+      const copy = { public: 'A public serializable field appears in the Inspector.', private: 'A private field appears because it has [SerializeField].', property: 'Unity serializes the generated backing field through [field: SerializeField]; the property itself is not serialized directly.' };
+      root.querySelectorAll<HTMLButtonElement>('[data-field]').forEach((button) => button.addEventListener('click', () => { root.querySelectorAll('[data-field]').forEach((b) => b.setAttribute('aria-pressed', String(b === button))); if (description) description.textContent = copy[button.dataset.field as keyof typeof copy]; }));
+      value?.addEventListener('input', () => { if (description) description.textContent = `Inspector edit changed the serialized example value to ${value.value}. In Unity, serialized fields update the inspected object.`; });
+    }
+    if (kind === 'types') {
+      const info: Record<string,[string,string]> = { int:['Supported field','An int is a supported primitive field.'], object:['Supported reference','UnityEngine.Object-derived types such as Transform can be stored as references.'], custom:['Supported custom data','A custom class or struct needs [Serializable] and supported fields.'], list:['Supported collection','List<T> is supported when its element type is supported.'], dict:['Not directly supported','Ordinary dictionaries are not serialized by Unity’s built-in Inspector serializer.'], static:['Not serialized','Static fields belong to the type, not a serialized object instance.'], iface:['Not directly supported','An interface field is not serialized in this form by Unity’s normal serializer.'], managed:['Supported with conditions','[SerializeReference] can store eligible managed references and polymorphic class instances; it has limits and added overhead.'] };
+      root.querySelector('[data-type]')?.addEventListener('change',(event)=>{const key=(event.currentTarget as HTMLSelectElement).value;const [status,reason]=info[key];const s=root.querySelector<HTMLElement>('[data-status]');const r=root.querySelector<HTMLElement>('[data-reason]');if(s)s.textContent=status;if(r)r.textContent=reason;});
+    }
+    if (kind === 'attributes') {
+      const header=root.querySelector<HTMLElement>('[data-header]');const speed=root.querySelector<HTMLElement>('[data-speed]');const tip=root.querySelector<HTMLElement>('[data-tooltip]');const spacer=root.querySelector<HTMLElement>('[data-spacer]');const health=root.querySelector<HTMLElement>('[data-preview] label:last-child');
+      root.querySelectorAll<HTMLInputElement>('[data-attr]').forEach((input)=>input.addEventListener('change',()=>{const name=input.dataset.attr;if(name==='header'&&header)header.hidden=!input.checked;if(name==='tooltip'&&tip)tip.hidden=!input.checked;if(name==='range'&&speed)speed.classList.toggle('range-look',input.checked);if(name==='space'&&spacer)spacer.classList.toggle('space-look',input.checked);if(name==='hide'&&health)health.hidden=input.checked;}));
+    }
+    if (kind === 'validate') {
+      const min=root.querySelector<HTMLInputElement>('[data-min]')!,max=root.querySelector<HTMLInputElement>('[data-max]')!,cur=root.querySelector<HTMLInputElement>('[data-current]')!,result=root.querySelector<HTMLElement>('[data-validation]')!;
+      const update=()=>{let lo=Number(min.value)||0,hi=Number(max.value)||0;if(hi<lo){[lo,hi]=[hi,lo];}const n=Math.min(hi,Math.max(lo,Number(cur.value)||0));cur.value=String(n);result.textContent=`Valid range: ${lo} to ${hi}. Current value: ${n}.`;};[min,max,cur].forEach(x=>x.addEventListener('input',update));root.querySelector('[data-reset]')?.addEventListener('click',()=>{min.value='0';max.value='10';cur.value='4';update();});
+    }
+  });
+</script>
+
+<style>
+  .serial-lab{margin:18px 0 22px;padding:16px;border:1px solid var(--border);border-radius:12px;background:var(--bg-soft);color:var(--text)}.lab-head{display:flex;justify-content:space-between;gap:10px;flex-wrap:wrap;margin-bottom:14px;color:var(--accent);font-weight:700;font-size:12px}.lab-head small,.lab-foot{color:var(--text-muted);font-weight:450}.field-layout{display:grid;grid-template-columns:1fr 1fr;gap:14px}.code-label{font:11px var(--font-mono);color:var(--text-muted)}.code-sample{display:grid;gap:7px;margin-top:7px}.code-sample button{text-align:left;overflow-wrap:anywhere}.code-sample button,[data-type],button{font:inherit;border:1px solid var(--border);border-radius:7px;padding:8px;background:var(--bg);color:var(--text)}button{cursor:pointer}.code-sample button[aria-pressed=true]{border-color:var(--accent);box-shadow:inset 3px 0 var(--accent)}.inspector-preview,.type-answer{padding:13px;border:1px solid var(--border);border-radius:9px;background:var(--bg)}.inspector-preview strong{display:block;margin-bottom:10px}.inspector-preview label,.validate-controls label{display:flex;justify-content:space-between;align-items:center;gap:10px;margin:8px 0;font-size:13px}.inspector-preview input,.validate-controls input{width:90px;max-width:45%;padding:5px;border:1px solid var(--border);border-radius:6px;background:var(--bg-soft);color:var(--text)}.inspector-preview small{color:var(--text-muted)}.type-select{display:flex;gap:12px;flex-wrap:wrap;align-items:center;margin-bottom:12px;font-size:13px}.type-answer strong{color:var(--accent)}.type-answer p,.lab-foot{margin:6px 0 0;font-size:13px;line-height:1.55}.toggle-list{display:flex;gap:8px;flex-wrap:wrap;margin-bottom:13px}.toggle-list label{padding:7px 9px;border:1px solid var(--border);border-radius:8px;background:var(--bg);font-size:12px}.range-look input{accent-color:var(--accent)}.space-look{height:12px}.validate-controls{display:flex;gap:12px;align-items:center;flex-wrap:wrap}.validate-controls button{padding:8px 10px;background:var(--accent);border-color:var(--accent);color:#fff;font-weight:650}.lab-foot{margin-top:12px}button:focus-visible,select:focus-visible,input:focus-visible{outline:3px solid color-mix(in srgb,var(--accent),transparent 50%);outline-offset:2px}@media(max-width:620px){.field-layout{grid-template-columns:1fr}}@media(prefers-reduced-motion:reduce){*{scroll-behavior:auto!important;transition:none!important}}
+</style>

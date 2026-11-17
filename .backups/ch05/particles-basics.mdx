@@ -1,0 +1,134 @@
+---
+topic: stage-03-engine/particles-basics
+minutes: 18
+description: Shape particle effects by changing emission, emitter shape, particle properties, and looping behavior.
+level: beginner
+---
+
+import Subtopic from '../../../components/Subtopic.astro';
+import Part from '../../../components/Part.astro';
+import Def from '../../../components/lesson/Def.astro';
+import Points from '../../../components/lesson/Points.astro';
+import Mistake from '../../../components/Mistake.astro';
+import Exercise from '../../../components/Exercise.astro';
+import Quiz from '../../../components/Quiz.astro';
+import Question from '../../../components/Question.astro';
+import Code from '../../../components/lesson/Code.astro';
+import ParticleLearningVisual from '../../../components/lesson/ParticleLearningVisual.astro';
+
+<Part topic="stage-03-engine/particles-basics" n={1}>
+<Subtopic id="stage-03-engine/particles-basics/modules">
+
+<Def>A Particle System creates and controls many small visual elements to suggest effects such as smoke, sparks, dust, or magic. Its modules control how particles spawn, move, and look.</Def>
+
+### Main, Emission, and Shape
+
+<Points>
+
+- **Emission** controls the rate and timing of new particles.
+- **Shape** defines where particles spawn and their initial direction.
+- **Start Lifetime**, **Start Speed**, **Start Size**, and **Start Color** set each particle's starting properties.
+- **Velocity over Lifetime** and **Color over Lifetime** change particles after they spawn.
+
+</Points>
+
+<figure class="unity-shot">
+  <img src="https://docs.unity.com/api/media?file=/engine/6000.3/media/images/PartSysEffectPanel.png" alt="Official Unity 6.3 Particle Effect panel in Scene view, with particle playback controls." loading="lazy" />
+  <figcaption>The Scene view Particle Effect panel lets you preview and scrub a selected system. Source: <a href="https://docs.unity.com/en-us/engine/6000.3/manual/visual-effects/particle-systems/part-sys-usage" target="_blank" rel="noopener">Create and view a Particle System</a>.</figcaption>
+</figure>
+
+<ParticleLearningVisual kind="controls" title="Adjust simulated particle emission, lifetime, speed, size, shape, and color" />
+
+### Try it in Unity
+
+1. Choose **GameObject → Effects → Particle System** to create a system.
+2. Select it and expand **Main**, **Emission**, and **Shape** in Inspector.
+3. Change one property at a time: emission rate, start lifetime, speed, size, or shape.
+4. Enable **Color over Lifetime** and edit its gradient, then enable **Velocity over Lifetime** for a simple drift.
+5. Use the Scene view Particle Effect panel to preview and reset the simulation.
+
+**Expected result:** Higher emission creates more particles over time. Lifetime changes how long spawned particles remain. Shape changes spawn positions and initial directions; color-over-lifetime changes their appearance as they age.
+
+<Mistake n={1} title="Changing several modules at once">
+  <div slot="wrong">Change many values together and then guess which one changed the effect.</div>
+  <div slot="right">Start with a reset baseline and adjust one control at a time so you can see its contribution.</div>
+  Keep Max Particles reasonable while learning; particle count can affect rendering cost.
+</Mistake>
+
+<Exercise n={1} tier="warmup" title="Make a rising spark effect">
+  Use a cone or circle shape, a short lifetime, moderate speed, and a warm start color. Compare a narrow emission shape with a wide one.
+</Exercise>
+
+<Quiz>
+  <Question n={1} q="Which module controls the volume or surface particles spawn from?" options={['Shape','Renderer','Collision']} answer={0}>Shape defines the spawn surface or volume and initial direction.</Question>
+</Quiz>
+
+</Subtopic>
+</Part>
+
+<Part topic="stage-03-engine/particles-basics" n={2}>
+<Subtopic id="stage-03-engine/particles-basics/one-shot-loop">
+
+<Def>A one-shot effect emits for a limited sequence and then stops emitting. A looping effect repeats its emission cycle; individual particle lifetime remains separate from the emitter's duration.</Def>
+
+### Duration, Looping, and Bursts
+
+<Points>
+
+- Turn **Looping** off for an effect such as a short explosion.
+- Turn **Looping** on for a continuing effect such as smoke.
+- **Duration** is the emitter cycle length; **Start Lifetime** is how long each particle lives.
+- **Bursts** add a group of particles at a chosen time in a cycle.
+
+</Points>
+
+<ParticleLearningVisual kind="modes" title="Compare one-shot emission with a looping particle emitter" />
+
+### Trigger a one-shot from a script
+
+Use a Particle System with Looping disabled. This small method can be connected to a UI Button or another gameplay event.
+
+<Code kind="unity" title="ParticleBurstExample.cs">
+
+```csharp
+using UnityEngine;
+
+public class ParticleBurstExample : MonoBehaviour
+{
+    [SerializeField] private ParticleSystem effect;
+
+    public void PlayBurst()
+    {
+        if (effect == null)
+        {
+            Debug.LogWarning("Assign a Particle System effect.");
+            return;
+        }
+
+        effect.Play(true);
+    }
+}
+```
+
+</Code>
+
+### Try it in Unity
+
+1. Create a Particle System and turn **Looping** off. Set a short Duration and add a Burst in Emission.
+2. Create `ParticleBurstExample.cs`, attach it to an active GameObject, and assign the Particle System.
+3. Call `PlayBurst` from a UI Button's **On Click** event, or temporarily call it from a test method.
+4. Create a second Particle System with Looping enabled to compare a repeating effect.
+
+**Expected result:** The one-shot emits its configured sequence and stops emitting; particles already alive can remain until their own lifetimes end. The looping emitter repeats until stopped.
+
+<Mistake n={2} title="Confusing emitter duration with particle lifetime">
+  <div slot="wrong">Assume every particle disappears the instant the emitter duration ends.</div>
+  <div slot="right">Duration controls the system's cycle. Each particle has its own Start Lifetime, so existing particles can outlive the emission period.</div>
+</Mistake>
+
+<Exercise n={2} tier="apply" title="Compare one-shot and looping effects">
+  Create a one-shot burst and a looping smoke effect. Play both, pause or stop them, and observe when the final particle disappears.
+</Exercise>
+
+</Subtopic>
+</Part>

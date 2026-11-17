@@ -1,0 +1,259 @@
+---
+topic: stage-04-scripting/monobehaviour
+minutes: 24
+description: Create Unity scripts, attach MonoBehaviour components, and choose the right way to create component and helper instances.
+level: beginner
+---
+
+import Part from '../../../components/Part.astro';
+import Subtopic from '../../../components/Subtopic.astro';
+import Def from '../../../components/lesson/Def.astro';
+import Points from '../../../components/lesson/Points.astro';
+import Mistake from '../../../components/Mistake.astro';
+import Exercise from '../../../components/Exercise.astro';
+import Quiz from '../../../components/Quiz.astro';
+import Question from '../../../components/Question.astro';
+import MonoBehaviourLearningVisual from '../../../components/lesson/MonoBehaviourLearningVisual.astro';
+
+<Part topic="stage-04-scripting/monobehaviour" n={1}>
+<Subtopic id="stage-04-scripting/monobehaviour/create-scripts" flat>
+
+<Def>MonoBehaviour is Unity's base class for scripts that can be attached to GameObjects as components and receive supported Unity callbacks.</Def>
+
+### From script asset to component
+
+A `.cs` file defines a class. When you attach a `MonoBehaviour` class to a GameObject, Unity manages a component instance in that scene or prefab.
+
+<div class="flow-visual" role="img" aria-label="Script file defines a class, which becomes a component attached to a GameObject; Unity then calls event functions."><span>C# script asset</span><b>defines</b><span>MonoBehaviour class</span><b>attached to</b><span>GameObject component</span><b>receives</b><span>Unity events</span></div>
+
+<figure class="unity-shot">
+  <img src="https://docs.unity.com/api/media?file=%2Fengine%2F6000.3%2Fmedia%2Fimages%2FEditingVarInspector.png" alt="Official Unity 6.3 documentation screenshot showing a script in the Inspector and editable script information." loading="lazy" />
+  <figcaption>Unity 6.3 script Inspector example. Source: <a href="https://docs.unity.com/en-us/engine/6000.3/manual/scripting/get-started/inspecting-scripts" target="_blank" rel="noopener">Interact with scripts in the Editor</a>.</figcaption>
+</figure>
+
+<MonoBehaviourLearningVisual kind="component" />
+
+### Minimal script — `HelloUnity.cs`
+
+```csharp
+using UnityEngine;
+
+public class HelloUnity : MonoBehaviour
+{
+    private void Start()
+    {
+        Debug.Log("Hello from Unity!");
+    }
+}
+```
+
+- `using UnityEngine;` gives access to Unity types such as `MonoBehaviour` and `Debug`.
+- `HelloUnity : MonoBehaviour` makes this a component class.
+- `Start()` runs once before the first `Update()` while this component is enabled.
+- `Debug.Log()` writes a message to the Console.
+
+### Try it in Unity
+
+1. In the Project window, select a folder under `Assets` and choose **Create → Scripting → MonoBehaviour Script** (or the equivalent Scripting item in the Project window Create menu).
+2. Name the file `HelloUnity.cs`; confirm the class is also named `HelloUnity`.
+3. Wait for compilation to finish, then drag the script onto an active Cube in the Hierarchy.
+4. Press Play and open **Window → General → Console**.
+
+**Expected result:** The Inspector shows a Hello Unity component, and the Console prints `Hello from Unity!` once when the scene starts.
+
+<Points title="Remember">
+
+- Use a matching filename and class name for a standard attachable MonoBehaviour.
+- Unity recompiles scripts before the component can be attached.
+- A script asset and each attached component instance are different things.
+
+</Points>
+
+<Mistake n={1} title="A script file is not automatically running">
+  <div slot="wrong">Save a `.cs` file and expect its code to run in the scene.</div>
+  <div slot="right">Compile it, attach its MonoBehaviour class to a GameObject, and enter Play Mode for runtime callbacks.</div>
+</Mistake>
+
+</Subtopic>
+<Subtopic id="stage-04-scripting/monobehaviour/attach" flat>
+
+<Def>A script component adds behavior to a selected GameObject. Its Inspector fields let you configure that particular component instance.</Def>
+
+### Attach and inspect a component
+
+Select a GameObject and drag a compiled MonoBehaviour script from Project to Inspector, or use **Add Component** and search by class name. Unity shows the component and its serialized fields in the Inspector.
+
+<figure class="unity-shot">
+  <img src="https://docs.unity.com/api/media?file=%2Fengine%2F6000.3%2Fmedia%2Fimages%2FUnityObjectInspectorField.png" alt="Unity 6.3 documentation screenshot showing a Unity object reference field in a MonoBehaviour Inspector." loading="lazy" />
+  <figcaption>A script component can expose editable fields and object references. Source: <a href="https://docs.unity.com/en-us/engine/6000.3/manual/scripting/get-started/inspecting-scripts" target="_blank" rel="noopener">Interact with scripts in the Editor</a>.</figcaption>
+</figure>
+
+<MonoBehaviourLearningVisual kind="component" />
+
+### Practical example — use a component field
+
+```csharp
+using UnityEngine;
+
+public class Greeting : MonoBehaviour
+{
+    public string characterName = "Nova";
+
+    private void Start()
+    {
+        Debug.Log($"Hello from {characterName}!");
+    }
+}
+```
+
+### Try it in Unity
+
+1. Save the class as `Greeting.cs` and attach it to a Cube.
+2. Select the Cube and change **Character Name** in the Inspector.
+3. Press Play.
+
+**Expected result:** The Console greets the name entered on that Cube's component. Each GameObject can hold its own value.
+
+<Mistake n={2} title="The Inspector shows the script asset, not the scene component">
+  <div slot="wrong">Select the `.cs` asset and expect to see the values stored on a Cube.</div>
+  <div slot="right">Select the GameObject that has the component attached to edit that instance's fields.</div>
+</Mistake>
+
+</Subtopic>
+</Part>
+
+<Part topic="stage-04-scripting/monobehaviour" n={2}>
+<Subtopic id="stage-04-scripting/monobehaviour/vs-plain" flat>
+
+<Def>A MonoBehaviour is a Unity-managed component for GameObject behavior. A plain C# class is an ordinary object for data or logic that you create and use in code.</Def>
+
+<div class="compare-visual"><div><strong>MonoBehaviour</strong><p>Attach to a GameObject · Unity callbacks · created through Unity</p><code>GetComponent&lt;Mover&gt;()</code></div><div><strong>Plain C# class</strong><p>Data/helper logic · no Unity callbacks by itself · construct with `new`</p><code>new HealthData(100)</code></div></div>
+
+Both kinds can work together. A component can own a plain helper; the helper does not need to inherit from MonoBehaviour unless it needs to be a Unity component itself.
+
+```csharp
+// HealthData.cs — ordinary C# helper
+public class HealthData
+{
+    public int Current { get; private set; }
+
+    public HealthData(int startingHealth)
+    {
+        Current = startingHealth;
+    }
+}
+```
+
+```csharp
+// PlayerHealth.cs — attach this MonoBehaviour to a GameObject
+using UnityEngine;
+
+public class PlayerHealth : MonoBehaviour
+{
+    private HealthData health;
+
+    private void Awake()
+    {
+        health = new HealthData(100);
+        Debug.Log($"Health: {health.Current}");
+    }
+}
+```
+
+<MonoBehaviourLearningVisual kind="classes" />
+
+### Try it in Unity
+
+1. Save the two classes into `HealthData.cs` and `PlayerHealth.cs` (separate files make the role of each class clear).
+2. Attach only `PlayerHealth` to a Cube.
+3. Press Play and check the Console.
+
+**Expected result:** The component creates an ordinary helper with `new` and logs `Health: 100`.
+
+<Mistake n={3} title="Trying to add every class as a component">
+  <div slot="wrong">Inherit every helper from MonoBehaviour so it can be used in a scene.</div>
+  <div slot="right">Use MonoBehaviour for components. Keep data-only helpers as ordinary classes when they do not need Unity's component lifecycle.</div>
+</Mistake>
+
+</Subtopic>
+</Part>
+
+<Part topic="stage-04-scripting/monobehaviour" n={3}>
+<Subtopic id="stage-04-scripting/monobehaviour/no-new" flat>
+
+<Def>Unity components must be created and tracked by Unity. Use `AddComponent<T>()` or instantiate a GameObject or prefab; do not call `new` on a MonoBehaviour.</Def>
+
+<MonoBehaviourLearningVisual kind="creation" />
+
+### Complete example — two files
+
+`ComponentCreator.cs` (attach this script to an active Host GameObject):
+
+```csharp
+using UnityEngine;
+
+public class ComponentCreator : MonoBehaviour
+{
+    private void Start()
+    {
+        GameObject example = new GameObject("ExampleObject");
+        ExampleComponent component = example.AddComponent<ExampleComponent>();
+        component.Initialize(10);
+    }
+}
+```
+
+`ExampleComponent.cs`:
+
+```csharp
+using UnityEngine;
+
+public class ExampleComponent : MonoBehaviour
+{
+    private int value;
+
+    public void Initialize(int startingValue)
+    {
+        value = startingValue;
+        Debug.Log($"Initialized: {value}");
+    }
+}
+```
+
+`Initialize` is a custom method, not a Unity callback. `AddComponent` asks Unity to create and attach the component. When adding to an active GameObject, Unity can invoke its initialization callbacks during that creation, so do not make `Awake()` depend on values supplied later through `Initialize()`.
+
+### Try it in Unity
+
+1. Create `ComponentCreator.cs` and `ExampleComponent.cs` as separate files under `Assets`.
+2. Create an active empty GameObject named `Host` and attach `ComponentCreator`.
+3. Press Play.
+
+**Expected result:** A new `ExampleObject` appears in the Hierarchy, and the Console prints `Initialized: 10`.
+
+<Points title="Creation rules">
+
+- Use `GetComponent<T>()` to find a component already attached.
+- Use `AddComponent<T>()` to add a component to an existing GameObject.
+- Use `new` for plain C# objects that Unity does not manage as components.
+- Use `Instantiate()` for GameObjects and prefab instances.
+
+</Points>
+
+<Mistake n={4} title="Constructing a component with new">
+  <div slot="wrong">`var mover = new Mover();`</div>
+  <div slot="right">Use `gameObject.AddComponent<Mover>()` so Unity owns the component and its lifecycle.</div>
+</Mistake>
+
+</Subtopic>
+
+### Quick check
+
+<Quiz>
+  <Question n={1} q="Which class can you attach directly to a GameObject?" options={["Any C# class", "A class derived from MonoBehaviour", "Only a static class"]} answer={1}>A MonoBehaviour-derived class is a Unity component; ordinary classes are created and used by code.</Question>
+  <Question n={2} q="How should code add a MonoBehaviour component?" options={["Call new on the component", "Use AddComponent<T>() on a GameObject", "Use a static constructor"]} answer={1}>Use AddComponent&lt;T&gt;() so Unity creates and tracks the component instance.</Question>
+</Quiz>
+
+</Part>
+
+<p class="official-refs">Official Unity 6.3 references: <a href="https://docs.unity.com/en-us/engine/6000.3/manual/scripting/get-started/creating-scripts" target="_blank" rel="noopener">Creating scripts</a> · <a href="https://docs.unity.com/en-us/engine/6000.3/manual/scripting/get-started/inspecting-scripts" target="_blank" rel="noopener">Interact with scripts in the Editor</a> · <a href="https://docs.unity.com/en-us/engine/6000.3/script-reference/unityengine/monobehaviour" target="_blank" rel="noopener">MonoBehaviour API</a>.</p>
+

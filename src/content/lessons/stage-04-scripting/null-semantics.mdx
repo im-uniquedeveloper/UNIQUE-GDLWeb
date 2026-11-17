@@ -1,0 +1,229 @@
+---
+topic: stage-04-scripting/null-semantics
+minutes: 30
+description: Understand UnityEngine.Object fake-null behavior, choose safe null checks, and debug missing Inspector references.
+level: beginner
+---
+
+<p class="version-note">Examples target <strong>Unity 6.3 LTS (6000.3)</strong>.</p>
+
+import Part from '../../../components/Part.astro';
+import Subtopic from '../../../components/Subtopic.astro';
+import Def from '../../../components/lesson/Def.astro';
+import Points from '../../../components/lesson/Points.astro';
+import Mistake from '../../../components/Mistake.astro';
+import Exercise from '../../../components/Exercise.astro';
+import Quiz from '../../../components/Quiz.astro';
+import Question from '../../../components/Question.astro';
+import UnityNullLearningVisual from '../../../components/lesson/UnityNullLearningVisual.astro';
+
+<Part topic="stage-04-scripting/null-semantics" n={1}>
+<Subtopic id="stage-04-scripting/null-semantics/destroyed-null" flat>
+
+<Def>Unity's `UnityEngine.Object` overloads `==`. After its native object is destroyed, the remaining C# wrapper can still exist while `obj == null` evaluates to `true`.</Def>
+
+### Two connected objects
+
+<div class="flow-visual" role="img" aria-label="Conceptual model: an ordinary C sharp reference points to a managed object. A Unity object has a managed wrapper linked to a native engine object; after destruction, the wrapper can remain detached."><span>Ordinary C# reference</span><b>→</b><span>Managed object</span><hr/><span>UnityEngine.Object reference</span><b>→</b><span>Managed wrapper</span><b>↔</b><span>Native Unity object</span></div>
+
+The Unity object bridge explains “fake null.” Destruction removes the native counterpart; the managed wrapper can remain until the C# garbage collector collects it. Unity's overloaded equality treats this detached Unity reference as null so normal `if (target == null)` checks can detect it. This Unity-aware comparison applies when the expression's static type is `UnityEngine.Object` or a subclass; if you store the reference as `object` or an unconstrained generic `T`, C# uses ordinary reference comparison instead.
+
+<UnityNullLearningVisual kind="states" />
+
+### Observe a destroyed reference — `DestroyedObjectComparison.cs`
+
+```csharp
+using System.Collections;
+using UnityEngine;
+
+public class DestroyedObjectComparison : MonoBehaviour
+{
+    [SerializeField] private GameObject target;
+    [SerializeField] private GameObject fallback;
+
+    private IEnumerator Start()
+    {
+        if (target == null || fallback == null)
+        {
+            Debug.LogError("Assign Target and Fallback before Play Mode.", this);
+            yield break;
+        }
+
+        Debug.Log("Before: Unity null = " + (target == null));
+        Destroy(target);
+        yield return null;
+
+        Debug.Log("After: Unity null = " + (target == null));
+        Debug.Log("After: real C# null = " + ReferenceEquals(target, null));
+        Debug.Log("Null coalescing chose target = " + ReferenceEquals(target ?? fallback, target));
+
+        try
+        {
+            Debug.Log(target?.name);
+        }
+        catch (MissingReferenceException)
+        {
+            Debug.Log("The managed wrapper exists, but its native GameObject was destroyed.");
+        }
+    }
+}
+```
+
+The coroutine waits until a later frame so Unity has processed the scheduled destruction. This example is for Unity Editor Play Mode; exception presentation can differ between Editor and player runtime.
+
+### Try it in Unity
+
+1. Create a `Target` Cube and a separate `Fallback` Cube.
+2. Create an empty `NullDemoHost` GameObject and attach `DestroyedObjectComparison.cs`.
+3. Assign both Cubes to the script fields and enter Play Mode.
+
+**Expected result:** The first comparison logs `false`. After destruction is processed, `target == null` logs `true`, while `ReferenceEquals(target, null)` logs `false`. The `?.name` access reaches the Unity wrapper and is caught as `MissingReferenceException` in the Editor.
+
+<Points title="Remember">
+
+- `UnityEngine.Object` references are not ordinary C# references for `==` comparison.
+- A destroyed native object can leave a managed wrapper behind.
+- Use Unity's `== null` or `!= null` to check whether a Unity object is still usable.
+- `ReferenceEquals` answers whether the C# reference itself is real null; it is not a destroyed-object check.
+
+</Points>
+
+<Mistake n={1} title="Using ReferenceEquals to test a Unity object">
+  <div slot="wrong">Assume `ReferenceEquals(target, null)` detects a destroyed GameObject.</div>
+  <div slot="right">Use `target == null` for Unity's destroyed-object-aware check. `ReferenceEquals` only checks the managed reference.</div>
+</Mistake>
+
+<p class="api-refs">Unity 6.3 references: <a href="https://docs.unity.com/en-us/engine/6000.3/script-reference/unityengine/object" target="_blank" rel="noopener">UnityEngine.Object and custom equality</a> · <a href="https://docs.unity.com/en-us/engine/6000.3/manual/scripting/get-started/fundamental-unity-types/class-object" target="_blank" rel="noopener">Unity's Object base class</a> · <a href="https://docs.unity.com/en-us/engine/6000.3/script-reference/unityengine/object/destroy" target="_blank" rel="noopener">Object.Destroy</a>.</p>
+
+</Subtopic>
+</Part>
+
+<Part topic="stage-04-scripting/null-semantics" n={2}>
+<Subtopic id="stage-04-scripting/null-semantics/null-operators" flat>
+
+<Def>A null check asks whether a reference is usable before code accesses it. For a Unity object, `obj == null` uses Unity's overloaded comparison; `?.`, `??`, and `??=` use ordinary C# null semantics.</Def>
+
+### Select the check that matches the reference
+
+Unity cannot overload C#'s null-conditional or null-coalescing operators. `?.`, `??`, and `??=` use C#'s real managed-null test, so a destroyed Unity wrapper takes the non-null path; `??=` assigns its fallback only for real managed null. `ReferenceEquals(obj, null)` is also a plain reference comparison. On Unity objects that might be destroyed, prefer `obj == null`.
+
+| State | `obj == null` | `ReferenceEquals(obj, null)` | `obj?.name` | `obj ?? fallback` |
+|---|---|---|---|---|
+| Real managed null (ordinary, non-serialized field) | `true` | `true` | returns `null` | `fallback` |
+| Live Unity object | `false` | `false` | returns the name | `obj` |
+| Destroyed Unity object, wrapper retained | `true` | `false` | throws `MissingReferenceException` in Editor | `obj` (destroyed wrapper) |
+| Unassigned serialized Unity object field in Editor | `true` | `false` | throws `UnassignedReferenceException` | `obj` (Editor placeholder) |
+
+The last row is specifically the Unity Editor's uninitialized `MonoBehaviour` field placeholder behavior. Unity documents these placeholders as Editor-only. Do not generalize that row to an ordinary C# field or infer identical exception presentation in every player runtime.
+
+For example, `target ??= fallback;` assigns the fallback only when `target` is real managed null. A destroyed Unity wrapper is not real managed null, so it remains the left-hand value; use `if (target == null)` when you need Unity's destroyed-object-aware check.
+
+<UnityNullLearningVisual kind="checks" />
+
+### Safe Unity object check
+
+```csharp
+if (target == null)
+{
+    Debug.LogWarning("Target is missing or was destroyed.");
+    return;
+}
+
+Debug.Log(target.name);
+```
+
+Use `??` and `?.` freely for ordinary C# data such as strings and collections. They are also safe for a Unity reference only when that reference is guaranteed to be real-null or known alive for the entire use.
+
+<Mistake n={2} title="Treating the null operators as interchangeable">
+  <div slot="wrong">Use `target?.name ?? "Unknown"` as a destroyed-Unity-object guard.</div>
+  <div slot="right">That expression checks real managed null and can still access a destroyed wrapper. Check `target == null` first.</div>
+</Mistake>
+
+<p class="api-refs">Unity 6.3 reference: <a href="https://docs.unity.com/en-us/engine/6000.3/script-reference/unityengine/object" target="_blank" rel="noopener">UnityEngine.Object custom equality and detached objects</a>. C# operator references: <a href="https://learn.microsoft.com/en-us/dotnet/csharp/language-reference/operators/null-coalescing-operator" target="_blank" rel="noopener">null-coalescing operators</a> · <a href="https://learn.microsoft.com/en-us/dotnet/csharp/language-reference/operators/null-conditional-operators" target="_blank" rel="noopener">null-conditional operators</a>.</p>
+
+</Subtopic>
+<Subtopic id="stage-04-scripting/null-semantics/missing-vs-null" flat>
+
+<Def>A `NullReferenceException` usually means code accessed a real managed null. A `MissingReferenceException` commonly means code tried to use a Unity object whose native counterpart has already been destroyed.</Def>
+
+### Read the type and the failing line
+
+An exception type tells you what kind of access failed, but the Console's stack trace points to the line to inspect. A never-assigned serialized Unity field can instead produce `UnassignedReferenceException` in the Editor. Check the field assignment and the object’s lifetime before changing code.
+
+| Console clue | First thing to check |
+|---|---|
+| `NullReferenceException` | Was a plain C# field initialized or assigned? Did a lookup return no match? |
+| `MissingReferenceException` | Was this Unity object destroyed, unloaded with its Scene, or otherwise detached? |
+| `UnassignedReferenceException` | Is a serialized Unity reference empty or still an Editor placeholder? |
+
+<Points title="Debug in order">
+
+- Read the first stack-trace entry that points to your script.
+- Select the GameObject and inspect the serialized field.
+- Check that a lookup succeeded before using its result.
+- Check whether another script, Scene unload, or `Destroy` removed the object.
+
+</Points>
+
+</Subtopic>
+</Part>
+
+<Part topic="stage-04-scripting/null-semantics" n={3}>
+<Subtopic id="stage-04-scripting/null-semantics/unassigned" flat>
+
+<Def>A null-reference bug happens when code uses a reference that is missing, destroyed, or not valid in that situation. The Inspector, the Console line, and the object's lifetime are the first places to check.</Def>
+
+### Interactive debugging exercise
+
+<div class="debug-flow" aria-label="Debugging steps from an unassigned reference to a repaired assignment"><span>Read Console line</span><b>→</b><span>Inspect field</span><b>→</b><span>Assign reference</span><b>→</b><span>Run again</span></div>
+
+<UnityNullLearningVisual kind="debug" />
+
+### Complete example — `SafeTargetReporter.cs`
+
+```csharp
+using UnityEngine;
+
+public class SafeTargetReporter : MonoBehaviour
+{
+    [SerializeField] private Transform target;
+
+    private void Start()
+    {
+        if (target == null)
+        {
+            Debug.LogError("Target is not assigned. Select this object and assign Target.", this);
+            return;
+        }
+
+        Debug.Log("Target is " + target.name, this);
+    }
+}
+```
+
+### Try it in Unity
+
+1. Create an empty `ReferenceHost` and a Cube named `Target`.
+2. Save and attach the script to `ReferenceHost`; initially leave `Target` empty.
+3. Enter Play Mode and click the Console error to select the host object.
+4. Stop Play Mode, drag the Cube into the `Target` field, then run again.
+
+**Expected result:** Before assignment, the script logs a clear error and safely exits. After assignment, it logs the target's name.
+
+<Mistake n={3} title="Fixing the wrong line">
+  <div slot="wrong">Add a null check somewhere unrelated without finding which reference is missing.</div>
+  <div slot="right">Follow the Console stack trace, inspect that component's fields, and validate the reference before its first use.</div>
+</Mistake>
+
+<Exercise n={1} tier="warmup" title="Repair an Inspector reference">
+  Run `SafeTargetReporter` with the field empty, then assign the Cube and run it again. Compare the Console output.
+  <div slot="hints">Use the Console's clickable script line to find the GameObject that owns the field.</div>
+  <div slot="solution">Select `ReferenceHost`, assign `Target` in the Inspector, and enter Play Mode again.</div>
+</Exercise>
+
+<Quiz><Question n={1} q="Which check recognizes Unity's destroyed-object null state?" options={['target == null','ReferenceEquals(target, null)','target ?? fallback']} answer={0}>Unity overloads `==` for UnityEngine.Object. ReferenceEquals and `??` use managed-reference null behavior.</Question></Quiz>
+
+<p class="api-refs">Unity 6.3 reference: <a href="https://docs.unity.com/en-us/engine/6000.3/script-reference/unityengine/object" target="_blank" rel="noopener">UnityEngine.Object equality and detached references</a>.</p>
+
+</Subtopic>
+</Part>

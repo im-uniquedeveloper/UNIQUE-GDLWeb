@@ -23,6 +23,19 @@ import AssetLearningVisual from '../../../components/lesson/AssetLearningVisual.
 - Group your own files by purpose and use descriptive names like `WallBrick_BaseColor.png`.
 - Keep third-party assets in a separate area and preserve their supplied folder structure.
 
+### Top-level project folders
+
+| Folder | What it contains | Version control |
+|---|---|---|
+| `Assets/` | Your scenes, scripts, textures, audio, models, and other project assets. | **Commit** files and their `.meta` files. |
+| `Packages/` | `manifest.json` lists project package dependencies; `packages-lock.json` records the resolved package set. | **Commit** both files and any embedded packages. |
+| `ProjectSettings/` | Project-wide settings such as input, graphics, tags, and layers. | **Commit** settings needed to reproduce the project. |
+| `Library/` | Local imported-asset cache and generated working data. Unity can rebuild it. | **Do not commit.** |
+| `Temp/` | Temporary Editor data, cleared when Unity closes. | **Do not commit.** |
+| `Logs/` | Logs from imports and other Editor operations. | Usually **do not commit**; keep a log only when sharing a specific diagnostic. |
+
+Unity's generated folders can be recreated; the project source, package choices, and settings are what another machine needs. [Unity 6.3 default project directories](https://docs.unity.com/en-us/engine/6000.3/manual/get-started/project-configuration/default-directories)
+
 ### Explore a sample project
 
 <AssetLearningVisual kind="folders" />
@@ -91,6 +104,20 @@ Unity recognizes these folder names and handles their contents differently.
 | Audio | Load Type, Compression Format, Quality | A short sound effect may suit **Decompress On Load**. Long music may suit **Streaming**. Compare memory and playback costs on your target device. |
 | Model | Scale Factor, material import options, animation import options | Scale affects imported size. Material and animation options affect which data you can use from the file. |
 
+### Reuse import settings with Presets
+
+<Def>A Preset saves a set of Editor settings so you can apply the same choices again. A default importer Preset can apply those choices to new assets as they are imported.</Def>
+
+- Create a Preset from configured importer settings in the selected asset's Inspector using the Preset control.
+- Open **Edit → Project Settings → Preset Manager** and add a default Preset for the matching importer type. A filter can limit which assets receive it.
+- Default presets are starting settings for new imports; they do not edit the original source file.
+
+**Try it in Unity:** Select a practice texture, set a consistent Texture Type and Max Size, save those importer settings as a Preset, then add it as a default for texture importers. Import a second test image and inspect its initial settings. If you do not want the default to affect future imports, remove or disable it in Preset Manager.
+
+### Platform-specific import overrides
+
+Some importers provide per-platform overrides. For a texture, select the asset, open its platform settings, enable an override for a target such as Android, choose a smaller Max Size or suitable compression, and click **Apply**. The source image remains unchanged; the imported build representation can differ by target. Available options vary by asset type and platform. [Unity 6.3 importing assets](https://docs.unity.com/en-us/engine/6000.3/manual/assets-and-media/import-assets/importing-assets) · [Preset assets](https://docs.unity.com/en-us/engine/6000.3/manual/assets-and-media/presets) · [Set default Presets](https://docs.unity.com/en-us/engine/6000.3/manual/assets-and-media/presets/default)
+
 <AssetLearningVisual kind="texture" />
 
 ### Compare two imports of one texture
@@ -108,6 +135,12 @@ Unity recognizes these folder names and handles their contents differently.
   <div slot="solution">Select the PNG in Project, set Texture Type to Sprite (2D and UI), then apply the change. Check that the source image has an alpha channel.</div>
 </Exercise>
 
+<Exercise n={2} tier="apply" title="Make a repeatable texture import">
+  Create a default Preset for new textures, then use a platform override to reduce the imported size for a mobile target.
+  <div slot="hints">Save the texture's configured importer settings as a Preset, assign it in Preset Manager, then inspect the platform section on a practice texture.</div>
+  <div slot="solution">Select a test texture, configure its importer, save the settings as a Preset, and add it under **Edit → Project Settings → Preset Manager** for texture importers. Select another test texture to check the default. On a supported platform tab, enable the override, choose a smaller Max Size, and click Apply. The source file on disk is not resized.</div>
+</Exercise>
+
 [Unity 6.3 guide to importing assets](https://docs.unity.com/en-us/engine/6000.3/manual/assets-and-media/import-assets/importing-assets)
 
 </Subtopic>
@@ -119,6 +152,40 @@ Unity recognizes these folder names and handles their contents differently.
 - Rename or move assets in **Project** to keep their matching metadata.
 - A reference can also use a local file ID to pick a specific item, such as one sprite in a spritesheet.
 - Commit each asset with its `.meta` file.
+
+### Git basics for a Unity project
+
+For Git, set **Edit → Project Settings → Editor → Version Control → Mode** to **Visible Meta Files** so metadata files can be seen in the operating-system file browser. Under **Asset Serialization**, use **Force Text** when you want scenes, prefabs, and other supported serialized assets stored as readable text that is easier to diff and merge. These settings do not turn binary images, audio, or models into text.
+
+Commit `Assets/`, `Packages/`, and `ProjectSettings/` (including every `.meta` file beside its asset or folder). Exclude regenerable folders and local settings. A starter `.gitignore` for the usual generated Unity files is:
+
+```text
+[Ll]ibrary/
+[Tt]emp/
+[Oo]bj/
+[Bb]uild/
+[Bb]uilds/
+[Ll]ogs/
+[Uu]ser[Ss]ettings/
+.vs/
+*.csproj
+*.sln
+*.user
+*.userprefs
+*.pidb
+*.booproj
+*.svd
+*.pdb
+*.mdb
+*.opendb
+*.VC.db
+.DS_Store
+Thumbs.db
+```
+
+Do **not** ignore `.meta` files, `Packages/manifest.json`, or `Packages/packages-lock.json`. For large binary source assets that exceed normal Git workflows, a team can use Git LFS with explicit `.gitattributes` rules; every collaborator and build machine must have Git LFS installed and configured to retrieve the real files. Don't put Unity's generated `Library/` cache in LFS.
+
+Unity 6.3 exposes **Visible Meta Files** in the Version Control settings and **Force Text** in the Editor's Asset Serialization settings. UI placement can vary slightly with window layout. [Version Control settings](https://docs.unity.com/en-us/engine/6000.3/manual/unity-editor/editor-settings-reference/comp-manager-group/class-version-control-settings) · [Editor settings and Asset Serialization](https://docs.unity.com/en-us/engine/6000.3/manual/unity-editor/editor-settings-reference/comp-manager-group/class-editor-manager) · [Default directories](https://docs.unity.com/en-us/engine/6000.3/manual/get-started/project-configuration/default-directories)
 
 <AssetLearningVisual kind="guid" />
 
@@ -134,6 +201,20 @@ Unity recognizes these folder names and handles their contents differently.
 
 [Unity 6.3 asset metadata reference](https://docs.unity.com/en-us/engine/6000.3/manual/assets-and-media/import-assets/asset-metadata)
 
+### Practical version-control check
+
+In a disposable project, create a material, assign a texture, save the scene, and inspect the files in Git (or another version-control client). Confirm the asset, scene, material, matching `.meta` files, `Packages/manifest.json`, and `Packages/packages-lock.json` are included, while `Library/`, `Temp/`, and `Logs/` are ignored.
+
+**Expected result.** The source files and their metadata are tracked together. A teammate can check out the project and Unity can regenerate the local cache.
+
+**Common causes of broken references:** deleting or omitting a `.meta` file; copying an asset without its metadata; resolving a merge by replacing an asset's GUID; hand-editing serialized references; or failing to retrieve a Git LFS object. Rename and move assets through Unity's Project window, and review both the asset and `.meta` file in version control.
+
+<Exercise n={3} tier="apply" title="Prepare a small Unity change for Git">
+  Rename a texture in Project, then use your version-control client to check which files changed. Identify what should be tracked and what should be ignored.
+  <div slot="hints">The texture identity is in its `.meta` file. Unity's cache can be regenerated from project source.</div>
+  <div slot="solution">Track the renamed texture and its matching `.meta` file, along with any scene or material changes and package manifest/lock changes. Do not track `Library/`, `Temp/`, `Logs/`, or `UserSettings/` in a typical shared project.</div>
+</Exercise>
+
 ### Check your understanding
 
 <Quiz>
@@ -141,6 +222,7 @@ Unity recognizes these folder names and handles their contents differently.
   <Question n={2} q="Where do you change the imported size limit of a texture?" options={['The asset’s Inspector import settings', 'The scene camera', 'The file name']} answer={0}>Select the source asset in Project and edit Max Size in its importer.</Question>
   <Question n={3} q="What should move alongside an asset to preserve its identity?" options={['The Library folder', 'Its matching .meta file', 'The Console log']} answer={1}>The matching .meta file contains its GUID.</Question>
   <Question n={4} q="Which folder ships a raw file with the player?" options={['Editor', 'Resources', 'StreamingAssets']} answer={2}>StreamingAssets preserves raw files for runtime access.</Question>
+  <Question n={5} q="Which Unity project folder is usually generated locally and excluded from Git?" options={['ProjectSettings', 'Assets', 'Library']} answer={2}>Library is a generated local cache that Unity can recreate; project source and settings should normally be shared.</Question>
 </Quiz>
 
 </Subtopic>

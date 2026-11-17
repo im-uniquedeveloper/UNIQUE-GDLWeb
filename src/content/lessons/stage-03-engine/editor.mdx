@@ -98,6 +98,27 @@ These are separate choices: Pivot/Center changes handle position; Local/Global c
 
 <EditorLearningDemo kind="navigation" title="Explore the transform gizmo" description="Choose Move, Rotate, or Scale; rotate the sample Cube and compare Local/Global axes and Pivot/Center handle positions." />
 
+### Edit and find scene objects
+
+| Task | Unity 6.3 control | Example |
+|---|---|---|
+| **Undo / Redo** | `Ctrl+Z` / `Ctrl+Y` (Windows); `Cmd+Z` / `Cmd+Shift+Z` (macOS) | Undo a misplaced move, then redo it. Use **Window → General → Undo History** to inspect recent Editor actions. |
+| **Duplicate** | Select an object and press `Ctrl+D` (`Cmd+D` on macOS), or choose **Duplicate** from its Hierarchy context menu. | Make a second wall segment, then move the copy. |
+| **Hierarchy search** | Type a name in the Hierarchy search box. For richer queries, use the Hierarchy provider in Unity Search (`h:`). | Search `Lamp` to narrow a large scene, or `h: t=Light` to find Light components. |
+
+The Hierarchy filter searches scene GameObjects; it does not rename, delete, or hide unmatched objects from the scene. [Hierarchy and duplicate controls](https://docs.unity.com/en-us/engine/6000.3/manual/unity-editor/editor-windows-views-reference/hierarchy-window/hierarchy) · [Hierarchy Search filters](https://docs.unity.com/en-us/engine/6000.3/manual/unity-editor/editor-navigating-managing/editor-searching/search-overview/search-by-provider/search-project-scenes/search-scene) · [Undo History](https://docs.unity.com/en-us/engine/6000.3/manual/unity-editor/editor-navigating-managing/undo-window)
+
+### Scene View overlays and snapping
+
+**Overlays** are movable Scene View tool panels. Open the **Overlays** menu in the Scene view to show or hide panels such as **Tools**, **Tool Settings**, **Grid and Snap**, **View Options**, and **Orientation**. The backtick key (`` ` ``) opens the overlays menu. These controls affect the Editor view, not the built game.
+
+| Snap type | How it helps | Beginner example |
+|---|---|---|
+| **Grid / increment snapping** | Aligns moves to a grid or makes move, rotate, and scale changes in set steps. | Set the grid size to `1` and place floor tiles in whole-unit steps. Hold `Ctrl` while dragging a transform handle (`Cmd` on macOS) to use increments when automatic snapping is off. Absolute grid snapping requires the handle to use **Global** orientation. |
+| **Vertex snapping** | Aligns a mesh vertex with another mesh vertex or surface. | Select the Move tool, hold `V`, drag a corner of one wall mesh onto the corner of another, then release. |
+
+Set grid size and increments from the **Grid and Snap** overlay's snapping menu. Hold `V` while dragging to use vertex snapping; `Shift+V` toggles the mode. [Scene View overlays](https://docs.unity.com/en-us/engine/6000.3/manual/working-with-scenes/scenes-manage-gameobjects/overlays) · [Grid and Snap overlay](https://docs.unity.com/en-us/engine/6000.3/manual/working-with-scenes/scenes-manage-gameobjects/overlays/reference/overlay-grid-snap-reference) · [Positioning and vertex snapping](https://docs.unity.com/en-us/engine/6000.3/manual/working-with-scenes/scenes-manage-gameobjects/positioning-game-objects) · [Move, rotate, and scale increments](https://docs.unity.com/en-us/engine/6000.3/manual/working-with-scenes/scenes-manage-gameobjects/grid-snapping/snap-increments)
+
 ### Unity steps
 
 1. Select a Cube in Hierarchy. Create one from the GameObject menu if needed.
@@ -106,6 +127,8 @@ These are separate choices: Pivot/Center changes handle position; Local/Global c
 4. Rotate the Cube, then compare Local and Global orientation.
 5. Switch Pivot and Center; the handle position changes, but the Cube's geometry does not.
 6. Orbit the Scene view without dragging a gizmo; the viewpoint changes while the Cube's Transform stays the same.
+7. Duplicate the Cube with `Ctrl+D`, search for it in Hierarchy, then undo and redo the duplicate.
+8. Turn on grid snapping and move the Cube in increments. Try vertex snapping with two mesh objects by holding `V` while dragging a vertex.
 
 **Expected result:** Scene navigation changes only the view. A transform handle changes the selected object's position, rotation, or scale.
 
@@ -125,6 +148,12 @@ These are separate choices: Pivot/Center changes handle position; Local/Global c
   The Cube is listed in Hierarchy but is outside the current Scene view. What should you do?
   <div slot="hints">Think of the command that centers the Scene view on a selection.</div>
   <div slot="solution">Select the Cube, point at the Scene view, and press `F` to frame it.</div>
+</Exercise>
+
+<Exercise n={4} tier="apply" title="Place two objects precisely">
+  Duplicate a Cube, use Hierarchy search to select the copy, and place it one grid unit from the original. If you have two mesh objects, try aligning their vertices with `V`.
+  <div slot="hints">Use `Ctrl+D` (`Cmd+D` on macOS), then use the Grid and Snap overlay. Vertex snapping uses the Move tool.</div>
+  <div slot="solution">Select the Cube and duplicate it. Search by its name in Hierarchy, set the grid move increment to `1`, enable grid snapping or hold `Ctrl` while moving, and check the Transform values. For mesh corners, hold `V` while dragging a vertex onto the target vertex.</div>
 </Exercise>
 
 </Subtopic>
@@ -176,6 +205,27 @@ On Windows, these are commonly under **Edit → Preferences** and **Edit → Pro
 
 <EditorLearningDemo kind="settings" title="Choose the right settings window" description="Choose a setting and classify it as a personal Editor preference or a project-wide setting." />
 
+### Faster Play Mode startup
+
+**Enter Play Mode Options** can reduce startup time by skipping some reload work. Find them in **Edit → Project Settings → Editor → Enter Play Mode Settings**; enable **Enter Play Mode Options** to choose which reloads Unity skips. By default, Unity reloads both the scripting domain and scene. For this first look, change nothing in a shared project.
+
+| Option | Beginner-level effect |
+|---|---|
+| **Domain Reload** | Recreates scripting state before Play Mode. If you disable it, static fields can keep their values between Play sessions unless your code resets them. |
+| **Scene Reload** | Reloads scene objects from the saved scene. If disabled, scene object state can carry over instead of starting from the saved scene state. |
+
+These options can make iteration faster, but change the usual “fresh start” assumptions. Leave both enabled while learning. Detailed reset patterns and lifecycle edge cases belong in the later scripting chapter. [Unity 6.3: Enter Play Mode with Domain Reload disabled](https://docs.unity.com/en-us/engine/6000.3/manual/programming-environment/code-reload-serialization/code-reloading-editor/domain-reloading) · [Editor Project Settings](https://docs.unity.com/en-us/engine/6000.3/manual/unity-editor/editor-settings-reference/comp-manager-group/class-editor-manager)
+
+### Useful Console controls
+
+The Console toolbar can make test messages easier to inspect:
+
+- **Clear On Play** clears the Console when you enter Play Mode. It is in the menu beside **Clear**.
+- **Collapse** groups repeated identical messages and shows the first instance, which is useful when one error repeats every frame.
+- **Error Pause** pauses Play Mode when a script calls `Debug.LogError`, so you can inspect the scene at that point. It does not pause for ordinary `Debug.Log` messages.
+
+Open it from **Window → General → Console**. These settings change how you inspect messages; they do not fix the underlying error. [Unity 6.3 Console reference](https://docs.unity.com/en-us/engine/6000.3/manual/unity-editor/editor-windows-views-reference/console-window/console)
+
 ### Unity steps
 
 1. In Edit Mode, select a Cube and note Position X in the Inspector.
@@ -183,6 +233,7 @@ On Windows, these are commonly under **Edit → Preferences** and **Edit → Pro
 3. Reapply a change you want to keep in Edit Mode and save the scene.
 4. Open the Inspector's More menu (`⋮`), choose **Debug** to inspect serialized data, then choose **Normal** to return.
 5. Open Preferences/Settings for a personal Editor choice, and Project Settings for project behavior such as quality or input handling.
+6. In a practice project, inspect **Enter Play Mode Settings** but keep the default reload options on. In Console, try **Clear On Play**, **Collapse**, and **Error Pause** with harmless test messages.
 
 **Expected result:** Stopping Play Mode restores the pre-test scene state. Inspector Debug changes how data is displayed; Preferences and Project Settings contain different kinds of configuration.
 
@@ -210,6 +261,12 @@ On Windows, these are commonly under **Edit → Preferences** and **Edit → Pro
   <div slot="solution">Editor theme: Preferences/Settings. Project quality: Project Settings.</div>
 </Exercise>
 
+<Exercise n={5} tier="apply" title="Inspect Play Mode options safely">
+  Where can you find Enter Play Mode Options, and what should you watch for if Domain Reload is disabled?
+  <div slot="hints">Look in the Editor category of Project Settings. Think about values stored in static fields.</div>
+  <div slot="solution">Open **Edit → Project Settings → Editor → Enter Play Mode Settings**. With Domain Reload disabled, static fields may retain their values across Play sessions unless code resets them. Keep the default enabled while learning.</div>
+</Exercise>
+
 ### Check your understanding
 
 <Quiz>
@@ -222,7 +279,7 @@ On Windows, these are commonly under **Edit → Preferences** and **Edit → Pro
 
 ### Recap
 
-Use the Scene view to edit and the Game view to preview. Hierarchy lists scene objects; Project lists assets; Inspector shows the selected item's data; Console reports messages. Navigate the Scene view separately from moving an object with transform tools. Play Mode is temporary. Preferences are personal to your Editor, while Project Settings belong to the project.
+Use the Scene view to edit and the Game view to preview. Hierarchy lists scene objects; Project lists assets; Inspector shows the selected item's data; Console reports messages. Navigate the Scene view separately from moving an object with transform tools. Use search, Undo/Redo, duplication, overlays, and snapping to work efficiently. Play Mode is temporary; disabling Domain Reload can preserve static state. Preferences are personal to your Editor, while Project Settings belong to the project.
 
 ### Official Unity references
 

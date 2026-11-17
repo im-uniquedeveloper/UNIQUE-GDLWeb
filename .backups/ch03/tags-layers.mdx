@@ -1,0 +1,215 @@
+---
+topic: stage-03-engine/tags-layers
+minutes: 30
+description: Identify GameObjects with Tags, filter physics and camera work with Layers, and order 2D sprites with Sorting Layers.
+level: beginner
+---
+
+import Subtopic from '../../../components/Subtopic.astro';
+import Part from '../../../components/Part.astro';
+import Def from '../../../components/lesson/Def.astro';
+import Points from '../../../components/lesson/Points.astro';
+import Mistake from '../../../components/Mistake.astro';
+import Exercise from '../../../components/Exercise.astro';
+import Quiz from '../../../components/Quiz.astro';
+import Question from '../../../components/Question.astro';
+import TagLayerLearningVisual from '../../../components/lesson/TagLayerLearningVisual.astro';
+
+<Part topic="stage-03-engine/tags-layers" n={1}>
+<Subtopic id="stage-03-engine/tags-layers/tags">
+
+<Def>A Tag is a short label used to identify a GameObject. A GameObject has one Tag at a time.</Def>
+
+### Assign and check a Tag
+
+Use a Tag when a script needs to recognize a kind of object, such as a Player or Enemy. Tags do not create collisions and do not change how an object is rendered. Create custom Tags through the Inspector's **Add Tag…** option, then assign one in the GameObject header.
+
+<Points>
+
+- Tags help scripts identify objects without assigning every object reference by hand.
+- Use <code>CompareTag("Player")</code> for a clear tag check.
+- A Tag is not a physics category; Layers handle filtering.
+
+</Points>
+
+<figure class="unity-shot">
+  <img src="https://docs.unity.com/api/media?file=/engine/6000.0/media/images/GOInspectorTagsAndLayers.png" alt="Unity Inspector showing the Tag and Layer fields beneath a GameObject name." loading="lazy" />
+  <figcaption>The Tag and Layer fields are in the GameObject header in Inspector. This genuine screenshot is from Unity 6.0 documentation; Unity 6.3 retains the same Tag and Layer concepts, though interface details can vary by Editor version. Source: <a href="https://docs.unity.com/en-us/engine/6000.0/manual/working-with-gameobjects/gameobject-fundamentals/class-game-object" target="_blank" rel="noopener">Unity Manual — The GameObject class</a>.</figcaption>
+</figure>
+
+<TagLayerLearningVisual kind="tags" />
+
+### Complete example — TagExample.cs
+
+```csharp
+using UnityEngine;
+
+public class TagExample : MonoBehaviour
+{
+    private void OnTriggerEnter(Collider other)
+    {
+        if (other.CompareTag("Player"))
+        {
+            Debug.Log("Player entered the trigger.");
+        }
+    }
+}
+```
+
+**Setup:** Select Unity's built-in <code>Player</code> Tag from the Player GameObject's Tag dropdown. Use **Add Tag…** only when you need a new custom label. Put this script on a separate trigger-zone GameObject. Add a 3D Collider to the zone and enable **Is Trigger**. The Player needs a 3D Collider, and at least one of the two interacting objects needs a Rigidbody for 3D trigger callbacks.
+
+**Expected result:** When the tagged Player enters the zone, Console prints <code>Player entered the trigger.</code> Other tags do not print this message.
+
+<Mistake n={1} title="Expecting a Tag to trigger physics">
+  <div slot="wrong">Assign the Player Tag and expect Unity to create a trigger or collision.</div>
+  <div slot="right">Tags only identify objects. Add the required Collider, trigger setting, and Rigidbody setup for physics callbacks.</div>
+  Use a Layer or LayerMask when the goal is to filter interactions.
+</Mistake>
+
+<Exercise n={1} tier="warmup" title="Identify the Player">
+  Assign the built-in Player Tag, then update the example so it logs only when a Player enters the trigger.
+  <div slot="hints">The Tag name must match exactly, including capitalization.</div>
+  <div slot="solution">Select Player in the moving GameObject's Tag dropdown and use <code>other.CompareTag("Player")</code> inside <code>OnTriggerEnter</code>.</div>
+</Exercise>
+
+<Quiz>
+  <Question n={1} q="What is a Tag mainly for?" options={['Identifying a GameObject','Filtering all physics collisions automatically','Choosing the sprite draw order']} answer={0}>Tags give scripts a convenient way to identify objects.</Question>
+  <Question n={2} q="Does a Player Tag by itself make a trigger callback run?" options={['No; the required physics components and trigger setup are still needed','Yes, on every frame','Only if the object is on the Default Layer']} answer={0}>A Tag is a label; trigger callbacks require appropriate collider and Rigidbody setup.</Question>
+</Quiz>
+
+</Subtopic>
+</Part>
+
+<Part topic="stage-03-engine/tags-layers" n={2}>
+<Subtopic id="stage-03-engine/tags-layers/layers">
+
+<Def>A Layer groups GameObjects so Unity systems can include or ignore them. Layers commonly filter physics collisions, raycasts, and what a Camera renders.</Def>
+
+### Three different uses of GameObject Layers
+
+The **Layer Collision Matrix** in Project Settings controls which layer pairs can collide in 3D physics. A **LayerMask** lets a physics query, such as a raycast, test only selected layers. A Camera's **Culling Mask** controls which layers it renders. These are related through GameObject Layers but are separate filters.
+
+<figure class="unity-shot">
+  <img src="https://docs.unity.com/api/media?file=/engine/6000.3/media/images/layer-collision-matrix.png" alt="Official Unity 6.3 Project Settings screenshot showing the Physics Layer Collision Matrix." loading="lazy" />
+  <figcaption>The Layer Collision Matrix controls which GameObject Layer pairs can contact in 3D physics. Source: <a href="https://docs.unity.com/en-us/engine/6000.3/manual/physics-section/physics-overview/collision-section/collision-detection/layer-based-collision" target="_blank" rel="noopener">Unity 6.3 Manual — Layer-based collision detection</a>.</figcaption>
+</figure>
+
+<TagLayerLearningVisual kind="layers" />
+
+| System | What it filters | Example |
+|---|---|---|
+| Collision Matrix | 3D physics contacts between Layer pairs | Projectiles do not hit Player objects |
+| Raycast LayerMask | Which Layers a physics query can hit | Aim ray checks only Enemy |
+| Camera Culling Mask | Which Layers a Camera renders | Minimap omits UI decoration |
+
+### Complete example — LayerRaycastExample.cs
+
+```csharp
+using UnityEngine;
+
+public class LayerRaycastExample : MonoBehaviour
+{
+    [SerializeField] private LayerMask targetLayers;
+    [SerializeField] private float maxDistance = 20f;
+
+    private void Update()
+    {
+        Ray ray = new Ray(transform.position, transform.forward);
+
+        if (Physics.Raycast(ray, out RaycastHit hit, maxDistance, targetLayers))
+        {
+            Debug.Log("Hit: " + hit.collider.name);
+        }
+    }
+}
+```
+
+**Setup:** Create a custom <code>Enemy</code> Layer in **Edit → Project Settings → Tags and Layers**, assign it to a Cube with an enabled 3D Collider, attach this script to an object facing the Cube, and select Enemy in the script's <code>Target Layers</code> field in Inspector.
+
+**Expected result:** When the ray points at an Enemy-layer collider within 20 units, Console prints its name. Objects on excluded Layers are ignored by this query.
+
+### Lighting note
+
+Do not confuse a GameObject Layer with a **Rendering Layer Mask**. URP and HDRP use Rendering Layers to let lights or decals affect selected renderers; the Built-in Render Pipeline does not support this Rendering Layer feature.
+
+<Mistake n={2} title="Mixing up physics and camera filters">
+  <div slot="wrong">Assume disabling a collision-matrix pair also hides those objects from a Camera.</div>
+  <div slot="right">Use the Collision Matrix for physics contacts, a LayerMask for a query, and a Camera Culling Mask for rendering.</div>
+  Also check Collider and Rigidbody setup; a Layer setting does not create physics components.
+</Mistake>
+
+<Exercise n={2} tier="apply" title="Filter a raycast">
+  Put one Cube on Enemy and another on Environment. Configure the script's LayerMask for Enemy, then aim at each Cube.
+  <div slot="hints">Make sure both Cubes have 3D Colliders and are in front of the ray origin.</div>
+  <div slot="solution">The raycast can report the Enemy-layer Cube but ignores the Environment-layer Cube because it is not in the selected mask.</div>
+</Exercise>
+
+<Quiz>
+  <Question n={1} q="Which setting controls whether a Camera renders a GameObject Layer?" options={['Camera Culling Mask','Layer Collision Matrix','Tag Manager']} answer={0}>The Camera Culling Mask includes or excludes GameObject Layers from rendering.</Question>
+  <Question n={2} q="What does a LayerMask passed to Physics.Raycast do?" options={["Limits which Layers the query can hit", "Changes the object's Tag", "Changes Sorting Layer order"]} answer={0}>A LayerMask filters the physics query's candidate Layers.</Question>
+</Quiz>
+
+</Subtopic>
+</Part>
+
+<Part topic="stage-03-engine/tags-layers" n={3}>
+<Subtopic id="stage-03-engine/tags-layers/sorting-layers">
+
+<Def>A Sorting Layer controls the draw-order group for 2D renderers. Order in Layer places a renderer within that group.</Def>
+
+### Put sprites in front or behind
+
+Sorting Layers are configured in **Edit → Project Settings → Tags and Layers** and selected on a renderer such as Sprite Renderer. Within the same Sorting Layer, a higher **Order in Layer** is drawn in front of a lower one in a straightforward 2D setup.
+
+<figure class="unity-shot">
+  <img src="https://docs.unity.com/api/media?file=/engine/6000.3/media/images/unique_orderlayer.png" alt="Official Unity 6.3 example illustrating sprite draw order using Sorting Layers and Order in Layer." loading="lazy" />
+  <figcaption>Sorting Layers and Order in Layer arrange sprites in a 2D rendering setup. Source: <a href="https://docs.unity.com/en-us/engine/6000.3/manual/unity2d/sprite/sort-sprites/use-sorting-groups" target="_blank" rel="noopener">Unity 6.3 Manual — Prevent 2D GameObjects mixing in sorting layers</a>.</figcaption>
+</figure>
+
+<TagLayerLearningVisual kind="sorting" />
+
+<Points>
+
+- A GameObject Layer is for broad filters such as physics and camera rendering.
+- A Sorting Layer is for renderer draw order; it is not a physics Layer.
+- Lower Order in Layer values draw behind higher values on the same Sorting Layer.
+- Camera distance and material/render queue settings can also affect the final order.
+
+</Points>
+
+### Try it in Unity
+
+1. Create two Sprite GameObjects and place them so they overlap in a 2D scene.
+2. Add a Sorting Layer named <code>Background</code> and one named <code>Actors</code> in Tags and Layers settings.
+3. Assign the rear sprite to Background and the Player sprite to Actors.
+4. Put both on Actors and set the Player's Order in Layer higher than the other sprite's value.
+
+**Expected result:** The Player appears in front in this simple same-camera setup. The interactive model above demonstrates the same basic ordering rule.
+
+<Mistake n={3} title="Using a physics Layer to order sprites">
+  <div slot="wrong">Change the GameObject's Layer dropdown and expect it to move a sprite in front.</div>
+  <div slot="right">Set Sorting Layer and Order in Layer on the Sprite Renderer to control 2D draw order.</div>
+  A real scene can also sort by distance, render queue, and other renderer rules, so keep the example assumptions in mind.
+</Mistake>
+
+<Exercise n={3} tier="warmup" title="Sort a foreground sprite">
+  Make the Player sprite overlap a Background sprite. Try changing its Sorting Layer, then its Order in Layer.
+  <div slot="hints">First compare sprites on the same Sorting Layer; then compare their Layer groups.</div>
+  <div slot="solution">A Sorting Layer placed later/toward the front in the Tags and Layers list, or a higher Order in Layer, draws the sprite in front in the simple 2D case.</div>
+</Exercise>
+
+<Quiz>
+  <Question n={1} q="Which value controls a sprite's sub-order within its Sorting Layer?" options={['Order in Layer','GameObject Tag','Layer Collision Matrix']} answer={0}>Order in Layer provides the ordering value within one Sorting Layer.</Question>
+  <Question n={2} q="Are Sorting Layers the same as GameObject Layers?" options={['No; Sorting Layers arrange render order, while GameObject Layers support filters','Yes; both only affect physics','Yes; both are tags']} answer={0}>They are separate systems and should be chosen for different jobs.</Question>
+</Quiz>
+
+<Points>
+
+- **Tag:** identify an object.
+- **Layer:** filter physics queries, collision pairs, or Camera rendering.
+- **Sorting Layer + Order in Layer:** arrange 2D renderer draw order.
+
+</Points>
+
+</Subtopic>
+</Part>

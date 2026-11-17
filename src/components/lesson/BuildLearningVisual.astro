@@ -1,0 +1,74 @@
+---
+interface Props { kind: 'workflow' | 'scenes' | 'player' | 'publish'; title: string }
+const { kind, title } = Astro.props;
+const buildAssetImage = 'https://docs.unity.com/api/media?file=/engine/6000.3/media/images/build-profiles-assets.png';
+---
+<section class="build-lab" data-build-lab={kind} aria-label={title}>
+  <header><span>Interactive learning model</span><button type="button" data-build-reset>Reset</button></header>
+  <p class="build-note">Educational simulation · these controls do not build or publish a Unity project.</p>
+  {kind === 'workflow' && <>
+    <div class="build-flow" aria-label="Build workflow"><button type="button" data-build-step="0" aria-pressed="true">Scenes</button><i>→</i><button type="button" data-build-step="1" aria-pressed="false">Profile</button><i>→</i><button type="button" data-build-step="2" aria-pressed="false">Target</button><i>→</i><button type="button" data-build-step="3" aria-pressed="false">Build</button><i>→</i><button type="button" data-build-step="4" aria-pressed="false">Test</button></div>
+    <div class="build-step-copy"><button type="button" data-build-prev aria-label="Previous build step">← Previous</button><p data-build-step-copy aria-live="polite">Add the scenes the application needs. Scene order can set which scene opens first.</p><button type="button" data-build-next>Next →</button></div>
+    <figure><img src={buildAssetImage} alt="Official Unity 6.3 documentation image showing build profile assets in the Project window." loading="lazy"/><figcaption>Unity 6.3 shows build profile assets in the Project window. Source: <a href="https://docs.unity.com/en-us/engine/6000.3/manual/building-and-publishing/build-settings/build-profiles" target="_blank" rel="noopener">Unity 6.3 Build Profiles</a>.</figcaption></figure>
+  </>}
+  {kind === 'scenes' && <>
+    <p class="build-help">Scene List order matters: the first enabled scene is the usual startup scene. Reorder this example using the arrows.</p>
+    <ol class="scene-order" data-scene-order><li><span>0</span><b>MainMenu</b><button type="button" data-order="up" aria-label="Move MainMenu up" disabled>↑</button><button type="button" data-order="down" aria-label="Move MainMenu down">↓</button></li><li><span>1</span><b>Level01</b><button type="button" data-order="up" aria-label="Move Level01 up">↑</button><button type="button" data-order="down" aria-label="Move Level01 down">↓</button></li><li><span>2</span><b>Results</b><button type="button" data-order="up" aria-label="Move Results up">↑</button><button type="button" data-order="down" aria-label="Move Results down" disabled>↓</button></li></ol>
+    <p class="build-live" data-scene-first aria-live="polite">MainMenu is at build index 0 in this example.</p>
+    <figure><img src={buildAssetImage} alt="Unity 6.3 documentation example of build profile assets." loading="lazy"/><figcaption>Build profiles are project assets. The Scene List is configured separately. Source: <a href="https://docs.unity.com/en-us/engine/6000.3/manual/building-and-publishing/build-settings/build-profile-scene-list" target="_blank" rel="noopener">Unity 6.3 — Manage scenes in a build</a>.</figcaption></figure>
+  </>}
+  {kind === 'player' && <>
+    <div class="player-preview"><div class="player-icon">UG</div><div><small>Application preview</small><h3 data-preview-name>My First Game</h3><p><span data-preview-company>Studio Name</span> · Version <span data-preview-version>1.0.0</span></p></div></div>
+    <div class="player-controls"><label>Company Name <input type="text" value="Studio Name" maxlength="40" data-player-company/></label><label>Product Name <input type="text" value="My First Game" maxlength="40" data-player-name/></label><label>Version <input type="text" value="1.0.0" maxlength="12" data-player-version/></label><label>Display mode <select data-player-display><option>Windowed</option><option>Fullscreen</option></select></label></div>
+    <p class="build-live" data-player-result aria-live="polite">Preview only. These labels do not alter Player Settings.</p>
+  </>}
+  {kind === 'publish' && <>
+    <div class="publish-flow" role="group" aria-label="Illustrative Web build upload workflow"><button type="button" data-publish-step="0" aria-pressed="true">Unity project</button><b>→</b><button type="button" data-publish-step="1" aria-pressed="false">Web build</button><b>→</b><button type="button" data-publish-step="2" aria-pressed="false">Test</button><b>→</b><button type="button" data-publish-step="3" aria-pressed="false">ZIP output</button><b>→</b><button type="button" data-publish-step="4" aria-pressed="false">itch.io HTML Game</button></div>
+    <p class="build-live" data-publish-copy aria-live="polite">Start with your Unity project, and confirm the Web build module is installed in Unity Hub.</p>
+    <div class="build-help"><b>Unity Web output (simplified)</b><code>index.html</code><code>Build/…loader.js</code><code>Build/…framework.js</code><code>Build/…wasm</code><code>Build/…data</code><small>Exact files can vary with build settings and Unity version. itch.io requires the ZIP to contain an <code>index.html</code> entry point and all referenced files.</small></div>
+  </>}
+</section>
+
+<script>
+  document.querySelectorAll<HTMLElement>('[data-build-lab]').forEach((root) => {
+    const kind=root.dataset.buildLab;
+    const steps=[
+      'Add the scenes the application needs. Scene order can set which scene opens first.',
+      'Choose or create a Build Profile for a platform and its configuration.',
+      'Select the target platform. If its module is missing, install it through Unity Hub.',
+      'Build creates the player files. Build and Run also launches the result for testing.',
+      'Test the build on its target and check logs, input, display, and included content.'
+    ];
+    const selectStep=(index:number)=>{const copy=root.querySelector<HTMLElement>('[data-build-step-copy]');if(!copy)return;root.querySelectorAll('[data-build-step]').forEach((el)=>el.setAttribute('aria-pressed',String(Number((el as HTMLElement).dataset.buildStep)===index)));copy.textContent=steps[index];root.dataset.activeStep=String(index);};
+    root.querySelectorAll<HTMLButtonElement>('[data-build-step]').forEach((button)=>button.addEventListener('click',()=>selectStep(Number(button.dataset.buildStep))));
+    root.querySelector('[data-build-prev]')?.addEventListener('click',()=>selectStep((Number(root.dataset.activeStep||0)+steps.length-1)%steps.length));
+    root.querySelector('[data-build-next]')?.addEventListener('click',()=>selectStep((Number(root.dataset.activeStep||0)+1)%steps.length));
+    const reorder=()=>{
+      const list=root.querySelector<HTMLOListElement>('[data-scene-order]');if(!list)return;
+      [...list.children].forEach((item,index)=>{item.querySelector('span')!.textContent=String(index);(item.querySelector('[data-order="up"]') as HTMLButtonElement).disabled=index===0;(item.querySelector('[data-order="down"]') as HTMLButtonElement).disabled=index===list.children.length-1;});
+      root.querySelector('[data-scene-first]')!.textContent=`${list.firstElementChild?.querySelector('b')?.textContent} is at build index 0 in this example.`;
+    };
+    root.querySelectorAll<HTMLButtonElement>('[data-order]').forEach((button)=>button.addEventListener('click',()=>{const item=button.closest('li')!;if(button.dataset.order==='up')item.previousElementSibling?.before(item);else item.nextElementSibling?.after(item);reorder();}));
+    const bind=(selector:string,target:string,empty:string)=>root.querySelector<HTMLInputElement>(selector)?.addEventListener('input',(event)=>{const value=(event.currentTarget as HTMLInputElement).value||empty;root.querySelector(target)!.textContent=value;root.querySelector('[data-player-result]')!.textContent=`Preview shows ${value}. This does not change Unity Player Settings.`;});
+    bind('[data-player-company]','[data-preview-company]','Studio Name');bind('[data-player-name]','[data-preview-name]','My First Game');bind('[data-player-version]','[data-preview-version]','1.0.0');
+    root.querySelector('[data-player-display]')?.addEventListener('change',(event)=>{root.querySelector('[data-player-result]')!.textContent=`${(event.currentTarget as HTMLSelectElement).value} selected in the educational preview only.`;});
+    const publish=[
+      'Start with your Unity project, and confirm the Web build module is installed in Unity Hub.',
+      'Create or switch to a Web Build Profile in File → Build Profiles. Confirm its scenes and Player settings.',
+      'Use Build and Run or a local web server to test. A Web player generally cannot be tested by opening index.html through file://.',
+      'Include index.html and every file it references in the ZIP. Keep the generated Build directory structure intact.',
+      'On itch.io choose HTML Game, upload the ZIP, and set its embed dimensions. This is a workflow illustration only; nothing is uploaded.'
+    ];
+    root.querySelectorAll<HTMLButtonElement>('[data-publish-step]').forEach((button)=>button.addEventListener('click',()=>{root.querySelectorAll('[data-publish-step]').forEach((el)=>el.setAttribute('aria-pressed',String(el===button)));root.querySelector('[data-publish-copy]')!.textContent=publish[Number(button.dataset.publishStep)];}));
+    root.querySelector('[data-build-reset]')?.addEventListener('click',()=>{
+      selectStep(0);root.querySelectorAll<HTMLButtonElement>('[data-publish-step]').forEach((el,i)=>el.setAttribute('aria-pressed',String(i===0)));const text=root.querySelector('[data-publish-copy]');if(text)text.textContent=publish[0];
+      const list=root.querySelector<HTMLOListElement>('[data-scene-order]');if(list){const original=['MainMenu','Level01','Results'];original.forEach((name)=>{const item=[...list.children].find((el)=>el.querySelector('b')?.textContent===name);if(item)list.append(item);});reorder();}
+      const defaults:[string,string][]=[['[data-player-company]','Studio Name'],['[data-player-name]','My First Game'],['[data-player-version]','1.0.0']];for(const [selector,value] of defaults){const input=root.querySelector<HTMLInputElement>(selector);if(input){input.value=value;input.dispatchEvent(new Event('input',{bubbles:true}));}}const display=root.querySelector<HTMLSelectElement>('[data-player-display]');if(display){display.selectedIndex=0;display.dispatchEvent(new Event('change',{bubbles:true}));}
+    });
+  });
+</script>
+
+<style>
+  .build-lab{border:1px solid var(--border);border-radius:12px;padding:16px;background:var(--surface);color:var(--text);margin:18px 0}.build-lab>header{display:flex;justify-content:space-between;align-items:center;font-weight:700}.build-lab button{font:inherit;color:inherit;cursor:pointer;border:1px solid var(--border);background:var(--surface);border-radius:8px;padding:7px 10px}.build-lab button[aria-pressed="true"]{border-color:var(--accent);color:var(--accent);box-shadow:inset 0 0 0 1px var(--accent)}.build-note,.build-help{font-size:12px;color:var(--text-muted);line-height:1.55}.build-flow,.publish-flow{display:flex;align-items:center;justify-content:center;gap:8px;flex-wrap:wrap;margin:18px 0}.build-flow i,.publish-flow>b{font-style:normal;color:var(--accent)}.build-step-copy{display:grid;grid-template-columns:auto 1fr auto;align-items:center;gap:12px}.build-step-copy p,.build-live{padding:12px;background:var(--surface-2,var(--surface));border-left:3px solid var(--accent);border-radius:0 8px 8px 0;font-size:13px;line-height:1.5}.build-lab figure{margin:14px 0 0}.build-lab figure img{display:block;width:100%;max-height:230px;object-fit:contain;border-radius:8px;background:var(--surface-2,var(--surface))}.build-lab figcaption{font-size:11px;color:var(--text-muted);line-height:1.45;margin-top:6px}.scene-order{list-style:none;padding:0;margin:14px 0;display:grid;gap:7px}.scene-order li{display:grid;grid-template-columns:30px 1fr 34px 34px;align-items:center;gap:7px;padding:8px;border:1px solid var(--border);border-radius:8px}.scene-order li>span{font:12px var(--font-mono);color:var(--accent)}.scene-order button:disabled{opacity:.4;cursor:not-allowed}.player-preview{display:flex;align-items:center;gap:14px;padding:14px;border-radius:10px;background:var(--surface-2,var(--surface));margin:12px 0}.player-icon{width:52px;height:52px;display:grid;place-items:center;border:1px solid var(--border);border-radius:10px;color:var(--accent);font-weight:800}.player-preview small{font-size:11px;color:var(--text-muted)}.player-preview h3{margin:3px 0;font-size:18px}.player-preview p{margin:0;font-size:12px;color:var(--text-muted)}.player-controls{display:grid;grid-template-columns:1fr 1fr;gap:10px}.player-controls label{display:grid;gap:5px;font-size:12px;font-weight:650}.player-controls input,.player-controls select{min-width:0;padding:8px;border:1px solid var(--border);border-radius:7px;background:var(--surface);color:var(--text);font:inherit}.build-help{display:flex;gap:8px;flex-wrap:wrap;align-items:center;padding:12px;background:var(--surface-2,var(--surface));border-radius:10px}.build-help b,.build-help small{width:100%}.build-help code{font:11px var(--font-mono);padding:4px 7px;background:var(--surface);border-radius:5px;color:var(--accent)}.build-help small code{display:inline}.build-live{margin:10px 0}
+  @media(max-width:620px){.build-lab{padding:12px}.build-step-copy{grid-template-columns:1fr 1fr}.build-step-copy p{grid-column:1/-1;grid-row:1}.player-controls{grid-template-columns:1fr}.build-flow,.publish-flow{gap:5px}.build-flow button,.publish-flow button{padding:6px;font-size:12px}}
+</style>

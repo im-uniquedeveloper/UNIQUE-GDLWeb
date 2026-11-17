@@ -1,0 +1,271 @@
+---
+topic: stage-04-scripting/serialization
+minutes: 35
+description: Understand the fields Unity saves, the data types it supports, useful Inspector attributes, and safe Editor validation callbacks.
+level: beginner
+---
+
+import Part from '../../../components/Part.astro';
+import Subtopic from '../../../components/Subtopic.astro';
+import Def from '../../../components/lesson/Def.astro';
+import Points from '../../../components/lesson/Points.astro';
+import Mistake from '../../../components/Mistake.astro';
+import Quiz from '../../../components/Quiz.astro';
+import Question from '../../../components/Question.astro';
+import SerializationLearningVisual from '../../../components/lesson/SerializationLearningVisual.astro';
+
+<Part topic="stage-04-scripting/serialization" n={1}>
+<Subtopic id="stage-04-scripting/serialization/serialize-field" flat>
+
+<Def>Serialization is how Unity stores supported object data so it can save and restore scenes, assets, and component values. The Inspector displays serialized fields.</Def>
+
+### Public fields and private fields
+
+Unity serializes eligible public fields by default. Use `[SerializeField]` to expose a private field while keeping its C# access private.
+
+<figure class="unity-shot">
+  <img src="https://docs.unity.com/api/media?file=%2Fengine%2F6000.3%2Fmedia%2Fimages%2FEditingVarInspector.png" alt="Official Unity 6.3 screenshot illustrating a script component and its Inspector fields." loading="lazy" />
+  <figcaption>Script fields can be edited on a component in the Inspector. Source: <a href="https://docs.unity.com/en-us/engine/6000.3/manual/scripting/get-started/inspecting-scripts" target="_blank" rel="noopener">Interact with scripts in the Editor</a>.</figcaption>
+</figure>
+
+<SerializationLearningVisual kind="fields" />
+
+```csharp
+using UnityEngine;
+
+public class PlayerSettings : MonoBehaviour
+{
+    public int startingHealth = 100;
+    [SerializeField] private float moveSpeed = 5f;
+}
+```
+
+### Try it in Unity
+
+1. Save as `PlayerSettings.cs`, attach it to a Cube, and wait for compilation.
+2. Select the Cube in the Hierarchy.
+3. Change **Starting Health** and **Move Speed** in the Inspector, then save the scene.
+
+**Expected result:** Both eligible fields appear. Other scripts can access `startingHealth` directly, while `moveSpeed` stays private to its class.
+
+<Points title="Fields and access are different">
+
+- `public` controls C# access and normally makes an eligible field visible to Unity serialization.
+- `[SerializeField] private` makes an eligible field visible without making it public in C#.
+- Serialized component values are saved with their scene or prefab.
+- Changing values in Play Mode is usually temporary; stopping Play Mode restores the pre-play data.
+
+</Points>
+
+<Mistake n={1} title="Making every field public for Inspector access">
+  <div slot="wrong">Use public fields only because the Inspector needs to display them.</div>
+  <div slot="right">Keep fields private when other code should not set them, and use `[SerializeField]` for Inspector editing.</div>
+</Mistake>
+
+</Subtopic>
+<Subtopic id="stage-04-scripting/serialization/field-serialize" flat>
+
+<Def>Unity does not serialize ordinary C# properties directly. For an auto-property, `[field: SerializeField]` applies the attribute to its generated backing field.</Def>
+
+```csharp
+using UnityEngine;
+
+public class CharacterConfig : MonoBehaviour
+{
+    [field: SerializeField]
+    public int MaxHealth { get; private set; } = 100;
+}
+```
+
+The Inspector edits the backing field directly; it does not call the property's getter or setter as a normal property assignment would. Use this pattern when a property-shaped API is useful to code and a serialized backing value is useful in the Inspector.
+
+**Try it:** Add `CharacterConfig.cs` to a GameObject and inspect the component. Change **Max Health** in the Inspector, then read `MaxHealth` from code.
+
+**Expected result:** The property backing value appears in the Inspector, while the public setter remains private to outside callers.
+
+<Mistake n={2} title="Thinking every property appears in Inspector">
+  <div slot="wrong">Assume `public int Health { get; set; }` is serialized automatically.</div>
+  <div slot="right">Unity serializes fields; use a normal eligible field or target an auto-property's backing field with `[field: SerializeField]`.</div>
+</Mistake>
+
+</Subtopic>
+</Part>
+
+<Part topic="stage-04-scripting/serialization" n={2}>
+<Subtopic id="stage-04-scripting/serialization/can-serialize" flat>
+
+<Def>Unity serializes supported fields on Unity objects, including common values, object references, arrays, lists, and marked custom data types.</Def>
+
+<SerializationLearningVisual kind="types" />
+
+| Example field | Typical support |
+|---|---|
+| `int`, `float`, `bool`, `string`, Unity structs such as `Vector3` | Supported when the field follows serialization rules |
+| `Transform`, `AudioClip`, another `UnityEngine.Object` | Stored as an object reference |
+| `[Serializable]` custom class or struct | Supported when its fields are also eligible |
+| `int[]`, `List<string>` | Supported when the element type is supported |
+| Supported enum | Serialized as a field value |
+
+```csharp
+using System;
+using System.Collections.Generic;
+using UnityEngine;
+
+[Serializable]
+public class ItemData
+{
+    public string displayName;
+    public int quantity;
+}
+
+public class InventoryExample : MonoBehaviour
+{
+    [SerializeField] private List<ItemData> items = new();
+    [SerializeField] private Transform dropPoint;
+}
+```
+
+The custom `ItemData` is stored inline with the component; `dropPoint` is a reference to a separate Unity object.
+
+</Subtopic>
+<Subtopic id="stage-04-scripting/serialization/cannot-serialize" flat>
+
+<Def>Some C# data shapes do not fit Unity's ordinary field serializer. Choose a supported design, a managed reference, or a custom serialization approach when needed.</Def>
+
+<Points title="Common limits">
+
+- Ordinary properties, static fields, and ordinary dictionaries are not serialized by the normal Inspector serializer.
+- Interface fields are not directly serialized in their ordinary form.
+- Nested or jagged containers have restrictions; wrapping data in a serializable class can help.
+- `[SerializeReference]` supports eligible managed references, including polymorphism, but adds complexity and is not for `UnityEngine.Object` references.
+
+</Points>
+
+<SerializationLearningVisual kind="types" />
+
+For a polymorphic data model, a field can use `[SerializeReference]` with an appropriate managed class hierarchy. It supports nulls, shared references, and polymorphic types, but has overhead and constraints; prefer inline serialization unless those features are needed.
+
+```csharp
+[SerializeReference] private IState currentState;
+```
+
+`SerializeReference` is not a magic switch for all unsupported types. Review the official rules before adopting it, especially for lists, interfaces, and nested containers.
+
+<Mistake n={3} title="Treating the Inspector as a view of every C# member">
+  <div slot="wrong">Assume properties, static members, and dictionaries all appear automatically.</div>
+  <div slot="right">The Inspector displays Unity-serialized fields, not every member in a C# object.</div>
+</Mistake>
+
+</Subtopic>
+</Part>
+
+<Part topic="stage-04-scripting/serialization" n={3}>
+<Subtopic id="stage-04-scripting/serialization/attributes" flat>
+
+<Def>Inspector presentation attributes change how serialized fields are displayed. They do not make an unsupported field type serializable.</Def>
+
+<SerializationLearningVisual kind="attributes" />
+
+```csharp
+[Header("Movement")]
+[Tooltip("Maximum movement speed")]
+[Range(0f, 10f)]
+[SerializeField] private float moveSpeed = 5f;
+
+[Space]
+[HideInInspector] public int debugValue;
+```
+
+`Header` adds a label, `Tooltip` adds help on hover, `Range` gives a slider for supported numeric fields, `Space` adds visual separation, and `HideInInspector` hides a public serialized field without stopping serialization.
+
+</Subtopic>
+<Subtopic id="stage-04-scripting/serialization/component-attributes" flat>
+
+<Def>Component attributes control component requirements, duplication, or an Editor command. They are separate from Inspector layout attributes.</Def>
+
+```csharp
+using UnityEngine;
+
+[RequireComponent(typeof(Rigidbody))]
+[DisallowMultipleComponent]
+public class RigidbodyMover : MonoBehaviour
+{
+    [ContextMenu("Log Component Name")]
+    private void LogName()
+    {
+        Debug.Log(gameObject.name);
+    }
+}
+```
+
+- `RequireComponent` ensures the required component exists when this script is added; it does not configure every Rigidbody setting.
+- `DisallowMultipleComponent` prevents multiple copies of this script type on one GameObject.
+- `ContextMenu` adds a command to the component's Inspector context menu.
+
+**Try it:** Save as `RigidbodyMover.cs` and attach it to an empty GameObject. Check that Unity adds a Rigidbody, then open the component menu and choose **Log Component Name**.
+
+**Expected result:** The Rigidbody requirement is met, one `RigidbodyMover` can be added to the object, and the menu command logs its name.
+
+<Mistake n={4} title="Calling every attribute a serialization attribute">
+  <div slot="wrong">Assume RequireComponent only changes Inspector appearance.</div>
+  <div slot="right">Separate field display attributes from attributes that affect component constraints or add Editor commands.</div>
+</Mistake>
+
+</Subtopic>
+</Part>
+
+<Part topic="stage-04-scripting/serialization" n={4}>
+<Subtopic id="stage-04-scripting/serialization/validate-reset" flat>
+
+<Def>`OnValidate()` checks serialized values in the Editor. `Reset()` supplies initial component values when the component is added or its Reset command is used.</Def>
+
+<SerializationLearningVisual kind="validate" />
+
+```csharp
+using UnityEngine;
+
+public class SpeedSettings : MonoBehaviour
+{
+    [SerializeField] private float minSpeed = 0f;
+    [SerializeField] private float maxSpeed = 10f;
+    [SerializeField] private float speed = 4f;
+
+    private void Reset()
+    {
+        minSpeed = 0f;
+        maxSpeed = 10f;
+        speed = 4f;
+    }
+
+    private void OnValidate()
+    {
+        minSpeed = Mathf.Max(0f, minSpeed);
+        maxSpeed = Mathf.Max(minSpeed, maxSpeed);
+        speed = Mathf.Clamp(speed, minSpeed, maxSpeed);
+    }
+}
+```
+
+`OnValidate` is Editor-related and can run frequently, including during loading or building. Keep it limited to validating the component's data. Do not create objects, perform scene operations, or call APIs that require main-thread runtime behavior from this callback.
+
+### Try it in Unity
+
+Save as `SpeedSettings.cs` and add it to a Cube. In the Inspector, enter a negative minimum, a maximum below the minimum, or a speed outside the range.
+
+**Expected result:** Unity invokes validation and the values are constrained when the Editor calls `OnValidate`. Use the component's **Reset** command to restore the defaults. The browser model above demonstrates the rule; it does not reproduce Unity's callback timing.
+
+<Mistake n={5} title="Using OnValidate as runtime initialization">
+  <div slot="wrong">Put object creation or gameplay logic in OnValidate and expect it to run once at Play Mode start.</div>
+  <div slot="right">Use Awake or Start for runtime setup. Keep OnValidate small, deterministic, and limited to editing serialized data.</div>
+</Mistake>
+
+<Quiz>
+  <Question n={1} q="Which declaration exposes a private field in the Inspector?" options={["private static int health;", "[SerializeField] private int health;", "private int health { get; set; }"]} answer={1}>The field must be eligible for Unity serialization; [SerializeField] allows a private field to be included.</Question>
+  <Question n={2} q="Does Unity normally serialize an auto-property directly?" options={["Yes, every public property is serialized", "No; target the backing field with [field: SerializeField]", "Only if the property is static"]} answer={1}>The Inspector works with serialized fields, not ordinary property accessors.</Question>
+</Quiz>
+
+</Subtopic>
+</Part>
+
+<p class="official-refs">Official Unity 6.3 references: <a href="https://docs.unity.com/en-us/engine/6000.3/manual/programming-environment/code-reload-serialization/script-serialization/rules" target="_blank" rel="noopener">Serialization rules</a> · <a href="https://docs.unity.com/en-us/engine/6000.3/manual/scripting/compilation-and-code-reload/script-serialization/how-unity-uses" target="_blank" rel="noopener">How Unity uses serialization</a> · <a href="https://docs.unity.com/en-us/engine/6000.3/manual/scripting/get-started/inspecting-scripts" target="_blank" rel="noopener">Interact with scripts in the Editor</a> · <a href="https://docs.unity.com/en-us/engine/6000.3/script-reference/unityengine/monobehaviour" target="_blank" rel="noopener">MonoBehaviour API</a>.</p>
+

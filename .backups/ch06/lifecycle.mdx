@@ -1,0 +1,244 @@
+---
+topic: stage-04-scripting/lifecycle
+minutes: 34
+description: Place initialization, frame work, physics, coroutines, cleanup, and cross-script ordering in the right Unity callbacks.
+level: beginner
+---
+
+import Part from '../../../components/Part.astro';
+import Subtopic from '../../../components/Subtopic.astro';
+import Def from '../../../components/lesson/Def.astro';
+import Points from '../../../components/lesson/Points.astro';
+import Mistake from '../../../components/Mistake.astro';
+import Quiz from '../../../components/Quiz.astro';
+import Question from '../../../components/Question.astro';
+import LifecycleLearningVisual from '../../../components/lesson/LifecycleLearningVisual.astro';
+
+<Part topic="stage-04-scripting/lifecycle" n={1}>
+<Subtopic id="stage-04-scripting/lifecycle/awake-start" flat>
+
+<Def>The MonoBehaviour lifecycle is the set of callbacks Unity invokes as a component is loaded, enabled, updated, disabled, and destroyed.</Def>
+
+### Startup for an active, enabled component
+
+<figure class="unity-shot">
+  <img src="https://docs.unity.com/api/media?file=%2Fengine%2F6000.3%2Fmedia%2Fimages%2Fmonobehaviour_flowchart.svg" alt="Official Unity 6.3 event-function execution diagram showing lifecycle callbacks and update phases." loading="lazy" />
+  <figcaption>Unity 6.3 event-function execution overview. Source: <a href="https://docs.unity.com/en-us/engine/6000.3/manual/scripting/managing-update-order/execution-order" target="_blank" rel="noopener">Event function execution order</a>.</figcaption>
+</figure>
+
+<LifecycleLearningVisual kind="startup" />
+
+```csharp
+using UnityEngine;
+
+public class StartupLog : MonoBehaviour
+{
+    private void Awake()    => Debug.Log("1 Awake");
+    private void OnEnable() => Debug.Log("2 OnEnable");
+    private void Start()    => Debug.Log("3 Start");
+}
+```
+
+**Try it:** Save as `StartupLog.cs`, attach it to an active Cube, clear Console, then press Play.
+
+**Expected result:** For this component, the log shows `Awake`, `OnEnable`, then `Start`. `Start` runs before its first `Update`. A disabled component or inactive GameObject changes when callbacks occur; `Awake` can run even when the component checkbox is disabled if its GameObject initializes active, while inactive objects defer initialization until activated.
+
+<Points title="Callback jobs">
+
+- `Awake`: initialize this component's own state and find its local references.
+- `OnEnable`: subscribe or activate work that should run while enabled; it can run more than once.
+- `Start`: perform setup that should wait until the first enabled frame, after scene objects' initial Awake phase.
+- Avoid relying on the order of Awake or Start across unrelated GameObjects unless you explicitly configure or coordinate it.
+
+</Points>
+
+<Mistake n={1} title="Assuming every object's Awake order">
+  <div slot="wrong">Expect another GameObject's Awake to finish before this object's Awake.</div>
+  <div slot="right">Initialize local state in Awake. Use explicit references, a coordinated initialization step, or a documented order when objects depend on each other.</div>
+</Mistake>
+
+</Subtopic>
+</Part>
+
+<Part topic="stage-04-scripting/lifecycle" n={2}>
+<Subtopic id="stage-04-scripting/lifecycle/updates" flat>
+
+<Def>Update runs once per rendered frame. FixedUpdate runs on Unity's fixed timestep, and LateUpdate runs after Update callbacks for the frame.</Def>
+
+<LifecycleLearningVisual kind="frames" />
+
+| Callback | Typical use | Timing |
+|---|---|---|
+| `Update()` | Read frame input, update non-physics logic | Once per rendered frame |
+| `FixedUpdate()` | Apply Rigidbody forces or physics-related changes | Zero or more fixed steps between rendered frames |
+| `LateUpdate()` | Follow a target after its regular Update movement | Once per rendered frame, after Update |
+
+### A Rigidbody example
+
+```csharp
+using UnityEngine;
+
+public class JumpOnSpace : MonoBehaviour
+{
+    [SerializeField] private Rigidbody body;
+    private bool jumpQueued;
+
+    private void Update()
+    {
+        if (Input.GetKeyDown(KeyCode.Space))
+            jumpQueued = true;
+    }
+
+    private void FixedUpdate()
+    {
+        if (!jumpQueued) return;
+        body.AddForce(Vector3.up * 5f, ForceMode.Impulse);
+        jumpQueued = false;
+    }
+}
+```
+
+`Update` checks the one-frame key press; `FixedUpdate` applies the impulse on a physics step. In Unity 6 projects using the legacy `Input` API, enable **Input Manager (Old)** or **Both** in Project Settings → Player → Active Input Handling. Projects using the Input System package should read input through that system instead.
+
+### Try it in Unity
+
+1. Create a Cube, add a Rigidbody, and attach `JumpOnSpace.cs`.
+2. Drag the Cube's Rigidbody into the **Body** field if Unity does not fill it automatically.
+3. Press Play and tap Space.
+
+**Expected result:** The Cube receives an upward physics impulse. Its motion depends on the Rigidbody and scene setup; this code is a teaching example, not a finished jump controller.
+
+<Mistake n={2} title="Treating FixedUpdate like one call per frame">
+  <div slot="wrong">Assume FixedUpdate runs exactly once for every Update.</div>
+  <div slot="right">Unity can run zero, one, or multiple fixed steps between rendered frames. Use Time.deltaTime for frame-based motion and the fixed timestep for physics work.</div>
+</Mistake>
+
+</Subtopic>
+</Part>
+
+<Part topic="stage-04-scripting/lifecycle" n={3}>
+<Subtopic id="stage-04-scripting/lifecycle/physics-coroutine-order" flat>
+
+<Def>Physics callbacks report collision or trigger events. A coroutine pauses at a yield instruction and resumes at a later point in Unity's player loop.</Def>
+
+<LifecycleLearningVisual kind="physics" />
+
+```csharp
+using System.Collections;
+using UnityEngine;
+
+public class CoroutineLog : MonoBehaviour
+{
+    private IEnumerator Start()
+    {
+        Debug.Log("Coroutine started");
+        yield return null;
+        Debug.Log("Resumed on a later frame");
+        yield return new WaitForFixedUpdate();
+        Debug.Log("Resumed after a fixed update step");
+    }
+}
+```
+
+`Start` can return `IEnumerator`, or another method can call `StartCoroutine`. `yield return null` waits for a later frame; `WaitForFixedUpdate` waits until the end of a fixed update. `WaitForEndOfFrame` resumes at the end of a frame.
+
+### Try it in Unity
+
+Save this as `CoroutineLog.cs`, attach it to an active GameObject, enter Play Mode, and inspect the Console.
+
+**Expected result:** The three messages appear over time, rather than all in one uninterrupted call. Exact spacing depends on frame and fixed-timestep scheduling.
+
+<Points title="Physics notes">
+
+- `OnCollisionEnter` and `OnTriggerEnter` require the corresponding Collider setup and physics conditions.
+- Apply forces and change Rigidbody physics settings in `FixedUpdate` when they must align with physics steps.
+- A coroutine is not a thread; its code runs on Unity's main thread when resumed.
+
+</Points>
+
+</Subtopic>
+</Part>
+
+<Part topic="stage-04-scripting/lifecycle" n={4}>
+<Subtopic id="stage-04-scripting/lifecycle/teardown" flat>
+
+<Def>Cleanup callbacks tell a component when it stops being active or is being removed. Application callbacks report events such as pause or quit when the platform delivers them.</Def>
+
+<LifecycleLearningVisual kind="states" />
+
+| Callback | When it is useful |
+|---|---|
+| `OnDisable()` | Unsubscribe from events or stop enabled-only work when the component or GameObject becomes inactive |
+| `OnDestroy()` | Release object-specific resources as the component/GameObject is destroyed |
+| `OnApplicationPause(bool)` | Respond to an application pause or resume notification |
+| `OnApplicationQuit()` | Respond to an application quit notification |
+
+```csharp
+using UnityEngine;
+
+public class LifecycleCleanup : MonoBehaviour
+{
+    private void OnDisable() => Debug.Log("Disabled");
+    private void OnDestroy() => Debug.Log("Destroyed");
+    private void OnApplicationPause(bool paused) => Debug.Log($"Paused: {paused}");
+    private void OnApplicationQuit() => Debug.Log("Application quitting");
+}
+```
+
+**Try it:** Attach `LifecycleCleanup.cs` to a Cube. While playing, disable its component checkbox, enable it again, then stop Play Mode. Observe the Console. Test GameObject deactivation and runtime destruction separately.
+
+**Expected result:** `OnDisable` appears when the component is disabled, when its GameObject is deactivated, and as part of destruction when applicable. `OnDestroy` appears when the object is destroyed or removed during Play Mode. Pause and quit callbacks vary by platform and app state; do not use them as the only guarantee that important data is saved.
+
+<Mistake n={3} title="Using OnDisable as a one-time event">
+  <div slot="wrong">Assume OnDisable runs only once when an object is destroyed.</div>
+  <div slot="right">It also runs whenever the component or its GameObject becomes inactive; it can be followed by OnEnable later.</div>
+</Mistake>
+
+</Subtopic>
+</Part>
+
+<Part topic="stage-04-scripting/lifecycle" n={5}>
+<Subtopic id="stage-04-scripting/lifecycle/execution-order" flat>
+
+<Def>Unity defines the broad phases of its event loop, but the order of the same callback across different GameObjects is not generally guaranteed.</Def>
+
+### Script Execution Order
+
+Unity's 6.3 documentation shows a high-level event-function flow and clearly labels it as a readable subset of the larger PlayerLoop. The **Script Execution Order** settings can order different script classes for supported event functions; equal or default orders do not guarantee a stable order between scripts.
+
+**Where to find it:** **Edit → Project Settings → Script Execution Order**. A script's Inspector can also provide an Execution Order shortcut.
+
+<Mistake n={4} title="Using execution order to hide a dependency problem">
+  <div slot="wrong">Make many scripts depend on exact callback order across objects.</div>
+  <div slot="right">Prefer explicit references, events, or a clear initialization coordinator. Execution Order is for limited cases, not a general dependency system.</div>
+</Mistake>
+
+</Subtopic>
+<Subtopic id="stage-04-scripting/lifecycle/what-goes-where" flat>
+
+<Def>Choose a callback by asking what event should trigger the work: object setup, each rendered frame, each physics step, or cleanup.</Def>
+
+| Work | Starting point |
+|---|---|
+| Initialize local state / cache a component | `Awake` |
+| Subscribe while active / unsubscribe when inactive | `OnEnable` / `OnDisable` |
+| Read a one-frame input or update frame logic | `Update` |
+| Apply a force or update Rigidbody physics | `FixedUpdate` |
+| Follow an object after it moves | `LateUpdate` |
+| Wait across frames or a fixed step | Coroutine with the appropriate `yield` |
+
+**Practical choice:** A camera that follows a character usually reads the character's final position in `LateUpdate`; a Rigidbody force is applied in `FixedUpdate`; a key press is read in `Update` and can queue work for the next fixed step.
+
+<LifecycleLearningVisual kind="frames" />
+
+</Subtopic>
+
+<Quiz>
+  <Question n={1} q="Can one rendered frame contain multiple FixedUpdate calls?" options={["No, exactly one", "Yes, Unity can run multiple fixed steps", "Only when LateUpdate is missing"]} answer={1}>FixedUpdate follows a fixed timestep, separate from the rendered-frame rate.</Question>
+  <Question n={2} q="Where should you usually apply a Rigidbody force?" options={["FixedUpdate", "LateUpdate", "OnApplicationQuit"]} answer={0}>Use FixedUpdate for physics work; use Update for input and frame-based work.</Question>
+</Quiz>
+
+</Part>
+
+<p class="official-refs">Official Unity 6.3 references: <a href="https://docs.unity.com/en-us/engine/6000.3/manual/scripting/managing-update-order/execution-order" target="_blank" rel="noopener">Event function execution order</a> · <a href="https://docs.unity.com/en-us/engine/6000.3/manual/scripting/managing-update-order/event-functions" target="_blank" rel="noopener">Introduction to event functions</a> · <a href="https://docs.unity.com/en-us/engine/6000.3/manual/scripting/managing-update-order/script-execution-order" target="_blank" rel="noopener">Script execution order</a>.</p>
+

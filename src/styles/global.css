@@ -385,6 +385,8 @@ code, kbd, pre { font-family: var(--font-mono); }
 .prose p, .prose ul, .prose ol { margin: 0 0 14px; }
 .prose figure { margin: 18px 0 22px; }
 .prose figure img { max-width: 100%; height: auto; }
+/* Editor screenshots: a frame so a light screenshot does not bleed into a dark page, and the reverse. */
+.prose .unity-shot img { border: 1px solid var(--border); border-radius: 8px; }
 .prose li { margin: 4px 0; }
 .prose li::marker { color: var(--text-faint); }
 .prose strong { font-weight: 650; }
@@ -451,6 +453,54 @@ code, kbd, pre { font-family: var(--font-mono); }
 .mark-done input { accent-color: var(--ok); width: 15px; height: 15px; margin: 0; }
 .mark-done:has(input:checked) { border-color: var(--ok); color: var(--ok); background: var(--ok-soft); }
 .subtopic .prose-inner pre.astro-code { background-color: var(--bg-code) !important; }
+
+/* Unity Engine course code stays in the dark editor palette in either site theme. */
+.prose.unity-course-code .code-editor {
+  min-width: 0; max-width: 100%; margin: 12px 0 18px; overflow: hidden;
+  border: 1px solid #31473f; border-radius: 8px; background: #15241f; color: #dfebe3;
+}
+.prose.unity-course-code .code-editor .ce-head {
+  display: flex; align-items: center; justify-content: space-between; gap: 10px;
+  min-width: 0; padding: 7px 10px 7px 14px; border-bottom: 1px solid #ffffff14; background: #112019;
+  color: #b7d3c4; font: 500 12px var(--font-sans);
+}
+.prose.unity-course-code .code-editor .ce-label { display: inline-flex; align-items: center; gap: 7px; min-width: 0; overflow: hidden; white-space: nowrap; text-overflow: ellipsis; }
+.prose.unity-course-code .code-editor .ce-label svg { flex: none; color: #6fdaa4; }
+.prose.unity-course-code .code-editor .ce-tools { display: inline-flex; align-items: center; gap: 8px; flex: none; }
+.prose.unity-course-code .code-editor .ce-kind { padding: 1px 6px; border: 1px solid #6fdaa455; border-radius: 4px; color: #6fdaa4; font: 600 10px var(--font-sans); letter-spacing: .04em; text-transform: uppercase; }
+.prose.unity-course-code .code-editor .ce-lang { color: #a3cdb9; font: 600 10.5px var(--font-mono); letter-spacing: .04em; }
+.prose.unity-course-code .code-editor .ce-copy {
+  display: inline-flex; align-items: center; gap: 6px; min-height: 26px; padding: 4px 7px; border: 0; border-radius: 5px;
+  background: transparent; color: #d4e2d9; font: 500 11.5px var(--font-sans); cursor: pointer;
+}
+.prose.unity-course-code .code-editor .ce-copy:hover { background: #ffffff15; }
+.prose.unity-course-code .code-editor .ce-copy:focus-visible { outline: 2px solid #6fdaa4; outline-offset: 1px; }
+.prose.unity-course-code pre.astro-code {
+  max-width: 100%; margin: 0 !important; padding: 14px 16px 14px 0 !important; overflow-x: auto; border: 0 !important;
+  border-radius: 0 !important; background: #15241f !important; color: var(--shiki-dark) !important;
+  font: 12.5px/1.75 var(--font-mono) !important; font-variant-ligatures: none !important;
+  font-feature-settings: "liga" 0, "calt" 0 !important; tab-size: 4; overscroll-behavior-inline: contain;
+}
+.prose.unity-course-code pre.astro-code,
+.prose.unity-course-code pre.astro-code span { color: var(--shiki-dark) !important; }
+.prose.unity-course-code pre.astro-code code { counter-reset: unity-code-line; }
+.prose.unity-course-code pre.astro-code .line { counter-increment: unity-code-line; }
+.prose.unity-course-code pre.astro-code .line::before {
+  content: counter(unity-code-line); display: inline-block; width: 30px; margin-right: 16px; padding-left: 4px;
+  color: #6b8a7f; font-size: 11px; text-align: right; user-select: none;
+}
+.prose.unity-course-code .code-editor.no-lines pre.astro-code { padding-left: 16px !important; }
+.prose.unity-course-code .code-editor.no-lines pre.astro-code .line::before { content: none; }
+.prose.unity-course-code .code-editor .copy-btn { display: none; }
+.prose.unity-course-code .code-editor.is-snippet { margin-top: 8px; margin-bottom: 14px; border-radius: 7px; }
+.prose.unity-course-code .code-editor.is-snippet .ce-head { min-height: 30px; padding: 4px 8px 4px 10px; }
+.prose.unity-course-code .code-editor.is-snippet pre.astro-code { padding-top: 8px !important; padding-bottom: 8px !important; }
+@media (max-width: 600px) {
+  .prose.unity-course-code pre.astro-code { font-size: 12px !important; }
+  .prose.unity-course-code pre.astro-code .line::before { width: 22px; margin-right: 12px; font-size: 10px; }
+  .prose.unity-course-code .code-editor .ce-head { padding-left: 9px; gap: 6px; }
+  .prose.unity-course-code .code-editor .ce-tools { gap: 5px; }
+}
 
 /* ============ Mistakes ============ */
 .mistake { margin: 0 0 22px; border: 1px solid var(--border); border-radius: var(--radius); overflow: hidden; background: var(--bg-elev); }

@@ -13,6 +13,7 @@ import Mistake from '../../../components/Mistake.astro';
 import Exercise from '../../../components/Exercise.astro';
 import Quiz from '../../../components/Quiz.astro';
 import Question from '../../../components/Question.astro';
+import Code from '../../../components/lesson/Code.astro';
 import CoordinateScreenshot from '../../../components/lesson/CoordinateScreenshot.astro';
 import TransformLearningVisual from '../../../components/lesson/TransformLearningVisual.astro';
 
@@ -33,7 +34,7 @@ Position moves an object, rotation turns it, and scale changes its size relative
 | Rotation | Which way it is oriented | <code>transform.rotation</code> |
 | Scale | How large it is relative to its mesh and parent | <code>transform.localScale</code> |
 
-Rotation is stored by Unity as a <code>Quaternion</code>. The Inspector displays rotation with Euler angles in degrees because they are easier for people to edit. Assign a Quaternion when setting <code>transform.rotation</code> from code.
+Unity stores rotation as a <code>Quaternion</code>, a representation that helps combine 3D rotations without common Euler-angle issues such as gimbal lock. The Inspector shows editable Euler angles; create a Quaternion in code, for example with <code>Quaternion.Euler</code>. The later mathematics lessons explore rotations in more detail.
 
 <CoordinateScreenshot kind="axes" />
 
@@ -42,6 +43,8 @@ Unity's axis colors are red for X, green for Y, and blue for Z. Positive X point
 <TransformLearningVisual kind="prs" title="Adjust a Cube's position, rotation, and scale" />
 
 ### A small C# example
+
+<Code kind="unity" title="TransformExample.cs">
 
 ```csharp
 using UnityEngine;
@@ -56,6 +59,8 @@ public class TransformExample : MonoBehaviour
     }
 }
 ```
+
+</Code>
 
 With no parent, the assigned position and rotation are world values. Local scale is a multiplier, not a measurement in meters.
 
@@ -157,6 +162,85 @@ These are separate examples. Rotation turns the local offset; scale changes its 
 
 <TransformLearningVisual kind="local-world" title="Compare Local and Global transform handles" />
 
+### Converting a position between spaces
+
+Use the object's `Transform` when a point is attached to that object's local frame:
+
+**Local point → `TransformPoint` → World point → `InverseTransformPoint` → Local point**
+
+| Method | Converts | Includes |
+|---|---|---|
+| `TransformPoint(localPosition)` | Local position to world position | Translation, rotation, and scale |
+| `InverseTransformPoint(worldPosition)` | World position to local position | The inverse of that Transform, including scale |
+| `TransformDirection(localDirection)` | Local direction to world direction | Rotation, but not translation or scale |
+
+A position is a location. A direction describes orientation and has no origin; do not pass a direction to a point-conversion method. For movement offsets where scale should matter, Unity also provides `TransformVector`.
+
+<Code kind="unity" title="CoordinateConversionExample.cs">
+
+```csharp
+using UnityEngine;
+
+public class CoordinateConversionExample : MonoBehaviour
+{
+    private void Start()
+    {
+        Vector3 localPoint = new Vector3(2f, 0f, 0f);
+        Vector3 worldPoint = transform.TransformPoint(localPoint);
+        Vector3 returnedLocal = transform.InverseTransformPoint(worldPoint);
+        Vector3 worldDirection = transform.TransformDirection(Vector3.right);
+
+        Debug.Log("World point: " + worldPoint.ToString("F1"));
+        Debug.Log("Back to local: " + returnedLocal.ToString("F1"));
+        Debug.Log("World direction: " + worldDirection.ToString("F1"));
+    }
+}
+```
+
+</Code>
+
+**Set up:** Save as `CoordinateConversionExample.cs` in `Assets`, attach it to an empty GameObject, and set its Transform to Position `(10, 0, 0)`, Rotation `(0, 0, 90)`, Scale `(2, 2, 2)`. Enter Play Mode and read Console.
+
+**Expected result:** The local point `(2, 0, 0)` maps to about world `(10, 4, 0)` and converts back to `(2, 0, 0)`. The unit direction `Vector3.right` becomes about `(0, 1, 0)`; the Transform's scale does not change its length.
+
+### Changing a parent
+
+`child.SetParent(parent, worldPositionStays)` changes the hierarchy. When `worldPositionStays` is `true`, Unity adjusts the child's local position, rotation, and scale so its world pose remains the same. When `false`, it keeps the local Transform values, so the child can move in world space under the new parent.
+
+<Code kind="unity" title="ParentingModeExample.cs">
+
+```csharp
+using UnityEngine;
+
+public class ParentingModeExample : MonoBehaviour
+{
+    [SerializeField] private Transform parent;
+    [SerializeField] private Transform worldChild;
+    [SerializeField] private Transform localChild;
+
+    private void Start()
+    {
+        worldChild.SetParent(parent, true);
+        localChild.SetParent(parent, false);
+
+        Debug.Log("World-preserved child world: " + worldChild.position.ToString("F1"));
+        Debug.Log("World-preserved child local: " + worldChild.localPosition.ToString("F1"));
+        Debug.Log("Local-preserved child local: " + localChild.localPosition.ToString("F1"));
+        Debug.Log("Local-preserved child world: " + localChild.position.ToString("F1"));
+    }
+}
+```
+
+</Code>
+
+**Set up:** Save as `ParentingModeExample.cs` and attach it to an active empty `TestHost`. Create a `Parent` at `(10, 0, 0)`, rotate it to `(0, 0, 90)`, and scale it to `(2, 2, 2)`. Keep two unparented Cubes in the scene: place `WorldChild` at world `(5, 0, 0)` and `LocalChild` at `(1, 0, 0)`. Drag those three Transforms into the script fields, then press Play.
+
+**Expected result:** `WorldChild` stays at `(5, 0, 0)` and its local position becomes about `(0, 2.5, 0)`. `LocalChild` keeps local `(1, 0, 0)` and moves to about world `(10, 2, 0)`. Small floating-point display differences are normal.
+
+**Common mistake:** Do not expect `SetParent(parent, false)` to preserve a child's world placement. Also, `SetParent` changes its parent; it does not create a new GameObject.
+
+Unity UI objects commonly use `RectTransform`, a Transform variant with anchors, size, and pivot properties for layout. Its UI layout behavior is covered in a later UI lesson.
+
 | Setting | Handle orientation | Helpful when |
 |---|---|---|
 | Local | Axes rotate with the selected object | Moving along the object's own angled direction |
@@ -170,6 +254,8 @@ These are separate examples. Rotation turns the local offset; scale changes its 
 4. Inspect Position in the Inspector; switching handle mode alone should not change the value.
 
 **Expected result:** In Local mode the X handle follows the Cube's orientation. In Global mode X stays aligned with the scene X axis.
+
+**Common mistake:** Do not call `TransformPoint` on a direction and assume the result is only a rotated heading. Use `TransformDirection` for orientation-only directions; use `TransformPoint` for positions that include the Transform's location and scale.
 
 </Subtopic>
 
@@ -254,6 +340,11 @@ Transform is position, rotation, and scale plus a parent relationship. Parent ch
 - [Unity 6.3: Position GameObjects](https://docs.unity.com/en-us/engine/6000.3/manual/working-with-scenes/scenes-manage-gameobjects/positioning-game-objects)
 - [Unity 6.3: Rotation and orientation](https://docs.unity.com/en-us/engine/6000.3/manual/working-with-gameobjects/gameobject-fundamentals/rotation-orientation)
 - [Unity 6.3: Quaternion and Euler rotations](https://docs.unity.com/en-us/engine/6000.3/manual/working-with-gameobjects/gameobject-fundamentals/rotation-orientation/quaternion-and-euler-rotations-in-unity)
+- [Unity 6.3 Transform.TransformPoint](https://docs.unity.com/en-us/engine/6000.3/script-reference/unityengine/transform/transformpoint)
+- [Unity 6.3 Transform.InverseTransformPoint](https://docs.unity.com/en-us/engine/6000.3/script-reference/unityengine/transform/inversetransformpoint)
+- [Unity 6.3 Transform.TransformDirection](https://docs.unity.com/en-us/engine/6000.3/script-reference/unityengine/transform/transformdirection)
+- [Unity 6.3 Transform.SetParent](https://docs.unity.com/en-us/engine/6000.3/script-reference/unityengine/transform/setparent)
+- [Unity 6.3 RectTransform and Scene tools](https://docs.unity.com/en-us/engine/6000.3/manual/working-with-scenes/scenes-manage-gameobjects/positioning-game-objects)
 
 </Subtopic>
 </Part>

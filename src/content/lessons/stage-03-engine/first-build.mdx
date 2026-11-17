@@ -1,0 +1,239 @@
+---
+topic: stage-03-engine/first-build
+minutes: 36
+description: Configure a Unity 6 Build Profile, review Player Settings, and prepare a Web build for browser testing and itch.io.
+level: beginner
+---
+
+import Subtopic from '../../../components/Subtopic.astro';
+import Part from '../../../components/Part.astro';
+import Def from '../../../components/lesson/Def.astro';
+import Points from '../../../components/lesson/Points.astro';
+import Mistake from '../../../components/Mistake.astro';
+import Exercise from '../../../components/Exercise.astro';
+import Quiz from '../../../components/Quiz.astro';
+import Question from '../../../components/Question.astro';
+import Code from '../../../components/lesson/Code.astro';
+import BuildLearningVisual from '../../../components/lesson/BuildLearningVisual.astro';
+
+<Part topic="stage-03-engine/first-build" n={1}>
+<Subtopic id="stage-03-engine/first-build/build-profiles">
+
+<Def>A game build is a packaged player that runs on a target platform outside the Unity Editor. A Build Profile stores a target's build configuration.</Def>
+
+### Profile, target, and scenes
+
+<Points>
+
+- In Unity 6.3, open **File → Build Profiles**.
+- A platform profile targets a platform; a custom Build Profile can store its own configuration.
+- The Scene List decides which scenes are included and their order.
+- A scene file in Project is not automatically evidence that the scene is included in every custom profile.
+
+</Points>
+
+<BuildLearningVisual kind="workflow" title="Step through the Unity build workflow" />
+
+### Scene List in Unity 6.3
+
+On a platform profile, the Scene List is visible by default. For a custom Build Profile, use **Add Settings → Scene List** if you need a profile-specific list; otherwise it uses the global scene list. Enabled scenes build in list order, and you can drag to reorder them.
+
+<figure class="unity-shot">
+  <img src="https://docs.unity.com/api/media?file=/engine/6000.3/media/images/build-profiles-assets.png" alt="Official Unity 6.3 documentation screenshot of Build Profile assets in the Project window." loading="lazy" />
+  <figcaption>Build Profiles are saved as project assets. This is a Project window image, not a screenshot of the Build Profiles controls. Source: <a href="https://docs.unity.com/en-us/engine/6000.3/manual/building-and-publishing/build-settings/build-profiles" target="_blank" rel="noopener">Unity 6.3 introduction to Build Profiles</a>.</figcaption>
+</figure>
+
+<BuildLearningVisual kind="scenes" title="Reorder an illustrative scene list and see which scene becomes index zero" />
+
+### Try it in Unity
+
+1. Open **File → Build Profiles** and select your target platform.
+2. Check whether the platform's build module is installed. If not, install it through Unity Hub.
+3. Review the Scene List. For a custom profile, use **Add Settings → Scene List** if you want to override it.
+4. Add open scenes or drag scene assets from Project into the list. Reorder the scenes and enable the ones that should ship.
+5. Keep your intended startup scene at the first enabled position, then use Build or Build and Run for a test build.
+
+**Expected result:** The active profile targets the selected platform and includes the intended enabled scenes in the shown order. Build and Run launches the output for testing.
+
+<Mistake n={1} title="A scene is missing in the player">
+  <div slot="wrong">Assume that a scene in the Project window automatically ships with every profile.</div>
+  <div slot="right">Check the active profile's Scene List or global list, enabled state, and order before building.</div>
+  Unity 2022.3 uses the older Build Settings workflow; this lesson describes Unity 6.3 Build Profiles.
+</Mistake>
+
+<Exercise n={1} tier="warmup" title="Check a profile's scene list">
+  Inspect an existing Build Profile and record the target, whether it has a profile-specific Scene List, and the first enabled scene.
+</Exercise>
+
+</Subtopic>
+<Subtopic id="stage-03-engine/first-build/scenes-in-build">
+
+<Def>The Scene List is the ordered set of scenes a build can include. Unity builds enabled scenes in list order; a scene file can exist in the project without being included in a profile-specific list.</Def>
+
+### Verify scene inclusion
+
+Use **Add Open Scenes** to add currently open scenes, or drag scene assets from Project into the list. Clear a scene's checkbox to exclude it from the build without removing it from the list. Reorder entries by dragging.
+
+<Points>
+
+- The first enabled entry is usually the startup scene and has build index 0.
+- A custom Build Profile uses a custom list only if Scene List is added; otherwise Unity uses the global list.
+- `SceneManager.LoadScene()` loads at runtime; it does not add a scene to the build.
+
+</Points>
+
+### Safe build check
+
+1. Confirm every required scene is present and enabled.
+2. Confirm the opening scene is first.
+3. Build and test the player, then check scene transitions from the built application as well as Play Mode.
+
+**Expected result:** The player starts in the intended first scene and can load the scenes included in its build configuration.
+
+### When the build misbehaves but the Editor does not
+
+The Editor is a forgiving place: scenes are all available, assets are loaded, and the Console is right there. A player is none of those things, so your first build is often the first time a real bug appears.
+
+Enable **Development Build** in the Build Profile before you investigate. It gives you three things an ordinary build does not:
+
+<Points>
+
+- An in-player Console overlay, so errors appear instead of vanishing.
+- Full stack traces, rather than trimmed release output.
+- The ability to attach the Profiler and the debugger to the running player.
+
+</Points>
+
+Every build also writes a **Player log**, which holds the same messages whether or not the build is a development one. On Windows it is under `%USERPROFILE%\AppData\LocalLow\<CompanyName>\<ProductName>\Player.log`, using the Company Name and Product Name from the next subtopic. On a Web build the browser's own developer console takes its place.
+
+Turn Development Build off for anything you publish: it is larger, slower, and shows debugging output to players.
+
+<Mistake n={2} title="LoadScene works in the Editor but fails in the build">
+  <div slot="wrong">Assume a scene that exists in Assets is automatically available in the player.</div>
+  <div slot="right">Add it to the active Build Profile's Scene List or the global scene list, and make sure it is included.</div>
+</Mistake>
+
+<Exercise n={2} tier="apply" title="Check startup order">
+  In a test project, put a menu scene before a level scene, verify the order, and make sure both are enabled.
+</Exercise>
+
+</Subtopic>
+</Part>
+
+<Part topic="stage-03-engine/first-build" n={2}>
+<Subtopic id="stage-03-engine/first-build/player-settings">
+
+<Def>Player Settings configure the identity and runtime options of the player Unity builds. Some settings are shared, while others depend on the active platform or Build Profile.</Def>
+
+### Product identity and display
+
+<Points>
+
+- **Company Name** and **Product Name** identify the project and player.
+- **Version** labels a release; use a deliberate version value when preparing a build.
+- **Icon**, resolution, orientation, and presentation options depend on the target platform.
+- Unity 6.3 exposes settings through **File → Build Profiles** and **Edit → Project Settings → Player**; profile overrides can vary by build profile.
+
+</Points>
+
+<BuildLearningVisual kind="player" title="Preview application identity and display settings without changing Unity" />
+
+### Try it in Unity
+
+1. Open **File → Build Profiles** and select the target profile.
+2. Review its Player settings, or open **Edit → Project Settings → Player** for the global values.
+3. Set a test Company Name, Product Name, and Version. Inspect the target-specific resolution or orientation options if relevant.
+4. For Web, note that the icon setting is not available as an application icon in the Web Player settings.
+
+**Expected result:** The configured player uses the entered product identity and target-supported display settings. The preview above only demonstrates values; it does not edit your project.
+
+<Mistake n={3} title="Changing global settings unintentionally">
+  <div slot="wrong">Edit the global Player Settings when you meant to change only one Build Profile.</div>
+  <div slot="right">Check which profile is active and whether you're editing profile overrides or global Project Settings.</div>
+</Mistake>
+
+<Exercise n={3} tier="warmup" title="Set a test product identity">
+  Enter a product name and version for a test build, then identify where those values appear in the selected target's settings.
+</Exercise>
+
+</Subtopic>
+</Part>
+
+<Part topic="stage-03-engine/first-build" n={3}>
+<Subtopic id="stage-03-engine/first-build/web-itch">
+
+<Def>A Web build packages a Unity player for a supported browser and host. To prepare it for itch.io, build and test it first, then upload a ZIP that includes the entry page and all files it uses.</Def>
+
+### Build and test for Web
+
+<Points>
+
+- Install the Web build module using Unity Hub if it is missing.
+- Select Web in **File → Build Profiles**, confirm the scene list and Web settings, then build.
+- Test with **Build and Run** or a local web server; browser security can prevent correct operation when opening `index.html` through `file://`.
+- Keep the generated output structure and referenced files together.
+
+</Points>
+
+<BuildLearningVisual kind="publish" title="Explore the Web build testing and itch.io preparation workflow" />
+
+### Compression: why it works locally and fails on a host
+
+Unity compresses the Web build's data files, and the browser needs the host to say which compression was used. A local test often works because Unity's own server sets that header; a host that does not leaves the browser with a file it cannot read, and the game stops at the loading bar.
+
+| Setting | What it means | Where it suits |
+|---|---|---|
+| **Gzip** | Smaller than uncompressed, widely handled. | A safe default for most hosts. |
+| **Brotli** | Smallest download, best load time. | Hosts you control, or one that serves the right header. |
+| **Disabled** | Largest download, no header needed. | A quick test, or a stubborn host. |
+
+Unity also offers a **Decompression Fallback** option. With it on, the build decompresses in JavaScript when the header is missing, so it works anywhere at the cost of a larger, slower load. If an uploaded build hangs on the loading bar while the same folder runs locally, this is the first thing to change.
+
+itch.io serves Unity Web builds without special configuration in the common case, but if yours stalls, rebuild with Gzip and the fallback enabled before looking anywhere else.
+
+### Web output at a glance
+
+The build contains an `index.html` entry page and a `Build` folder with generated runtime and data files. Names and optional files vary with build settings; keep the output intact when preparing a ZIP.
+
+```text
+MyGame/
+├── index.html
+└── Build/
+    ├── MyGame.loader.js
+    ├── MyGame.framework.js
+    ├── MyGame.wasm
+    └── MyGame.data
+```
+
+### Prepare an itch.io HTML Game upload
+
+1. In **Unity Hub**, add the Web module to the Unity Editor version used by the project if needed.
+2. In Unity, select **File → Build Profiles → Web**. Check target settings and the enabled scene list.
+3. Choose **Build and Run** or build to a folder and serve it using a local web server. Do not test only by double-clicking `index.html`.
+4. Confirm the game starts and essential input, audio, and resolution behavior work in the browser.
+5. Zip the output so that `index.html` is at the ZIP's top level and all linked files and folders remain included.
+6. On itch.io, create or edit a project, set **Kind of Game** to **HTML Game**, upload the ZIP, configure the embed dimensions, and preview it before publishing.
+
+**Expected result:** A tested archive can be selected as an embedded HTML game. This lesson does not upload or publish anything.
+
+Unity 6.3 documents Web builds from Build Profiles. Build output may vary by compression and other options. Itch.io requires an `index.html` in the uploaded ZIP and all files the game references; filenames are case-sensitive.
+
+<Mistake n={4} title="Uploading the wrong folder level">
+  <div slot="wrong">Zip only the generated `Build` folder or omit files referenced by `index.html`.</div>
+  <div slot="right">Zip the complete Web output with `index.html` at the archive root and keep the `Build` directory and referenced files.</div>
+  Do not publish private, unfinished, or untested builds. Preview the embed before making a page public.
+</Mistake>
+
+<Exercise n={4} tier="apply" title="Prepare a test Web output">
+  Produce a local Web build, serve it locally, and inspect the output folder. Without uploading, verify where `index.html` lives and which generated files it references.
+</Exercise>
+
+<Quiz>
+  <Question n={1} q="What must be present at the top level of an itch.io HTML Game ZIP?" options={['index.html and its referenced files','Only the Unity project Assets folder','Only the generated .wasm file']} answer={0}>Itch.io expects an index.html entry point and the files it references within the archive.</Question>
+  <Question n={2} q="Why should you test a Web build through a server instead of opening index.html with file://?" options={['Browser security can block required loading','Unity requires an AudioListener','Build Profiles only work over HTTPS']} answer={0}>Unity's Web documentation warns that browser security policies can prevent Web builds from working through local file URLs.</Question>
+  <Question n={3} q="An uploaded Web build stalls on the loading bar, but the same folder runs locally. What do you try first?" options={['Rebuild with Gzip and Decompression Fallback enabled','Add more scenes to the build','Raise the Player Settings version number']} answer={0}>The host is not sending the compression header the browser needs. The fallback decompresses in JavaScript instead.</Question>
+  <Question n={4} q="What does enabling Development Build give you?" options={['An in-player console, full stack traces, and Profiler access','A smaller, faster player','Automatic upload to itch.io']} answer={0}>Turn it off again for anything you publish.</Question>
+</Quiz>
+
+</Subtopic>
+</Part>

@@ -1,7 +1,7 @@
 ---
 topic: stage-03-engine/render-pipelines
-minutes: 28
-description: Choose a render pipeline, locate its settings, and understand what changes between Unity versions.
+minutes: 36
+description: Choose a render pipeline, trace its settings, set a rendering path, add post-processing with Volumes, and understand what changes between Unity versions.
 level: beginner
 ---
 
@@ -85,6 +85,49 @@ Changing pipeline or quality settings can change features, image quality, memory
 
 **Expected result:** You can trace the active assignment from project settings to the URP Asset and its renderer data. Some Inspector properties depend on the URP version and active renderer.
 
+### Rendering path: how lights reach a surface
+
+The Universal Renderer Data asset has a **Rendering Path** setting. It decides how URP applies lights, and it is the setting that limits how many lights can affect one object.
+
+| Rendering path | How it handles lights | Where it fits |
+|---|---|---|
+| **Forward** | Each object is lit in one pass, with a small per-object limit on extra lights. | Simple scenes, and the lowest-end hardware. |
+| **Forward+** | Lights are gathered per screen region, so the per-object limit no longer applies. | The default for new URP projects in Unity 6, and the usual choice. |
+| **Deferred** | Surface data is written first, then lights are applied to the image. | Many lights on hardware that supports it. |
+
+If a scene has several lamps and an object only responds to some of them, check this setting before you change the lights. Unity 6 also offers a **Deferred+** path; the three above are the ones a beginner meets first.
+
+### Renderer Features add work to a renderer
+
+<Def>A Renderer Feature is an extra piece of rendering work added to a Renderer Data asset. URP ships several, and a project can add its own.</Def>
+
+Select the Universal Renderer Data asset and use **Add Renderer Feature** at the bottom of its Inspector. Useful built-in ones include **Decal** for projected marks such as bullet holes, **Screen Space Ambient Occlusion** for contact shadowing in corners, and **Render Objects** for drawing a chosen layer with its own settings.
+
+A Renderer Feature belongs to the renderer, so it applies to every camera using that renderer. Writing your own is a Stage 10 topic.
+
+### Post-processing lives in Volumes
+
+In URP there is no post-processing component on the camera. Effects come from the **Volume** framework instead, and this catches out anyone following a Built-in tutorial.
+
+<Points>
+
+- A **Volume Profile** is an asset holding the effect settings; a **Volume** component in the scene points at a profile.
+- A **Global** Volume affects the whole scene. A **Local** Volume needs a trigger collider and affects the camera only inside it, which is how a cave looks different from the clearing outside it.
+- Common overrides are **Bloom**, **Tonemapping**, **Vignette** and **Color Adjustments**. Each has to be added to the profile and ticked before it does anything.
+- The camera needs its **Post Processing** checkbox enabled, or nothing renders at all.
+
+</Points>
+
+**Try it in Unity:** In a practice URP project, create **GameObject → Volume → Global Volume**, create a new profile on it, click **Add Override → Post-processing → Bloom**, enable **Intensity** and raise it. Make sure the camera has Post Processing enabled.
+
+**Expected result:** Bright areas of the Game view glow. Clearing the camera's Post Processing checkbox removes the effect while the Volume stays in the scene.
+
+<Exercise n={3} tier="apply" title="Find the rendering path, then add one effect">
+  In a practice project, open the Universal Renderer Data asset and record its Rendering Path. Then add a Global Volume with a Vignette override and confirm the Game view darkens at the edges.
+  <div slot="hints">The renderer asset is reached from the URP Asset's Renderer List. The camera's Post Processing checkbox must be on.</div>
+  <div slot="solution">New Unity 6 URP projects usually read Forward+. The Vignette appears once the override is added, enabled and the camera allows post-processing.</div>
+</Exercise>
+
 <Mistake n={2} title="Changing settings while inspecting">
   <div slot="wrong">Click controls while trying to discover how the project is configured.</div>
   <div slot="right">Record current values first. Inspecting is enough for this exercise; do not switch pipelines or rewrite renderer settings.</div>
@@ -145,6 +188,20 @@ Unity 6.3 uses the URP 17 generation. Older URP 14 projects do not include the U
 **Try in Unity:** In a URP project, open **Window → Analysis → Render Graph Viewer** while a camera is active. Inspect the displayed pass list; do not edit or create custom passes for this introduction.
 
 **Expected result:** You can recognize a sequence of rendering work and see that passes use resources. The viewer shows a real project graph; the diagram above is a simplified concept map.
+
+### When an older tutorial does not match
+
+Render Graph became URP's standard path in the URP 17 generation that Unity 6 uses. Custom rendering code written for URP 14 or earlier uses the older API and will not compile or behave the same way against it.
+
+Unity exposes a **Compatibility Mode** option in **Project Settings → Graphics** that turns Render Graph off so that older code keeps working. Treat it the way Unity describes it: a bridge while a project is ported, not a setting to start a new project with. Anything you write in this course targets Render Graph.
+
+If a tutorial's rendering code does not compile, check which URP generation it was written for before you reach for that toggle.
+
+<Exercise n={4} tier="warmup" title="Read one frame's passes">
+  Open the Render Graph Viewer in a practice URP project with the Game view rendering. Name two passes it lists and one resource a pass uses.
+  <div slot="hints">Window → Analysis → Render Graph Viewer. Hovering a pass shows the resources it reads and writes.</div>
+  <div slot="solution">Any two listed passes are fine. Typical resources are the camera color target and the depth texture; the point is that passes consume and produce them in order.</div>
+</Exercise>
 
 <Mistake n={4} title="Thinking the graph is a list of custom scripts">
   <div slot="wrong">Assume every pass must be written by the developer.</div>

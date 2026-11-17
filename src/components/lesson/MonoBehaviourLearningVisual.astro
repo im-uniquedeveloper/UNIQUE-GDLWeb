@@ -1,0 +1,51 @@
+---
+interface Props { kind: 'component' | 'classes' | 'creation' }
+const { kind } = Astro.props;
+const id = `mb-${kind}`;
+---
+<section class="learning-visual" data-mb-visual={kind} aria-label="Interactive MonoBehaviour teaching model">
+  <div class="visual-top"><span class="eyebrow">Interactive teaching model</span><span>Simulation · not a live Unity Editor</span></div>
+  {kind === 'component' && <>
+    <div class="model-grid">
+      <div class="object-panel"><span class="tiny-label">Hierarchy</span><strong>Player</strong><span class="component-chip">Transform</span>{kind && <span class="component-chip" data-script-chip hidden>HelloUnity</span>}</div>
+      <div class="model-controls"><p>A script asset defines a class. Add that class to a GameObject and Unity creates a component instance.</p><button type="button" data-attach>Attach HelloUnity</button><button type="button" class="quiet" data-reset>Reset</button><p class="event-log" aria-live="polite" data-log>Script asset ready. No component attached.</p></div>
+    </div>
+  </>}
+  {kind === 'classes' && <>
+    <div class="choice-row" role="group" aria-label="Choose a C# class kind"><button type="button" data-choice="component" aria-pressed="true">MonoBehaviour</button><button type="button" data-choice="plain" aria-pressed="false">Plain C# class</button></div>
+    <div class="class-readout" aria-live="polite"><strong data-title>Unity component</strong><p data-copy>Attach an enabled MonoBehaviour to a GameObject; Unity can call its supported event functions.</p><code data-code>gameObject.AddComponent&lt;Mover&gt;()</code></div>
+  </>}
+  {kind === 'creation' && <>
+    <div class="flow-row"><span>GameObject</span><b>→</b><span>AddComponent&lt;T&gt;()</span><b>→</b><span>Unity-managed component</span></div>
+    <p class="event-log">Use <code>new</code> for ordinary C# helper objects. Let Unity create a MonoBehaviour with <code>AddComponent&lt;T&gt;()</code> or a scene/prefab instance.</p>
+  </>}
+</section>
+
+<script>
+  document.querySelectorAll<HTMLElement>('[data-mb-visual]').forEach((root) => {
+    const kind = root.dataset.mbVisual;
+    if (kind === 'component') {
+      const attach = root.querySelector<HTMLButtonElement>('[data-attach]');
+      const chip = root.querySelector<HTMLElement>('[data-script-chip]');
+      const log = root.querySelector<HTMLElement>('[data-log]');
+      attach?.addEventListener('click', () => { if (chip) chip.hidden = false; if (log) log.textContent = 'Component attached. At startup, Start() logs: Hello from Unity!'; });
+      root.querySelector('[data-reset]')?.addEventListener('click', () => { if (chip) chip.hidden = true; if (log) log.textContent = 'Script asset ready. No component attached.'; });
+    }
+    if (kind === 'classes') {
+      const title = root.querySelector<HTMLElement>('[data-title]');
+      const copy = root.querySelector<HTMLElement>('[data-copy]');
+      const code = root.querySelector<HTMLElement>('[data-code]');
+      root.querySelectorAll<HTMLButtonElement>('[data-choice]').forEach((button) => button.addEventListener('click', () => {
+        const isPlain = button.dataset.choice === 'plain';
+        root.querySelectorAll('[data-choice]').forEach((item) => item.setAttribute('aria-pressed', String(item === button)));
+        if (title) title.textContent = isPlain ? 'Reusable helper object' : 'Unity component';
+        if (copy) copy.textContent = isPlain ? 'Create a regular C# class with new and call it from a component. It does not receive MonoBehaviour callbacks by itself.' : 'Attach an enabled MonoBehaviour to a GameObject; Unity can call its supported event functions.';
+        if (code) code.textContent = isPlain ? 'var data = new HealthData(100);' : 'gameObject.AddComponent<Mover>()';
+      }));
+    }
+  });
+</script>
+
+<style>
+  .learning-visual{margin:18px 0 22px;padding:16px;border:1px solid var(--border);border-radius:12px;background:var(--bg-soft);color:var(--text)}.visual-top{display:flex;justify-content:space-between;gap:10px;flex-wrap:wrap;margin-bottom:14px;color:var(--text-muted);font-size:12px}.eyebrow{color:var(--accent);font-weight:750;text-transform:uppercase;letter-spacing:.08em}.model-grid{display:grid;grid-template-columns:minmax(140px,.7fr) minmax(220px,1.3fr);gap:16px}.object-panel,.class-readout{display:grid;align-content:start;gap:9px;padding:14px;background:var(--bg);border:1px solid var(--border);border-radius:10px}.tiny-label{font:11px var(--font-mono);color:var(--text-muted)}.component-chip{padding:7px 9px;border-radius:7px;background:var(--bg-soft);font:12px var(--font-mono)}.model-controls p,.class-readout p{margin:0;font-size:14px;line-height:1.55}.event-log{margin-top:10px!important;padding:9px 11px;border-left:3px solid var(--accent);background:var(--bg);font-size:13px!important}.choice-row{display:flex;gap:8px;flex-wrap:wrap;margin-bottom:12px}.flow-row{display:flex;align-items:center;justify-content:space-around;gap:10px;flex-wrap:wrap;padding:16px 8px}.flow-row span{padding:10px 12px;border:1px solid var(--border);border-radius:9px;background:var(--bg);font-size:13px}.flow-row b{color:var(--accent)}button{font:inherit;cursor:pointer;border:1px solid var(--accent);border-radius:8px;padding:8px 11px;background:var(--accent);color:var(--accent-contrast,#fff);font-weight:650}button.quiet,[data-choice]{background:var(--bg);color:var(--text)}button:focus-visible{outline:3px solid color-mix(in srgb,var(--accent),transparent 50%);outline-offset:2px}[aria-pressed=true]{background:var(--accent)!important;color:#fff!important}@media(max-width:620px){.model-grid{grid-template-columns:1fr}.flow-row{justify-content:flex-start}.flow-row b{display:none}}@media(prefers-reduced-motion:reduce){*{scroll-behavior:auto!important;transition:none!important}}
+</style>

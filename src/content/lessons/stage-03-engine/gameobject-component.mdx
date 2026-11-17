@@ -1,6 +1,6 @@
 ---
 topic: stage-03-engine/gameobject-component
-minutes: 26
+minutes: 30
 description: Learn how Unity GameObjects use components, how activation differs from component settings, and what common built-in components do.
 level: beginner
 ---
@@ -13,8 +13,10 @@ import Mistake from '../../../components/Mistake.astro';
 import Exercise from '../../../components/Exercise.astro';
 import Quiz from '../../../components/Quiz.astro';
 import Question from '../../../components/Question.astro';
+import Code from '../../../components/lesson/Code.astro';
 import CoordinateScreenshot from '../../../components/lesson/CoordinateScreenshot.astro';
 import GameObjectLearningVisual from '../../../components/lesson/GameObjectLearningVisual.astro';
+import ActivationFigure from '../../../components/lesson/ActivationFigure.astro';
 
 <Part topic="stage-03-engine/gameobject-component" n={1}>
 <Subtopic id="stage-03-engine/gameobject-component/container">
@@ -26,8 +28,8 @@ import GameObjectLearningVisual from '../../../components/lesson/GameObjectLearn
 Think of a GameObject as a container. A component gives it a specific job: a mesh shape, visible rendering, collision, or custom code.
 
 <figure class="unity-shot">
-  <img src="https://docs.unity.com/api/media?file=/engine/6000.3/media/images/TransformExample4.png" alt="Unity 6.3 Inspector showing a selected GameObject's Transform component with Position, Rotation, and Scale fields visible." loading="lazy" />
-  <figcaption>Unity 6.3 Inspector with the selected object's Transform properties visible. Select a GameObject in Hierarchy to inspect its components. Source: <a href="https://docs.unity.com/en-us/engine/6000.3/manual/class-transform" target="_blank" rel="noopener">Unity Manual — Introduction to transforms</a>.</figcaption>
+  <img src="/images/lessons/cube-components-inspector.png" width="588" height="473" alt="A Cube in the Scene view with its move gizmo, beside the Inspector listing its four components: Transform, Cube (Mesh Filter), Box Collider and Mesh Renderer." loading="lazy" />
+  <figcaption>One Cube, four components. The shape you see is not the GameObject itself: the Mesh Filter holds the shape, the Mesh Renderer draws it, the Box Collider gives it a physics boundary, and the Transform places it. Remove them all and an empty GameObject remains.</figcaption>
 </figure>
 
 | Cube component | What it contributes |
@@ -40,6 +42,21 @@ Think of a GameObject as a container. A component gives it a specific job: a mes
 <GameObjectLearningVisual kind="explorer" title="Explore the Cube GameObject and its components" />
 
 <CoordinateScreenshot kind="inspector" />
+
+### Static flags are for specific Editor systems
+
+The **Static** menu in the GameObject Inspector lets you mark an object for selected Editor precomputations. Choose only the flags that fit objects that will stay still, such as building geometry.
+
+| Unity 6.3 Static Editor Flag | What it tells Unity |
+|---|---|
+| **Contribute GI** | Include the object's Mesh Renderer in Global Illumination calculations. |
+| **Occluder Static** / **Occludee Static** | Use the object as an occlusion-culling blocker or as an object that can be hidden behind one. |
+| **Batching Static** | Make an eligible mesh available for static batching. |
+| **Reflection Probe Static** | Include the object when baking reflection probe data. |
+
+The menu also provides **Everything** and **Nothing** shortcuts. A Static flag is an input to its named system; it does not automatically enable every optimization or bake. For build-time static batching, also enable **Static Batching** in Player settings. GI still requires the relevant lighting workflow.
+
+**Try it:** Select a fixed wall, open **Static** at the top of Inspector, and inspect the individual flags before choosing one. Avoid marking moving characters or doors as static.
 
 **Key point:** Every GameObject has one required Transform. A mesh can be present but invisible if it has no enabled Renderer.
 
@@ -100,10 +117,65 @@ Select a GameObject, use **Add Component** in the Inspector to attach a feature,
 4. Check the box again to restore it.
 5. To add a component, choose **Add Component**, search for <code>Rigidbody</code>, and select it.
 6. To remove a removable component, use its component menu (<code>⋮</code>) and choose **Remove Component**.
+7. To reuse settings, right-click a component header (or open its <code>⋮</code> menu), choose **Copy Component**, then on a component of the same type choose **Paste Component Values**. Choose **Paste Component As New** when you want another component instead.
 
 **Expected result:** Renderer off hides the Cube without deactivating its GameObject. Adding Rigidbody creates a new Inspector component; removing it removes that component.
 
+### Look up, add, or require a component
+
+| API | What it does | Use it when |
+|---|---|---|
+| <code>GetComponent&lt;T&gt;()</code> | Returns a matching component on this GameObject, or <code>null</code>. | You need the component, then will handle a missing reference. |
+| <code>TryGetComponent&lt;T&gt;(out T value)</code> | Checks the same GameObject and returns <code>true</code> when found. | The component is optional and you want a direct success/failure branch. |
+| <code>AddComponent&lt;T&gt;()</code> | Creates and attaches a component to this GameObject at runtime. | A component needs to be added while the game runs. |
+| <code>[RequireComponent(typeof(T))]</code> | Adds a dependency when Unity adds the decorated script. | A script cannot work correctly without a companion component. |
+
+`TryGetComponent` is not new to Unity 6. Unity documents an allocation advantage in the Editor when a requested component is missing; treat that as a specific behavior, not a promise that it is always faster or allocation-free in every context. Like `GetComponent`, it searches only this GameObject. Hierarchy searches use the separate `GetComponentInChildren` / `GetComponentInParent` APIs.
+
+<Code kind="snippet" title="Try an optional component" lines={false}>
+
+```csharp
+if (TryGetComponent(out AudioSource audioSource))
+{
+    audioSource.Play();
+}
+```
+
+</Code>
+
+Use `AddComponent<T>()` when runtime code truly needs to create a component; it returns the component so you can configure it. Avoid adding one repeatedly, for example on every `Update()` call.
+
+<Code kind="snippet" title="Add a component at runtime" lines={false}>
+
+```csharp
+AudioSource audioSource = gameObject.AddComponent<AudioSource>();
+audioSource.playOnAwake = false;
+```
+
+</Code>
+
+`[RequireComponent]` helps prevent a setup mistake when a script is first attached. Unity checks for the dependency when `AddComponent` is called; it does not repair every older GameObject that already has the script but lacks the dependency.
+
+<Code kind="snippet" title="Require a Rigidbody" lines={false}>
+
+```csharp
+[RequireComponent(typeof(Rigidbody))]
+public class RigidbodyUser : MonoBehaviour
+{
+    private Rigidbody body;
+
+    private void Awake()
+    {
+        body = GetComponent<Rigidbody>();
+    }
+}
+```
+
+</Code>
+
 ### A component from C#
+
+<Code kind="unity" title="ComponentExample.cs">
 
 ```csharp
 using UnityEngine;
@@ -123,6 +195,8 @@ public class ComponentExample : MonoBehaviour
 }
 ```
 
+</Code>
+
 **Run it:** Save this code as <code>ComponentExample.cs</code> inside <code>Assets</code>, attach it to a Cube, and press Play. The script finds the Cube's Renderer and disables it in Play Mode. Stop Play Mode to return to the saved Edit Mode state.
 
 **Expected Console output:** <code>Cube</code>. The GameObject name appears once when Play Mode starts.
@@ -139,6 +213,7 @@ public class ComponentExample : MonoBehaviour
 - Check for <code>null</code> if the component is optional.
 - Removing a component is different from disabling it: removed means it is no longer attached.
 - Transform is the exception: Unity requires one Transform on every GameObject.
+- `RequireComponent` declares a dependency; `AddComponent` creates one now; lookup APIs retrieve one that already exists.
 
 </Points>
 
@@ -150,22 +225,44 @@ public class ComponentExample : MonoBehaviour
 
 <Def><code>activeSelf</code> reports whether a GameObject is switched on locally. <code>activeInHierarchy</code> reports whether it is active after also checking every parent.</Def>
 
+### Three terms, in one line each
+
+| Term | What it is | In one sentence |
+|---|---|---|
+| <code>activeSelf</code> | A property you **read** | Is this object's own checkbox ticked? |
+| <code>activeInHierarchy</code> | A property you **read** | Is it actually active in the scene, parents included? |
+| <code>SetActive(bool)</code> | A method you **call** | Tick or untick this object's own checkbox. |
+
+The split matters: the two properties only report, and `SetActive` is the only one of the three that changes anything. There is no `activeSelf = true`; the property is read-only and `SetActive(true)` is how you set it.
+
 ### Parent activation flows down
 
 An active child under an inactive parent has <code>activeSelf == true</code> but <code>activeInHierarchy == false</code>. Turning off the child itself makes both values false.
 
+The Inspector checkbox beside a GameObject's name is `activeSelf`. Unity never changes a child's checkbox when you untick the parent — the child stays ticked and simply stops being active in the scene, which is exactly why the two properties disagree.
+
 <figure class="unity-shot">
-  <img src="https://docs.unity.com/api/media?file=/engine/6000.3/media/images/parenting-in-hierarchy-window.png" alt="Unity 6.3 Hierarchy window showing a child GameObject nested beneath a parent GameObject." loading="lazy" />
-  <figcaption>A child appears indented under its parent in Hierarchy. Parent activation affects whether the child is active in the scene. Source: <a href="https://docs.unity.com/en-us/engine/6000.3/manual/class-transform" target="_blank" rel="noopener">Unity Manual — Transform</a>.</figcaption>
+  <img src="/images/lessons/inspector-activeself-checkbox.png" width="571" height="224" alt="Unity Editor with Parent selected in the Hierarchy. A callout points to the ticked checkbox beside the object's name at the top of the Inspector, labelled: this checkbox controls activeSelf." loading="lazy" />
+  <figcaption>The checkbox beside a GameObject's name in the Inspector <strong>is</strong> <code>activeSelf</code>. Ticking or unticking it here does exactly what <code>SetActive()</code> does from a script.</figcaption>
+</figure>
+
+<figure class="unity-shot">
+  <img src="/images/lessons/hierarchy-parent-child.png" width="451" height="235" alt="Unity Hierarchy window: SampleScene contains Main Camera, Directional Light and Parent. Parent contains Child 1 and Child 2, and Child 2 contains Child 3." loading="lazy" />
+  <figcaption>Children are indented under their parent. <code>Child 3</code> has two objects above it, so switching off either <code>Parent</code> or <code>Child 2</code> makes it inactive in the scene — while its own checkbox stays ticked.</figcaption>
 </figure>
 
 <GameObjectLearningVisual kind="activation" title="Toggle parent and child active states" />
 
-| Child | Parent | <code>activeSelf</code> | <code>activeInHierarchy</code> |
-|---|---|---:|---:|
-| On | On | <code>true</code> | <code>true</code> |
-| On | Off | <code>true</code> | <code>false</code> |
-| Off | On | <code>false</code> | <code>false</code> |
+All four cases for the **child**, matching the toggles above:
+
+<ActivationFigure kind="cases" />
+
+### The rule behind the table
+
+<ActivationFigure kind="logic" />
+
+
+<Code kind="unity" title="ActiveStateExample.cs">
 
 ```csharp
 using UnityEngine;
@@ -183,6 +280,8 @@ public class ActiveStateExample : MonoBehaviour
     }
 }
 ```
+
+</Code>
 
 ### Try it in Unity
 
@@ -202,10 +301,71 @@ Child activeInHierarchy: False
 
 Keep the host outside the inactive parent so its script can run.
 
+### Switching objects on and off with SetActive
+
+`SetActive` does from a script exactly what the Inspector checkbox does by hand. The three uses below cover almost everything you will need.
+
+<Code kind="unity" title="DoorPanel.cs">
+
+```csharp
+using UnityEngine;
+
+public class DoorPanel : MonoBehaviour
+{
+    [SerializeField] private GameObject panel;
+
+    // Hide it.
+    public void Hide()
+    {
+        panel.SetActive(false);
+    }
+
+    // Show it again.
+    public void Show()
+    {
+        panel.SetActive(true);
+    }
+
+    // Flip it to whatever it is not.
+    public void Toggle()
+    {
+        panel.SetActive(!panel.activeSelf);
+    }
+}
+```
+
+</Code>
+
+**Setup:** Attach this to an active GameObject and drag the object you want to switch into the `Panel` field. Call the methods from a UI Button's **On Click** event.
+
+**Expected result:** `Hide` removes the object from the scene — not deleted, just inactive, and still in the Hierarchy greyed out. `Show` brings it back. `Toggle` alternates.
+
+Read the toggle line carefully: it **reads** `activeSelf`, inverts it, and **sets** the result through `SetActive`. That one line uses both halves of this subtopic.
+
+<Points>
+
+- Deactivating stops everything on the object: `Update` no longer runs, the Renderer stops drawing, and colliders stop participating.
+- `OnDisable` runs when an object is deactivated, and `OnEnable` when it is activated again, so a reactivated object can reset itself.
+- Toggle against `activeSelf`, not `activeInHierarchy`. Inverting the hierarchy value on a child whose parent is off would set the child's own checkbox from a value it does not control.
+- To hide an object while leaving its script running, disable the **Renderer component** instead, as in Topic 3.4.2. Deactivating and disabling are different tools.
+
+</Points>
+
 <Mistake n={3} title="Confusing local active state with hierarchy state">
   <div slot="wrong">Assuming activeSelf becomes false when the parent is switched off.</div>
   <div slot="right">The child's own checkbox remains activeSelf; the inactive parent makes activeInHierarchy false.</div>
   These properties answer two different questions.
+</Mistake>
+
+<Mistake n={4} title="Expecting an object to switch itself back on">
+  <div slot="wrong">Call `gameObject.SetActive(false)` in a script, then expect that same script to re-enable the object later.</div>
+  <div slot="right">An inactive GameObject runs none of its scripts, so nothing on it can ever call `SetActive(true)`. Switch it back on from a different object that stays active — a manager, or the script that turned it off.</div>
+  The same trap catches a script placed on a child under an inactive parent: it never runs either.
+</Mistake>
+
+<Mistake n={5} title="Calling SetActive(true) on a child and seeing nothing">
+  <div slot="wrong">Activate a child from a script and assume it must now be visible.</div>
+  <div slot="right">`SetActive` only sets that object's own value. If a parent is still inactive, `activeInHierarchy` stays false. Check the parent, or read `activeInHierarchy` to confirm.</div>
 </Mistake>
 
 </Subtopic>
@@ -218,17 +378,27 @@ Keep the host outside the inactive parent so its script can run.
 
 <GameObjectLearningVisual kind="catalog" title="Explore common Unity components" />
 
-| Component | Beginner description |
-|---|---|
-| **Transform** | Stores position, rotation, scale, and parent relationship. |
-| **Mesh Filter** | Holds a reference to a 3D mesh. |
-| **Mesh Renderer** | Renders a mesh and its materials. |
-| **Collider** | Defines a shape used for collision or physics queries. |
-| **Rigidbody** | Lets the 3D physics system control movement and forces. |
-| **Camera** | Renders a view of the scene. |
-| **Light** | Illuminates objects, depending on the render pipeline and scene lighting. |
-| **Audio Source** | Plays an audio clip from a GameObject. |
-| **MonoBehaviour script** | Adds custom C# behavior and Unity event methods. |
+| Component | Simple definition | Example use |
+|---|---|---|
+| **Transform** | Stores position, rotation, scale, and parent relationship. | Move a Player or place a child relative to its parent. Every GameObject has one. |
+| **Mesh Renderer** (Renderer) | Draws a 3D object's mesh using its material. | Turn off Mesh Renderer to hide a Cube while leaving its Collider active. |
+| **Collider** | Gives an object a shape for collision and physics queries. | Use a Box Collider on a wall so a Rigidbody cannot pass through it. |
+| **Rigidbody** | Connects a 3D object to Unity's physics simulation. | Add one to a falling Cube so gravity moves it and it can collide with a floor. |
+| **Camera** | Renders a view of the scene to the Game view or another target. | Frame the level through the Main Camera. |
+| **Audio Source** | Plays an AudioClip from a GameObject. | Attach one to a speaker or character, assign a clip, and choose whether it plays on start. |
+| **Mesh Filter** | Holds the mesh shape used by a Mesh Renderer. | A Cube's Mesh Filter references the Cube mesh that its Renderer draws. |
+| **Light** | Adds a light source, subject to the active render pipeline and lighting settings. | Use a Point Light near a lamp. |
+| **MonoBehaviour script** | Adds custom C# logic and supported Unity event callbacks. | Use a script to react to input or coordinate components. |
+
+### Build a small component example
+
+1. Create a **Cube** and a **Plane** from **GameObject → 3D Object**.
+2. Select the Cube. Add a **Rigidbody** with **Add Component**. Keep its Box Collider enabled.
+3. Enter Play Mode. The Cube falls and rests on the Plane because their colliders meet and the Rigidbody responds to gravity.
+4. Stop Play Mode. Add an **Audio Source** to a separate object, assign an AudioClip to **Audio Clip**, and use **Play On Awake** if you want it to play when entering Play Mode.
+5. Select the Main Camera and inspect its **Camera** component. The Game view displays the camera's rendered view.
+
+**Expected result:** The Cube falls onto the Plane; the camera shows the scene; the Audio Source plays only when configured with a clip and an active listener. A Renderer controls visibility, while a Collider controls its physics shape.
 
 ### Practice
 
@@ -250,12 +420,32 @@ Keep the host outside the inactive parent so its script can run.
   <div slot="solution">activeSelf is true; activeInHierarchy is false.</div>
 </Exercise>
 
+<Exercise n={4} tier="apply" title="Make a physics Cube">
+  Add a Rigidbody to a Cube above a Plane, enter Play Mode, and observe it. Then disable only the Cube's Mesh Renderer and run again. What changes, and what remains?
+  <div slot="hints">Rendering and physics are separate component jobs.</div>
+  <div slot="solution">The Rigidbody still falls and the Collider still collides with the Plane, but with Mesh Renderer disabled the Cube is not drawn. Restore the Renderer after the test.</div>
+</Exercise>
+
+<Exercise n={5} tier="apply" title="Toggle a panel from a button">
+  Put a Cube under an empty `Panel` parent. Write a script on a separate, always-active object that toggles `Panel` with `SetActive(!panel.activeSelf)`, and call it from a UI Button. Then try moving that script onto `Panel` itself and press the button twice.
+  <div slot="hints">Watch the Hierarchy checkbox as you click. The second version can turn the panel off, but not back on.</div>
+  <div slot="solution">From a separate object the toggle works both ways. From the panel itself the first click deactivates it, which stops its own scripts, so nothing is left running to switch it back on.</div>
+</Exercise>
+
+<Mistake n={6} title="Adding components without checking their roles">
+  <div slot="wrong">Assume a Rigidbody alone creates collision, or that disabling a Renderer disables physics.</div>
+  <div slot="right">Use a Collider for the collision shape, a Rigidbody when physics should control motion, and a Renderer for drawing.</div>
+  Components work together, but each one has a distinct responsibility. A Camera or Audio Source also needs its scene settings and references configured to produce the intended result.
+</Mistake>
+
 ### Quick check
 
 <Quiz>
   <Question n={1} q="Which component is required on every GameObject?" options={['Mesh Renderer','Transform','Rigidbody']} answer={1}>Unity requires one Transform on every GameObject.</Question>
   <Question n={2} q="What does disabling a Mesh Renderer do?" options={['Deactivates every component','Stops that Renderer from drawing','Removes the GameObject']} answer={1}>It disables rendering; it does not automatically disable the GameObject or Collider.</Question>
   <Question n={3} q="A child is locally active under an inactive parent. Which pair is correct?" options={['activeSelf false; activeInHierarchy true','both false','activeSelf true; activeInHierarchy false']} answer={2}>The child's own state stays on, but it is not active in the full hierarchy.</Question>
+  <Question n={4} q="Which of these changes a GameObject's active state?" options={['SetActive(true)','Reading activeSelf','Reading activeInHierarchy']} answer={0}>The two properties only report state. SetActive is the method that changes it.</Question>
+  <Question n={5} q="A script calls gameObject.SetActive(false) on its own GameObject. What can switch it back on?" options={['A script on a different, still-active object','The same script, in its next Update','Nothing; the object is destroyed']} answer={0}>An inactive GameObject runs none of its own scripts, but it still exists in the scene.</Question>
 </Quiz>
 
 ### Recap
@@ -266,7 +456,13 @@ A GameObject is a scene object whose components supply data and functionality. T
 
 - [Unity 6.3 GameObjects](https://docs.unity.com/en-us/engine/6000.3/manual/working-with-gameobjects)
 - [Unity 6.3 Components](https://docs.unity.com/en-us/engine/6000.3/manual/working-with-gameobjects/unity-components/components)
+- [Unity 6.3 Using Components — component context menu](https://docs.unity.com/en-us/engine/6000.3/manual/working-with-gameobjects/unity-components/using-components)
 - [Unity 6.3 GameObject API](https://docs.unity.com/en-us/engine/6000.3/script-reference/unityengine/gameobject)
+- [Unity 6.3 TryGetComponent](https://docs.unity.com/en-us/engine/6000.3/script-reference/unityengine/gameobject/trygetcomponent)
+- [Unity 6.3 AddComponent](https://docs.unity.com/en-us/engine/6000.3/script-reference/unityengine/gameobject/addcomponent)
+- [Unity 6.3 RequireComponent](https://docs.unity.com/en-us/engine/6000.3/script-reference/unityengine/requirecomponent)
+- [Unity 6.3 Static Editor Flags](https://docs.unity.com/en-us/engine/6000.3/script-reference/unityeditor/staticeditorflags)
+- [Unity 2019.2 TryGetComponent reference](https://docs.unity3d.com/2019.2/Documentation/ScriptReference/GameObject.TryGetComponent.html) — confirms the API predates Unity 6.
 - [Unity 6.3 GameObject.SetActive](https://docs.unity.com/en-us/engine/6000.3/script-reference/unityengine/gameobject/setactive)
 
 </Subtopic>

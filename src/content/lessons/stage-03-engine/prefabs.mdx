@@ -1,7 +1,7 @@
 ---
 topic: stage-03-engine/prefabs
-minutes: 32
-description: Create reusable Prefabs, manage instance changes, build variants, and know when to unpack.
+minutes: 38
+description: Create reusable Prefabs, spawn them from code, manage instance changes, build variants, and know when to unpack.
 level: beginner
 ---
 
@@ -50,6 +50,40 @@ The **Prefab asset** is the reusable source in the Project window. A **Prefab in
 
 **Expected result:** The Project window contains <code>Crate.prefab</code>. The Hierarchy contains connected instances that share the asset's saved setup.
 
+### Spawn a Prefab from code — SpawnCrate.cs
+
+Dragging an asset into the scene is the Editor way to make an instance. At runtime, a script does the same job with <code>Instantiate</code>. This is the main reason Prefabs exist: one saved template, created as many times as the game needs.
+
+```csharp
+using UnityEngine;
+
+public class SpawnCrate : MonoBehaviour
+{
+    [SerializeField] private GameObject cratePrefab;
+
+    private void Start()
+    {
+        for (int i = 0; i < 3; i++)
+        {
+            Vector3 position = new Vector3(i * 2f, 0f, 0f);
+            Instantiate(cratePrefab, position, Quaternion.identity);
+        }
+    }
+}
+```
+
+**Setup:** Attach this script to an empty GameObject. Drag <code>Crate.prefab</code> **from the Project window** into its <code>Crate Prefab</code> field.
+
+**Expected result:** Entering Play Mode creates three Crates two units apart. They disappear when you stop, because Play Mode changes are temporary.
+
+<Points>
+
+- Assign the field from **Project**, not from a scene instance in Hierarchy. A field can hold either, and a scene reference breaks as soon as that object is destroyed or its scene unloads.
+- <code>Instantiate</code> returns the new object, so you can keep it: <code>GameObject crate = Instantiate(cratePrefab);</code>
+- Spawning is covered properly in Stage 4; this is here so you know what the asset is for.
+
+</Points>
+
 <Mistake n={1} title="Confusing an asset with a scene instance">
   <div slot="wrong">Assume selecting a scene instance means you are editing the source Prefab.</div>
   <div slot="right">Look for the Prefab connection in Inspector. Open the asset to change its shared setup, or use an instance override for a local difference.</div>
@@ -83,6 +117,21 @@ Change a property on an instance, such as a Cube's scale or a script value. Unit
 
 <PrefabLearningVisual kind="overrides" />
 
+### The Overrides dropdown
+
+Select a Prefab instance's root in Hierarchy. The Inspector header shows an **Overrides** dropdown that lists every change this instance has: modified properties, added components, and added child objects.
+
+| In the dropdown | What it does |
+|---|---|
+| Select one entry | Shows a side-by-side comparison of the asset value and the instance value |
+| **Apply** on that entry | Sends only that one change to the Prefab asset |
+| **Revert** on that entry | Discards only that one change |
+| **Apply All** / **Revert All** | Acts on every listed override at once |
+
+Working entry by entry is the safer habit. Apply All sends changes you may have made only for this one scene to every instance in the project.
+
+A removed component shows as an override too. You cannot delete a child object that comes from the asset; deactivate it on the instance instead.
+
 ### Try it in Unity
 
 1. Select one Crate instance in Hierarchy.
@@ -101,6 +150,7 @@ Change a property on an instance, such as a Cube's scale or a script value. Unit
 <Quiz>
   <Question n={1} q="What does Revert do to an instance override?" options={['Restores the value from its Prefab asset','Creates a new Prefab asset','Deletes every other instance']} answer={0}>Revert removes the instance's change and restores the source value.</Question>
   <Question n={2} q="What does Apply do?" options={['Copies the selected override to the Prefab asset','Hides the instance from the Camera','Unpacks every Prefab in the project']} answer={0}>Applying changes the asset, which can affect linked instances without their own overrides.</Question>
+  <Question n={3} q="Which object should a script's Prefab field point at?" options={['The Prefab asset in Project','A scene instance in Hierarchy','The scene file itself']} answer={0}>Assign the asset from Project. A scene reference breaks when that object is destroyed or its scene unloads.</Question>
 </Quiz>
 
 </Subtopic>
@@ -161,6 +211,16 @@ A useful example is a base <code>Enemy</code> Prefab with <code>FastEnemy</code>
 
 **Expected result:** The Variant appears as its own Prefab asset and shows its base source. Its changed property is an override; unchanged values continue to inherit.
 
+### What a Variant can and cannot change
+
+<Points>
+
+- **Can:** change property values, add components, and add child objects.
+- **Cannot:** delete a component or a child object inherited from the base. Deactivate or disable it instead.
+- A Variant can itself be the base of another Variant. Keep these chains short; a change at the top travels down every level.
+
+</Points>
+
 <Mistake n={4} title="Making unrelated copies when a variant fits">
   <div slot="wrong">Duplicate a complete Prefab and manually maintain several nearly identical assets.</div>
   <div slot="right">Use a Variant when objects share most of their setup but need stable differences.</div>
@@ -200,6 +260,30 @@ A useful example is a base <code>Enemy</code> Prefab with <code>FastEnemy</code>
 
 **Expected result:** Isolation focuses on the asset; Context helps judge placement in the scene. Saved asset changes appear in linked instances.
 
+### When an instance loses its asset
+
+If the Prefab asset is deleted, or moved outside Unity without its <code>.meta</code> file, every instance in every scene turns into a placeholder. The Hierarchy shows the name followed by **(Missing Prefab)**, and the object keeps nothing but a Transform.
+
+| Cause | What to do |
+|---|---|
+| Asset deleted by mistake | Undo, or restore the asset and its `.meta` from version control. The instances reconnect by GUID. |
+| Asset moved in a file browser | Move it back, or redo the move in the Project window so the `.meta` travels with it. |
+| Asset genuinely gone | Delete the placeholder objects and place fresh instances; the old scene data cannot be recovered. |
+
+Use the Project window for every rename and move, and commit each asset with its `.meta` file. This is the same GUID safety rule from Topic 3.2.
+
+<Mistake n={5} title="Editing a Prefab asset by changing one instance">
+  <div slot="wrong">Change a scene instance, then wonder why the other instances and new copies look different.</div>
+  <div slot="right">Open the asset in Prefab Mode for shared changes. Use an instance override only for a difference that belongs to that one scene object.</div>
+  Prefab Mode saves to the asset, so the change reaches every connected instance.
+</Mistake>
+
+<Exercise n={3} tier="apply" title="Edit in Isolation, then in Context">
+  Add a child object to a Crate Prefab in Isolation and save. Then open an instance in Context and reposition it against the surrounding scene. Note which change reached the other instances.
+  <div slot="hints">The breadcrumb bar at the top of the Scene view shows which Prefab you are inside. Use it to go back to the scene.</div>
+  <div slot="solution">The child added in Prefab Mode appears on every connected instance, because it was saved to the asset. Moving the instance root is scene placement and affects only that object.</div>
+</Exercise>
+
 </Subtopic>
 
 <Subtopic id="stage-03-engine/prefabs/unpacking">
@@ -221,7 +305,7 @@ Right-click a scene instance and choose **Prefab → Unpack** to remove the oute
 
 **Common mistake:** Unpack is not an undo or a way to edit the reusable source. To change shared content, edit the Prefab asset in Prefab Mode.
 
-<Exercise n={3} tier="apply" title="Compare unpack commands">
+<Exercise n={4} tier="apply" title="Compare unpack commands">
   Duplicate a Prefab instance in a practice scene. Unpack one copy and unpack completely on the other. Compare their Hierarchy icons and any nested instances.
   <div slot="hints">Keep the original connected Prefab instance as a reference.</div>
   <div slot="solution">Unpack removes the outer link; Unpack Completely also removes links from nested Prefabs.</div>
@@ -230,6 +314,7 @@ Right-click a scene instance and choose **Prefab → Unpack** to remove the oute
 <Quiz>
   <Question n={1} q="Which Prefab Mode view hides the rest of the scene?" options={['Isolation','Context','Unpack Completely']} answer={0}>Isolation focuses on the Prefab asset without the surrounding scene.</Question>
   <Question n={2} q="What does Unpack Completely also do?" options={['Unpacks nested Prefab instances','Deletes the source asset','Applies every override to all assets']} answer={0}>It removes links from nested instances as well as the outer instance.</Question>
+  <Question n={3} q="A Hierarchy object reads (Missing Prefab). What happened?" options={['Its Prefab asset was deleted or moved without its .meta file','It was unpacked','Its Sorting Layer changed']} answer={0}>The instance can no longer find its source asset by GUID. Restore the asset and its .meta file.</Question>
 </Quiz>
 
 <Points>

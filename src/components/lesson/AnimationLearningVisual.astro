@@ -1,0 +1,81 @@
+---
+interface Props { kind: 'timeline' | 'curves' | 'controller'; title: string }
+const { kind, title } = Astro.props;
+---
+<section class="animation-lab" data-animation-lab={kind} aria-label={title}>
+  <header><span>Interactive learning model</span><button type="button" data-anim-reset>Reset</button></header>
+  <p class="anim-note">Browser simulation · this timeline is a teaching model, not Unity's Animation or Animator window.</p>
+  {kind === 'timeline' && <>
+    <div class="anim-stage"><span class="anim-cube" data-anim-cube aria-hidden="true">◆</span><span class="anim-ground"></span></div>
+    <div class="anim-track"><div><b>Position X</b><span>0 s</span><i></i><span>1 s</span></div><input type="range" min="0" max="100" value="0" data-anim-time aria-label="Scrub animation time"/></div>
+    <div class="anim-actions"><button type="button" data-anim-play>Play</button><button type="button" data-anim-pause>Pause</button><output data-anim-readout aria-live="polite">Time 0.00 s · X = −2.0</output></div>
+  </>}
+  {kind === 'curves' && <>
+    <div class="curve-area"><svg viewBox="0 0 320 150" role="img" aria-label="Animation curve from first keyframe to second"><path class="curve-grid" d="M30 15V125H305M30 70H305M167 15V125"/><path data-curve-line class="curve-line" d="M30 125L305 15"/><circle cx="30" cy="125" r="5"/><circle cx="305" cy="15" r="5"/><text x="24" y="144">0 s · X=<tspan data-key-start>−2</tspan></text><text x="205" y="12">1 s · X=<tspan data-key-end>2</tspan></text></svg></div>
+    <div class="curve-controls"><label>Start X <input type="range" min="-4" max="0" value="-2" data-key-a/><output data-key-a-out>−2</output></label><label>End X <input type="range" min="0" max="4" value="2" data-key-b/><output data-key-b-out>2</output></label><label>Interpolation <select data-curve-mode><option value="linear">Linear</option><option value="ease">Ease in/out</option></select></label><label>Playhead <input type="range" min="0" max="100" value="50" data-curve-time/><output data-curve-time-out>0.50 s</output></label></div>
+    <div class="anim-stage compact"><span class="anim-cube" data-curve-cube aria-hidden="true">◆</span><span class="anim-ground"></span></div><p class="anim-live" data-curve-result aria-live="polite">At halfway, the value is 0.0.</p>
+  </>}
+  {kind === 'controller' && <>
+    <div class="state-flow"><span data-state="Idle" aria-current="step">Idle</span><i>↔</i><span data-state="Walk">Walk</span><i>→</i><span data-state="Run">Run</span></div>
+    <label class="speed-control">Speed parameter <input type="range" min="0" max="6" step="0.1" value="0" data-state-speed/><output data-state-speed-out>0.0</output></label>
+    <div class="anim-live" data-state-explain aria-live="polite">Speed = 0: the example controller remains in Idle.</div>
+    <p class="anim-note">Illustrative transition rules: 0 = Idle, above 0.1 = Walk, and 3 or higher = Run. A real Animator Controller uses transitions and conditions you create.</p>
+  </>}
+</section>
+
+<script>
+  document.querySelectorAll<HTMLElement>('[data-animation-lab]').forEach((root) => {
+    let timer: number | undefined;
+    const range = root.querySelector<HTMLInputElement>('[data-anim-time]');
+    const cube = root.querySelector<HTMLElement>('[data-anim-cube]');
+    const updateTimeline = () => {
+      if (!range || !cube) return;
+      const t = Number(range.value) / 100, x = -2 + t * 4;
+      const stageWidth = root.querySelector<HTMLElement>('.anim-stage')?.clientWidth || 320;
+      cube.style.transform = `translateX(${t * Math.max(0, stageWidth - 58)}px)`;
+      root.querySelector('[data-anim-readout]')!.textContent = `Time ${(t).toFixed(2)} s · X = ${x.toFixed(1)}`;
+    };
+    const stop = () => { if (timer !== undefined) window.clearInterval(timer); timer = undefined; };
+    root.querySelector('[data-anim-play]')?.addEventListener('click', () => {
+      if (!range) return; stop(); timer = window.setInterval(() => { range.value = String((Number(range.value) + 2) % 101); updateTimeline(); }, 32);
+    });
+    root.querySelector('[data-anim-pause]')?.addEventListener('click', stop);
+    range?.addEventListener('input', updateTimeline);
+
+    const keyA = root.querySelector<HTMLInputElement>('[data-key-a]'), keyB = root.querySelector<HTMLInputElement>('[data-key-b]'), playhead = root.querySelector<HTMLInputElement>('[data-curve-time]'), mode = root.querySelector<HTMLSelectElement>('[data-curve-mode]');
+    const updateCurve = () => {
+      if (!keyA || !keyB || !playhead || !mode) return;
+      const a = Number(keyA.value), b = Number(keyB.value), t = Number(playhead.value) / 100;
+      const eased = mode.value === 'ease' ? t * t * (3 - 2 * t) : t;
+      const x = a + (b - a) * eased;
+      root.querySelector('[data-key-a-out]')!.textContent = String(a); root.querySelector('[data-key-b-out]')!.textContent = String(b);
+      root.querySelector('[data-key-start]')!.textContent = String(a); root.querySelector('[data-key-end]')!.textContent = String(b);
+      root.querySelector('[data-curve-time-out]')!.textContent = `${t.toFixed(2)} s`;
+      root.querySelector('[data-curve-result]')!.textContent = `At ${(t * 100).toFixed(0)}% of the clip, Position X = ${x.toFixed(2)} (${mode.value === 'linear' ? 'linear' : 'smoothstep ease'} interpolation).`;
+      const left = 30, top = 125, width = 275, height = 110;
+      const values = Array.from({length: 25}, (_, i) => { const u=i/24, v=mode.value === 'ease' ? u*u*(3-2*u) : u; return `${i?'L':'M'}${left+width*u} ${top-height*v}`; }).join(' ');
+      (root.querySelector('[data-curve-line]') as SVGPathElement).setAttribute('d', values);
+      const rangeWidth = root.querySelector('.anim-stage')?.clientWidth || 320;
+      root.querySelector<HTMLElement>('[data-curve-cube]')!.style.transform = `translateX(${Math.max(0, Math.min(rangeWidth - 28, ((x + 4) / 8) * (rangeWidth - 28)))}px)`;
+    };
+    keyA?.addEventListener('input', updateCurve); keyB?.addEventListener('input', updateCurve); playhead?.addEventListener('input', updateCurve); mode?.addEventListener('change', updateCurve);
+
+    const speed = root.querySelector<HTMLInputElement>('[data-state-speed]');
+    const updateState = () => {
+      if (!speed) return;
+      const v = Number(speed.value), name = v >= 3 ? 'Run' : v > 0.1 ? 'Walk' : 'Idle';
+      root.querySelector('[data-state-speed-out]')!.textContent = v.toFixed(1);
+      root.querySelectorAll('[data-state]').forEach((node) => { if (node.getAttribute('data-state') === name) node.setAttribute('aria-current','step'); else node.removeAttribute('aria-current'); });
+      root.querySelector('[data-state-explain]')!.textContent = name === 'Idle' ? `Speed = ${v.toFixed(1)}: the example controller remains in Idle.` : `Speed = ${v.toFixed(1)}: the example transitions to ${name}.`;
+    };
+    speed?.addEventListener('input', updateState);
+    root.querySelector('[data-anim-reset]')?.addEventListener('click', () => { stop(); if (range) { range.value='0'; updateTimeline(); } if (keyA&&keyB&&playhead&&mode) { keyA.value='-2';keyB.value='2';playhead.value='50';mode.value='linear';updateCurve(); } if (speed) { speed.value='0';updateState(); } });
+    updateTimeline(); updateCurve(); updateState();
+  });
+</script>
+
+<style>
+  .animation-lab{border:1px solid var(--border);border-radius:12px;padding:16px;background:var(--surface);color:var(--text);margin:18px 0}.animation-lab>header{display:flex;align-items:center;justify-content:space-between;font-size:14px;font-weight:700}.animation-lab button{font:inherit;cursor:pointer;color:inherit;border:1px solid var(--border);border-radius:8px;background:var(--surface);padding:7px 10px}.anim-note{font-size:12px;color:var(--text-muted);margin:6px 0 14px}.anim-stage{height:160px;border-radius:10px;position:relative;overflow:hidden;background:linear-gradient(180deg,var(--surface-2,var(--surface)) 0 74%,transparent 74%)}.anim-stage.compact{height:96px}.anim-ground{position:absolute;left:0;right:0;bottom:25%;border-top:1px dashed var(--border)}.anim-cube{position:absolute;left:4%;top:40%;z-index:1;display:grid;place-items:center;width:34px;height:34px;color:var(--accent);font-size:38px;transition:transform .08s linear}.anim-track{font-size:11px;font-family:var(--font-mono)}.anim-track>div{display:flex;justify-content:space-between;gap:8px;align-items:center}.anim-track i{height:3px;background:linear-gradient(90deg,var(--accent),var(--border));flex:1}.anim-actions{display:flex;align-items:center;gap:8px;flex-wrap:wrap;margin-top:10px}.anim-actions output,.anim-live{font:12px/1.5 var(--font-mono);color:var(--text-muted);margin-left:auto}.curve-area{max-width:480px;margin:4px auto}.curve-area svg{width:100%;height:auto;overflow:visible}.curve-grid{fill:none;stroke:var(--border);stroke-width:1}.curve-line{fill:none;stroke:var(--accent);stroke-width:3}.curve-area circle{fill:var(--accent)}.curve-area text{fill:var(--text-muted);font:10px var(--font-mono)}.curve-controls{display:grid;grid-template-columns:repeat(4,minmax(100px,1fr));gap:12px}.curve-controls label,.speed-control{display:grid;gap:5px;font-size:12px;font-weight:600}.curve-controls output,.speed-control output{font:11px var(--font-mono);color:var(--accent)}.state-flow{display:flex;align-items:center;justify-content:center;gap:10px;flex-wrap:wrap;margin:20px 0}.state-flow span{padding:12px 16px;border:1px solid var(--border);border-radius:10px;background:var(--surface-2,var(--surface));font-weight:700}.state-flow span[aria-current="step"]{border-color:var(--accent);color:var(--accent);box-shadow:0 0 0 2px color-mix(in srgb,var(--accent) 15%,transparent)}.state-flow i{font-style:normal;color:var(--accent)}.speed-control{grid-template-columns:1fr 2fr 36px;align-items:center}.anim-live{margin:12px 0;padding:12px;border-left:3px solid var(--accent);background:var(--surface-2,var(--surface));border-radius:0 8px 8px 0}.anim-actions output{margin-left:0}
+  @media(max-width:650px){.animation-lab{padding:12px}.curve-controls{grid-template-columns:1fr 1fr}.speed-control{grid-template-columns:1fr 1fr}.speed-control output{grid-column:2}}
+  @media(prefers-reduced-motion:reduce){.anim-cube{transition:none}}
+</style>

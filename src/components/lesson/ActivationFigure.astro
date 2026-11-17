@@ -1,0 +1,122 @@
+---
+// Static diagrams for Topic 3.4.3 (activeSelf / activeInHierarchy / SetActive).
+//   <ActivationFigure kind="cases" />   kind: cases | logic
+// "cases" is a real table so it stays readable to screen readers and on narrow screens;
+// the checkbox glyphs are decorative and hidden from assistive technology.
+interface Props { kind: 'cases' | 'logic' }
+const { kind } = Astro.props;
+
+const rows = [
+  { n: 1, name: 'Both ON', parent: true, child: true, self: true, hier: true },
+  { n: 2, name: 'Parent OFF, Child ON', parent: false, child: true, self: true, hier: false },
+  { n: 3, name: 'Parent ON, Child OFF', parent: true, child: false, self: false, hier: false },
+  { n: 4, name: 'Both OFF', parent: false, child: false, self: false, hier: false },
+];
+---
+
+{kind === 'cases' && (
+  <figure class="act-fig">
+    <div class="act-scroll">
+    <table class="act-cases">
+      <caption>Parent and child activation: every combination</caption>
+      <thead>
+        <tr>
+          <th scope="col">Case</th>
+          <th scope="col">Hierarchy</th>
+          <th scope="col">Child <code>activeSelf</code></th>
+          <th scope="col">Child <code>activeInHierarchy</code></th>
+        </tr>
+      </thead>
+      <tbody>
+        {rows.map((r) => (
+          <tr class:list={{ 'is-key': r.n === 2 }}>
+            <th scope="row"><span class="act-num">{r.n}</span>{r.name}</th>
+            <td>
+              <span class="act-tree" aria-hidden="true">
+                <span class="act-row"><span class:list={['act-box', { on: r.parent }]} />Parent</span>
+                <span class="act-row child"><span class:list={['act-box', { on: r.child }]} />Child</span>
+              </span>
+              <span class="sr-only">Parent {r.parent ? 'ticked' : 'unticked'}, child {r.child ? 'ticked' : 'unticked'}</span>
+            </td>
+            <td><code class:list={['act-val', r.self ? 'yes' : 'no']}>{String(r.self)}</code></td>
+            <td><code class:list={['act-val', r.hier ? 'yes' : 'no']}>{String(r.hier)}</code></td>
+          </tr>
+        ))}
+      </tbody>
+    </table>
+    </div>
+    <figcaption>Case 2 is the one to remember: the child's own switch is still on, but an inactive parent keeps it out of the scene.</figcaption>
+  </figure>
+)}
+
+{kind === 'logic' && (
+  <figure class="act-fig">
+    <div class="act-logic" role="img" aria-label="Diagram: child activeInHierarchy is true only when the child's own activeSelf is true and every parent is also active in the hierarchy.">
+      <div class="act-inputs">
+        <span class="act-chip self">Child<br /><code>activeSelf</code></span>
+        <span class="act-and">AND</span>
+        <span class="act-chip parent">Every parent<br /><code>activeInHierarchy</code></span>
+      </div>
+      <svg class="act-arrow" viewBox="0 0 40 34" aria-hidden="true">
+        <path d="M20 2 V24" />
+        <path d="M14 22 L20 31 L26 22 Z" class="head" />
+      </svg>
+      <span class="act-chip result">Child <code>activeInHierarchy</code></span>
+    </div>
+    <p class="act-formula">
+      <strong>In words:</strong> a child is really active only when its own switch is on <em>and</em> nothing above it is switched off.
+    </p>
+    <figcaption>One false anywhere in the chain of parents makes the child inactive, however its own checkbox is set.</figcaption>
+  </figure>
+)}
+
+<style>
+  .act-fig { margin: 4px 0 18px; padding: 13px 15px; border: 1px solid var(--border); border-radius: 9px; background: var(--bg-elev); }
+  .act-fig figcaption { margin-top: 9px; font-size: 13px; line-height: 1.55; color: var(--text-muted); }
+  .sr-only { position: absolute; width: 1px; height: 1px; padding: 0; margin: -1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; border: 0; }
+
+  /* Cases table */
+  .act-scroll { overflow-x: auto; }
+  .act-cases { width: 100%; min-width: 420px; margin: 0 !important; border-collapse: collapse; font-size: 13.5px; }
+  .act-cases code { overflow-wrap: normal; word-break: normal; white-space: nowrap; }
+  .act-cases caption { margin-bottom: 9px; font-size: 11px; font-weight: 700; letter-spacing: .09em; text-transform: uppercase; color: color-mix(in srgb, var(--accent) 80%, var(--text)); text-align: left; }
+  .act-cases th, .act-cases td { padding: 9px 8px; border-bottom: 1px solid var(--border); text-align: left; vertical-align: middle; }
+  .act-cases thead th { font-size: 11px; letter-spacing: .04em; text-transform: uppercase; color: var(--text-muted); }
+  .act-cases thead th code { font-size: 11px; text-transform: none; letter-spacing: 0; }
+  .act-cases tbody tr:last-child th, .act-cases tbody tr:last-child td { border-bottom: 0; }
+  .act-cases tbody th { font-weight: 600; white-space: nowrap; }
+  .act-cases tr.is-key { background: var(--warn-soft); }
+  .act-num { display: inline-grid; place-items: center; width: 19px; height: 19px; margin-right: 7px; border-radius: 50%; background: var(--accent); color: var(--accent-ink); font: 700 11px var(--font-sans); vertical-align: -3px; }
+
+  .act-tree { display: inline-grid; gap: 3px; padding: 6px 9px; border: 1px solid var(--border-strong); border-radius: 6px; background: var(--bg-soft); font: 600 12px var(--font-sans); }
+  .act-row { display: flex; align-items: center; gap: 6px; }
+  .act-row.child { margin-left: 13px; }
+  .act-box { width: 12px; height: 12px; border: 1.5px solid var(--border-strong); border-radius: 3px; background: var(--bg-elev); }
+  .act-box.on { border-color: var(--accent); background: var(--accent); position: relative; }
+  .act-box.on::after { content: ''; position: absolute; left: 3px; top: 0.5px; width: 3px; height: 6px; border: solid var(--accent-ink); border-width: 0 1.5px 1.5px 0; transform: rotate(42deg); }
+
+  .act-val { padding: 2px 9px; border-radius: 5px; font: 700 12.5px var(--font-mono); }
+  .act-val.yes { background: var(--ok-soft); color: var(--ok); }
+  .act-val.no { background: var(--bad-soft); color: var(--bad); }
+
+  /* Logic diagram */
+  .act-logic { display: grid; justify-items: center; gap: 2px; padding: 6px 0 2px; }
+  .act-inputs { display: flex; align-items: center; justify-content: center; gap: 9px; flex-wrap: wrap; }
+  .act-chip { padding: 8px 13px; border: 1px solid var(--border-strong); border-radius: 7px; background: var(--bg-soft); font: 600 12.5px/1.45 var(--font-sans); text-align: center; }
+  .act-chip code { font-size: 12px; }
+  .act-chip.result { border-color: var(--accent); background: var(--accent-soft); }
+  .act-and { display: inline-grid; place-items: center; min-width: 40px; padding: 4px 9px; border-radius: 999px; background: var(--accent); color: var(--accent-ink); font: 700 11px var(--font-sans); letter-spacing: .06em; }
+  .act-arrow { width: 40px; height: 32px; }
+  .act-arrow path { fill: none; stroke: var(--border-strong); stroke-width: 2; }
+  .act-arrow .head { fill: var(--border-strong); stroke: none; }
+  .act-formula { margin: 10px 0 0 !important; padding: 9px 12px; border-left: 3px solid var(--accent); background: var(--bg-soft); font-size: 13.5px; line-height: 1.55; }
+
+  @media (max-width: 620px) {
+    .act-cases { font-size: 12.5px; }
+    .act-cases th, .act-cases td { padding: 8px 5px; }
+    .act-cases tbody th { white-space: normal; }
+    .act-cases thead th { font-size: 10px; }
+    .act-val { padding: 2px 6px; font-size: 11.5px; }
+    .act-chip { padding: 7px 10px; font-size: 12px; }
+  }
+</style>

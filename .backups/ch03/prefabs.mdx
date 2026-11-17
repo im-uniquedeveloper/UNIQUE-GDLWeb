@@ -1,0 +1,245 @@
+---
+topic: stage-03-engine/prefabs
+minutes: 32
+description: Create reusable Prefabs, manage instance changes, build variants, and know when to unpack.
+level: beginner
+---
+
+import Subtopic from '../../../components/Subtopic.astro';
+import Part from '../../../components/Part.astro';
+import Def from '../../../components/lesson/Def.astro';
+import Points from '../../../components/lesson/Points.astro';
+import Mistake from '../../../components/Mistake.astro';
+import Exercise from '../../../components/Exercise.astro';
+import Quiz from '../../../components/Quiz.astro';
+import Question from '../../../components/Question.astro';
+import PrefabLearningVisual from '../../../components/lesson/PrefabLearningVisual.astro';
+
+<Part topic="stage-03-engine/prefabs" n={1}>
+<Subtopic id="stage-03-engine/prefabs/prefab-basics">
+
+<Def>A Prefab is a reusable GameObject template saved as an asset. Drag it into a scene to make an instance.</Def>
+
+### Asset, instance, and shared changes
+
+The **Prefab asset** is the reusable source in the Project window. A **Prefab instance** is a scene copy connected to that source. Updating a property on the asset updates linked instances unless an instance has its own override for that property.
+
+<figure class="unity-shot">
+  <img src="https://docs.unity.com/api/media?file=/engine/6000.3/media/images/prefab-instance-overrides.png" alt="Unity 6.3 Inspector showing Prefab overrides on a scene instance, including an overridden property and added component." loading="lazy" />
+  <figcaption>Unity marks overridden instance values in the Inspector. Source: <a href="https://docs.unity.com/en-us/engine/6000.3/manual/working-with-gameobjects/prefabs/override/prefab-instance-overrides" target="_blank" rel="noopener">Unity 6.3 Manual — Override Prefab instances</a>.</figcaption>
+</figure>
+
+<Points>
+
+- A Prefab stores a GameObject, its components, values, and child objects.
+- Drag a GameObject from Hierarchy into a folder in Project to create a Prefab asset.
+- Drag the asset back into a scene to create another connected instance.
+- Changes to an instance can be kept local, applied to the asset, or reverted.
+
+</Points>
+
+<PrefabLearningVisual kind="instances" />
+
+### Try it in Unity
+
+1. Create a Cube in a scene and rename it <code>Crate</code>.
+2. Create an <code>Assets/Prefabs</code> folder in Project.
+3. Drag Crate from Hierarchy into that folder. The blue Prefab asset appears in Project.
+4. Drag the asset into the scene twice to create two more instances.
+5. Change the source Prefab in Prefab Mode, then return to the scene and inspect the instances.
+
+**Expected result:** The Project window contains <code>Crate.prefab</code>. The Hierarchy contains connected instances that share the asset's saved setup.
+
+<Mistake n={1} title="Confusing an asset with a scene instance">
+  <div slot="wrong">Assume selecting a scene instance means you are editing the source Prefab.</div>
+  <div slot="right">Look for the Prefab connection in Inspector. Open the asset to change its shared setup, or use an instance override for a local difference.</div>
+  Each instance can have its own scene position and rotation; those root Transform values are not treated as ordinary overrides.
+</Mistake>
+
+<Exercise n={1} tier="warmup" title="Create three connected Crates">
+  Make one Crate Prefab and add three instances. Change the asset's scale and note which instances follow the change.
+  <div slot="hints">Select the asset in Project to edit the shared source; select an instance in Hierarchy to inspect local changes.</div>
+  <div slot="solution">The three scene objects are connected instances. They use the asset values unless a value has an instance override.</div>
+</Exercise>
+
+</Subtopic>
+
+<Subtopic id="stage-03-engine/prefabs/overrides">
+
+<Def>An override is a change saved on one Prefab instance. It lets that instance differ while it stays linked to its Prefab asset.</Def>
+
+### Apply or revert an override
+
+Change a property on an instance, such as a Cube's scale or a script value. Unity marks the override in Inspector. **Apply** copies the selected change to the source Prefab asset; **Revert** restores the asset's value on that instance. Other instances that have no override for that property can then receive the asset change.
+
+<Points>
+
+- An instance override takes precedence over the asset value for that instance.
+- Apply changes the Prefab asset, so it can affect other linked instances.
+- Revert discards the instance change and restores the asset value.
+- Root instance Position and Rotation are normally independent scene placement, not overrides.
+
+</Points>
+
+<PrefabLearningVisual kind="overrides" />
+
+### Try it in Unity
+
+1. Select one Crate instance in Hierarchy.
+2. Change its Scale in Inspector. The changed value is marked as an override.
+3. Open the **Overrides** menu. Choose **Apply All** to update the source asset, or **Revert All** to discard the instance changes.
+4. Select another instance and check its scale.
+
+**Expected result:** Revert makes the selected instance match the asset. Apply updates the asset; instances without their own scale override follow the new value.
+
+<Mistake n={2} title="Applying without checking the target">
+  <div slot="wrong">Click Apply and expect it to change only the selected instance.</div>
+  <div slot="right">Apply saves the override to the source Prefab asset. Use Revert to return only the selected instance to the asset value.</div>
+  Check the Overrides menu before applying a group of changes.
+</Mistake>
+
+<Quiz>
+  <Question n={1} q="What does Revert do to an instance override?" options={['Restores the value from its Prefab asset','Creates a new Prefab asset','Deletes every other instance']} answer={0}>Revert removes the instance's change and restores the source value.</Question>
+  <Question n={2} q="What does Apply do?" options={['Copies the selected override to the Prefab asset','Hides the instance from the Camera','Unpacks every Prefab in the project']} answer={0}>Applying changes the asset, which can affect linked instances without their own overrides.</Question>
+</Quiz>
+
+</Subtopic>
+</Part>
+
+<Part topic="stage-03-engine/prefabs" n={2}>
+<Subtopic id="stage-03-engine/prefabs/nested">
+
+<Def>A nested Prefab is one Prefab instance placed inside another Prefab. It keeps a link to its own source asset.</Def>
+
+### Build a larger object from smaller Prefabs
+
+For example, a Robot Prefab can contain a nested Weapon Prefab. The outer Robot is a composition; the Weapon remains its own reusable Prefab. You can update the Weapon asset separately or make a deliberate override in the containing Prefab.
+
+<Points>
+
+- Nesting is a parent-child composition of connected Prefab assets.
+- Each nested Prefab retains a link to its own asset.
+- Applying an added nested instance to an outer Prefab makes it part of that outer asset.
+
+</Points>
+
+<PrefabLearningVisual kind="structure" />
+
+### Try it in Unity
+
+1. Create a <code>Weapon</code> Prefab from a simple Cube or model.
+2. Open a <code>Robot</code> Prefab in Prefab Mode.
+3. Drag Weapon from Project into the Robot Hierarchy as a child.
+4. Save and return to the scene. Open Weapon separately to verify it remains its own asset.
+
+**Expected result:** Robot contains a nested Weapon instance, and the Weapon asset remains reusable on its own.
+
+<Mistake n={3} title="Treating nesting as inheritance">
+  <div slot="wrong">Assume a nested Weapon is a specialized copy of Robot.</div>
+  <div slot="right">Nesting composes one asset inside another. Variants inherit from a base Prefab; these are separate relationships.</div>
+  Choose nesting for composition and variants for reusable differences from a base.
+</Mistake>
+
+</Subtopic>
+
+<Subtopic id="stage-03-engine/prefabs/variants">
+
+<Def>A Prefab Variant is a reusable version of a base Prefab with saved differences. It inherits the base setup and stores its own overrides.</Def>
+
+### Base Prefab and Variant
+
+A useful example is a base <code>Enemy</code> Prefab with <code>FastEnemy</code> and <code>ArmoredEnemy</code> Variants. Shared changes to the base flow into Variants unless a Variant overrides that property. A Variant can add components or children as well as change values.
+
+<div class="lesson-flow" role="img" aria-label="Prefab inheritance diagram: Enemy base Prefab leads to Fast Enemy and Armored Enemy variants">Enemy.prefab <span>→</span> FastEnemy.prefab <span>·</span> ArmoredEnemy.prefab</div>
+
+| Relationship | What it means | Example |
+|---|---|---|
+| Nested Prefab | One Prefab instance is inside another Prefab | Robot contains Weapon |
+| Prefab Variant | One Prefab inherits from a base Prefab | FastEnemy inherits Enemy |
+
+**Try it in Unity:** Select a Prefab instance in Hierarchy, change a value, then use the Prefab options to create a Variant. Save it with a clear name and adjust one property.
+
+**Expected result:** The Variant appears as its own Prefab asset and shows its base source. Its changed property is an override; unchanged values continue to inherit.
+
+<Mistake n={4} title="Making unrelated copies when a variant fits">
+  <div slot="wrong">Duplicate a complete Prefab and manually maintain several nearly identical assets.</div>
+  <div slot="right">Use a Variant when objects share most of their setup but need stable differences.</div>
+  Keep the base Prefab focused so changes inherited by every Variant remain intentional.
+</Mistake>
+
+<Exercise n={2} tier="apply" title="Create a Fast Enemy variant">
+  Create a base Enemy Prefab, make a Variant, and adjust one property such as movement speed on a script component.
+  <div slot="hints">Unchanged properties still come from the base. The changed value is stored on the Variant.</div>
+  <div slot="solution">The Variant remains connected to its base and stores the speed difference as an override.</div>
+</Exercise>
+
+</Subtopic>
+</Part>
+
+<Part topic="stage-03-engine/prefabs" n={3}>
+<Subtopic id="stage-03-engine/prefabs/prefab-mode">
+
+<Def>Prefab Mode is a focused Editor view for editing a Prefab asset. Isolation hides the rest of the scene; Context shows it as a locked reference.</Def>
+
+<figure class="unity-shot">
+  <img src="https://docs.unity.com/api/media?file=/engine/6000.3/media/images/prefabs-isolation-mode.png" alt="Unity 6.3 Scene and Hierarchy views open in Prefab Mode isolation with the Prefab breadcrumb highlighted." loading="lazy" />
+  <figcaption>Prefab Mode isolation shows the Prefab contents apart from the scene. Source: <a href="https://docs.unity.com/en-us/engine/6000.3/manual/working-with-gameobjects/prefabs/editing-in-prefab-mode" target="_blank" rel="noopener">Unity 6.3 Manual — Edit Prefab assets</a>.</figcaption>
+</figure>
+
+<Points>
+
+- Double-click a Prefab asset in Project to edit it in Isolation.
+- Open a scene instance to edit in Context; the surrounding scene is visible but locked.
+- Changes saved to the Prefab asset update connected instances.
+
+</Points>
+
+<PrefabLearningVisual kind="mode" />
+
+**Try it in Unity:** Double-click a Prefab asset, add a child object, and save. Return to the scene and check the instances. Then select an instance in Hierarchy and open it in Context to see its surrounding scene.
+
+**Expected result:** Isolation focuses on the asset; Context helps judge placement in the scene. Saved asset changes appear in linked instances.
+
+</Subtopic>
+
+<Subtopic id="stage-03-engine/prefabs/unpacking">
+
+<Def>Unpacking turns a Prefab instance into regular GameObjects and removes its connection to the outer source Prefab.</Def>
+
+### Unpack or Unpack Completely
+
+Right-click a scene instance and choose **Prefab → Unpack** to remove the outer connection while keeping the instance's current values. **Unpack Completely** also unpacks nested Prefabs. The original Prefab asset remains in Project; unpacking changes only the selected scene instance.
+
+<div class="lesson-flow" role="img" aria-label="Unpacking flow: Prefab instance becomes regular GameObjects while the source asset remains">Prefab instance <span>→ Unpack</span> → Regular GameObjects <span>· source asset remains</span></div>
+
+| Command | Outer Prefab link | Nested Prefabs |
+|---|---|---|
+| Unpack | Removed | Stay linked as nested instances |
+| Unpack Completely | Removed | Also converted to regular GameObjects |
+
+**When to unpack:** Use it when one scene object must become independent. Keep the connection when the asset should continue receiving shared changes.
+
+**Common mistake:** Unpack is not an undo or a way to edit the reusable source. To change shared content, edit the Prefab asset in Prefab Mode.
+
+<Exercise n={3} tier="apply" title="Compare unpack commands">
+  Duplicate a Prefab instance in a practice scene. Unpack one copy and unpack completely on the other. Compare their Hierarchy icons and any nested instances.
+  <div slot="hints">Keep the original connected Prefab instance as a reference.</div>
+  <div slot="solution">Unpack removes the outer link; Unpack Completely also removes links from nested Prefabs.</div>
+</Exercise>
+
+<Quiz>
+  <Question n={1} q="Which Prefab Mode view hides the rest of the scene?" options={['Isolation','Context','Unpack Completely']} answer={0}>Isolation focuses on the Prefab asset without the surrounding scene.</Question>
+  <Question n={2} q="What does Unpack Completely also do?" options={['Unpacks nested Prefab instances','Deletes the source asset','Applies every override to all assets']} answer={0}>It removes links from nested instances as well as the outer instance.</Question>
+</Quiz>
+
+<Points>
+
+- Use Prefabs to reuse a shared setup.
+- Use overrides for instance-specific differences.
+- Use Variants for saved inheritance; use nesting for composition.
+- Unpack only when an instance should become independent.
+
+</Points>
+
+</Subtopic>
+</Part>

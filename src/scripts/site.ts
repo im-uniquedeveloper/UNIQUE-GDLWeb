@@ -388,6 +388,59 @@ if (tocTargets.length) {
 
 /* ---------- Copy buttons on code blocks ---------- */
 document.querySelectorAll<HTMLPreElement>('pre.astro-code').forEach((pre) => {
+  // Code.astro already provides its own editor header and copy control.
+  if (pre.closest('.code-editor')) return;
+
+  // Keep this enhancement limited to C# fences rendered inside a Unity course lesson.
+  const unityLesson = pre.closest<HTMLElement>('.unity-course-code');
+  const language = (pre.dataset.language || '').toLowerCase();
+  if (unityLesson && (language === 'csharp' || language === 'cs')) {
+    const source = pre.textContent ?? '';
+    const className = source.match(/\bclass\s+([A-Za-z_]\w*)\s*(?::\s*[\w.,<>\s]+)?\s*\{/m)?.[1];
+    const sourceLines = source.split('\n').filter((line) => line.trim().length > 0).length;
+    const isCompleteScript = Boolean(className && (sourceLines >= 7 || /\busing\s+UnityEngine\s*;/.test(source)));
+    const editor = document.createElement('figure');
+    editor.className = `code-editor ${isCompleteScript ? 'is-unity' : 'is-snippet'}${!isCompleteScript && sourceLines <= 4 ? ' no-lines' : ''}`;
+
+    const header = document.createElement('figcaption');
+    header.className = 'ce-head';
+    const label = document.createElement('span');
+    label.className = 'ce-label';
+    label.innerHTML = '<svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m8 7-5 5 5 5"/><path d="m16 7 5 5-5 5"/></svg>';
+    const title = document.createElement('span');
+    title.textContent = isCompleteScript ? `${className}.cs` : 'C# snippet';
+    label.append(title);
+
+    const tools = document.createElement('span');
+    tools.className = 'ce-tools';
+    const kind = document.createElement('span');
+    kind.className = 'ce-kind';
+    kind.textContent = isCompleteScript ? 'UNITY' : 'SNIPPET';
+    const lang = document.createElement('span');
+    lang.className = 'ce-lang';
+    lang.textContent = 'C#';
+    const copy = document.createElement('button');
+    copy.type = 'button';
+    copy.className = 'ce-copy';
+    copy.setAttribute('aria-label', `Copy ${title.textContent}`);
+    copy.innerHTML = '<svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="9" y="9" width="12" height="12" rx="2"/><path d="M5 15V5a2 2 0 0 1 2-2h10"/></svg><span data-ce-copy-text aria-live="polite">Copy</span>';
+    copy.addEventListener('click', async () => {
+      const copyLabel = copy.querySelector<HTMLElement>('[data-ce-copy-text]');
+      try {
+        await navigator.clipboard.writeText(pre.textContent ?? '');
+        if (copyLabel) copyLabel.textContent = 'Copied';
+      } catch {
+        if (copyLabel) copyLabel.textContent = 'Select to copy';
+      }
+      setTimeout(() => { if (copyLabel) copyLabel.textContent = 'Copy'; }, 1600);
+    });
+    tools.append(kind, lang, copy);
+    header.append(label, tools);
+    pre.parentNode?.insertBefore(editor, pre);
+    editor.append(header, pre);
+    return;
+  }
+
   const wrap = document.createElement('div');
   wrap.className = 'code-wrap';
   pre.parentNode!.insertBefore(wrap, pre);
