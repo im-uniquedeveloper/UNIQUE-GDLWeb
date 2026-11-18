@@ -146,7 +146,7 @@ Shadow Distance and resolution live on the URP Asset from Topic 3.9, not on the 
 <Part topic="stage-03-engine/lighting-basics" n={3}>
 <Subtopic id="stage-03-engine/lighting-basics/realtime-baked">
 
-<Def>Realtime lighting is evaluated as the scene runs. Baked lighting is calculated ahead of time and stored as lighting data, such as lightmaps, for static scene content.</Def>
+<Def>Realtime lighting is calculated as the scene runs. Baked lighting is precomputed and stored in lighting data for static surfaces.</Def>
 
 ### Choose when light should be calculated
 
@@ -156,7 +156,12 @@ Shadow Distance and resolution live on the URP Asset from Topic 3.9, not on the 
 | Baked | Before runtime, then stored in lighting data. | Static architecture and lighting that does not need to change at runtime. |
 | Mixed | Combines realtime and baked contributions according to the pipeline and selected mode. | A mix of static environment lighting and dynamic objects. |
 
-A light's mode is set by **Mode** on the Light component. Mixed is the one worth understanding, because the Lighting window chooses *how* it mixes: **Baked Indirect** keeps shadows realtime and bakes only bounced light, while **Shadowmask** also stores distant shadows so they cost less far from the camera. Both let a static scene stay baked while a moving character still casts a live shadow.
+Choose a light's **Mode** in its Inspector. Mixed behavior depends on **Lighting Mode** and the render pipeline:
+
+- **Baked Indirect:** bakes indirect light; direct light and shadows remain realtime.
+- **Shadowmask:** also stores shadow information for static objects.
+
+Check the project's pipeline and selected mode because details vary.
 
 <Points>
 
@@ -176,19 +181,18 @@ A light's mode is set by **Mode** on the Light component. Mixed is the one worth
 
 ### A basic baking workflow
 
-1. Create a small scene with a Plane, a few Cubes, and a Directional Light.
-2. Mark the static environment as **Contribute Global Illumination** (or the available static-lighting option for the active workflow).
-3. Open **Window → Rendering → Lighting** and check that Baked Global Illumination is enabled for the scene.
-4. Select **Generate Lighting** and wait for the bake to finish.
-5. Move the light and inspect the scene. Generate lighting again to update the baked result.
+1. Create a Plane, a few Cubes, and a Directional Light.
+2. Mark the environment to **Contribute Global Illumination** using the available static-lighting option.
+3. Open **Window → Rendering → Lighting**, enable **Baked Global Illumination**, and select **Generate Lighting**.
+4. Move the light, compare the old baked result, then generate lighting again.
 
 **Expected result:** Unity generates lighting data and lightmaps for the static scene. Changes to lights or static geometry require a new bake to update the stored result. Dynamic objects need an appropriate realtime light or Light Probes for baked environment contribution.
 
-The Lighting window also offers **Auto Generate**, which rebakes whenever the scene changes. It is convenient in a tiny test scene and painful in a real one, because every edit starts a new bake. Leave it off and press Generate Lighting when you want a result.
+**Unity 6.3 note:** The old Lighting window **Auto Generate** control was removed. Use **Generate Lighting** to bake or rebake the scene. [Unity upgrade guide](https://docs.unity.com/en-us/engine/6000.3/manual/upgrade-guides/upgrade-guide-unity6) · [Unity 6.3 Lighting window](https://docs.unity.com/en-us/engine/6000.3/manual/lighting-overview/lighting-reference/lighting-window)
 
 ### Lighting a moving object
 
-A lightmap is painted onto static surfaces, so a character walking through a baked room receives nothing from it and looks oddly flat. Unity solves this by storing baked light in the *air* and sampling it per object.
+Lightmaps describe static surfaces. A moving character needs probes to sample baked lighting from its surroundings.
 
 | Approach | What it is | When to use it |
 |---|---|---|
@@ -196,9 +200,7 @@ A lightmap is painted onto static surfaces, so a character walking through a bak
 | **Adaptive Probe Volumes (APV)** | A volume that fills a region with probes automatically at several densities. Added in Unity 6 and the recommended approach for new work. | Most Unity 6 projects, especially larger scenes. |
 | **Reflection Probes** | Store the surroundings as a cubemap so shiny surfaces reflect the room rather than the skybox. | Any scene with metal, glossy floors or water. |
 
-For a Unity 6 URP project, enable **Adaptive Probe Volumes** in the Lighting window's Environment settings, add one with **GameObject → Light → Adaptive Probe Volume**, and bake with Generate Lighting. Dynamic objects then pick up the room's bounced light as they move.
-
-**Why this matters:** "static lights, dynamic character" is the most common beginner lighting setup, and without probes of some kind the character never matches the room.
+In a Unity 6 URP project, enable **Adaptive Probe Volumes** in the Lighting window, add one from **GameObject → Light → Adaptive Probe Volume**, then bake. Dynamic objects can sample the baked surroundings as they move.
 
 <Mistake n={3} title="Expecting baked light to update while playing">
   <div slot="wrong">Move a light at runtime and expect baked surfaces to relight automatically.</div>
