@@ -58,7 +58,7 @@ No pipeline makes a scene automatically faster or prettier. Results depend on pr
 <Part topic="stage-03-engine/render-pipelines" n={2}>
 <Subtopic id="stage-03-engine/render-pipelines/urp-asset">
 
-<Def>A URP Asset is a project asset that stores settings for the Universal Render Pipeline. It can reference Renderer Data that describes how a camera renders.</Def>
+<Def>A URP Asset stores project rendering settings. It references Renderer Data, which configures how a camera renders.</Def>
 
 ### Follow the URP configuration
 
@@ -73,21 +73,19 @@ No pipeline makes a scene automatically faster or prettier. Results depend on pr
 
 <RenderPipelineLearningVisual kind="config" title="Explore the URP configuration flow" />
 
-Changing pipeline or quality settings can change features, image quality, memory use, and GPU work. These are project-specific tradeoffs, not fixed Low/Medium/High values. The profile selector above uses illustrative examples only.
+Pipeline and Quality settings affect features and rendering cost. The profile selector above is illustrative, not a Unity preset; tradeoffs depend on the project and target device.
 
 ### Inspect the assigned assets safely
 
-1. Open **Edit → Project Settings → Graphics** and note the assigned Render Pipeline Asset.
-2. Open **Edit → Project Settings → Quality** and inspect the asset assigned to each quality level.
-3. Select the URP Asset in the Project window and inspect it without changing values.
-4. Expand its referenced Renderer List and select the Renderer Data asset to see its type and settings.
-5. If using a URP template, check the project Settings folder for the generated assets.
+1. In **Edit → Project Settings → Graphics**, note the assigned Render Pipeline Asset.
+2. In **Edit → Project Settings → Quality**, check whether a quality level overrides it.
+3. Select the URP Asset in Project, inspect its Renderer List, then select the referenced Renderer Data. Do not change values during this check.
 
 **Expected result:** You can trace the active assignment from project settings to the URP Asset and its renderer data. Some Inspector properties depend on the URP version and active renderer.
 
 ### Rendering path: how lights reach a surface
 
-The Universal Renderer Data asset has a **Rendering Path** setting. It decides how URP applies lights, and it is the setting that limits how many lights can affect one object.
+The **Rendering Path** setting controls how URP applies lighting and handles additional lights.
 
 | Rendering path | How it handles lights | Where it fits |
 |---|---|---|
@@ -95,26 +93,24 @@ The Universal Renderer Data asset has a **Rendering Path** setting. It decides h
 | **Forward+** | Lights are gathered per screen region, so the per-object limit no longer applies. | The default for new URP projects in Unity 6, and the usual choice. |
 | **Deferred** | Surface data is written first, then lights are applied to the image. | Many lights on hardware that supports it. |
 
-If a scene has several lamps and an object only responds to some of them, check this setting before you change the lights. Unity 6 also offers a **Deferred+** path; the three above are the ones a beginner meets first.
+If an object does not respond to the lights you expect, inspect the rendering path before changing those lights. Unity 6 also includes **Deferred+**; the table covers the three paths most useful for an introduction.
 
 ### Renderer Features add work to a renderer
 
 <Def>A Renderer Feature is an extra piece of rendering work added to a Renderer Data asset. URP ships several, and a project can add its own.</Def>
 
-Select the Universal Renderer Data asset and use **Add Renderer Feature** at the bottom of its Inspector. Useful built-in ones include **Decal** for projected marks such as bullet holes, **Screen Space Ambient Occlusion** for contact shadowing in corners, and **Render Objects** for drawing a chosen layer with its own settings.
-
-A Renderer Feature belongs to the renderer, so it applies to every camera using that renderer. Writing your own is a Stage 10 topic.
+Select Universal Renderer Data and use **Add Renderer Feature** in its Inspector. Examples include **Decal** (projected marks), **Screen Space Ambient Occlusion** (contact shading), and **Render Objects** (drawing selected objects with separate settings). A feature affects cameras using that Renderer Data. Creating custom features is covered later.
 
 ### Post-processing lives in Volumes
 
-In URP there is no post-processing component on the camera. Effects come from the **Volume** framework instead, and this catches out anyone following a Built-in tutorial.
+URP post-processing uses **Volumes**, rather than a post-processing component on the Camera. This differs from some older Built-in tutorials.
 
 <Points>
 
-- A **Volume Profile** is an asset holding the effect settings; a **Volume** component in the scene points at a profile.
-- A **Global** Volume affects the whole scene. A **Local** Volume needs a trigger collider and affects the camera only inside it, which is how a cave looks different from the clearing outside it.
-- Common overrides are **Bloom**, **Tonemapping**, **Vignette** and **Color Adjustments**. Each has to be added to the profile and ticked before it does anything.
-- The camera needs its **Post Processing** checkbox enabled, or nothing renders at all.
+- A **Volume Profile** stores effect settings; a scene **Volume** uses that profile.
+- **Global** Volumes affect the whole scene. **Local** Volumes use a trigger collider to limit their effect to an area.
+- Add and enable overrides such as **Bloom**, **Tonemapping**, **Vignette**, or **Color Adjustments** in the profile.
+- Enable **Post Processing** on the Camera.
 
 </Points>
 
