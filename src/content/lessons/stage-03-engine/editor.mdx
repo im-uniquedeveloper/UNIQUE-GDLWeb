@@ -160,7 +160,7 @@ Set grid size and increments from the **Grid and Snap** overlay's snapping menu.
 
 <Subtopic id="stage-03-engine/editor/play-mode-settings">
 
-<Def>Play Mode runs the project inside the Editor so you can test it. Scene changes made while it is running are temporary and are normally reverted when you stop.</Def>
+<Def>Play Mode lets you test a project in the Editor. Scene changes made during a test normally disappear when you stop.</Def>
 
 ### Before, during, and after a test
 
@@ -207,33 +207,32 @@ On Windows, these are commonly under **Edit → Preferences** and **Edit → Pro
 
 ### Faster Play Mode startup
 
-**Enter Play Mode Options** can reduce startup time by skipping some reload work. Find them in **Edit → Project Settings → Editor → Enter Play Mode Settings**; enable **Enter Play Mode Options** to choose which reloads Unity skips. By default, Unity reloads both the scripting domain and scene. For this first look, change nothing in a shared project.
+**Enter Play Mode Options** can reduce startup time by skipping reload work. Find them in **Edit → Project Settings → Editor → Enter Play Mode Settings**. By default, Unity reloads the scripting domain and scene; inspect these options in a shared project without changing them.
 
 | Option | Beginner-level effect |
 |---|---|
-| **Domain Reload** | Recreates scripting state before Play Mode. If you disable it, static fields can keep their values between Play sessions unless your code resets them. |
-| **Scene Reload** | Reloads scene objects from the saved scene. If disabled, scene object state can carry over instead of starting from the saved scene state. |
+| **Domain Reload** | Recreates scripting state. If disabled, static fields can keep values between Play sessions unless code resets them. |
+| **Scene Reload** | Restores scene objects from the saved scene. If disabled, object state can carry over between sessions. |
 
-These options can make iteration faster, but change the usual “fresh start” assumptions. Leave both enabled while learning. Detailed reset patterns and lifecycle edge cases belong in the later scripting chapter. [Unity 6.3: Enter Play Mode with Domain Reload disabled](https://docs.unity.com/en-us/engine/6000.3/manual/programming-environment/code-reload-serialization/code-reloading-editor/domain-reloading) · [Editor Project Settings](https://docs.unity.com/en-us/engine/6000.3/manual/unity-editor/editor-settings-reference/comp-manager-group/class-editor-manager)
+**Beginner rule:** Leave both reload options enabled while learning. Disabling them changes the usual fresh-start behavior; detailed reset patterns appear in the scripting chapter. [Unity 6.3: Enter Play Mode with Domain Reload disabled](https://docs.unity.com/en-us/engine/6000.3/manual/programming-environment/code-reload-serialization/code-reloading-editor/domain-reloading) · [Editor Project Settings](https://docs.unity.com/en-us/engine/6000.3/manual/unity-editor/editor-settings-reference/comp-manager-group/class-editor-manager)
 
 ### Useful Console controls
 
-The Console toolbar can make test messages easier to inspect:
+| Console option | What it does |
+|---|---|
+| **Clear On Play** | Clears existing messages when Play Mode starts; find it in the menu beside **Clear**. |
+| **Collapse** | Groups repeated identical messages, useful when one error logs every frame. |
+| **Error Pause** | Pauses Play Mode on `Debug.LogError`; ordinary `Debug.Log` does not trigger it. |
 
-- **Clear On Play** clears the Console when you enter Play Mode. It is in the menu beside **Clear**.
-- **Collapse** groups repeated identical messages and shows the first instance, which is useful when one error repeats every frame.
-- **Error Pause** pauses Play Mode when a script calls `Debug.LogError`, so you can inspect the scene at that point. It does not pause for ordinary `Debug.Log` messages.
-
-Open it from **Window → General → Console**. These settings change how you inspect messages; they do not fix the underlying error. [Unity 6.3 Console reference](https://docs.unity.com/en-us/engine/6000.3/manual/unity-editor/editor-windows-views-reference/console-window/console)
+Open Console from **Window → General → Console**. These options change how messages are shown, not the errors themselves. [Unity 6.3 Console reference](https://docs.unity.com/en-us/engine/6000.3/manual/unity-editor/editor-windows-views-reference/console-window/console)
 
 ### Unity steps
 
-1. In Edit Mode, select a Cube and note Position X in the Inspector.
-2. Press **Play**, test the scene, then stop. If you changed the Cube during the run, check that the value returned to its saved state.
-3. Reapply a change you want to keep in Edit Mode and save the scene.
-4. Open the Inspector's More menu (`⋮`), choose **Debug** to inspect serialized data, then choose **Normal** to return.
-5. Open Preferences/Settings for a personal Editor choice, and Project Settings for project behavior such as quality or input handling.
-6. In a practice project, inspect **Enter Play Mode Settings** but keep the default reload options on. In Console, try **Clear On Play**, **Collapse**, and **Error Pause** with harmless test messages.
+1. In Edit Mode, note a Cube's Position X. Enter **Play**, change it, then stop and check that it reverted.
+2. Repeat the wanted change in Edit Mode and save the scene.
+3. In Inspector's More menu (`⋮`), switch to **Debug**, then return to **Normal**.
+4. Compare a personal Editor setting in Preferences/Settings with a project setting such as Quality in Project Settings.
+5. In a practice project, inspect Enter Play Mode options without changing them. Try **Clear On Play**, **Collapse**, and **Error Pause** with harmless test logs.
 
 **Expected result:** Stopping Play Mode restores the pre-test scene state. Inspector Debug changes how data is displayed; Preferences and Project Settings contain different kinds of configuration.
 
@@ -279,7 +278,11 @@ Open it from **Window → General → Console**. These settings change how you i
 
 ### Recap
 
-Use the Scene view to edit and the Game view to preview. Hierarchy lists scene objects; Project lists assets; Inspector shows the selected item's data; Console reports messages. Navigate the Scene view separately from moving an object with transform tools. Use search, Undo/Redo, duplication, overlays, and snapping to work efficiently. Play Mode is temporary; disabling Domain Reload can preserve static state. Preferences are personal to your Editor, while Project Settings belong to the project.
+- Edit objects in **Scene**; preview the active Camera in **Game**.
+- **Hierarchy** lists scene objects; **Project** lists assets; **Inspector** shows the selection; **Console** reports messages.
+- Navigate the Scene view separately from using transform tools. Search, Undo/Redo, duplicate, and snap to work efficiently.
+- Play Mode changes are temporary. With Domain Reload disabled, static values can persist between sessions.
+- **Preferences** are personal to your Editor; **Project Settings** belong to the project.
 
 ### Official Unity references
 
