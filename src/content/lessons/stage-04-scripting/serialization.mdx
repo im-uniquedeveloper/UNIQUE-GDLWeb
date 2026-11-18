@@ -218,7 +218,7 @@ public class RigidbodyMover : MonoBehaviour
 <Part topic="stage-04-scripting/serialization" n={4}>
 <Subtopic id="stage-04-scripting/serialization/validate-reset" flat>
 
-<Def>`OnValidate()` checks serialized values in the Editor. `Reset()` supplies initial component values when the component is added or its Reset command is used.</Def>
+<Def>`OnValidate()` checks serialized values in the Editor. `Reset()` sets defaults when a component is added or reset from its menu.</Def>
 
 <SerializationLearningVisual kind="validate" />
 
@@ -249,18 +249,18 @@ public class SpeedSettings : MonoBehaviour
 
 ### When each one actually runs
 
-`OnValidate` runs far more often than people expect, which is why the restrictions below matter.
+`OnValidate` can run more often than expected, so keep its work small.
 
 | Callback | When the Editor calls it |
 |---|---|
 | `Reset()` | Once, when the component is first added, and again on **Reset** from its context menu. Never at runtime. |
 | `OnValidate()` | After every Inspector edit, when the script recompiles, when a scene or prefab loads, when entering Play Mode — and on the prefab **asset**, not just scene instances. |
 
-Neither exists in a build: both are Editor-only, so they cannot be part of how your game starts up.
+Both callbacks run in the Editor; neither initializes a built game. Keep `OnValidate` limited to this component's serialized values:
 
-`OnValidate` is Editor-related and can run frequently, including during loading or building. Keep it limited to validating the component's data. Do not create objects, perform scene operations, or call APIs that require main-thread runtime behavior from this callback.
-
-Two consequences worth knowing: writing to another object from `OnValidate` can mark scenes dirty in ways you did not intend, and logging from it fills the Console because it fires on every keystroke in a numeric field.
+- Make validation deterministic and inexpensive.
+- Do not create objects, change scenes or other objects, or call APIs that require runtime main-thread behavior.
+- Avoid frequent logging: validation can run after each Inspector edit.
 
 ### Try it in Unity
 
