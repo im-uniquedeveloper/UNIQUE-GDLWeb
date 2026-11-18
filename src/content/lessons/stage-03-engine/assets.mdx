@@ -73,7 +73,7 @@ Unity recognizes these folder names and handles their contents differently.
 
 <Subtopic id="stage-03-engine/assets/asset-import">
 
-<Def>Importing is how Unity turns a source file into an asset it can preview and use. Add the file to Assets and Unity chooses an importer based on its type.</Def>
+<Def>Unity imports files in `Assets` as usable project assets. The file type selects the importer Unity uses.</Def>
 
 <AssetLearningVisual kind="workflow" />
 
@@ -96,7 +96,7 @@ Unity recognizes these folder names and handles their contents differently.
 
 ### What import settings change
 
-<Def>Import settings tell Unity how to process a source file. They can change how the result looks, sounds, or performs without editing the original image, audio, or model file.</Def>
+<Def>Import settings control how Unity prepares an asset. They do not change the source file.</Def>
 
 | Asset | Settings to recognize | Why they matter |
 |---|---|---|
@@ -106,17 +106,17 @@ Unity recognizes these folder names and handles their contents differently.
 
 ### Reuse import settings with Presets
 
-<Def>A Preset saves a set of Editor settings so you can apply the same choices again. A default importer Preset can apply those choices to new assets as they are imported.</Def>
+**Preset:** a saved set of Editor settings you can reuse. A default importer Preset can apply those settings to new matching assets.
 
-- Create a Preset from configured importer settings in the selected asset's Inspector using the Preset control.
-- Open **Edit → Project Settings → Preset Manager** and add a default Preset for the matching importer type. A filter can limit which assets receive it.
-- Default presets are starting settings for new imports; they do not edit the original source file.
+1. Configure a test texture, then save its importer settings as a Preset from the Inspector.
+2. In **Edit → Project Settings → Preset Manager**, assign it to texture importers. Add a filter if it should apply only to selected assets.
+3. Import another texture and inspect its starting values. Defaults apply to new imports; they do not retroactively change existing assets.
 
-**Try it in Unity:** Select a practice texture, set a consistent Texture Type and Max Size, save those importer settings as a Preset, then add it as a default for texture importers. Import a second test image and inspect its initial settings. If you do not want the default to affect future imports, remove or disable it in Preset Manager.
+**Try it in Unity:** Set a practice texture's Type and Max Size, save those values as a Preset, and assign it in Preset Manager. Import another image to check the default, then remove the Preset when finished.
 
 ### Platform-specific import overrides
 
-Some importers provide per-platform overrides. For a texture, select the asset, open its platform settings, enable an override for a target such as Android, choose a smaller Max Size or suitable compression, and click **Apply**. The source image remains unchanged; the imported build representation can differ by target. Available options vary by asset type and platform. [Unity 6.3 importing assets](https://docs.unity.com/en-us/engine/6000.3/manual/assets-and-media/import-assets/importing-assets) · [Preset assets](https://docs.unity.com/en-us/engine/6000.3/manual/assets-and-media/presets) · [Set default Presets](https://docs.unity.com/en-us/engine/6000.3/manual/assets-and-media/presets/default)
+Per-platform overrides let one asset use different import settings for different targets. For a texture, enable an Android override, choose a smaller **Max Size**, then click **Apply**. The source image stays unchanged, and available options depend on the importer and platform. [Unity 6.3 importing assets](https://docs.unity.com/en-us/engine/6000.3/manual/assets-and-media/import-assets/importing-assets) · [Preset assets](https://docs.unity.com/en-us/engine/6000.3/manual/assets-and-media/presets) · [Set default Presets](https://docs.unity.com/en-us/engine/6000.3/manual/assets-and-media/presets/default)
 
 <AssetLearningVisual kind="texture" />
 
