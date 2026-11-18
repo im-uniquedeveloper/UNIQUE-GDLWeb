@@ -19,18 +19,16 @@ import ParticleLearningVisual from '../../../components/lesson/ParticleLearningV
 <Part topic="stage-03-engine/particles-basics" n={1}>
 <Subtopic id="stage-03-engine/particles-basics/modules">
 
-<Def>A Particle System creates and controls many small visual elements to suggest effects such as smoke, sparks, dust, or magic. Its modules control how particles spawn, move, and look.</Def>
+<Def>A Particle System emits particles to create effects such as smoke or sparks. Its modules control how they spawn, move, and look.</Def>
 
 ### Main, Emission, and Shape
 
-<Points>
-
-- **Emission** controls the rate and timing of new particles.
-- **Shape** defines where particles spawn and their initial direction.
-- **Start Lifetime**, **Start Speed**, **Start Size**, and **Start Color** set each particle's starting properties.
-- **Velocity over Lifetime** and **Color over Lifetime** change particles after they spawn.
-
-</Points>
+| Module or setting | What it controls |
+|---|---|
+| **Main** | Starting lifetime, speed, size, color, and simulation space. |
+| **Emission** | The rate and timing of new particles. |
+| **Shape** | Where particles spawn and their initial direction. |
+| **Velocity / Color over Lifetime** | How motion or color changes after spawning. |
 
 <figure class="unity-shot">
   <img src="https://docs.unity.com/api/media?file=/engine/6000.3/media/images/PartSysEffectPanel.png" alt="Official Unity 6.3 Particle Effect panel in Scene view, with particle playback controls." loading="lazy" />
@@ -58,7 +56,7 @@ In the **Main** module, **Simulation Space** decides what already-spawned partic
 | **Local** (default) | They move with the emitter, as if glued to it. | An effect that should travel as one piece, such as a magic aura around a character. |
 | **World** | They stay where they were born, and the emitter leaves them behind. | Smoke, fire, dust, exhaust — anything that should trail behind something moving. |
 
-Carry a torch across a room with the default Local space and the whole flame slides rigidly sideways with the player. Switch to World and the flame trails behind, because each particle stays where it was created.
+With **Local**, existing particles move with the emitter. With **World**, they remain where they spawned as the emitter moves.
 
 **Try it in Unity:** Make a smoke effect, parent it to a Cube, and move the Cube in Play Mode. Switch Simulation Space between Local and World and move it again.
 
@@ -66,7 +64,7 @@ Carry a torch across a room with the default Local space and the whole flame sli
 
 ### The Renderer module decides what a particle looks like
 
-Everything above controls how particles spawn and move. The **Renderer** module controls how they are drawn, and it is why a brand-new Particle System looks like a column of plain white squares.
+Emission and simulation modules control behavior. The **Renderer** module controls how particles are drawn; the default material can make a new system look like white squares.
 
 <Points>
 
@@ -78,7 +76,7 @@ Everything above controls how particles spawn and move. The **Renderer** module 
 
 ### Size over Lifetime
 
-Alongside Color over Lifetime, **Size over Lifetime** is what makes smoke read as smoke: a puff that grows as it rises and fades. Enable the module and drag its curve so size climbs from small to large while the colour gradient fades the alpha to zero.
+Use **Size over Lifetime** to make a smoke puff grow as it rises. Pair a rising size curve with a **Color over Lifetime** gradient that fades alpha toward zero.
 
 <Mistake n={1} title="Changing several modules at once">
   <div slot="wrong">Change many values together and then guess which one changed the effect.</div>
