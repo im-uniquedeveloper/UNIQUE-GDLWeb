@@ -83,17 +83,22 @@ Scene files use the <code>.unity</code> extension. They store scene objects and 
 <Part topic="stage-03-engine/scenes" n={2}>
 <Subtopic id="stage-03-engine/scenes/scene-list">
 
-<Def>Multiple scenes organize different parts of a game into separate files. A build's Scene List controls which scenes are included and their order.</Def>
+<Def>The Scene List selects saved scenes for a build and sets their order. A scene file is not included automatically.</Def>
 
 ### Scene files, build inclusion, and runtime loading
 
-Common scenes include <code>MainMenu</code>, <code>Level01</code>, <code>Level02</code>, and <code>GameOver</code>. A scene file can exist in Project but still be unavailable to a built Player until it is included in the build's scene list.
+Games commonly keep menus and levels in separate scene files. Add each required scene to the build's Scene List.
 
-In Unity 6.3, open **File → Build Profiles**. Platform profiles show their Scene List by default. For a custom build profile, use **Add Settings → Scene List**. Add open scenes, drag scene assets into the list, enable or exclude entries, and drag rows to change their order. The first enabled scene has build index 0 and is the usual startup scene.
+Open **File → Build Profiles**. Platform profiles show a shared Scene List; for a custom profile, choose **Add Settings → Scene List**. Add scenes, enable the ones to include, and drag rows to set order. The first enabled scene has build index `0` and usually starts the Player.
 
 <figure class="unity-shot">
   <img src="https://docs.unity.com/api/media?file=/engine/6000.3/media/images/hierarchy-window.png" alt="Unity 6.3 Hierarchy window listing GameObjects under a scene." loading="lazy" />
   <figcaption>When scenes are open, the Hierarchy shows each scene and its objects. The Build Profiles Scene List separately determines which scenes ship in a build. Source: <a href="https://docs.unity.com/en-us/engine/6000.3/manual/unity-editor/editor-windows-views-reference/hierarchy-window" target="_blank" rel="noopener">Unity 6.3 Manual — The Hierarchy window</a>.</figcaption>
+</figure>
+
+<figure class="unity-shot">
+  <img src="/images/unity-course/build-profiles-scene-list-user.png" alt="User-provided Unity Build Profiles screenshot showing four enabled scenes in the shared Scene List, their build order, and an active build profile." loading="lazy" />
+  <figcaption>The enabled rows show the shared Scene List and its build order. The notice explains that a Build Profile can have its own list; the highlighted profile is active, but this screenshot is showing the shared list. Screenshot supplied by the course author; the Unity Editor version is unverified.</figcaption>
 </figure>
 
 <SceneLearningVisual kind="flow" title="Select an active scene and reorder the simulated build scene list" />
@@ -143,11 +148,14 @@ The Editor workflow is separate from runtime `SceneManager` APIs:
 3. Use the same menu to **Save Scene**, **Save All**, or **Unload Scene**. Save changes before unloading. **Remove Scene** only removes its row from the Hierarchy; it is not the same as unloading its objects.
 4. Separately, open **File → Build Profiles** and edit the active profile's **Scene List** to decide what is included in a build.
 
-Each scene stores its own RenderSettings and LightmapSettings (including its environment and skybox settings). When you switch the active scene, Unity replaces the currently used scene-level rendering settings with the active scene's settings. Check the active scene when an additive setup seems to use an unexpected skybox or lighting configuration; loaded scenes do not simply blend all of their scene-level settings together.
+Each scene stores its own `RenderSettings` and `LightmapSettings`. The active scene supplies the current scene-level settings; additive scenes do not automatically blend their skyboxes or lighting settings. If the result looks unexpected, check which scene is active.
 
 ### Load and unload additively with C#
 
-`LoadSceneAsync` loads in the background and returns an `AsyncOperation`, so a project can continue running while a larger scene loads and can display a loading UI. This avoids the synchronous load call's common frame pause, but it does not guarantee that every load is invisible or instant. By default, the scene activates when ready. If you set `allowSceneActivation` to `false`, progress stops at 0.9 and the async operation queue waits until activation is allowed.
+`LoadSceneAsync` returns an `AsyncOperation`, letting a game show a loading screen while a scene loads. It can reduce a synchronous pause, but does not guarantee a hitch-free load.
+
+- By default, the scene activates when ready.
+- If `allowSceneActivation` is `false`, progress stops at `0.9` and the async-operation queue waits for activation.
 
 <Code kind="unity" title="AdditiveSceneDemo.cs">
 
@@ -209,7 +217,7 @@ public class AdditiveSceneDemo : MonoBehaviour
 
 ### A short note on persistent managers
 
-`DontDestroyOnLoad(gameObject)` can preserve a manager across scene changes, but Unity supports this only for a root GameObject (or a component on a root GameObject). If each scene also contains a copy of that manager, both copies can persist; a project needs a deliberate duplicate-prevention strategy. Chapter 07 covers implementation details.
+`DontDestroyOnLoad(gameObject)` preserves a root GameObject across scene changes. If every scene contains a manager copy, duplicates can persist; Chapter 07 explains a simple prevention pattern.
 
 <Code kind="snippet" title="Persistent root object" lines={false}>
 
