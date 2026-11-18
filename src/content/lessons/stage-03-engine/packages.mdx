@@ -52,7 +52,7 @@ Open Package Manager, select **Unity Registry**, and search for **ProBuilder**. 
 
 <Subtopic id="stage-03-engine/packages/install-update">
 
-<Def>Installing a UPM package adds it to the current project. A dependency is another package it needs in order to work.</Def>
+<Def>A UPM package adds tools or features to a project. Its dependencies are the other packages it needs.</Def>
 
 - Use **Version History** to inspect available releases and check compatibility before installing or changing versions.
 - Unity resolves dependencies together. Another package or feature set can restrict version changes or disable removal.
@@ -60,9 +60,14 @@ Open Package Manager, select **Unity Registry**, and search for **ProBuilder**. 
 
 ### Where package choices are stored
 
-Unity reads `Packages/manifest.json` when it opens the project. Its `dependencies` list contains the packages your project requests directly; each package can also request **indirect dependencies** that it needs. Unity resolves those requirements together.
+Unity resolves the project's requested packages and their dependencies. These files record the request and the resolved result:
 
-After resolution, Unity writes `Packages/packages-lock.json` with the exact resolved package graph and source details. The manifest says what the project asks for; the lock file records the selected set so collaborators can reproduce resolution. Commit both files. Let Package Manager update them instead of hand-editing them as a beginner. [Project manifest](https://docs.unity.com/en-us/engine/6000.3/manual/packages-list/managing-packages-manifest/upm-manifest-prj) · [Direct and indirect dependencies](https://docs.unity.com/en-us/engine/6000.3/manual/packages-list/dependencies-lp/upm-conflicts) · [Lock files](https://docs.unity.com/en-us/engine/6000.3/manual/packages-list/dependencies-lp/upm-conflicts-auto)
+| File | What it records |
+|---|---|
+| `Packages/manifest.json` | Direct package requests made by the project. |
+| `Packages/packages-lock.json` | The resolved package graph, including selected versions and indirect dependencies. |
+
+Commit both files so collaborators can reproduce the package setup. As a beginner, make package changes through Package Manager and let Unity update these files. [Project manifest](https://docs.unity.com/en-us/engine/6000.3/manual/packages-list/managing-packages-manifest/upm-manifest-prj) · [Direct and indirect dependencies](https://docs.unity.com/en-us/engine/6000.3/manual/packages-list/dependencies-lp/upm-conflicts) · [Lock files](https://docs.unity.com/en-us/engine/6000.3/manual/packages-list/dependencies-lp/upm-conflicts-auto)
 
 ### Supported ways to add a UPM package
 
@@ -78,7 +83,7 @@ The Package Manager also accepts dependencies declared in the manifest, but its 
 
 ### Optional: scoped registries and OpenUPM
 
-A **scoped registry** is an additional package server that Unity checks for package names in configured namespaces. Teams use them for private or third-party packages. OpenUPM is a community-run registry service, not a Unity service; its registry URL is `https://package.openupm.com`. Use it only when a package's publisher and source are trusted. Review its license, maintenance, code, dependencies, and version compatibility before adding it: package Editor code runs inside the Editor and can affect the project or workstation. [Unity scoped registries](https://docs.unity.com/en-us/engine/6000.3/manual/packages-list/upm-scoped) · [OpenUPM documentation](https://openupm.com/docs/)
+A **scoped registry** is an extra package server for configured package-name namespaces. **OpenUPM** is a community-run registry, not a Unity service. Before using third-party packages, verify the publisher, source, license, maintenance, dependencies, and Editor compatibility: package code can run inside the Editor and affect your project or computer. [Unity scoped registries](https://docs.unity.com/en-us/engine/6000.3/manual/packages-list/upm-scoped) · [OpenUPM documentation](https://openupm.com/docs/)
 
 <PackageLearningVisual kind="install" />
 
@@ -88,11 +93,10 @@ A **scoped registry** is an additional package server that Unity checks for pack
 
 ### Try it in Unity
 
-1. Open a disposable project. In **Package Manager → Unity Registry**, search for **ProBuilder**, Unity's level design tool.
-2. Select it, inspect **Version History**, and click **Install** for a suitable release. If ProBuilder is already installed, inspect it in **In Project**.
-3. Wait for Unity to finish, then confirm the installed version in **In Project**. Use the **Dependencies** tab where available to inspect requirements.
-4. If an appropriate alternative release is available, use the version's **Update** action. If a feature set locks the version, Unity 6.3 puts **Unlock** under **Manage**. For this exercise, leave the lock in place and inspect why it exists.
-5. When finished, select **Manage → Remove** if it is available and the practice project has no content that needs ProBuilder.
+1. In a disposable project, open **Package Manager → Unity Registry** and select **ProBuilder**.
+2. Check **Version History** and compatibility, then select **Install**. If it is already installed, inspect it under **In Project** instead.
+3. After installation, verify its version and review **Dependencies** when available. If an update is allowed, inspect the **Update** action. If a feature set locks the version, use **Manage** to inspect the lock; do not unlock it for this exercise.
+4. In the project folder, compare `manifest.json` with `packages-lock.json`. When finished, use **Manage → Remove** only if removal is available and the practice project no longer needs ProBuilder.
 
 **Expected result.** The installed package and version appear in **In Project**. After an allowed removal, it disappears from the installed list.
 
