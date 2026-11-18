@@ -11,9 +11,9 @@
   --font-mono: 'JetBrains Mono', ui-monospace, 'Cascadia Code', Consolas, monospace;
 
   --header-h: 68px;
-  --sidebar-w: 272px;
-  --toc-w: 216px;
-  --content-max: 840px;
+  --sidebar-w: 256px;
+  --toc-w: 196px;
+  --content-max: 1200px;
   --radius: 12px;
   --radius-sm: 8px;
   --radius-lg: 18px;
@@ -253,7 +253,7 @@ code, kbd, pre { font-family: var(--font-mono); }
 .docs {
   display: grid;
   grid-template-columns: var(--sidebar-w) minmax(0, 1fr) var(--toc-w);
-  max-width: 1600px;
+  max-width: 1800px;
   margin: 0 auto;
 }
 .docs--no-toc { grid-template-columns: var(--sidebar-w) minmax(0, 1fr); }
@@ -266,7 +266,7 @@ code, kbd, pre { font-family: var(--font-mono); }
   padding: 16px 12px 40px;
   background: var(--bg);
 }
-.content { min-width: 0; padding: 28px 30px 72px; }
+.content { min-width: 0; padding: 28px 22px 72px; }
 .content-inner { max-width: var(--content-max); margin: 0 auto; }
 .toc-rail {
   position: sticky; top: var(--header-h);
@@ -606,7 +606,7 @@ code, kbd, pre { font-family: var(--font-mono); }
   .docs { grid-template-columns: var(--sidebar-w) minmax(0, 1fr); }
   .toc-rail { display: none; }
   .toc-mobile { display: block; }
-  .content { padding: 26px 28px 68px; }
+  .content { padding: 26px 22px 68px; }
   .site-header { gap: 14px; padding: 0 16px; }
   .nav-link { padding: 8px 8px; font-size: 14px; }
   .nav-link[aria-current='page']::after, .nav-link.is-active::after { left: 8px; right: 8px; }
@@ -630,7 +630,7 @@ code, kbd, pre { font-family: var(--font-mono); }
     display: block; position: fixed; inset: var(--header-h) 0 0; z-index: 39;
     background: color-mix(in srgb, var(--text) 35%, transparent);
   }
-  .content { padding: 22px 14px 56px; }
+  .content { padding: 22px 16px 56px; }
 }
 @media (min-width: 1200px) {
   .drawer-always .sidebar-fab { display: inline-grid; }
@@ -780,8 +780,8 @@ code, kbd, pre { font-family: var(--font-mono); }
    width (code, tables, cards), while running text keeps a comfortable line length. */
 .docs.has-classroom .content-inner { max-width: var(--content-max); transition: max-width .2s ease; }
 @media (min-width: 1200px) {
-  body.cs-collapsed .docs.has-classroom .content-inner { max-width: 1000px; }
-  body.cs-collapsed .docs.has-classroom .content { padding-left: 72px; }
+  body.cs-collapsed .docs.has-classroom .content-inner { max-width: 1200px; }
+  body.cs-collapsed .docs.has-classroom .content { padding-left: 22px; }
   body.cs-collapsed .docs.has-classroom .prose > p,
   body.cs-collapsed .docs.has-classroom .prose > ul,
   body.cs-collapsed .docs.has-classroom .prose > ol,
@@ -818,7 +818,7 @@ code, kbd, pre { font-family: var(--font-mono); }
 /* Below 1200px the classroom sidebar is a slide-out drawer (no column), so the lesson
    uses the full width there too, with the same comfortable line length for text. */
 @media (max-width: 1199px) {
-  .docs.has-classroom .content-inner { max-width: 1000px; }
+  .docs.has-classroom .content-inner { max-width: 1200px; }
   .docs.has-classroom .prose > p,
   .docs.has-classroom .prose > ul,
   .docs.has-classroom .prose > ol,
