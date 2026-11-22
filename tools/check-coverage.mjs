@@ -18,7 +18,8 @@ for (const f of readdirSync('src/data/courses')) {
 
 /** Which part each <Subtopic> sits in: 0 = outside any <Part>. Also returns the part numbers in order. */
 function partLayout(src) {
-  const tokens = [...src.matchAll(/<Part\s+topic="([^"]+)"\s+n=\{(\d+)\}>|<\/Part>|<Subtopic\s+id="([^"]+)"/g)];
+  // Attribute-tolerant: <Part> and <Subtopic> may carry extra props (e.g. level).
+  const tokens = [...src.matchAll(/<Part\s+topic="([^"]+)"[^>]*?\sn=\{(\d+)\}[^>]*>|<\/Part>|<Subtopic\s+id="([^"]+)"/g)];
   let current = 0;
   const order = [];
   const placement = [];

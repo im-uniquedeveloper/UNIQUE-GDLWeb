@@ -61,7 +61,10 @@ const lessonIds = new Set((await getCollection('lessons')).map((l) => l.data.top
                   </a>
                   {t.subtopics.length > 0 && <button type="button" class="roadmap-subtoggle"
                     data-sidebar-toggle aria-expanded={String(t.id === currentTopic)}
-                    aria-controls={`roadmap-subs-${t.id}`} aria-label={`${t.title} subtopics`}>▸</button>}
+                    aria-controls={`roadmap-subs-${t.id}`}
+                    aria-label={`${t.id === currentTopic ? 'Collapse' : 'Expand'} ${t.title} subtopics`}>
+                    <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m9 6 6 6-6 6"/></svg>
+                  </button>}
                   </div>
                   {t.subtopics.length > 0 && <SidebarSubtopics topic={t} url={topicUrl(stage, t)}
                     id={`roadmap-subs-${t.id}`} open={t.id === currentTopic} groups={partsForTopic(t.id)} />}
@@ -84,7 +87,17 @@ const lessonIds = new Set((await getCollection('lessons')).map((l) => l.data.top
 <style>
   .roadmap-topic-row { display: flex; align-items: center; }
   .roadmap-topic-row .side-topic { flex: 1; min-width: 0; }
-  .roadmap-subtoggle { flex: none; padding: .35rem; border: 0; background: transparent; color: var(--text-muted); cursor: pointer; }
-  .roadmap-subtoggle[aria-expanded="true"] { transform: rotate(90deg); }
-  .sidebar-count { flex: none; color: var(--text-muted); font-size: .7rem; }
+  /* 28x30 clears the WCAG 2.2 24px target minimum; the chevron rotates, not the button,
+     so the hit area stays put. */
+  .roadmap-subtoggle {
+    flex: none; display: grid; place-items: center; width: 28px; height: 30px; padding: 0;
+    border: 0; border-radius: 6px; background: transparent; color: var(--text-muted); cursor: pointer;
+  }
+  .roadmap-subtoggle:hover { background: var(--bg-soft); color: var(--accent); }
+  .roadmap-subtoggle:focus-visible { outline: 2px solid var(--accent); outline-offset: 1px; }
+  .roadmap-subtoggle svg { transition: transform .16s ease; }
+  .roadmap-subtoggle[aria-expanded="true"] svg { transform: rotate(90deg); }
+  /* The count is secondary: it should not compete with the topic title for the
+     ~150px of usable width in a 256px sidebar. */
+  .sidebar-count { flex: none; color: var(--text-faint); font-size: 11px; font-variant-numeric: tabular-nums; }
 </style>

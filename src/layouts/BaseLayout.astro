@@ -30,11 +30,19 @@ const aggregateProgressGroups = allProgressGroups.filter((group) => group.subtop
       // Apply theme before first paint: saved choice, otherwise the OS preference.
       (function () {
         var d = document.documentElement;
-        var t = null, v = null;
-        try { t = localStorage.getItem('ugdl-theme'); v = localStorage.getItem('ugdl-unity'); } catch (e) {}
+        var t = null, v = null, s = null;
+        try {
+          t = localStorage.getItem('ugdl-theme');
+          v = localStorage.getItem('ugdl-unity');
+          s = localStorage.getItem('ugdl-course-sidebar');
+        } catch (e) {}
         if (t !== 'light' && t !== 'dark') t = window.matchMedia && matchMedia('(prefers-color-scheme: dark)').matches ? 'dark' : 'light';
         d.dataset.theme = t;
         if (v === '6' || v === '2022') d.dataset.unity = v;
+        // Carried on <html> because <body> does not exist yet. Applying the
+        // collapsed state before first paint stops the sidebar rendering and
+        // then vanishing on every navigation.
+        if (s === 'collapsed') d.classList.add('cs-collapsed');
       })();
     </script>
   </head>

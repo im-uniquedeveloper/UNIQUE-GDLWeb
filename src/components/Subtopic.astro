@@ -6,13 +6,19 @@
 import { findSubtopic, markerLabel } from '../lib/roadmap';
 import Badge from './Badge.astro';
 
-interface Props { id: string; flat?: boolean }
-const { id, flat = false } = Astro.props;
+interface Props {
+  id: string;
+  flat?: boolean;
+  /** Heading level for the subtopic title; one below its enclosing <Part>.
+      Default 3. Lessons whose parts are h3 (because an MDX "## " section wraps
+      them) pass 4; lessons with no <Part> at all pass 2. */
+  level?: 2 | 3 | 4;
+}
+const { id, flat = false, level = 3 } = Astro.props;
 const found = findSubtopic(id);
 if (!found) throw new Error(`Subtopic "${id}" is not in roadmap.json`);
 const { sub } = found;
-// Flat subtopics sit inside a Part (h3), so they are one level lower.
-const Heading = flat ? 'h4' : 'h3';
+const Heading = `h${level}` as 'h2' | 'h3' | 'h4';
 const markLabel = `Mark as understood: ${sub.num} ${sub.title}`;
 ---
 <section class:list={['subtopic', { 'is-flat': flat }]} id={sub.slug} data-subtopic={sub.id}>

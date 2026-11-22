@@ -29,7 +29,6 @@ const items = groups.map((group) => ({
   document.querySelectorAll<HTMLElement>('[data-grouped-reader]').forEach((root) => {
     const groups = JSON.parse(root.dataset.groups || '[]') as GroupItem[];
     const sections = [...root.querySelectorAll<HTMLElement>(':scope > .lesson-part')];
-    const title = document.querySelector<HTMLElement>('.lesson-head h1');
     const head = document.querySelector<HTMLElement>('.lesson-head');
     const prev = root.querySelector<HTMLAnchorElement>('[data-group-prev]');
     const next = root.querySelector<HTMLAnchorElement>('[data-group-next]');
@@ -45,15 +44,11 @@ const items = groups.map((group) => ({
       const index = found < 0 ? 0 : found;
       const group = groups[index];
       sections.forEach((section, i) => { section.hidden = i !== index; });
-      if (title) {
-        title.replaceChildren();
-        const number = document.createElement('span');
-        number.className = 'n';
-        number.textContent = group.num;
-        title.append(number, document.createTextNode(group.title));
-      }
+      // The lesson <h1> stays as the lesson's own title. Overwriting it removed
+      // the only on-page statement of which lesson this is, and the section title
+      // is already shown by the part's own heading.
       if (head) head.dataset.lessonTitle = `${group.num} ${group.title}`;
-      document.title = `${group.num} ${group.title} · ${root.dataset.topicTitle}`;
+      document.title = `${root.dataset.topicNum} ${root.dataset.topicTitle} · ${group.title}`;
       if (position) position.textContent = `Section ${index + 1} of ${groups.length}`;
       if (prev) { prev.hidden = index === 0; prev.href = `#${groups[Math.max(0, index - 1)].id}`; }
       if (next) { next.hidden = index === groups.length - 1; next.href = `#${groups[Math.min(groups.length - 1, index + 1)].id}`; }

@@ -3,8 +3,14 @@
 // (hidden above 1199px, where the header nav is visible).
 import { stageUrl, trackKey, navGroups, navGroupForStage, navStageLabel, navStageName, getStage } from '../lib/roadmap';
 
-interface Props { currentStage?: string; activeNav?: string }
-const { currentStage, activeNav } = Astro.props;
+interface Props {
+  currentStage?: string;
+  activeNav?: string;
+  /** Course whose overview link is already shown by the surrounding sidebar,
+      so this nav does not repeat it in the same drawer. */
+  ownCourseKey?: string;
+}
+const { currentStage, activeNav, ownCourseKey } = Astro.props;
 const activeGroup = activeNav ?? navGroupForStage(currentStage)?.key;
 const path = Astro.url.pathname;
 ---
@@ -25,12 +31,12 @@ const path = Astro.url.pathname;
           <svg class="chev" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"><path d="m6 9 6 6 6-6"/></svg>
         </summary>
         <div class="side-nav-items">
-          {g.courseUrl && (
+          {g.courseUrl && g.key !== ownCourseKey && (
             <a class="side-nav-item" href={g.courseUrl} aria-current={path === g.courseUrl ? 'page' : undefined}>
               <span class="stage-chip course-chip" aria-hidden="true">
                 <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M2 5.5A1.5 1.5 0 0 1 3.5 4H9a3 3 0 0 1 3 3v13a2.5 2.5 0 0 0-2.5-2.5H3.5A1.5 1.5 0 0 1 2 16z"/><path d="M22 5.5A1.5 1.5 0 0 0 20.5 4H15a3 3 0 0 0-3 3v13a2.5 2.5 0 0 1 2.5-2.5h6a1.5 1.5 0 0 0 1.5-1.5z"/></svg>
               </span>
-              <span>Course overview</span>
+              <span>{g.label} overview</span>
             </a>
           )}
           {ss.map((s) => (

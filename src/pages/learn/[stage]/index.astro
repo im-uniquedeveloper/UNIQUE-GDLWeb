@@ -18,7 +18,7 @@ const subCount = progressGroups.length;
 ---
 <DocsLayout title={`${stageName(stage)}: ${stage.title}`} description={stage.summary} currentStage={stage.id}>
   <div class="lesson-head">
-    <nav class="crumbs" aria-label="Breadcrumb"><a href="/">Roadmap</a><span>›</span><span>{stageName(stage)}</span></nav>
+    <nav class="crumbs" aria-label="Breadcrumb"><a href="/">Roadmap</a><span aria-hidden="true">›</span><span>{stageName(stage)}</span></nav>
     <h1><span class="n">{stageName(stage)}</span>{stage.title}</h1>
     <p class="lede">{stage.summary}</p>
     <div class="meta-row">

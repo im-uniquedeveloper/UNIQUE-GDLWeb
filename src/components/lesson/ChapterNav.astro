@@ -21,8 +21,10 @@ const { groups } = Astro.props;
       const y = header + navHeight() + 40;
       let active = groups[0];
       for (const g of groups) if (g.els.some((el) => el.getBoundingClientRect().top <= y)) active = g;
-      links.forEach((a) => a.toggleAttribute('aria-current', a === active.a));
-      if (active.a.getAttribute('aria-current') !== null) {
+      // aria-current must carry a token: an empty value maps to "false", so the
+      // active tab would be shown by colour alone and never announced.
+      links.forEach((a) => a.setAttribute('aria-current', a === active.a ? 'true' : 'false'));
+      if (active.a.getAttribute('aria-current') === 'true') {
         // keep the active tab visible when the bar scrolls horizontally on phones
         const r = active.a.getBoundingClientRect(), nr = nav.getBoundingClientRect();
         if (r.left < nr.left || r.right > nr.right) nav.scrollLeft += r.left - nr.left - 16;
@@ -63,8 +65,8 @@ const { groups } = Astro.props;
     position: relative; display: block; padding: 11px 12px; font-size: 13px; font-weight: 600; color: var(--text-muted);
   }
   .chapter-nav a:hover { color: var(--text); text-decoration: none; }
-  .chapter-nav a[aria-current] { color: var(--accent); }
-  .chapter-nav a[aria-current]::after {
+  .chapter-nav a[aria-current='true'] { color: var(--accent); }
+  .chapter-nav a[aria-current='true']::after {
     content: ''; position: absolute; left: 12px; right: 12px; bottom: -1px; height: 2px; border-radius: 2px; background: var(--accent);
   }
   /* the first section right after the bar doesn't need a section divider */

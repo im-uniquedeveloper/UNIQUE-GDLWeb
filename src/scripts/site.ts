@@ -159,10 +159,16 @@ window.addEventListener('storage', (e) => {
 
 /* ---------- Theme + Unity version ---------- */
 const root = document.documentElement;
-document.querySelector('[data-theme-toggle]')?.addEventListener('click', () => {
+const themeToggle = document.querySelector('[data-theme-toggle]');
+// The button toggles "dark theme", so aria-pressed carries the current state and
+// the accessible name stays fixed (a name that changes under focus is not announced).
+const syncThemeToggle = () => themeToggle?.setAttribute('aria-pressed', String(root.dataset.theme === 'dark'));
+syncThemeToggle();
+themeToggle?.addEventListener('click', () => {
   const next = root.dataset.theme === 'dark' ? 'light' : 'dark';
   root.dataset.theme = next;
   save('ugdl-theme', next);
+  syncThemeToggle();
 });
 const versionSelect = document.querySelector<HTMLSelectElement>('[data-unity-select]');
 if (versionSelect) {
@@ -173,11 +179,32 @@ if (versionSelect) {
   });
 }
 
-/* ---------- Mobile drawer ---------- */
+/* ---------- Mobile drawer ----------
+   The drawer covers the page, so it behaves as a modal: focus moves into it,
+   the page behind it is inert and does not scroll, and focus returns to the
+   button on close. Without this, Tab walks straight through the drawer into
+   the hidden page behind it. */
 const menuBtn = document.querySelector<HTMLButtonElement>('[data-menu-toggle]');
+const drawer = document.querySelector<HTMLElement>('#sidebar');
+// Everything the drawer covers. The drawer itself lives outside these.
+const behindDrawer = () =>
+  [...document.querySelectorAll<HTMLElement>('.site-header, .content, .toc-rail, main')]
+    .filter((el) => !el.contains(drawer as Node));
+
 function setNav(open: boolean) {
+  const wasOpen = document.body.classList.contains('nav-open');
   document.body.classList.toggle('nav-open', open);
   menuBtn?.setAttribute('aria-expanded', String(open));
+  for (const el of behindDrawer()) el.toggleAttribute('inert', open);
+  if (open) {
+    // Two reasons this is deferred: the drawer transitions out of
+    // visibility:hidden (focus() is ignored while hidden), and marking the
+    // header inert makes the browser's focus-fixup reset focus to <body> during
+    // the rendering steps. A task runs after both, so this focus sticks.
+    setTimeout(() => drawer?.querySelector<HTMLElement>('a, button, input, summary')?.focus(), 0);
+  } else if (wasOpen) {
+    menuBtn?.focus();
+  }
 }
 document.querySelectorAll('[data-menu-toggle]').forEach((b) =>
   b.addEventListener('click', () => setNav(!document.body.classList.contains('nav-open'))),
@@ -264,14 +291,26 @@ function runSearch() {
     .sort((a, b) => a.score - b.score)
     .slice(0, 12);
   searchBox.innerHTML = hits.length
-    ? hits.map(({ h }) => `<a href="${h.u}" role="option"><span class="r-num">${esc(h.n)}</span><span class="r-main">${esc(h.t)}<span class="r-sub">${esc(h.s)}</span></span></a>`).join('')
+    ? hits.map(({ h }, i) => `<a id="search-opt-${i}" href="${h.u}" role="option" aria-selected="false"><span class="r-num">${esc(h.n)}</span><span class="r-main">${esc(h.t)}<span class="r-sub">${esc(h.s)}</span></span></a>`).join('')
     : `<div class="r-empty">No topics match “${esc(searchInput.value)}”.</div>`;
   searchBox.classList.add('open');
   searchInput.setAttribute('aria-expanded', 'true');
+  searchInput.removeAttribute('aria-activedescendant');
 }
 function closeSearch() {
   searchBox?.classList.remove('open');
   searchInput?.setAttribute('aria-expanded', 'false');
+  searchInput?.removeAttribute('aria-activedescendant');
+}
+/** Point the combobox at the highlighted option so it is announced while arrowing. */
+function setSearchSelection(links: HTMLAnchorElement[], i: number) {
+  links.forEach((a, n) => {
+    a.classList.toggle('sel', n === i);
+    a.setAttribute('aria-selected', String(n === i));
+  });
+  const active = links[i];
+  if (active) searchInput?.setAttribute('aria-activedescendant', active.id);
+  else searchInput?.removeAttribute('aria-activedescendant');
 }
 function openSearch() {
   document.body.classList.add('search-open');
@@ -285,7 +324,7 @@ searchInput?.addEventListener('keydown', (e) => {
     e.preventDefault();
     if (!links.length) return;
     sel = (sel + (e.key === 'ArrowDown' ? 1 : -1) + links.length) % links.length;
-    links.forEach((a, i) => a.classList.toggle('sel', i === sel));
+    setSearchSelection(links, sel);
     links[sel].scrollIntoView({ block: 'nearest' });
   } else if (e.key === 'Enter' && links.length) {
     e.preventDefault();

@@ -5,8 +5,16 @@
 // tools/check-coverage.mjs verifies each part contains exactly its subtopics, in order.
 import { partsForTopic } from '../lib/courses';
 
-interface Props { topic: string; n: number }
-const { topic, n } = Astro.props;
+interface Props {
+  topic: string;
+  n: number;
+  /** Heading level for the part title. Default 2: a part is the first division
+      below the lesson <h1>. Lessons that wrap their parts in an MDX "## " section
+      pass 3, so the part stays one level below that section. */
+  level?: 2 | 3;
+}
+const { topic, n, level = 2 } = Astro.props;
+const Heading = `h${level}` as 'h2' | 'h3';
 const parts = partsForTopic(topic);
 const part = parts[n - 1];
 if (!part) throw new Error(`Part ${n} is not defined for topic "${topic}" in the course data`);
@@ -16,7 +24,7 @@ const duplicateSingleTitle = part.subs.length === 1 && normalizeTitle(part.title
 <section class="lesson-part" id={part.id} aria-labelledby={`${part.id}-title`}>
   <header class="lesson-part-head">
     <span class="lp-kicker">Part {part.num} of {parts.length}</span>
-    <h3 id={`${part.id}-title`} class:list={['lp-title', { 'sr-only': duplicateSingleTitle }]}>{part.title}</h3>
+    <Heading id={`${part.id}-title`} class:list={['lp-title', { 'sr-only': duplicateSingleTitle }]}>{part.title}</Heading>
     {part.subs.length > 1 && <p class="lp-intro">{part.intro}</p>}
   </header>
   <slot />

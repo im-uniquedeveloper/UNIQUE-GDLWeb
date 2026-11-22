@@ -14,6 +14,16 @@
   --sidebar-w: 256px;
   --toc-w: 196px;
   --content-max: 1200px;
+  /* Reading measure for running text. In Inter the ch unit (width of "0") is
+     wider than the average prose character, so 58ch measures ~74 real
+     characters at 16px — the top of the 65-75 comfortable range. */
+  --measure: 58ch;
+
+  /* Type scale. Chrome text used nine ad-hoc sizes between 10px and 12.5px;
+     these three steps replace them. --fs-micro is the floor: nothing smaller. */
+  --fs-micro: 11px;   /* kickers, counts, numbers */
+  --fs-small: 12.5px; /* secondary nav rows, TOC */
+  --fs-base: 14px;    /* primary nav rows, labels */
   --radius: 12px;
   --radius-sm: 8px;
   --radius-lg: 18px;
@@ -25,28 +35,33 @@
   --bg-code: #f2f6f7;
   --border: #e1e8eb;
   --border-strong: #c9d4d8;
+  /* Boundary of a control the user must be able to find (input, button, quiz option).
+     WCAG 1.4.11 wants 3:1 against the adjacent surface; --border stays for dividers. */
+  --border-control: #788b93;
   --text: #0f1f24;
   --text-muted: #51636a;
-  --text-faint: #86979d;
+  --text-faint: #5f7177;
   --link: #0b7a75;
 
   --accent: #0b7a75;          /* deep teal: primary actions, active nav */
   --accent-hover: #08625e;
   --accent-soft: #e3f2f0;
   --accent-ink: #ffffff;      /* text on accent */
-  --highlight: #b86e0a;       /* warm amber: small highlights only */
+  --highlight: #9c5d08;       /* warm amber: small highlights only */
   --highlight-soft: #fbf0dd;
 
   --track-shared: #0b7a75;
   --track-2d: #3f68c9;
-  --track-3d: #c0601c;
+  --track-3d: #ab5417;
   --track-electives: #7656c9;
 
-  --ok: #1d8a5a;   --ok-soft: #e1f3ea;
-  --warn: #a8650b; --warn-soft: #fbf0dd;
-  --bad: #c83e3e;  --bad-soft: #fbe6e6;
-  --info: #2f6fb3; --info-soft: #e4eef8;
-  --purple: #7656c9; --purple-soft: #efe9fb;
+  /* Each foreground is AA (>=4.5:1) both on the page background and on its own
+     soft tint, because every one of them is used as small badge/label text. */
+  --ok: #167048;   --ok-soft: #e1f3ea;
+  --warn: #8a5309; --warn-soft: #fbf0dd;
+  --bad: #ab3030;  --bad-soft: #fbe6e6;
+  --info: #285c96; --info-soft: #e4eef8;
+  --purple: #6344b0; --purple-soft: #efe9fb;
 
   --code-panel: #10272b;      /* hero code window (both themes) */
   --code-panel-bar: #0c1f22;
@@ -64,9 +79,10 @@
   --bg-code: #0e181c;
   --border: #1f3037;
   --border-strong: #2d434b;
+  --border-control: #527380;
   --text: #e3ecee;
   --text-muted: #9cb0b6;
-  --text-faint: #687d84;
+  --text-faint: #768e96;
   --link: #48c9b8;
 
   --accent: #3cc3b0;
@@ -111,6 +127,14 @@ a:hover { text-decoration: underline; }
 img { max-width: 100%; }
 :focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; border-radius: 4px; }
 .sr-only { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }
+/* A focusable .sr-only element (the skip link) must become visible when it is
+   reached by keyboard, or its focus ring is clipped to 1px and it helps nobody. */
+a.sr-only:focus, a.sr-only:focus-visible {
+  position: fixed; top: 10px; left: 10px; z-index: 100;
+  width: auto; height: auto; overflow: visible; clip: auto;
+  padding: 10px 18px; border: 1px solid var(--accent); border-radius: var(--radius);
+  background: var(--bg-elev); color: var(--text); font-weight: 600; box-shadow: var(--shadow-lg);
+}
 
 code, kbd, pre { font-family: var(--font-mono); }
 :not(pre) > code {
@@ -144,12 +168,12 @@ code, kbd, pre { font-family: var(--font-mono); }
 .brand-text { display: flex; flex-direction: column; line-height: 1.1; }
 .brand-name { font: 800 19px/1.1 var(--font-display); letter-spacing: -.02em; }
 .brand-name em { font-style: normal; color: var(--accent); }
-.brand-sub { font-size: 10px; font-weight: 600; letter-spacing: .16em; text-transform: uppercase; color: var(--text-muted); margin-top: 3px; }
+.brand-sub { font-size: var(--fs-micro); font-weight: 600; letter-spacing: .16em; text-transform: uppercase; color: var(--text-muted); margin-top: 3px; }
 
 .header-search { position: relative; flex: 0 1 340px; min-width: 180px; }
 .header-search input {
   width: 100%; height: 42px; padding: 0 52px 0 40px;
-  border: 1px solid var(--border); border-radius: var(--radius); background: var(--bg-soft);
+  border: 1px solid var(--border-control); border-radius: var(--radius); background: var(--bg-soft);
   color: var(--text); font: inherit; font-size: 14.5px; transition: border-color .15s, background .15s, box-shadow .15s;
 }
 .header-search input::placeholder { color: var(--text-faint); }
@@ -157,7 +181,7 @@ code, kbd, pre { font-family: var(--font-mono); }
 .header-search .s-icon { position: absolute; left: 13px; top: 13px; color: var(--text-faint); pointer-events: none; }
 .header-search kbd {
   position: absolute; right: 10px; top: 10px; height: 22px; padding: 0 6px; border-radius: 6px;
-  border: 1px solid var(--border); background: var(--bg-elev); color: var(--text-faint); font-size: 11px; line-height: 20px;
+  border: 1px solid var(--border); background: var(--bg-elev); color: var(--text-faint); font-size: var(--fs-micro); line-height: 20px;
 }
 .search-results {
   position: absolute; left: 0; right: 0; top: calc(100% + 6px); z-index: 60;
@@ -207,7 +231,7 @@ code, kbd, pre { font-family: var(--font-mono); }
   width: max-content; min-width: 300px; max-width: min(480px, calc(100vw - 32px)); padding: 8px; border-radius: var(--radius-lg);
   background: var(--bg-elev); border: 1px solid var(--border); box-shadow: var(--shadow-lg);
 }
-.dd-title { margin: 4px 10px 6px; font-size: 11px; font-weight: 700; letter-spacing: .1em; text-transform: uppercase; color: var(--text-faint); }
+.dd-title { margin: 4px 10px 6px; font-size: var(--fs-micro); font-weight: 700; letter-spacing: .1em; text-transform: uppercase; color: var(--text-faint); }
 .dd-item {
   display: flex; align-items: center; gap: 12px; padding: 9px 10px; border-radius: var(--radius);
   color: var(--text); transition: background .15s;
@@ -235,7 +259,7 @@ code, kbd, pre { font-family: var(--font-mono); }
 :root[data-theme='dark'] .i-moon, :root:not([data-theme='dark']) .i-sun { display: none; }
 .btn {
   display: inline-flex; align-items: center; justify-content: center; gap: 8px; height: 46px; padding: 0 20px;
-  border-radius: var(--radius); border: 1px solid var(--border); background: var(--bg-elev); color: var(--text);
+  border-radius: var(--radius); border: 1px solid var(--border-control); background: var(--bg-elev); color: var(--text);
   font: 650 15px var(--font-sans); white-space: nowrap; cursor: pointer;
   transition: background .15s, border-color .15s, transform .15s, box-shadow .15s;
 }
@@ -279,7 +303,7 @@ code, kbd, pre { font-family: var(--font-mono); }
 .sidebar-search { position: relative; margin-bottom: 12px; }
 .sidebar-search input {
   width: 100%; height: 38px; padding: 0 12px 0 34px;
-  border: 1px solid var(--border); border-radius: var(--radius-sm);
+  border: 1px solid var(--border-control); border-radius: var(--radius-sm);
   background: var(--bg-elev); color: var(--text); font: inherit; font-size: 14px;
 }
 .sidebar-search svg { position: absolute; left: 10px; top: 11px; color: var(--text-faint); }
@@ -294,12 +318,12 @@ code, kbd, pre { font-family: var(--font-mono); }
 .side-stage[open] > summary .chev { transform: rotate(90deg); }
 .stage-chip {
   flex: none; min-width: 30px; height: 22px; padding: 0 6px; border-radius: 6px; display: grid; place-items: center;
-  font-size: 11.5px; font-weight: 700; color: var(--bg-elev); background: var(--track);
+  font-size: var(--fs-micro); font-weight: 700; color: var(--bg-elev); background: var(--track);
 }
 .side-stage .stage-title { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .side-stage-body { padding: 2px 0 8px 10px; margin-left: 14px; border-left: 1px solid var(--border); }
 .side-overview { display: block; font-size: 13.5px; padding: 4px 8px; color: var(--text-muted); border-radius: var(--radius-sm); }
-.side-group { font-size: 11px; text-transform: uppercase; letter-spacing: .06em; color: var(--text-faint); font-weight: 700; padding: 10px 8px 4px; }
+.side-group { font-size: var(--fs-micro); text-transform: uppercase; letter-spacing: .06em; color: var(--text-faint); font-weight: 700; padding: 10px 8px 4px; }
 .side-topic {
   display: flex; align-items: baseline; gap: 8px; padding: 5px 8px; border-radius: var(--radius-sm);
   font-size: 13.5px; line-height: 1.45; color: var(--text-muted);
@@ -308,30 +332,29 @@ code, kbd, pre { font-family: var(--font-mono); }
 .side-topic[aria-current='page'], .side-overview[aria-current='page'] {
   background: var(--accent-soft); color: var(--text); font-weight: 600;
 }
-.side-topic .num { font-variant-numeric: tabular-nums; color: var(--text-faint); flex: none; min-width: 34px; font-size: 12.5px; }
+.side-topic .num { font-variant-numeric: tabular-nums; color: var(--text-faint); flex: none; min-width: 34px; font-size: var(--fs-micro); }
 .side-topic .t { flex: 1; }
 .side-topic .dot {
   flex: none; width: 8px; height: 8px; border-radius: 50%; border: 1.5px solid var(--border-strong); align-self: center;
 }
 .side-topic .dot[data-state='partial'] { border-color: var(--warn); background: linear-gradient(90deg, var(--warn) 50%, transparent 50%); }
 .side-topic .dot[data-state='done'] { border-color: var(--ok); background: var(--ok); }
-.side-topic .mini-badge { font-size: 10px; padding: 0 5px; border-radius: 4px; background: var(--warn-soft); color: var(--warn); font-weight: 600; flex: none; }
+.side-topic .mini-badge { font-size: var(--fs-micro); padding: 0 5px; border-radius: 4px; background: var(--warn-soft); color: var(--warn); font-weight: 600; flex: none; }
 .side-topic .mini-badge.elective { background: var(--purple-soft); color: var(--purple); }
-.side-topic.has-lesson .t::after { content: ' ●'; color: var(--ok); font-size: 9px; vertical-align: middle; }
 .side-empty { font-size: 13px; color: var(--text-faint); padding: 8px; display: none; }
 .sidebar-ref { margin-top: 16px; padding-top: 12px; border-top: 1px solid var(--border); }
 .sidebar-ref a { display: block; font-size: 13.5px; padding: 4px 8px; color: var(--text-muted); border-radius: var(--radius-sm); }
 
 /* ============ TOC ============ */
-.toc-title { font-size: 12px; text-transform: uppercase; letter-spacing: .06em; color: var(--text-muted); font-weight: 700; margin: 0 0 10px; }
+.toc-title { font-size: var(--fs-small); text-transform: uppercase; letter-spacing: .06em; color: var(--text-muted); font-weight: 700; margin: 0 0 10px; }
 .toc ol { list-style: none; margin: 0; padding: 0; }
 .toc li a {
   display: block; padding: 5px 0 5px 10px; border-left: 2px solid var(--border);
-  font-size: 12.5px; line-height: 1.45; color: var(--text-muted);
+  font-size: var(--fs-small); line-height: 1.45; color: var(--text-muted);
 }
 .toc li a:hover { color: var(--text); text-decoration: none; }
 .toc li a.active { color: var(--accent); border-left-color: var(--accent); font-weight: 600; }
-.toc li.sub a { padding-left: 20px; font-size: 12px; display: flex; gap: 6px; }
+.toc li.sub a { padding-left: 20px; font-size: var(--fs-small); display: flex; gap: 6px; }
 .toc li.sub a .tick { margin-left: auto; color: var(--ok); visibility: hidden; }
 .toc li.sub a.done .tick { visibility: visible; }
 .toc-progress { margin-top: 18px; padding: 12px; border: 1px solid var(--border); border-radius: var(--radius); background: var(--bg-elev); font-size: 13px; }
@@ -374,7 +397,29 @@ code, kbd, pre { font-family: var(--font-mono); }
 .lesson-progress .bar { flex: 1; max-width: 260px; }
 
 /* ============ Prose ============ */
-.prose { font-size: 15.5px; line-height: 1.6; }
+.prose { font-size: 16px; line-height: 1.65; }
+
+/* ---- Reading measure ----------------------------------------------------
+   Running text is capped at a comfortable line length; code, tables, figures
+   and the teaching visuals keep the full column so they stay legible.
+   Lesson prose is nested (.prose > .lesson-part > .subtopic > .prose-inner > p),
+   so the cap is applied at the block itself rather than as a child selector. */
+.prose :is(p, ul, ol, blockquote),
+.lesson-head .lede,
+.lp-intro,
+.callout .body,
+.mistake .why,
+.exercise .ex-body { max-width: var(--measure); }
+
+/* Blocks that must keep the full column width. */
+.prose :is(pre, table, figure, img, .code-editor, .code-wrap) { max-width: none; }
+.prose :is(figure, pre, table) :is(p, ul, ol) { max-width: none; }
+.prose .topic-list,
+.subtopic-head,
+.subtopic-end,
+.meta-row,
+.quiz-q .opts,
+.mistake .cols { max-width: none; }
 .prose h2 {
   font-size: 1.5rem; line-height: 1.3; margin: 40px 0 14px; padding-top: 20px; letter-spacing: -.005em;
   border-top: 1px solid var(--border); padding-top: 28px;
@@ -383,8 +428,13 @@ code, kbd, pre { font-family: var(--font-mono); }
 .prose h3 { font-size: 1.2rem; margin: 26px 0 8px; }
 .prose h4 { font-size: 1.02rem; margin: 20px 0 8px; }
 .prose p, .prose ul, .prose ol { margin: 0 0 14px; }
-.prose figure { margin: 18px 0 22px; }
+/* Do NOT use width:fit-content here: the remote Unity screenshots carry no
+   intrinsic dimensions, so a lazy image that has not loaded sizes the figure to
+   nothing and the image never appears. Capping the caption is the safe half of
+   this fix; the figure stays a full-width block. */
+.prose figure { max-width: 100%; margin: 18px 0 22px; }
 .prose figure img { max-width: 100%; height: auto; }
+.prose figcaption { max-width: var(--measure); font-size: 13.5px; color: var(--text-muted); }
 /* Editor screenshots: a frame so a light screenshot does not bleed into a dark page, and the reverse. */
 .prose .unity-shot img { border: 1px solid var(--border); border-radius: 8px; }
 .prose li { margin: 4px 0; }
@@ -392,7 +442,12 @@ code, kbd, pre { font-family: var(--font-mono); }
 .prose strong { font-weight: 650; }
 .prose hr { border: 0; border-top: 1px solid var(--border); margin: 32px 0; }
 
-.prose table { width: 100%; border-collapse: collapse; margin: 0 0 20px; font-size: 14.5px; display: block; overflow-x: auto; }
+/* The wrapper scrolls, not the table: display:block on a <table> removes its
+   table role from the accessibility tree. tabindex comes from the rehype plugin
+   so the scroll area is reachable by keyboard. */
+.prose .table-wrap { overflow-x: auto; margin: 0 0 20px; max-width: none; }
+.prose .table-wrap:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; border-radius: var(--radius-sm); }
+.prose table { width: 100%; border-collapse: collapse; margin: 0; font-size: 14.5px; }
 .prose th, .prose td { text-align: left; padding: 9px 12px; border-bottom: 1px solid var(--border); vertical-align: top; }
 .prose th { font-size: 12.5px; text-transform: uppercase; letter-spacing: .04em; color: var(--text-muted); background: var(--bg-soft); }
 .prose td code { white-space: nowrap; }
@@ -418,6 +473,62 @@ code, kbd, pre { font-family: var(--font-mono); }
 }
 .code-wrap:hover .copy-btn, .copy-btn:focus-visible { opacity: 1; }
 @media (hover: none) { .copy-btn { opacity: 1; } }
+
+/* ============ Lesson content blocks (authored in MDX) ============
+   These class names are used by lesson files and by Subtopic.astro. Without
+   styles they collapsed into run-on text, so each one is given the smallest
+   treatment that makes its structure readable. */
+
+/* Step flow: alternating <span> nodes and <b> connectors.
+   Was rendering as "C# script assetdefinesMonoBehaviour class…". */
+.prose .flow-visual {
+  display: flex; flex-wrap: wrap; align-items: center; gap: 8px 10px;
+  margin: 16px 0 20px; padding: 14px 16px;
+  border: 1px solid var(--border); border-radius: var(--radius); background: var(--bg-elev);
+}
+.prose .flow-visual > span {
+  padding: 5px 11px; border: 1px solid var(--border-strong); border-radius: 99px;
+  background: var(--bg); font-size: 13.5px; font-weight: 600; line-height: 1.4;
+}
+.prose .flow-visual > b {
+  font-size: 11.5px; font-weight: 700; letter-spacing: .06em; text-transform: uppercase;
+  color: var(--accent); white-space: nowrap;
+}
+
+/* Inline flow sentence: plain text with <span> separators or asides. */
+.prose :is(.lesson-flow, .debug-flow) {
+  margin: 16px 0 20px; padding: 12px 16px;
+  border-inline-start: 3px solid var(--accent); border-radius: 0 var(--radius-sm) var(--radius-sm) 0;
+  background: var(--bg-soft); font-size: 14.5px; line-height: 1.6;
+}
+.prose :is(.lesson-flow, .debug-flow) > span { color: var(--accent); font-weight: 650; }
+
+/* Side-by-side comparison: each child <div> is one option. */
+.prose .compare-visual {
+  display: grid; grid-template-columns: repeat(auto-fit, minmax(240px, 1fr)); gap: 12px;
+  margin: 16px 0 20px;
+}
+.prose .compare-visual > div {
+  display: flex; flex-direction: column; gap: 6px; min-width: 0;
+  padding: 14px 16px; border: 1px solid var(--border); border-radius: var(--radius); background: var(--bg-elev);
+}
+.prose .compare-visual > div > strong { font-size: 14.5px; }
+.prose .compare-visual > div > p { margin: 0; max-width: none; font-size: 13.5px; color: var(--text-muted); }
+.prose .compare-visual > div > code { align-self: flex-start; font-size: 12.5px; }
+
+/* Reference footers: "Unity 6.3 API references: A · B · C". */
+.prose :is(.api-refs, .official-refs, .source-note) {
+  margin: 14px 0 20px; padding-top: 10px; border-top: 1px solid var(--border);
+  font-size: 13px; line-height: 1.6; color: var(--text-muted);
+}
+.prose :is(.api-refs, .official-refs, .source-note) a { overflow-wrap: anywhere; }
+
+/* Version note, emitted by Subtopic.astro and by lesson files. */
+.prose .version-note, .subtopic > .version-note {
+  margin: 0 0 14px; padding: 8px 12px; border-radius: var(--radius-sm);
+  background: var(--warn-soft); color: var(--text); font-size: 13.5px; line-height: 1.55;
+}
+.prose .version-note > strong, .subtopic > .version-note > strong { color: var(--warn); margin-right: 4px; }
 
 /* ============ Callouts ============ */
 .callout {
@@ -448,7 +559,7 @@ code, kbd, pre { font-family: var(--font-mono); }
 .subtopic-head :is(h3, h4) a { color: inherit; }
 .mark-done {
   display: inline-flex; align-items: center; gap: 8px; height: 32px; padding: 0 12px; border-radius: 99px;
-  border: 1px solid var(--border); background: var(--bg); font-size: 13px; color: var(--text-muted); cursor: pointer; user-select: none; white-space: nowrap;
+  border: 1px solid var(--border-control); background: var(--bg); font-size: 13px; color: var(--text-muted); cursor: pointer; user-select: none; white-space: nowrap;
 }
 .mark-done input { accent-color: var(--ok); width: 15px; height: 15px; margin: 0; }
 .mark-done:has(input:checked) { border-color: var(--ok); color: var(--ok); background: var(--ok-soft); }
@@ -535,7 +646,7 @@ code, kbd, pre { font-family: var(--font-mono); }
 .quiz-q > p.q { font-weight: 650; margin: 0 0 12px; }
 .quiz-q .opts { display: grid; gap: 8px; }
 .quiz-q button.opt {
-  text-align: left; padding: 10px 14px; border-radius: var(--radius-sm); border: 1px solid var(--border);
+  text-align: left; padding: 10px 14px; border-radius: var(--radius-sm); border: 1px solid var(--border-control);
   background: var(--bg); color: var(--text); font: inherit; font-size: 14.5px; cursor: pointer;
   min-width: 0; overflow-wrap: anywhere;
 }
@@ -583,14 +694,18 @@ code, kbd, pre { font-family: var(--font-mono); }
 .drawer-always .sidebar {
   position: fixed; top: var(--header-h); left: 0; z-index: 40;
   width: min(320px, 86vw); height: calc(100dvh - var(--header-h));
-  transform: translateX(-100%); transition: transform .22s ease, visibility .22s;
+  transform: translateX(-100%); transition: transform .22s ease, visibility 0s linear .22s;
   visibility: hidden; background: var(--bg-elev); box-shadow: var(--shadow-lg);
 }
-.drawer-always.nav-open .sidebar { transform: none; visibility: visible; }
+.drawer-always.nav-open .sidebar { transform: none; visibility: visible; transition: transform .22s ease, visibility 0s; }
 .drawer-always.nav-open .overlay {
   display: block; position: fixed; inset: var(--header-h) 0 0; z-index: 39;
   background: color-mix(in srgb, var(--text) 35%, transparent);
 }
+
+/* The drawer is modal: hold the page still behind it instead of letting the
+   lesson scroll under the open panel. */
+body.nav-open { overflow: hidden; }
 
 /* ============ Responsive ============ */
 @media (max-width: 1599px) {
@@ -622,10 +737,10 @@ code, kbd, pre { font-family: var(--font-mono); }
   .sidebar {
     position: fixed; top: var(--header-h); left: 0; z-index: 40;
     width: min(320px, 86vw); height: calc(100dvh - var(--header-h));
-    transform: translateX(-100%); transition: transform .22s ease, visibility .22s;
+    transform: translateX(-100%); transition: transform .22s ease, visibility 0s linear .22s;
     visibility: hidden; background: var(--bg-elev); box-shadow: var(--shadow-lg);
   }
-  body.nav-open .sidebar { transform: none; visibility: visible; }
+  body.nav-open .sidebar { transform: none; visibility: visible; transition: transform .22s ease, visibility 0s; }
   body.nav-open .overlay {
     display: block; position: fixed; inset: var(--header-h) 0 0; z-index: 39;
     background: color-mix(in srgb, var(--text) 35%, transparent);
@@ -666,14 +781,14 @@ code, kbd, pre { font-family: var(--font-mono); }
 :root[data-unity='6'] .only-u2022, :root[data-unity='2022'] .only-u6 { display: none; }
 
 /* ============ Sidebar: course links (drawer only) + labels ============ */
-.side-label { font-size: 11px; text-transform: uppercase; letter-spacing: .08em; color: var(--text-faint); font-weight: 700; padding: 4px 8px 8px; }
+.side-label { font-size: var(--fs-micro); text-transform: uppercase; letter-spacing: .08em; color: var(--text-faint); font-weight: 700; padding: 4px 8px 8px; }
 .side-courses { margin-bottom: 14px; padding-bottom: 12px; border-bottom: 1px solid var(--border); }
 .side-course { display: flex; align-items: center; gap: 8px; padding: 7px 8px; border-radius: var(--radius-sm); font-size: 14.5px; font-weight: 500; color: var(--text); }
 .side-course:hover { background: var(--bg-soft); text-decoration: none; }
 .side-course.is-soon { color: var(--text-faint); cursor: not-allowed; }
 .side-course.is-soon:hover { background: transparent; }
 .soon-pill, .chip-soon {
-  margin-left: auto; font-size: 10.5px; font-weight: 700; letter-spacing: .04em; text-transform: uppercase;
+  margin-left: auto; font-size: var(--fs-micro); font-weight: 700; letter-spacing: .04em; text-transform: uppercase;
   padding: 2px 8px; border-radius: 99px; background: var(--highlight-soft); color: var(--highlight);
 }
 .side-stage > summary .stage-title { font-weight: 600; }
@@ -690,7 +805,7 @@ code, kbd, pre { font-family: var(--font-mono); }
 
 /* ============ Drawer navigation groups (small screens) ============ */
 .side-course[aria-current='page'], .side-course.is-active { color: var(--accent); font-weight: 650; }
-.side-course-sub { margin-left: auto; font-size: 12px; font-weight: 500; color: var(--text-faint); }
+.side-course-sub { margin-left: auto; font-size: var(--fs-small); font-weight: 500; color: var(--text-faint); }
 .side-nav-group > summary { list-style: none; cursor: pointer; }
 .side-nav-group > summary::-webkit-details-marker { display: none; }
 .side-nav-group > summary .chev { margin-left: auto; color: var(--text-faint); transition: transform .15s; }
@@ -737,14 +852,14 @@ code, kbd, pre { font-family: var(--font-mono); }
 .lesson-part { margin: 8px 0 34px; scroll-margin-top: calc(var(--header-h) + 16px); }
 .lesson-part + .lesson-part { padding-top: 26px; border-top: 1px dashed var(--border-strong); }
 .lesson-part-head { margin: 0 0 4px; }
-.lp-kicker { display: block; font-size: 11px; font-weight: 700; letter-spacing: .12em; text-transform: uppercase; color: var(--accent); }
+.lp-kicker { display: block; font-size: var(--fs-micro); font-weight: 700; letter-spacing: .12em; text-transform: uppercase; color: var(--accent); }
 .prose h3.lp-title { margin: 4px 0 4px; font: 800 1.3rem/1.3 var(--font-display); letter-spacing: -.015em; }
 .lp-intro { margin: 0 0 8px; color: var(--text-muted); }
 .toc li.part a { padding-top: 8px; font-weight: 650; color: var(--text); font-size: 13px; }
-.toc li.part a .n { display: block; font-size: 10.5px; font-weight: 700; letter-spacing: .08em; text-transform: uppercase; color: var(--accent); }
+.toc li.part a .n { display: block; font-size: var(--fs-micro); font-weight: 700; letter-spacing: .08em; text-transform: uppercase; color: var(--accent); }
 .toc li.sub2 a { padding-left: 32px; }
 .placeholder-part { margin: 18px 0 8px; font-weight: 650; }
-.placeholder-part span { margin-right: 6px; font-size: 11px; font-weight: 700; letter-spacing: .1em; text-transform: uppercase; color: var(--accent); }
+.placeholder-part span { margin-right: 6px; font-size: var(--fs-micro); font-weight: 700; letter-spacing: .1em; text-transform: uppercase; color: var(--accent); }
 .placeholder-part small { display: block; font-weight: 400; font-size: 13px; color: var(--text-muted); }
 
 /* ============ Subtopic: opt-in flat "textbook" layout (<Subtopic flat>) ============ */
@@ -760,7 +875,7 @@ code, kbd, pre { font-family: var(--font-mono); }
 .prose code, .prose pre { font-variant-ligatures: none; font-feature-settings: "liga" 0, "calt" 0; }
 
 /* ============ Chapter-style lesson header (opt-in via lesson `level`) ============ */
-.lesson-chapter { margin: 0 0 6px; font-size: 11px; font-weight: 700; letter-spacing: .12em; text-transform: uppercase; color: var(--text-muted); }
+.lesson-chapter { margin: 0 0 6px; font-size: var(--fs-micro); font-weight: 700; letter-spacing: .12em; text-transform: uppercase; color: var(--text-muted); }
 .badge.level { background: var(--ok-soft); color: var(--ok); }
 .badge.level-intermediate { background: var(--info-soft); color: var(--info); }
 .badge.level-advanced { background: var(--purple-soft); color: var(--purple); }
@@ -768,11 +883,11 @@ code, kbd, pre { font-family: var(--font-mono); }
 /* ============ Lesson pages with the course "classroom" sidebar ============ */
 /* Hiding the classroom sidebar on wide screens gives its column back to the lesson. */
 @media (min-width: 1280px) {
-  body.cs-collapsed .docs.has-classroom { grid-template-columns: minmax(0, 1fr) var(--toc-w); }
-  body.cs-collapsed .docs.has-classroom.docs--no-toc { grid-template-columns: minmax(0, 1fr); }
+  :root.cs-collapsed .docs.has-classroom { grid-template-columns: minmax(0, 1fr) var(--toc-w); }
+  :root.cs-collapsed .docs.has-classroom.docs--no-toc { grid-template-columns: minmax(0, 1fr); }
 }
 @media (min-width: 1200px) and (max-width: 1279px) {
-  body.cs-collapsed .docs.has-classroom { grid-template-columns: minmax(0, 1fr); }
+  :root.cs-collapsed .docs.has-classroom { grid-template-columns: minmax(0, 1fr); }
 }
 
 /* ============ Course lessons (Fundamentals): width + compact spacing ============ */
@@ -780,15 +895,11 @@ code, kbd, pre { font-family: var(--font-mono); }
    width (code, tables, cards), while running text keeps a comfortable line length. */
 .docs.has-classroom .content-inner { max-width: var(--content-max); transition: max-width .2s ease; }
 @media (min-width: 1200px) {
-  body.cs-collapsed .docs.has-classroom .content-inner { max-width: 1200px; }
-  body.cs-collapsed .docs.has-classroom .content { padding-left: 22px; }
-  body.cs-collapsed .docs.has-classroom .prose > p,
-  body.cs-collapsed .docs.has-classroom .prose > ul,
-  body.cs-collapsed .docs.has-classroom .prose > ol,
-  body.cs-collapsed .docs.has-classroom .lesson-head .lede,
-  body.cs-collapsed .docs.has-classroom .lb-body,
-  body.cs-collapsed .docs.has-classroom .lp-intro { max-width: 78ch; }
+  :root.cs-collapsed .docs.has-classroom .content-inner { max-width: 1200px; }
+  :root.cs-collapsed .docs.has-classroom .content { padding-left: 22px; }
 }
+/* .lb-body is a running-text block like .lede, so it follows the same measure. */
+.prose .lb-body { max-width: var(--measure); }
 
 /* Compact lesson header */
 .docs.has-classroom .content { padding-top: 26px; }
@@ -819,15 +930,9 @@ code, kbd, pre { font-family: var(--font-mono); }
    uses the full width there too, with the same comfortable line length for text. */
 @media (max-width: 1199px) {
   .docs.has-classroom .content-inner { max-width: 1200px; }
-  .docs.has-classroom .prose > p,
-  .docs.has-classroom .prose > ul,
-  .docs.has-classroom .prose > ol,
-  .docs.has-classroom .lesson-head .lede,
-  .docs.has-classroom .lb-body,
-  .docs.has-classroom .lp-intro { max-width: 78ch; }
 }
 /* The "What you'll learn" card is one box: its list must span the same width as its
-   heading (it is exempt from the 78ch line-length cap applied to plain lists). */
+   heading (it is exempt from the line-length cap applied to plain lists). */
 .docs.has-classroom .prose h2#what-youll-learn,
 .docs.has-classroom .prose h2#what-youll-learn + ul { max-width: none; }
 

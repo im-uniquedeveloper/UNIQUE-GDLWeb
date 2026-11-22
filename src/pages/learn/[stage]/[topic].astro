@@ -126,15 +126,15 @@ const url = topicUrl(stage, topic);
   <div class="lesson-head" data-lesson-url={url} data-lesson-title={`${topic.num} ${topic.title}`}>
     {chapterView ? (
       <nav class="crumbs" aria-label="Breadcrumb">
-        <a href="/">Home</a><span>›</span>
-        <a href={chapterView.course.url}>{chapterView.course.navLabel}</a><span>›</span>
-        <a href={`${chapterView.course.url}#chapter-${chapterView.num}`}>Chapter {String(chapterView.num).padStart(2, '0')}</a><span>›</span>
+        <a href="/">Home</a><span aria-hidden="true">›</span>
+        <a href={chapterView.course.url}>{chapterView.course.navLabel}</a><span aria-hidden="true">›</span>
+        <a href={`${chapterView.course.url}#chapter-${chapterView.num}`}>Chapter {String(chapterView.num).padStart(2, '0')}</a><span aria-hidden="true">›</span>
         <span>{topic.num}</span>
       </nav>
     ) : (
       <nav class="crumbs" aria-label="Breadcrumb">
-        <a href="/">Roadmap</a><span>›</span>
-        <a href={stageUrl(stage)}>{stageName(stage)}: {stage.title}</a><span>›</span>
+        <a href="/">Roadmap</a><span aria-hidden="true">›</span>
+        <a href={stageUrl(stage)}>{stageName(stage)}: {stage.title}</a><span aria-hidden="true">›</span>
         <span>{topic.num}</span>
       </nav>
     )}
@@ -149,8 +149,15 @@ const url = topicUrl(stage, topic);
       <Badge kind={topic.priority} />
       {topic.markers.map((m) => <Badge kind={m} />)}
       {parts.length > 0 && !progressByPart && <span class="badge time">{parts.length} parts</span>}
-      <span class="badge time">{progressGroups.length} {progressByPart ? 'sections' : 'subtopics'}</span>
-      {lesson && <span class="badge time">⏱ ~{lesson.data.minutes} min</span>}
+      {/* One expression, not two: whitespace between adjacent expressions is
+          dropped, which rendered this badge as "3sections". */}
+      <span class="badge time">{`${progressGroups.length} ${progressByPart ? 'sections' : 'subtopics'}`}</span>
+      {lesson && (
+        <span class="badge time">
+          <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="13" r="8"/><path d="M12 9.5V13l2.5 2M9 2h6"/></svg>
+          ~{lesson.data.minutes} min
+        </span>
+      )}
     </div>
     {before.length > 0 && (
       <div class="before-box">

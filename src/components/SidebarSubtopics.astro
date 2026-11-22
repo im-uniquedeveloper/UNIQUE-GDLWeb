@@ -8,8 +8,11 @@ const { topic, url, id, open, groups = [] } = Astro.props;
   {groups.length ? groups.map((group) => (
     <li><a href={`${url}#${group.id}`} data-sidebar-subtopic data-reader-group={group.id}
       data-reader-slugs={group.subtopics.join(',')} data-progress-refs={group.subs.map((sub) => sub.id).join(',')}
-      aria-label={`${group.title}, section ${group.num}; tracks ${group.subs.length} roadmap objectives`}>
+      aria-describedby={`${id}-desc-${group.num}`}>
       <span>{topic.num}.{group.num}</span><span>{group.title}</span><span class="sub-check" aria-hidden="true">✓</span>
+      {/* The accessible name stays the visible text, so speech control can match
+          what the user reads out; the extra detail becomes a description. */}
+      <span class="sr-only" id={`${id}-desc-${group.num}`}>Section {group.num}, covering {group.subs.length} roadmap objectives</span>
       <span class="sr-only" data-sidebar-subtopic-status>Not completed</span>
     </a></li>
   )) : topic.subtopics.map((sub) => (
@@ -24,7 +27,7 @@ const { topic, url, id, open, groups = [] } = Astro.props;
 <style>
   .sidebar-subtopics { list-style: none; margin: 0 0 .3rem 12px; padding: 0 0 0 6px; border-inline-start: 1px solid var(--border); }
   .sidebar-subtopics[hidden] { display: none; }
-  a { display: grid; grid-template-columns: auto 1fr auto; gap: 6px; padding: 6px 5px; color: var(--text-muted); font-size: .75rem; line-height: 1.4; border-radius: 5px; }
+  a { display: grid; grid-template-columns: auto 1fr auto; gap: 6px; padding: 6px 5px; color: var(--text-muted); font-size: var(--fs-small); line-height: 1.4; border-radius: 5px; }
   a:is(:hover, [aria-current="location"]) { background: var(--accent-soft); color: var(--text); }
   a:focus-visible { outline: 2px solid var(--accent); outline-offset: 1px; }
   .sub-check { visibility: hidden; color: var(--ok); }
