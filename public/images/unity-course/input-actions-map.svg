@@ -1,0 +1,27 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 960 310" role="img" aria-labelledby="title desc">
+  <title id="title">Input actions connect devices to game intent</title>
+  <desc id="desc">Keyboard, gamepad, and touch controls bind to Move or Jump actions inside Gameplay and UI maps, then a script reads those actions.</desc>
+  <rect width="960" height="310" rx="18" fill="#f3f8f6"/>
+  <g font-family="Arial, sans-serif" fill="#182b27">
+    <text x="30" y="42" font-size="19" font-weight="700">Describe player intent once; bind it to different controls</text>
+    <text x="30" y="68" font-size="13" fill="#536a62">Educational diagram — not a screenshot of the Input Actions Editor.</text>
+    <g stroke="#c9d9d2" stroke-width="2" fill="#fff">
+      <rect x="30" y="104" width="155" height="52" rx="12"/><rect x="30" y="174" width="155" height="52" rx="12"/><rect x="30" y="244" width="155" height="42" rx="12"/>
+      <rect x="300" y="120" width="170" height="78" rx="12"/><rect x="300" y="215" width="170" height="60" rx="12"/>
+      <rect x="570" y="112" width="160" height="68" rx="12"/><rect x="570" y="202" width="160" height="68" rx="12"/>
+      <rect x="800" y="146" width="130" height="90" rx="12"/>
+    </g>
+    <g font-size="14" text-anchor="middle">
+      <text x="107" y="136">Keyboard / WASD</text><text x="107" y="206">Gamepad / Stick</text><text x="107" y="270">Touch controls</text>
+      <text x="385" y="152" font-weight="700">Move / Jump</text><text x="385" y="177" font-size="12" fill="#536a62">Actions + Bindings</text>
+      <text x="385" y="251" font-weight="700">UI / Navigate</text>
+      <text x="650" y="153" font-weight="700">Gameplay Map</text><text x="650" y="243" font-weight="700">UI Map</text>
+      <text x="865" y="182" font-weight="700">C# script</text><text x="865" y="207" font-size="12" fill="#536a62">Read values or</text><text x="865" y="224" font-size="12" fill="#536a62">handle callbacks</text>
+    </g>
+    <g stroke="#16845e" stroke-width="3" fill="none">
+      <path d="M185 130H265V145H300"/><path d="M185 200H260V165H300"/><path d="M185 264H245V185H300"/><path d="M470 158H570"/><path d="M730 147H800"/><path d="M730 236H770V213H800"/>
+    </g>
+    <g fill="#16845e"><path d="M300 145l-9-6v12z"/><path d="M300 165l-9-6v12z"/><path d="M300 185l-9-6v12z"/><path d="M570 158l-9-6v12z"/><path d="M800 147l-9-6v12z"/><path d="M800 213l-9-6v12z"/></g>
+    <text x="30" y="300" font-size="12" fill="#536a62">A composite such as WASD combines four keys into one Vector2 Move value.</text>
+  </g>
+</svg>

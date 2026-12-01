@@ -1,0 +1,75 @@
+---
+interface Props {
+  kind:
+    | 'tuple-values' | 'deconstruct' | 'tuple-choice'
+    | 'extension-call' | 'transform-extension'
+    | 'equality' | 'dictionary-lookup' | 'mutable-key'
+    | 'compatibility-stack' | 'compatibility-check' | 'unsupported-boundary'
+    | 'record-serialization' | 'syntax-alternatives' | 'compatibility-workflow';
+  title: string;
+  caption?: string;
+}
+const { kind, title, caption } = Astro.props;
+const diagrams = {
+  'tuple-values': { label: 'A tuple groups related values in one lightweight value', lanes: [{ title: 'Named tuple · (Name, Health)', tone: 'success', steps: ['Name · "Hero"', 'Health · 100'] }], note: 'Element names are compile-time names for readable access; the tuple stores the ordered values.' },
+  deconstruct: { label: 'Read tuple positions into separate variables', steps: ['tuple result', 'deconstruction', 'name = "Hero"', 'health = 100'], note: 'A discard (_) receives a value you do not need.' },
+  'tuple-choice': { label: 'Choose the smallest model that communicates the data', lanes: [{ title: 'Tuple', tone: 'success', steps: ['temporary result', 'few related values'] }, { title: 'Class or struct', tone: 'warning', steps: ['named domain concept', 'reused / serialized data'] }] },
+  'extension-call': { label: 'Extension syntax is a compiler-supported call form', lanes: [{ title: 'Instance-style spelling', tone: 'success', steps: ['text.IsLongName()', 'static extension method', 'IsLongName(text)'] }, { title: 'Requirements', tone: 'warning', steps: ['static class + method', 'this on first parameter', 'namespace in scope'] }], note: 'The original type is unchanged; the method is still static.' },
+  'transform-extension': { label: 'Reusable helper operates on the supplied Transform', steps: ['Transform receiver', 'ResetLocalTransform()', 'local position = zero', 'local rotation = identity', 'local scale = one'], note: 'Local values are relative to the parent. This does not reset world position or rotation.' },
+  equality: { label: 'Identity and logical value equality answer different questions', lanes: [{ title: 'Same reference', tone: 'success', steps: ['variable A', 'same object', 'variable B'] }, { title: 'Equal data', tone: 'warning', steps: ['GridPosition(2, 3)', 'same X and Y', 'GridPosition(2, 3)'] }], note: 'A type decides what Equals means. For a grid key, compare coordinate values.' },
+  'dictionary-lookup': { label: 'Simplified hash-table lookup', steps: ['key', 'GetHashCode()', 'candidate bucket', 'Equals(key)', 'matching value'], note: 'Hash codes narrow the search; equality confirms a match. Collisions are allowed.' },
+  'mutable-key': { label: 'Changing a key after insertion can make it hard to find', steps: ['key data = (2, 3)', 'insert into dictionary', 'change key data', 'new hash / equality state', 'lookup may fail'], note: 'Prefer immutable equality-relevant key data.' },
+  'compatibility-stack': { label: 'Several independent compatibility choices', lanes: [{ title: 'Compilation language', tone: 'success', steps: ['C# compiler', 'C# language version', 'syntax accepted'] }, { title: 'Execution and libraries', tone: 'warning', steps: ['API compatibility profile', 'Mono or IL2CPP backend', 'platform behavior'] }], note: 'A supported syntax version does not promise every library API or every feature implementation.' },
+  'compatibility-check': { label: 'Unity documentation findings', lanes: [{ title: '2022.3 LTS', tone: 'success', steps: ['Roslyn', 'C# 9.0', 'documented feature exceptions'] }, { title: 'Unity 6.0', tone: 'success', steps: ['Roslyn', 'C# 9.0', 'documented feature exceptions'] }, { title: 'Unity 6.3 LTS', tone: 'success', steps: ['Roslyn', 'C# 9.0', 'documented feature exceptions'] }] },
+  'unsupported-boundary': { label: 'C# 9 baseline still has documented exceptions', lanes: [{ title: 'C# 9 syntax commonly available', tone: 'success', steps: ['tuples', 'extension methods', 'pattern matching'] }, { title: 'Unity documents as unsupported', tone: 'warning', steps: ['init-only setters', 'covariant returns', 'module initializers', 'localsinit suppression', 'extensible calling conventions'] }] },
+  'record-serialization': { label: 'Language feature support and Unity data serialization are separate', lanes: [{ title: 'Record use', tone: 'warning', steps: ['C# 9 record syntax', 'IsExternalInit caveat', 'compile compatibility varies'] }, { title: 'Unity serialized data', tone: 'success', steps: ['supported class / struct', 'serializable fields', 'Inspector and asset workflow'] }], note: 'Unity documents that its built-in serialization system does not support records as serialized types. This says nothing universal about external serializers.' },
+  'syntax-alternatives': { label: 'Newer syntax can often be expressed with older C# syntax', lanes: [{ title: 'C# 10 file-scoped namespace', tone: 'warning', steps: ['namespace A.B;', 'one less brace level'] }, { title: 'C# 9 block namespace', tone: 'success', steps: ['namespace A.B { ... }', 'supported syntax'] }, { title: 'C# 10 global using', tone: 'warning', steps: ['global using System;'] }, { title: 'C# 9 ordinary using', tone: 'success', steps: ['using System;', 'repeat per file'] }] },
+  'compatibility-workflow': { label: 'Diagnose a modern tutorial feature before adapting it', steps: ['read compiler error', 'identify feature', 'find its C# version', 'check Unity docs', 'rewrite compatible syntax', 'compile in target Unity'], note: 'Do not treat changing compiler flags as a routine fix; validate the editor and target platforms.' },
+} as const;
+const diagram = diagrams[kind];
+---
+<figure class="lf-visual" aria-label={title}>
+  <figcaption>{title}</figcaption>
+  <div class="lf-label">{diagram.label}</div>
+  {'lanes' in diagram ? (
+    <div class="lf-lanes">
+      {diagram.lanes.map((lane) => (
+        <div class:list={['lf-lane', `is-${lane.tone}`]}>
+          <strong>{lane.title}</strong>
+          <div class="lf-flow">
+            {lane.steps.map((step, index) => (
+              <>
+                <span class="lf-node">{step}</span>
+                {index < lane.steps.length - 1 && <span class="lf-arrow" aria-hidden="true">→</span>}
+              </>
+            ))}
+          </div>
+        </div>
+      ))}
+    </div>
+  ) : (
+    <div class="lf-flow">
+      {diagram.steps.map((step, index) => (
+        <>
+          <span class="lf-node">{step}</span>
+          {index < diagram.steps.length - 1 && <span class="lf-arrow" aria-hidden="true">→</span>}
+        </>
+      ))}
+    </div>
+  )}
+  {(('note' in diagram && diagram.note) || caption) && <p class="lf-note">{caption ?? ('note' in diagram ? diagram.note : '')}</p>}
+</figure>
+
+<style>
+  .lf-visual{margin:1rem 0 1.35rem;padding:1rem 1.1rem;border:1px solid var(--border);border-radius:12px;background:var(--bg-soft);color:var(--text);min-width:0}
+  .lf-visual figcaption{margin:0 0 .5rem;font-size:1rem;font-weight:700;line-height:1.35}
+  .lf-label{margin-bottom:.7rem;color:var(--text-muted);font-size:.75rem;font-weight:700;letter-spacing:.07em;text-transform:uppercase}
+  .lf-lanes{display:grid;gap:.65rem}.lf-lane{padding:.7rem;border:1px solid var(--border);border-radius:9px;background:var(--surface)}
+  .lf-lane>strong{display:block;margin-bottom:.55rem;font-size:.84rem}.is-success>strong{color:var(--ok,#238563)}.is-warning>strong{color:var(--warn,#b67320)}
+  .lf-flow{display:flex;align-items:stretch;justify-content:center;gap:.4rem;min-width:0}.lf-lane .lf-flow{justify-content:flex-start}
+  .lf-node{display:flex;align-items:center;justify-content:center;flex:1 1 0;min-width:0;min-height:44px;padding:.55rem .65rem;border:1px solid color-mix(in srgb,var(--accent) 34%,var(--border));border-radius:8px;background:var(--bg);font-size:.8rem;line-height:1.35;text-align:center;overflow-wrap:anywhere}
+  .lf-arrow{align-self:center;flex:0 0 auto;color:var(--accent);font-size:1rem;font-weight:800}
+  .lf-note{margin:.7rem 0 0!important;color:var(--text-muted);font-size:.8rem;line-height:1.5}
+  @media(max-width:760px){.lf-visual{padding:.85rem}.lf-flow{flex-wrap:wrap;justify-content:flex-start}.lf-node{flex:1 1 110px}.lf-arrow{display:none}.lf-lane .lf-flow{gap:.35rem}}
+  @media(prefers-reduced-motion:reduce){.lf-visual *{scroll-behavior:auto!important}}
+</style>

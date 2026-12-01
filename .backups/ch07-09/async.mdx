@@ -1,0 +1,202 @@
+---
+topic: stage-04-scripting/async
+minutes: 26
+description: Learn Unity 6 Awaitable operations, thread switching, cancellation, and compatibility limits.
+level: beginner
+---
+
+import Part from '../../../components/Part.astro';
+import Subtopic from '../../../components/Subtopic.astro';
+import Def from '../../../components/lesson/Def.astro';
+import Points from '../../../components/lesson/Points.astro';
+import Code from '../../../components/lesson/Code.astro';
+import Mistake from '../../../components/Mistake.astro';
+import Exercise from '../../../components/Exercise.astro';
+
+<Part topic="stage-04-scripting/async" n={1}>
+<Subtopic id="stage-04-scripting/async/awaitable" flat>
+
+<Def>`Awaitable` is Unity's awaitable type for asynchronous work. `await` pauses the method until the operation completes, then continues at a Unity-defined point.</Def>
+
+<figure class="unity-shot">
+  <img src="/images/unity-course/chapter-09/awaitable-threading.svg" alt="Awaitable suspends a method, then Unity can resume it on a later frame or switch work between a background thread and the main thread." loading="lazy" />
+  <figcaption>Thread and continuation flow (educational diagram; not a complete Unity Player Loop).</figcaption>
+</figure>
+
+<Points title="Key points">
+
+- `Awaitable.NextFrameAsync()` resumes on a later frame; `WaitForSecondsAsync()` waits for a duration.
+- `Awaitable.FromAsyncOperation()` adapts an existing `AsyncOperation` so it can be awaited.
+- `BackgroundThreadAsync()` and `MainThreadAsync()` switch execution context; Unity APIs that require the main thread must be called there.
+- `Awaitable` instances are pooled and are generally single-consumption: do not await the same instance more than once.
+
+</Points>
+
+### Switch threads only for work that can leave Unity's main thread
+
+<Code kind="unity" title="ThreadSwitchExample.cs">
+
+```csharp
+using UnityEngine;
+
+public class ThreadSwitchExample : MonoBehaviour
+{
+    public async Awaitable Calculate()
+    {
+        await Awaitable.BackgroundThreadAsync();
+        int result = 20 + 22; // Replace with pure, thread-safe computation.
+
+        await Awaitable.MainThreadAsync();
+        Debug.Log($"Result: {result}", this);
+    }
+}
+```
+
+</Code>
+
+Keep Unity object access and Unity API calls on the main thread. Moving a tiny calculation to a worker is usually unnecessary; use this pattern only when the work is safe to run there.
+
+<Code kind="unity" title="LoadSceneWithAwaitable.cs">
+
+```csharp
+using UnityEngine;
+using UnityEngine.SceneManagement;
+
+public class LoadSceneWithAwaitable : MonoBehaviour
+{
+    public async Awaitable LoadLevel(string sceneName)
+    {
+        AsyncOperation operation = SceneManager.LoadSceneAsync(sceneName);
+        if (operation == null)
+        {
+            Debug.LogError($"Could not start loading {sceneName}.", this);
+            return;
+        }
+
+        await Awaitable.FromAsyncOperation(operation);
+        Debug.Log($"Loaded {sceneName}", this);
+    }
+}
+```
+
+</Code>
+
+**Try it:** Add the script to a GameObject and add the named scene to the build profile. Call `LoadLevel("Level01")` with `await` from another Unity 6 async method; await the returned operation rather than binding it directly to a Unity UI Button.
+
+**Expected result:** The method continues after the asynchronous scene operation completes. This code does not add the scene to the build profile.
+
+<Mistake n={1} title="Using Unity APIs from a worker thread">
+  <div slot="wrong">Move to `BackgroundThreadAsync()` and change a GameObject or call `Debug.Log` there.</div>
+  <div slot="right">Use background threads for thread-safe computation or I/O; switch back with `MainThreadAsync()` before accessing Unity objects or APIs.</div>
+</Mistake>
+
+<p class="source-note">Unity 6.3 reference: <a href="https://docs.unity.com/en-us/engine/6000.3/script-reference/unityengine/awaitable" target="_blank" rel="noopener">Awaitable API</a> · <a href="https://docs.unity.com/en-us/engine/6000.3/script-reference/unityengine/awaitable/fromasyncoperation" target="_blank" rel="noopener">FromAsyncOperation</a>.</p>
+
+</Subtopic>
+</Part>
+
+<Part topic="stage-04-scripting/async" n={2}>
+<Subtopic id="stage-04-scripting/async/cancellation" flat>
+
+<Def>Cancellation tells an asynchronous operation that its result is no longer needed. A `MonoBehaviour`'s `destroyCancellationToken` is canceled when that behaviour is destroyed.</Def>
+
+<figure class="unity-shot">
+  <img src="/images/unity-course/chapter-09/awaitable-cancellation.svg" alt="Cancellation flow: capture the destruction token, await an operation, receive cancellation when the owner is destroyed, and handle it safely." loading="lazy" />
+  <figcaption>Cancel work when its owning object no longer exists.</figcaption>
+</figure>
+
+<Code kind="unity" title="CancelableDelay.cs">
+
+```csharp
+using System;
+using System.Threading;
+using UnityEngine;
+
+public class CancelableDelay : MonoBehaviour
+{
+    private void Start()
+    {
+        _ = RunDelay();
+    }
+
+    private async Awaitable RunDelay()
+    {
+        CancellationToken token = destroyCancellationToken;
+
+        try
+        {
+            Debug.Log("Waiting", this);
+            await Awaitable.WaitForSecondsAsync(5f, token);
+            Debug.Log("Wait finished", this);
+        }
+        catch (OperationCanceledException)
+        {
+            // The owning component was destroyed before the wait finished.
+        }
+    }
+}
+```
+
+</Code>
+
+**Try it:** Attach to an active object and enter Play Mode. Destroy the object before the wait finishes.
+
+**Expected result:** The operation is canceled and the normal completion message does not appear. Test the normal path by leaving the object alive.
+
+<Mistake n={2} title="Reading the token after destruction">
+  <div slot="wrong">Wait until an object is being destroyed, then try to access its destruction token.</div>
+  <div slot="right">Capture `destroyCancellationToken` while the component is alive and pass that token into cancelable work.</div>
+</Mistake>
+
+</Subtopic>
+
+<Subtopic id="stage-04-scripting/async/pitfalls" flat>
+
+<Def>Async code needs a clear owner, cancellation path, and thread plan. Unity's pooled `Awaitable` objects also have a single-consumption rule.</Def>
+
+<Points title="Avoid these traps">
+
+- Avoid `async void` for ordinary methods because callers cannot await completion or observe exceptions; Unity event callbacks are a special case where a void signature may be required.
+- Do not await one pooled `Awaitable` instance multiple times or share it as if it were a reusable `Task`.
+- Catch expected `OperationCanceledException` when cancellation is part of the normal lifetime.
+- Do not access Unity objects from a background thread; switch back to the main thread first.
+
+</Points>
+
+<Exercise n={1} tier="apply" title="Trace one asynchronous operation">
+
+Mark where your method begins, what it awaits, which object owns the cancellation token, and where it resumes. Identify every line that accesses Unity objects and confirm it runs on the main thread.
+
+**Expected result:** The operation has one clear owner and no Unity API call is made from an unintended worker thread.
+
+</Exercise>
+
+<Mistake n={3} title="Fire-and-forget work with no error path">
+  <div slot="wrong">Start an async operation and ignore its result, cancellation, and exceptions.</div>
+  <div slot="right">Return or await the `Awaitable`, and handle cancellation and expected failures at a clear boundary.</div>
+</Mistake>
+
+</Subtopic>
+
+<Subtopic id="stage-04-scripting/async/use-coroutines-2022" flat>
+
+<Def>Unity 6.3 includes Unity's `Awaitable` APIs. Unity 2022.3 projects do not have this Unity 6 API, so use coroutines or a suitable .NET async API there.</Def>
+
+| Target | Beginner option |
+|---|---|
+| Unity 6.3 | Use `Awaitable` when a Unity async API exposes it and you need its thread or cancellation features. |
+| Unity 2022.3 | Use coroutines for frame/time sequencing; use `Task` only when its threading and Unity-object constraints are understood. |
+
+**Compatibility note:** Check the project's exact Editor and API documentation before copying an example between Unity versions. Similar names do not guarantee the same API availability or behavior.
+
+**Expected result:** The chosen example compiles against the project's actual Unity version and uses an API that version provides.
+
+<Mistake n={4} title="Copying Unity 6 code into an older project">
+  <div slot="wrong">Paste `Awaitable.NextFrameAsync()` into Unity 2022.3 and assume the API is built in.</div>
+  <div slot="right">Use the version's supported coroutine or async APIs, or upgrade the project before using Unity 6 Awaitable examples.</div>
+</Mistake>
+
+<p class="source-note">Unity 6.3 references: <a href="https://docs.unity.com/en-us/engine/6000.3/script-reference/unityengine/awaitable" target="_blank" rel="noopener">Awaitable</a> · <a href="https://docs.unity.com/en-us/engine/6000.3/script-reference/unityengine/monobehaviour/destroycancellationtoken" target="_blank" rel="noopener">MonoBehaviour.destroyCancellationToken</a>. For 2022.3, see <a href="https://docs.unity3d.com/2022.3/Documentation/ScriptReference/MonoBehaviour-destroyCancellationToken.html" target="_blank" rel="noopener">the 2022.3 API reference</a>.</p>
+
+</Subtopic>
+</Part>

@@ -1,0 +1,240 @@
+.foundation-chapter-one .subtopic-head :is(h2, h3, h4) {
+  flex: 1 1 15rem;
+  margin: 0;
+  padding: 0;
+  border: 0;
+  font-size: 1.22rem;
+  line-height: 1.35;
+}
+
+.foundation-chapter-one .subtopic-head .n {
+  color: var(--accent);
+  margin-inline-end: .5em;
+}
+
+.foundation-chapter-one .subtopic-head h2 a { color: inherit; }
+.foundation-chapter-one .subtopic-end:has(.mark-done) { margin-top: 16px; }
+.foundation-chapter-one .subtopic-end:not(:has(.mark-done)) { display: none; }
+.foundation-chapter-one .prose .exercise { padding: clamp(12px, 2vw, 20px); }
+.foundation-chapter-one .prose .subtopic :is(details, .version-note) { max-width: var(--measure); }
+.foundation-chapter-one .prose .subtopic details > summary {
+  padding-block: .55rem;
+  cursor: pointer;
+}
+
+
+/* Give the Hub instructions room in the center column while still capping
+   line length on wide screens. Blocks shrink naturally on smaller screens. */
+.unity-hub-lesson {
+  --measure: 90ch;
+}
+
+.unity-hub-lesson :is(.mistake, .exercise, .lb, .version-note, [class*='quiz']) {
+  max-width: var(--measure);
+}
+
+/* Preserve the existing visual and caption measure. */
+.unity-hub-lesson .hub-capture,
+.unity-hub-lesson .hub-workflow {
+  --measure: 74ch;
+  max-width: var(--measure);
+}
+
+/* The subtopic title is the parent of the `###` headings inside it (1.2rem),
+   so it has to read larger than them. */
+.docs.has-classroom .unity-hub-lesson .subtopic-head h2 {
+  font-size: 1.35rem;
+}
+
+.unity-hub-lesson .prose-inner :not(pre) > code { overflow-wrap: anywhere; }
+
+/* Let lists and paragraphs inherit the lesson measure from the prose rules.
+   List items and table cells use the width of their own containers. */
+.unity-hub-lesson .hub-pair > * { min-width: 0; }
+.unity-hub-lesson .hub-pair > figure { margin: 18px 0 0; }
+.unity-hub-lesson .hub-copy > :last-child { margin-bottom: 0; }
+.unity-hub-lesson .hub-copy { max-width: var(--measure); }
+.unity-hub-lesson .hub-copy :is(table, .lb, figure) { max-width: none; }
+.unity-hub-lesson :is(.hub-copy, .exercise) :is(p, li, td),
+.unity-hub-lesson :is(figcaption, summary) {
+  white-space: normal;
+  overflow-wrap: break-word;
+  text-wrap: pretty;
+}
+
+/* width:auto so a capture renders at its own pixel size and is never upscaled;
+   max-width keeps a wide one inside the column. */
+.unity-hub-lesson .hub-capture img {
+  display: block;
+  width: auto;
+  max-width: 100%;
+  height: auto;
+  border-radius: .6rem;
+  border: 1px solid var(--border);
+}
+
+.unity-hub-lesson .hub-capture figcaption { margin-top: .5rem; }
+.unity-hub-lesson .exercise .ex-body { max-width: none; }
+.unity-hub-lesson .hub-check { margin-block: .75rem 0; }
+.unity-hub-lesson .hub-check p { margin: 0 0 .5rem; }
+
+/* Keep the IDE lesson's prose readable while using the classroom column width.
+   Screenshots share the same horizontal row as their explanation on desktop. */
+.foundation-ide-lesson { --measure: 88ch; }
+.foundation-ide-lesson .ide-pair {
+  display: grid;
+  grid-template-columns: minmax(0, 1.15fr) minmax(0, .85fr);
+  align-items: start;
+  gap: clamp(16px, 2.8vw, 30px);
+  margin-block: 8px 18px;
+}
+.foundation-ide-lesson .ide-pair > * { min-width: 0; }
+.foundation-ide-lesson .ide-copy > :last-child { margin-bottom: 0; }
+.foundation-ide-lesson .ide-option-grid {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 12px;
+  margin: 14px 0 18px;
+}
+.foundation-ide-lesson .ide-option-grid section {
+  min-width: 0;
+  padding: 14px 16px;
+  border: 1px solid var(--border);
+  border-radius: 10px;
+  background: var(--bg-soft);
+}
+.foundation-ide-lesson .ide-option-grid h3 { margin: 0 0 8px; font-size: 1rem; }
+.foundation-ide-lesson .ide-option-grid p { margin: 0 0 6px; max-width: none; font-size: .92rem; line-height: 1.5; }
+.foundation-ide-lesson .ide-option-grid p:last-child { margin-bottom: 0; }
+.foundation-ide-lesson figure.ide-reference { margin: 0; }
+.foundation-ide-lesson .ide-reference img {
+  display: block;
+  width: 100%;
+  max-height: 22rem;
+  object-fit: contain;
+  object-position: top center;
+  border: 1px solid var(--border);
+  border-radius: .6rem;
+  background: var(--bg-soft);
+}
+.foundation-ide-lesson .ide-reference figcaption {
+  max-width: none;
+  margin-top: .45rem;
+  font-size: .82rem;
+  line-height: 1.45;
+}
+.foundation-ide-lesson .ide-reference figcaption a { white-space: nowrap; }
+.foundation-ide-lesson .workflow { max-width: none; }
+.foundation-ide-lesson .quiz { margin-top: 12px; }
+
+@media (max-width: 760px) {
+  .foundation-ide-lesson .ide-pair { grid-template-columns: minmax(0, 1fr); gap: 14px; }
+  .foundation-ide-lesson .ide-option-grid { grid-template-columns: minmax(0, 1fr); }
+  .foundation-ide-lesson .ide-reference img { max-height: none; }
+}
+
+/* Git lesson: wider readable prose, with screenshots and diagrams beside their
+   explanation on desktop and stacked below it on smaller screens. */
+.foundation-git-lesson { --measure: 88ch; }
+.foundation-git-lesson .git-pair {
+  display: grid;
+  grid-template-columns: minmax(0, 1.12fr) minmax(0, .88fr);
+  align-items: start;
+  gap: clamp(16px, 2.8vw, 30px);
+  margin-block: 8px 18px;
+}
+.foundation-git-lesson .git-pair > * { min-width: 0; }
+.foundation-git-lesson .git-copy > :last-child { margin-bottom: 0; }
+.foundation-git-lesson figure.git-reference { margin: 0; }
+.foundation-git-lesson .git-reference img {
+  display: block;
+  width: 100%;
+  height: auto;
+  border: 1px solid var(--border);
+  border-radius: .6rem;
+  background: var(--bg-soft);
+}
+.foundation-git-lesson .git-reference figcaption {
+  max-width: none;
+  margin-top: .45rem;
+  font-size: .82rem;
+  line-height: 1.45;
+}
+.foundation-git-lesson .git-reference figcaption a { white-space: nowrap; }
+.foundation-git-lesson .git-pair > .foundation-git-diagram { margin: 0; }
+.foundation-git-lesson table { max-width: none; }
+.foundation-git-lesson .quiz { margin-top: 12px; }
+
+@media (max-width: 760px) {
+  .foundation-git-lesson .git-pair { grid-template-columns: minmax(0, 1fr); gap: 14px; }
+}
+
+/* Learning Habits pairs short explanations with the workflow they describe. */
+.foundation-learning-habits-lesson { --measure: 88ch; }
+
+/* The introductory C# runtime lesson uses the available classroom column while
+   preserving the site's normal font size and the same responsive measure rule. */
+.csharp-program-run-lesson { --measure: 78ch; }
+.csharp-strings-lesson { --measure: 78ch; }
+.csharp-control-flow-lesson, .csharp-methods-lesson { --measure: 78ch; }
+.csharp-collections-lesson, .csharp-debugging-lesson { --measure: 78ch; }
+.csharp-collections-lesson table, .csharp-debugging-lesson table { max-width: none; }
+.csharp-debugging-lesson figure.debug-screenshot { margin: 14px 0 20px; padding: 12px; border: 1px solid var(--border); border-radius: 10px; background: var(--bg-soft); }
+.csharp-debugging-lesson figure.debug-screenshot img { display: block; width: 100%; height: auto; max-height: 32rem; object-fit: contain; object-position: top center; border-radius: 6px; background: var(--bg-elev); }
+.csharp-debugging-lesson figure.debug-screenshot figcaption { max-width: none; margin-top: 9px; font-size: .82rem; line-height: 1.45; }
+.csharp-debugging-lesson figure.debug-screenshot figcaption a { white-space: nowrap; }
+.csharp-classes-lesson, .csharp-encapsulation-lesson { --measure: 78ch; }
+.csharp-classes-lesson table, .csharp-encapsulation-lesson table { max-width: none; }
+.foundation-learning-habits-lesson .habits-pair {
+  display: grid;
+  grid-template-columns: minmax(0, 1.1fr) minmax(0, .9fr);
+  align-items: start;
+  gap: clamp(16px, 2.8vw, 30px);
+  margin-block: 10px 18px;
+}
+.foundation-learning-habits-lesson .habits-pair > * { min-width: 0; }
+.foundation-learning-habits-lesson .habits-pair > :first-child > :first-child { margin-top: 0; }
+.foundation-learning-habits-lesson .habits-pair > :first-child > :last-child { margin-bottom: 0; }
+.foundation-learning-habits-lesson .habits-pair .workflow { max-width: none; margin: 0; }
+.foundation-learning-habits-lesson .habits-pair .workflow ol { flex-wrap: wrap; }
+.foundation-learning-habits-lesson .quiz { margin-top: 12px; }
+
+@media (max-width: 760px) {
+  .foundation-learning-habits-lesson .habits-pair { grid-template-columns: minmax(0, 1fr); gap: 12px; }
+}
+
+/* Foundation lessons use the whole available reading column. The shared prose
+   measure is useful elsewhere, but it was cutting Foundation paragraphs,
+   lists, captions, and instructional cards short even when their containers
+   had room. Keep the grid/container boundaries as the natural wrap limit. */
+.docs.fundamentals-course .prose {
+  --measure: none;
+  min-width: 0;
+}
+
+.docs.fundamentals-course .content-inner,
+.docs.fundamentals-course .prose :is(.hub-copy, .ide-copy, .git-copy, .exercise, .mistake, .lb, .version-note, [class*='quiz']) {
+  min-width: 0;
+}
+
+.docs.fundamentals-course .prose :is(.hub-copy, .ide-copy, .git-copy, .exercise, .mistake, .lb, .version-note, [class*='quiz']) {
+  max-width: none;
+}
+
+.docs.fundamentals-course .prose :not(pre) > code {
+  overflow-wrap: break-word;
+  word-break: normal;
+}
+
+.docs.fundamentals-course .lesson-head .lede,
+.docs.fundamentals-course .lp-intro,
+.docs.fundamentals-course .callout .body,
+.docs.fundamentals-course .mistake .why,
+.docs.fundamentals-course .exercise .ex-body,
+.docs.fundamentals-course .prose :is(p, ul, ol, blockquote, figcaption, .lb-body) {
+  max-width: none;
+}
+
+.docs.fundamentals-course.foundation-chapter-one .prose .subtopic :is(details, .version-note) {
+  max-width: none;
+}

@@ -1,6 +1,7 @@
 ---
 import { getCollection, render } from 'astro:content';
 import DocsLayout from '../../../layouts/DocsLayout.astro';
+import '../../../styles/foundation-chapter-one.css';
 import Badge from '../../../components/Badge.astro';
 import CoordinateArchiveRedirect from '../../../components/lesson/CoordinateArchiveRedirect.astro';
 import GroupedLessonReader from '../../../components/lesson/GroupedLessonReader.astro';
@@ -93,16 +94,48 @@ if (topic.id === 'stage-05-maths/spaces-empty') {
 }
 // These Unity Engine lessons present one roadmap subtopic at a time while
 // keeping the same stable roadmap IDs for progress and in-page navigation.
-if (['stage-03-engine/editor', 'stage-03-engine/assets', 'stage-03-engine/packages', 'stage-04-scripting/monobehaviour', 'stage-04-scripting/lifecycle', 'stage-04-scripting/serialization', 'stage-04-scripting/accessing', 'stage-04-scripting/null-semantics', 'stage-04-scripting/create-destroy'].includes(topic.id)) {
+if (['stage-03-engine/editor', 'stage-03-engine/assets', 'stage-03-engine/packages', 'stage-04-scripting/monobehaviour', 'stage-04-scripting/lifecycle', 'stage-04-scripting/serialization', 'stage-04-scripting/accessing', 'stage-04-scripting/null-semantics', 'stage-04-scripting/create-destroy', 'stage-07-gameplay/game-feel', 'stage-07-gameplay/architecture'].includes(topic.id)) {
   toc.splice(0, toc.length, ...topic.subtopics.map((s) => ({
     id: s.slug, text: s.title, num: s.num, depth: 3 as const, progressId: s.id,
   })));
 }
-if (['stage-03-engine/gameobject-component', 'stage-03-engine/transforms', 'stage-03-engine/scenes', 'stage-03-engine/prefabs', 'stage-03-engine/tags-layers', 'stage-03-engine/render-pipelines', 'stage-03-engine/cameras', 'stage-03-engine/lighting-basics', 'stage-03-engine/audio-basics', 'stage-03-engine/animation-basics', 'stage-03-engine/particles-basics', 'stage-03-engine/first-build', 'stage-04-scripting/monobehaviour', 'stage-04-scripting/lifecycle', 'stage-04-scripting/serialization', 'stage-04-scripting/accessing', 'stage-04-scripting/null-semantics', 'stage-04-scripting/create-destroy'].includes(topic.id)) {
+if (['stage-03-engine/gameobject-component', 'stage-03-engine/transforms', 'stage-03-engine/scenes', 'stage-03-engine/prefabs', 'stage-03-engine/tags-layers', 'stage-03-engine/render-pipelines', 'stage-03-engine/cameras', 'stage-03-engine/lighting-basics', 'stage-03-engine/audio-basics', 'stage-03-engine/animation-basics', 'stage-03-engine/particles-basics', 'stage-03-engine/first-build', 'stage-04-scripting/monobehaviour', 'stage-04-scripting/lifecycle', 'stage-04-scripting/serialization', 'stage-04-scripting/accessing', 'stage-04-scripting/null-semantics', 'stage-04-scripting/create-destroy', 'stage-07-gameplay/game-feel', 'stage-07-gameplay/architecture', 'stage-01-csharp/value-reference', 'stage-01-csharp/static', 'stage-01-csharp/enums', 'stage-01-csharp/inheritance', 'stage-01-csharp/polymorphism', 'stage-01-csharp/interfaces', 'stage-01-csharp/composition', 'stage-01-csharp/namespaces', 'stage-01-csharp/generics', 'stage-01-csharp/delegates-events', 'stage-01-csharp/lambdas', 'stage-01-csharp/linq'].includes(topic.id)) {
   toc.splice(0, toc.length, ...parts.map((part) => ({
     id: part.id, text: part.title, num: `${topic.num}.${part.num}`, depth: 2 as const, part: true,
   })));
 }
+if (['stage-01-csharp/interfaces', 'stage-01-csharp/composition', 'stage-01-csharp/namespaces', 'stage-01-csharp/generics', 'stage-01-csharp/delegates-events', 'stage-01-csharp/lambdas', 'stage-01-csharp/linq', 'stage-01-csharp/exceptions', 'stage-01-csharp/gc', 'stage-01-csharp/iterators', 'stage-01-csharp/other-features', 'stage-01-csharp/unity-csharp-limits'].includes(topic.id)) {
+  toc.push({ id: 'review-questions', text: 'Review Questions', num: '', depth: 2 as const });
+}
+// Fallback: lessons built from <Subtopic> alone (no markdown "## " sections)
+// produce no depth-2 headings, so the loop above leaves the TOC empty and
+// DocsLayout drops the whole right rail — taking the progress readout with it.
+// Fall back to the roadmap's own subtopics, which is what those lessons are
+// already sectioned by.
+const reviewIndex = ['stage-00-setup/unity-hub', 'stage-00-setup/ide', 'stage-00-setup/git', 'stage-00-setup/learning-habits', 'stage-01-csharp/how-programs-run', 'stage-01-csharp/strings', 'stage-01-csharp/control-flow', 'stage-01-csharp/methods', 'stage-01-csharp/arrays-lists', 'stage-01-csharp/debugging-csharp', 'stage-01-csharp/classes-objects', 'stage-01-csharp/encapsulation', 'stage-01-csharp/value-reference', 'stage-01-csharp/static', 'stage-01-csharp/enums', 'stage-01-csharp/inheritance', 'stage-01-csharp/polymorphism', 'stage-01-csharp/interfaces', 'stage-01-csharp/composition', 'stage-01-csharp/namespaces', 'stage-01-csharp/generics', 'stage-01-csharp/delegates-events', 'stage-01-csharp/lambdas', 'stage-01-csharp/linq', 'stage-01-csharp/exceptions', 'stage-01-csharp/gc', 'stage-01-csharp/iterators', 'stage-01-csharp/other-features', 'stage-01-csharp/unity-csharp-limits'].includes(topic.id)
+  ? toc.findIndex((item) => item.id === 'review-questions')
+  : -1;
+if ((toc.length === 0 || reviewIndex >= 0) && topic.subtopics.length > 0 && !['stage-01-csharp/interfaces', 'stage-01-csharp/composition', 'stage-01-csharp/namespaces', 'stage-01-csharp/generics', 'stage-01-csharp/delegates-events', 'stage-01-csharp/lambdas', 'stage-01-csharp/linq', 'stage-01-csharp/exceptions', 'stage-01-csharp/gc', 'stage-01-csharp/iterators', 'stage-01-csharp/other-features', 'stage-01-csharp/unity-csharp-limits'].includes(topic.id)) {
+  toc.splice(Math.max(0, reviewIndex), 0, ...topic.subtopics.map((s) => ({
+    id: s.slug, text: s.title, num: s.num, depth: 3 as const, progressId: s.id,
+  })));
+}
+
+if (stage.id === 'stage-00-setup') {
+  const labels: Record<string, string> = {
+    'install-lts': 'Install Unity 6.3 LTS', 'platform-modules': 'Platform modules',
+    'urp-templates': 'Create a Unity project', upgrading: 'Open and upgrade projects',
+    'choose-ide': 'Choose an editor', 'external-editor': 'External Script Editor',
+    intellisense: 'Code completion and navigation', 'attach-debugger': 'Attach the debugger',
+    'core-git': 'Core Git commands', remotes: 'Remote repositories', branches: 'Branches and merging',
+    gitignore: 'Unity .gitignore', 'meta-files': 'Meta files and GUIDs',
+    'serialization-settings': 'Meta visibility and Force Text', lfs: 'Git LFS', 'commit-messages': 'Commit messages',
+    'doc-versions': 'Read versioned docs', 'outdated-tutorials': 'Spot outdated tutorials',
+    'good-questions': 'Ask good questions', 'unity-learn': 'Unity Learn (optional)',
+  };
+  for (const item of toc) item.text = labels[item.id] ?? item.text;
+}
+
 const progressIds = topic.subtopics.map((s) => s.id);
 
 const { prev, next } = neighbours(topic.id);
@@ -178,8 +211,8 @@ const url = topicUrl(stage, topic);
   </div>
 
   {Content ? (
-    <article class:list={['prose', { 'unity-course-code': courseOfTopic?.key === 'unity' }]}>
-      {parts.length && ['stage-03-engine/gameobject-component', 'stage-03-engine/transforms', 'stage-03-engine/scenes', 'stage-03-engine/prefabs', 'stage-03-engine/tags-layers', 'stage-03-engine/render-pipelines', 'stage-03-engine/cameras', 'stage-03-engine/lighting-basics', 'stage-03-engine/audio-basics', 'stage-03-engine/animation-basics', 'stage-03-engine/particles-basics', 'stage-03-engine/first-build', 'stage-04-scripting/monobehaviour', 'stage-04-scripting/lifecycle', 'stage-04-scripting/serialization', 'stage-04-scripting/accessing', 'stage-04-scripting/null-semantics', 'stage-04-scripting/create-destroy'].includes(topic.id)
+    <article class:list={['prose', { 'unity-course-code': courseOfTopic?.key === 'unity', 'unity-hub-lesson': topic.id === 'stage-00-setup/unity-hub', 'foundation-ide-lesson': topic.id === 'stage-00-setup/ide', 'foundation-git-lesson': topic.id === 'stage-00-setup/git', 'foundation-learning-habits-lesson': topic.id === 'stage-00-setup/learning-habits', 'csharp-program-run-lesson': topic.id === 'stage-01-csharp/how-programs-run', 'csharp-strings-lesson': topic.id === 'stage-01-csharp/strings', 'csharp-control-flow-lesson': topic.id === 'stage-01-csharp/control-flow', 'csharp-methods-lesson': topic.id === 'stage-01-csharp/methods', 'csharp-collections-lesson': topic.id === 'stage-01-csharp/arrays-lists', 'csharp-debugging-lesson': topic.id === 'stage-01-csharp/debugging-csharp', 'csharp-classes-lesson': topic.id === 'stage-01-csharp/classes-objects', 'csharp-encapsulation-lesson': topic.id === 'stage-01-csharp/encapsulation', 'csharp-value-reference-lesson': topic.id === 'stage-01-csharp/value-reference', 'csharp-static-lesson': topic.id === 'stage-01-csharp/static', 'csharp-enums-lesson': topic.id === 'stage-01-csharp/enums' }] }>
+      {parts.length && ['stage-03-engine/gameobject-component', 'stage-03-engine/transforms', 'stage-03-engine/scenes', 'stage-03-engine/prefabs', 'stage-03-engine/tags-layers', 'stage-03-engine/render-pipelines', 'stage-03-engine/cameras', 'stage-03-engine/lighting-basics', 'stage-03-engine/audio-basics', 'stage-03-engine/animation-basics', 'stage-03-engine/particles-basics', 'stage-03-engine/first-build', 'stage-04-scripting/monobehaviour', 'stage-04-scripting/lifecycle', 'stage-04-scripting/serialization', 'stage-04-scripting/accessing', 'stage-04-scripting/null-semantics', 'stage-04-scripting/create-destroy', 'stage-07-gameplay/pooling', 'stage-07-gameplay/spawning', 'stage-07-gameplay/gameplay-systems', 'stage-07-gameplay/game-feel', 'stage-07-gameplay/architecture', 'stage-01-csharp/classes-objects', 'stage-01-csharp/encapsulation', 'stage-01-csharp/value-reference', 'stage-01-csharp/static', 'stage-01-csharp/enums', 'stage-01-csharp/inheritance', 'stage-01-csharp/polymorphism'].includes(topic.id)
         ? <GroupedLessonReader topic={topic} groups={parts}><Content /></GroupedLessonReader>
         : <Content />}
     </article>

@@ -1,0 +1,348 @@
+---
+topic: stage-07-gameplay/game-state
+minutes: 34
+description: Model game modes, pause gameplay safely, and keep a GameManager focused.
+level: beginner
+---
+
+import Part from '../../../components/Part.astro';
+import Subtopic from '../../../components/Subtopic.astro';
+import Def from '../../../components/lesson/Def.astro';
+import Points from '../../../components/lesson/Points.astro';
+import Mistake from '../../../components/Mistake.astro';
+import Exercise from '../../../components/Exercise.astro';
+import Quiz from '../../../components/Quiz.astro';
+import Question from '../../../components/Question.astro';
+import Code from '../../../components/lesson/Code.astro';
+import GameplayLearningVisual from '../../../components/lesson/GameplayLearningVisual.astro';
+
+<Part topic="stage-07-gameplay/game-state" n={1}>
+<Subtopic id="stage-07-gameplay/game-state/states" flat>
+
+<Def>A game state names what the game is doing now, such as showing a menu, running, paused, or over. Systems can respond differently in each state.</Def>
+
+### Key points
+
+<Points>
+
+- Use a small, known set of states for a simple game.
+- Change states through one method so rules and notifications stay together.
+- A state label alone does not pause input, animation, audio, or gameplay; your systems must respond to it.
+
+</Points>
+
+Unity 6.3 references: [`Time.timeScale`](https://docs.unity.com/en-us/engine/6000.3/script-reference/unityengine/time/timescale) and [`Time.unscaledDeltaTime`](https://docs.unity.com/en-us/engine/6000.3/script-reference/unityengine/time/unscaleddeltatime).
+
+### State flow
+
+```text
+Main Menu ──Start──▶ Playing ──Pause──▶ Paused
+     ▲                  │                 │
+     │                  └──Game Over      └──Resume──▶ Playing
+     └────Restart / Return──── Game Over ◀────────────┘
+```
+
+<GameplayLearningVisual kind="states" title="Explore valid game state transitions" />
+
+### Unity example
+
+**Filename:** `GameFlow.cs`. Add this component to an empty `GameManager` GameObject. Use the Inspector or call the public methods from UI Buttons; watch Console messages.
+
+<Code kind="unity" title="GameFlow.cs">
+
+```csharp
+using System;
+using UnityEngine;
+
+public enum GameState
+{
+    MainMenu,
+    Playing,
+    Paused,
+    GameOver
+}
+
+public class GameFlow : MonoBehaviour
+{
+    public GameState CurrentState { get; private set; } = GameState.MainMenu;
+    public event Action<GameState> StateChanged;
+
+    public void StartGame() => ChangeState(GameState.Playing);
+    public void PauseGame() => ChangeState(GameState.Paused);
+    public void ResumeGame() => ChangeState(GameState.Playing);
+    public void EndGame() => ChangeState(GameState.GameOver);
+    public void ReturnToMenu() => ChangeState(GameState.MainMenu);
+
+    private void ChangeState(GameState next)
+    {
+        if (!IsAllowed(CurrentState, next))
+        {
+            Debug.LogWarning($"Cannot change from {CurrentState} to {next}.");
+            return;
+        }
+
+        CurrentState = next;
+        Debug.Log($"Game state: {CurrentState}");
+        StateChanged?.Invoke(CurrentState);
+    }
+
+    private static bool IsAllowed(GameState from, GameState to) =>
+        (from == GameState.MainMenu && to == GameState.Playing) ||
+        (from == GameState.Playing && (to == GameState.Paused || to == GameState.GameOver)) ||
+        (from == GameState.Paused && (to == GameState.Playing || to == GameState.GameOver)) ||
+        (from == GameState.GameOver && to == GameState.MainMenu);
+}
+```
+
+</Code>
+
+**Setup:** Add UI Buttons and connect `On Click()` to `GameFlow.StartGame`, `PauseGame`, `ResumeGame`, or `EndGame`. A new run from Game Over can call `ReturnToMenu` and then `StartGame`.
+
+**Expected result:** Each allowed call logs the new state. An invalid transition logs a warning and leaves the current state unchanged. `StateChanged` lets other components react without the manager owning their logic.
+
+<Mistake n={1} title="Changing state without changing behavior">
+  <div slot="wrong">Assume that setting `CurrentState` automatically freezes enemies or opens a pause menu.</div>
+  <div slot="right">Have the relevant systems subscribe to state changes or query the state, then perform their own focused response.</div>
+</Mistake>
+
+<Exercise n={1} tier="warmup" title="Trace a valid state path">
+  Use the simulation to go Main Menu → Playing → Paused → Playing → Game Over → Main Menu. Try an invalid transition and note what changes.
+  <div slot="hints">Only buttons for valid next states are offered.</div>
+  <div slot="solution">Valid transitions update the active state. Invalid transitions are rejected by the guard method.</div>
+</Exercise>
+
+</Subtopic>
+</Part>
+
+<Part topic="stage-07-gameplay/game-state" n={2}>
+<Subtopic id="stage-07-gameplay/game-state/pausing" flat>
+
+<Def>`Time.timeScale` changes how quickly scaled game time advances. Setting it to zero pauses many time-based systems, but it does not automatically stop every system.</Def>
+
+### Key points
+
+<Points>
+
+- `Time.deltaTime` and `WaitForSeconds` use scaled time; `Time.unscaledDeltaTime` and `WaitForSecondsRealtime` do not.
+- `FixedUpdate` and coroutines waiting on `WaitForSeconds` stop being called while `timeScale` is zero.
+- UI can remain interactive when its input and animation do not depend on scaled time.
+- Save and restore the previous scale if pausing may occur during slow motion.
+
+</Points>
+
+### Pause model
+
+```text
+Pause pressed → save current scale → set timeScale = 0 → open UI
+Resume pressed → restore saved scale → close UI
+```
+
+<GameplayLearningVisual kind="pause" title="Compare scaled gameplay with a paused time scale" />
+
+### Unity example
+
+**Filename:** `PauseController.cs`. Attach it to a persistent UI/GameObject that remains enabled while paused. Connect Buttons to `Pause` and `Resume`.
+
+<Code kind="unity" title="PauseController.cs">
+
+```csharp
+using UnityEngine;
+
+public class PauseController : MonoBehaviour
+{
+    [SerializeField] private GameObject pauseMenu;
+    private float previousTimeScale = 1f;
+    private bool isPaused;
+
+    public void Pause()
+    {
+        if (pauseMenu == null || isPaused) return;
+        previousTimeScale = Time.timeScale;
+        Time.timeScale = 0f;
+        isPaused = true;
+        pauseMenu.SetActive(true);
+    }
+
+    public void Resume()
+    {
+        if (isPaused) Time.timeScale = previousTimeScale;
+        isPaused = false;
+        if (pauseMenu != null) pauseMenu.SetActive(false);
+    }
+
+    private void OnDisable()
+    {
+        if (isPaused) Time.timeScale = previousTimeScale;
+        isPaused = false;
+    }
+}
+```
+
+</Code>
+
+**Editor steps:** Create a Canvas with a Pause panel and Resume Button. Assign the panel to `Pause Menu`; wire the buttons. Test in Play Mode. For a pause overlay animation, use an unscaled update mode or unscaled time.
+
+**Expected result:** Pause sets scaled game time to zero and reveals the panel. Resume restores the saved scale. The sample `OnDisable` reset prevents this component leaving the Editor at zero scale; projects with slow motion may prefer a central pause owner.
+
+<Mistake n={2} title="Forgetting to restore time scale">
+  <div slot="wrong">Set `Time.timeScale` to zero and assume changing scenes or exiting Play Mode will always restore your own game state.</div>
+  <div slot="right">Give pause state one owner and restore the saved scale when resuming or during cleanup. Do not assume every engine system stops at zero.</div>
+</Mistake>
+
+<Exercise n={2} tier="warmup" title="Pause and resume a moving object">
+  Move a Cube with a `Time.deltaTime`-based script, pause it with the sample controller, and resume. Keep the pause UI outside the object being deactivated.
+  <div slot="hints">Use a separate panel GameObject and assign it in the Inspector.</div>
+  <div slot="solution">The Cube's scaled movement stops at zero time scale; the Resume button remains usable and restores movement.</div>
+</Exercise>
+
+</Subtopic>
+</Part>
+
+<Part topic="stage-07-gameplay/game-state" n={3}>
+<Subtopic id="stage-07-gameplay/game-state/game-manager" flat>
+
+<Def>A GameManager coordinates a few game-wide tasks, such as state changes or restarting a round. It should delegate movement, audio, UI, and other specialized work to their own components.</Def>
+
+### Keep responsibilities focused
+
+```text
+GameManager ──state changes──▶ Gameplay systems
+     ├── requests UI updates
+     └── requests scene flow
+```
+
+Use Inspector references or events when possible. A manager can coordinate; it does not need to contain every system's implementation.
+
+<Points>
+
+- Start with one scene-local manager if the project only needs one.
+- Give it clear responsibilities and references.
+- Add persistence or global access only when a real requirement appears.
+
+</Points>
+
+### Practical example
+
+Use the `GameFlow` component from 7.1.1 as a small scene-level manager and connect a UI button. In a second scene, decide explicitly whether the manager should be recreated, passed data, or persist.
+
+### A lean manager, in full
+
+<Code kind="unity" title="RoundManager.cs">
+
+```csharp
+using System;
+using UnityEngine;
+
+public class RoundManager : MonoBehaviour
+{
+    [SerializeField] private GameFlow flow;
+
+    // The UI subscribes to this; the manager never touches a Text component.
+    public event Action<int> ScoreChanged;
+
+    private int score;
+
+    // Called by a pickup when it is collected.
+    public void AddScore(int amount)
+    {
+        score += amount;
+        ScoreChanged?.Invoke(score);
+    }
+
+    public void StartRound()
+    {
+        score = 0;
+        ScoreChanged?.Invoke(score);
+        flow.SetState(GameState.Playing);
+    }
+
+    public void EndRound() => flow.SetState(GameState.GameOver);
+
+    // Wire this to a Quit button on the menu.
+    public void QuitGame()
+    {
+        Application.Quit();
+#if UNITY_EDITOR
+        UnityEditor.EditorApplication.isPlaying = false;
+#endif
+    }
+}
+```
+
+</Code>
+
+Notice what is **not** here: no movement, no audio, no spawning, and no UI code. The manager owns the round's score and its state transitions, and announces changes with the event pattern from Topic 4.11. A manager that keeps growing is usually several components wearing one name.
+
+<Points title="On quitting">
+
+- `Application.Quit()` closes a built player. **It does nothing in the Editor**, which is why the example also stops Play Mode behind a `UNITY_EDITOR` guard.
+- It has no effect in a Web build either, because the page owns the tab. Hide the Quit button on Web.
+
+</Points>
+
+<Exercise n={3} tier="apply" title="Keep the manager lean">
+  Add one requirement to `RoundManager`: the player should flash red when hit. Write it so the manager does not grow.
+  <div slot="hints">Ask what owns the flash. The manager coordinates; it should not be reaching into a renderer.</div>
+  <div slot="solution">Put the flash on the player's own component, triggered by whatever applies the damage or by an event it subscribes to. `RoundManager` does not change at all, which is the signal that the responsibility landed in the right place.</div>
+</Exercise>
+
+</Subtopic>
+
+<Subtopic id="stage-07-gameplay/game-state/singletons" flat>
+
+<Def>A Singleton pattern exposes one intended shared instance of a class. In Unity, it is optional; Inspector references, events, or ScriptableObject data can be simpler and easier to test.</Def>
+
+### A small scene-persistent example
+
+**Filename:** `GameSession.cs`. Attach to a root `GameSession` GameObject in a bootstrap scene. If another copy appears after a scene transition, the duplicate destroys itself.
+
+<Code kind="unity" title="GameSession.cs">
+
+```csharp
+using UnityEngine;
+
+public class GameSession : MonoBehaviour
+{
+    public static GameSession Instance { get; private set; }
+
+    private void Awake()
+    {
+        if (Instance != null && Instance != this)
+        {
+            Destroy(gameObject);
+            return;
+        }
+
+        Instance = this;
+        DontDestroyOnLoad(gameObject);
+    }
+
+    private void OnDestroy()
+    {
+        if (Instance == this) Instance = null;
+    }
+}
+```
+
+</Code>
+
+`DontDestroyOnLoad` preserves a root GameObject and its Transform children during scene changes. This example assumes a root object and a single gameplay session; it is not a universal manager template.
+
+See the [Unity 6.3 `DontDestroyOnLoad` reference](https://docs.unity.com/en-us/engine/6000.3/script-reference/unityengine/object/dontdestroyonload).
+
+<Mistake n={3} title="Making one manager own the whole game">
+  <div slot="wrong">Put input, saving, player movement, inventory, audio, and every UI behavior in a global singleton.</div>
+  <div slot="right">Keep each component focused. Use a singleton only for a clear, genuinely shared service, and consider scene lifetime and testing.</div>
+</Mistake>
+
+<Quiz>
+  <Question n={1} q="What should a simple game state represent?" options={['The current mode, such as Playing or Paused','A GameObject tag','A saved scene file']} answer={0}>A state names the current game mode; systems still need code to respond to it.</Question>
+  <Question n={2} q="What happens when timeScale is zero?" options={['Every Unity system stops','Scaled-time systems pause, while unscaled-time work can continue','Only audio stops']} answer={1}>The effect depends on whether a system uses scaled or unscaled time.</Question>
+  <Question n={3} q="Is a Singleton required for every GameManager?" options={['Yes, Unity requires one','No; use it only when one shared instance solves a real need','Yes, every scene must contain one']} answer={1}>A scene-local manager or explicit references can be simpler.</Question>
+  <Question n={4} q="Which object can DontDestroyOnLoad preserve?" options={['A root GameObject or a component on one','Any child Transform by itself','A ScriptableObject asset']} answer={0}>The API works on root GameObjects or components on root GameObjects, preserving the root hierarchy.</Question>
+  <Question n={5} q="What does Application.Quit() do while you are testing in the Editor?" options={['Nothing; it only closes a built player','Stops Play Mode','Closes Unity']} answer={0}>Guard an editor-only stop with #if UNITY_EDITOR if you want the button to work during testing.</Question>
+  <Question n={6} q="A GameManager has grown to 400 lines covering movement, audio and UI. What is the fix?" options={['Move each responsibility into its own component the manager references','Make it a Singleton','Split it across two scenes']} answer={0}>A manager coordinates; it should not contain every system's implementation.</Question>
+</Quiz>
+
+</Subtopic>
+</Part>

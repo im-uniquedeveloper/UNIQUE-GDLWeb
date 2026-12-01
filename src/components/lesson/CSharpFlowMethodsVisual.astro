@@ -1,0 +1,31 @@
+---
+interface Props { title: string; kind: 'branch' | 'switch' | 'loop' | 'jumps' | 'method' | 'overload' | 'parameter' | 'scope' | 'expression'; labels?: string[] }
+const { title, kind, labels = [] } = Astro.props;
+const flows: Record<Props['kind'], string[]> = {
+  branch: ['Read values', 'Test condition', 'Choose one matching path', 'Continue after decision'],
+  switch: ['Read one value', 'Match a case', 'Run that section', 'break / return'],
+  loop: ['for: initialize → test → body → update → test', 'while: test → body → test', 'do-while: body → test → repeat if true', 'foreach: next item → body → next item'],
+  jumps: ['Loop or method', 'break: leave nearest loop/switch', 'continue: next loop turn', 'return: caller'],
+  method: ['Call with arguments', 'Parameters receive values', 'Method body runs', 'Return result to caller'],
+  overload: ['Call name + argument types', 'Compiler finds matching signature', 'Optional values fill omitted arguments', 'Selected overload runs'],
+  parameter: ['Caller variable', 'value: copy', 'ref / out: shared variable', 'in: read-only reference'],
+  scope: ['Class fields', 'Method parameters + locals', 'Nested block locals', 'Block ends → local name unavailable'],
+  expression: ['Input values', 'One expression', 'Result returned or exposed', 'Use only when it stays clear'],
+};
+const list = labels.length ? labels : flows[kind];
+---
+<figure class:list={['cfm-visual', { 'is-loop': kind === 'loop' }]} role="img" aria-label={`${title}: ${list.join('; ')}`}>
+  <figcaption>{title}</figcaption>
+  <ol>{list.map((label, i) => <li><span class="step">{i + 1}</span><span>{label}</span></li>)}</ol>
+</figure>
+<style>
+  .cfm-visual { margin: 15px 0 20px; padding: clamp(14px, 2vw, 20px); border: 1px solid var(--border); border-radius: 12px; background: var(--bg-soft); color: var(--text); }
+  .cfm-visual figcaption { margin: 0 0 13px; font-weight: 700; font-size: .92rem; }
+  .cfm-visual ol { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 22px; padding: 0; margin: 0; list-style: none; }
+  .cfm-visual.is-loop ol { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 9px; }
+  .cfm-visual li { min-width: 0; position: relative; display: flex; align-items: flex-start; gap: 9px; padding: 11px; border: 1px solid var(--border); border-radius: 9px; background: var(--bg-elev); font-size: .84rem; line-height: 1.45; }
+  .cfm-visual li:not(:last-child)::after { content: '→'; position: absolute; left: calc(100% + 5px); top: 50%; transform: translateY(-50%); color: var(--accent); font-weight: 800; }
+  .cfm-visual.is-loop li:not(:last-child)::after { content: none; }
+  .cfm-visual .step { flex: 0 0 22px; display: grid; place-items: center; width: 22px; height: 22px; border-radius: 50%; background: color-mix(in srgb, var(--accent) 18%, transparent); color: var(--accent); font-size: .72rem; font-weight: 800; }
+  @media (max-width: 720px) { .cfm-visual ol { grid-template-columns: minmax(0, 1fr); gap: 9px; } .cfm-visual li:not(:last-child)::after { content: '↓'; left: 50%; top: calc(100% - 2px); transform: translateX(-50%); z-index: 1; } .cfm-visual.is-loop li:not(:last-child)::after { content: none; } }
+</style>

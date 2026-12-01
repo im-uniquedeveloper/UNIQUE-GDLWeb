@@ -1,0 +1,195 @@
+---
+// Lightweight SVG vector labs for Mathematics Chapter 02. Every display is a 2D
+// projection; the cross-product calculation itself is performed in 3D.
+type Kind = 'facing' | 'fov' | 'projection' | 'cross' | 'left-right' | 'slope' | 'reflect';
+interface Props { kind: Kind; title: string }
+const { kind, title } = Astro.props;
+const uid = `math-${kind}`;
+---
+
+<section class="math-lab" data-math-lab={kind} aria-label={title}>
+  <header><div><span>Interactive math diagram</span><h3>{title}</h3></div><button type="button" data-reset>Reset</button></header>
+  <p class="ml-note">This SVG is an educational diagram. Coordinates and results are recalculated from the controls; it is not a Unity runtime or 3D renderer.</p>
+
+  {kind === 'facing' && <>
+    <svg viewBox="0 0 420 280" role="img" aria-label="Top-down player facing upward and target direction rotating around the player">
+      <defs><marker id={`${uid}-arrow`} viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path d="M0 0 10 5 0 10Z" class="tip" /></marker></defs>
+      <line x1="210" y1="250" x2="210" y2="20" class="axis"/><line x1="45" y1="140" x2="375" y2="140" class="axis"/>
+      <circle cx="210" cy="140" r="13" class="observer"/><line x1="210" y1="140" x2="210" y2="52" class="forward" marker-end={`url(#${uid}-arrow)`}/>
+      <line data-target-line x1="210" y1="140" x2="210" y2="50" class="target-line" marker-end={`url(#${uid}-arrow)`}/><circle data-target cx="210" cy="50" r="9" class="target"/>
+      <text x="220" y="35" class="label">Forward F</text><text data-target-label x="225" y="52" class="label">Target direction D</text><text x="20" y="265" class="subtle">Player at origin · +Y is forward</text>
+    </svg>
+    <div class="ml-controls">
+      <label>Target angle <output data-out="angle">0°</output><input data-in="angle" type="range" min="-180" max="180" step="1" value="0" /></label>
+      <label>Target distance <output data-out="distance">3.0</output><input data-in="distance" type="range" min="1" max="5" step="0.1" value="3" /></label>
+    </div>
+    <p class="ml-readout" data-readout aria-live="polite"></p>
+  </>}
+
+  {kind === 'fov' && <>
+    <svg viewBox="0 0 420 280" role="img" aria-label="Observer, forward vector, adjustable field-of-view cone, detection range and target">
+      <defs><marker id={`${uid}-arrow`} viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path d="M0 0 10 5 0 10Z" class="tip" /></marker></defs>
+      <line x1="210" y1="250" x2="210" y2="20" class="axis"/><line x1="45" y1="140" x2="375" y2="140" class="axis"/>
+      <path data-cone class="cone"/><circle data-range cx="210" cy="140" r="100" class="range"/><circle cx="210" cy="140" r="11" class="observer"/>
+      <line x1="210" y1="140" x2="210" y2="55" class="forward" marker-end={`url(#${uid}-arrow)`}/><line data-target-line x1="210" y1="140" x2="210" y2="50" class="target-line"/><circle data-target cx="210" cy="50" r="9" class="target"/>
+      <text x="220" y="38" class="label">Forward F</text><text x="20" y="265" class="subtle">Angle and distance are separate checks · walls are not tested</text>
+    </svg>
+    <div class="ml-controls">
+      <label>Full FOV <output data-out="fov">90°</output><input data-in="fov" type="range" min="20" max="180" step="1" value="90" /></label>
+      <label>Detection range <output data-out="range">4.0</output><input data-in="range" type="range" min="1" max="5" step="0.1" value="4" /></label>
+      <label>Target angle <output data-out="angle">20°</output><input data-in="angle" type="range" min="-180" max="180" step="1" value="20" /></label>
+      <label>Target distance <output data-out="distance">3.0</output><input data-in="distance" type="range" min="0.5" max="5" step="0.1" value="3" /></label>
+    </div>
+    <p class="ml-readout" data-readout aria-live="polite"></p>
+  </>}
+
+  {kind === 'projection' && <>
+    <svg viewBox="0 0 420 280" role="img" aria-label="Vector A, vector B, the projection of A onto B, and perpendicular remainder">
+      <defs><marker id={`${uid}-arrow`} viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path d="M0 0 10 5 0 10Z" class="tip" /></marker></defs>
+      <line x1="25" y1="140" x2="395" y2="140" class="axis"/><line x1="210" y1="20" x2="210" y2="260" class="axis"/>
+      <line data-b x1="210" y1="140" x2="300" y2="140" class="vec-b" marker-end={`url(#${uid}-arrow)`}/><line data-proj x1="210" y1="140" x2="300" y2="140" class="vec-proj" marker-end={`url(#${uid}-arrow)`}/>
+      <line data-a x1="210" y1="140" x2="300" y2="80" class="vec-a" marker-end={`url(#${uid}-arrow)`}/><line data-remainder x1="300" y1="140" x2="300" y2="80" class="vec-rest" marker-end={`url(#${uid}-arrow)`}/>
+      <text data-label-a x="310" y="78" class="label">A</text><text data-label-b x="305" y="155" class="label">B</text><text data-label-proj x="305" y="177" class="label">projᵦ A</text>
+      <text x="20" y="265" class="subtle">Projection can point opposite B when A · B is negative</text>
+    </svg>
+    <div class="ml-controls ml-grid-2">
+      <label>Aₓ <output data-out="ax">3.0</output><input data-in="ax" type="range" min="-4" max="4" step="0.1" value="3" /></label><label>Aᵧ <output data-out="ay">2.0</output><input data-in="ay" type="range" min="-4" max="4" step="0.1" value="2" /></label>
+      <label>Bₓ <output data-out="bx">3.0</output><input data-in="bx" type="range" min="-4" max="4" step="0.1" value="3" /></label><label>Bᵧ <output data-out="by">0.0</output><input data-in="by" type="range" min="-4" max="4" step="0.1" value="0" /></label>
+    </div>
+    <p class="ml-readout" data-readout aria-live="polite"></p>
+  </>}
+
+  {kind === 'cross' && <>
+    <svg viewBox="0 0 420 280" role="img" aria-label="Oblique projection of 3D axes and vectors A, B, and their mathematically calculated cross product">
+      <defs><marker id={`${uid}-arrow`} viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path d="M0 0 10 5 0 10Z" class="tip" /></marker></defs>
+      <line data-axis-x x1="210" y1="160" x2="300" y2="160" class="axis"/><line data-axis-y x1="210" y1="160" x2="210" y2="70" class="axis"/><line data-axis-z x1="210" y1="160" x2="160" y2="190" class="axis"/>
+      <line data-a x1="210" y1="160" x2="275" y2="160" class="vec-a" marker-end={`url(#${uid}-arrow)`}/><line data-b x1="210" y1="160" x2="210" y2="95" class="vec-b" marker-end={`url(#${uid}-arrow)`}/><line data-c x1="210" y1="160" x2="210" y2="160" class="vec-proj" marker-end={`url(#${uid}-arrow)`}/>
+      <text x="305" y="165" class="label">X</text><text x="215" y="65" class="label">Y</text><text x="148" y="202" class="label">Z</text><text data-la x="280" y="151" class="label">A</text><text data-lb x="217" y="94" class="label">B</text><text data-lc x="218" y="150" class="label">A × B</text>
+      <text x="18" y="265" class="subtle">Oblique drawing of 3D vectors · cross product computed in XYZ</text>
+    </svg>
+    <div class="ml-controls ml-grid-3">
+      {['ax','ay','az','bx','by','bz'].map((key) => <label>{key.toUpperCase()} <output data-out={key}>{key === 'ax' || key === 'by' ? '1.0' : '0.0'}</output><input data-in={key} type="range" min="-2" max="2" step="0.1" value={key === 'ax' || key === 'by' ? '1' : '0'} /></label>)}
+    </div>
+    <p class="ml-readout" data-readout aria-live="polite"></p>
+  </>}
+
+  {kind === 'left-right' && <>
+    <svg viewBox="0 0 420 280" role="img" aria-label="Top-down two-dimensional orientation test with reference direction along positive X and a movable target direction">
+      <defs><marker id={`${uid}-arrow`} viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path d="M0 0 10 5 0 10Z" class="tip" /></marker></defs>
+      <line x1="25" y1="150" x2="395" y2="150" class="axis"/><line x1="210" y1="25" x2="210" y2="260" class="axis"/>
+      <circle cx="210" cy="150" r="10" class="observer"/><line x1="210" y1="150" x2="315" y2="150" class="forward" marker-end={`url(#${uid}-arrow)`}/><line data-target-line x1="210" y1="150" x2="310" y2="100" class="target-line" marker-end={`url(#${uid}-arrow)`}/>
+      <circle data-target cx="310" cy="100" r="9" class="target"/><text x="320" y="158" class="label">Reference +X</text><text x="20" y="265" class="subtle">Standard plane: +X right, +Y up · positive signed area means left</text>
+    </svg>
+    <div class="ml-controls"><label>Target angle from +X <output data-out="angle">30°</output><input data-in="angle" type="range" min="-180" max="180" step="1" value="30" /></label><label>Target distance <output data-out="distance">3.0</output><input data-in="distance" type="range" min="1" max="5" step="0.1" value="3" /></label></div>
+    <p class="ml-readout" data-readout aria-live="polite"></p>
+  </>}
+
+  {kind === 'slope' && <>
+    <svg viewBox="0 0 420 280" role="img" aria-label="A movement vector projected onto a sloped surface, showing its normal component and along-surface component">
+      <defs><marker id={`${uid}-arrow`} viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path d="M0 0 10 5 0 10Z" class="tip" /></marker></defs>
+      <line x1="30" y1="240" x2="390" y2="240" class="axis"/><line data-plane x1="75" y1="210" x2="355" y2="210" class="plane"/>
+      <line data-v x1="210" y1="160" x2="290" y2="100" class="vec-a" marker-end={`url(#${uid}-arrow)`}/><line data-proj x1="210" y1="160" x2="290" y2="100" class="vec-proj" marker-end={`url(#${uid}-arrow)`}/><line data-normal-part x1="290" y1="100" x2="290" y2="100" class="vec-rest" marker-end={`url(#${uid}-arrow)`}/>
+      <line data-normal x1="210" y1="160" x2="250" y2="100" class="normal" marker-end={`url(#${uid}-arrow)`}/><circle cx="210" cy="160" r="5" class="observer"/><text x="260" y="95" class="label">Unit normal N</text><text x="20" y="265" class="subtle">Vplane = V − (V · N)N</text>
+    </svg>
+    <div class="ml-controls"><label>Slope angle <output data-out="slope">25°</output><input data-in="slope" type="range" min="-60" max="60" step="1" value="25" /></label><label>Input angle <output data-out="input">0°</output><input data-in="input" type="range" min="-180" max="180" step="1" value="0" /></label><label>Input length <output data-out="length">3.0</output><input data-in="length" type="range" min="1" max="4" step="0.1" value="3" /></label></div>
+    <p class="ml-readout" data-readout aria-live="polite"></p>
+  </>}
+
+  {kind === 'reflect' && <>
+    <svg viewBox="0 0 420 280" role="img" aria-label="Incoming vector and reflected vector around a surface normal at a collision point">
+      <defs><marker id={`${uid}-arrow`} viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path d="M0 0 10 5 0 10Z" class="tip" /></marker></defs>
+      <line data-surface x1="55" y1="180" x2="365" y2="180" class="plane"/><circle cx="210" cy="180" r="5" class="observer"/><line data-normal x1="210" y1="180" x2="210" y2="80" class="normal" marker-end={`url(#${uid}-arrow)`}/>
+      <line data-incoming x1="210" y1="180" x2="270" y2="230" class="vec-a" marker-end={`url(#${uid}-arrow)`}/><line data-reflected x1="210" y1="180" x2="270" y2="130" class="vec-proj" marker-end={`url(#${uid}-arrow)`}/>
+      <text x="218" y="73" class="label">Normal N</text><text x="275" y="235" class="label">Incoming V</text><text x="278" y="128" class="label">Reflected R</text><text x="20" y="265" class="subtle">Ideal reflection preserves vector magnitude</text>
+    </svg>
+    <div class="ml-controls"><label>Impact angle <output data-out="angle">40°</output><input data-in="angle" type="range" min="10" max="80" step="1" value="40" /></label><label>Surface angle <output data-out="surface">0°</output><input data-in="surface" type="range" min="-45" max="45" step="1" value="0" /></label><label>Optional speed retention <output data-out="retention">100%</output><input data-in="retention" type="range" min="30" max="100" step="1" value="100" /></label></div>
+    <p class="ml-readout" data-readout aria-live="polite"></p>
+  </>}
+</section>
+
+<script>
+  const fmt = (n: number, d = 2) => { const r = Number(n.toFixed(d)); return String(Object.is(r, -0) ? 0 : r); };
+  const rad = (d: number) => d * Math.PI / 180;
+  const setLine = (el: SVGLineElement, x1: number, y1: number, x2: number, y2: number) => { el.setAttribute('x1', String(x1)); el.setAttribute('y1', String(y1)); el.setAttribute('x2', String(x2)); el.setAttribute('y2', String(y2)); };
+  document.querySelectorAll<HTMLElement>('[data-math-lab]').forEach((root) => {
+    const q = <T extends Element>(s: string) => root.querySelector<T>(s)!;
+    const val = (key: string) => Number(q<HTMLInputElement>(`[data-in="${key}"]`).value);
+    const out = (key: string, value: string) => { const el = root.querySelector<HTMLOutputElement>(`[data-out="${key}"]`); if (el) el.value = value; };
+    const kind = root.dataset.mathLab;
+    const origin = { x: 210, y: kind === 'left-right' ? 150 : kind === 'reflect' ? 180 : kind === 'cross' || kind === 'slope' ? 160 : 140 }, scale = 25;
+    const point2 = (x: number, y: number) => ({ x: origin.x + x * scale, y: origin.y - y * scale });
+    const update = () => {
+      if (kind === 'facing' || kind === 'fov' || kind === 'left-right') {
+        const angle = val('angle'), distance = val('distance'), a = rad(angle);
+        out('angle', `${fmt(angle, 0)}°`); out('distance', fmt(distance, 1));
+        const p = point2(distance * Math.sin(a), distance * Math.cos(a));
+        setLine(q('[data-target-line]'), origin.x, origin.y, p.x, p.y); q<SVGCircleElement>('[data-target]').setAttribute('cx', String(p.x)); q<SVGCircleElement>('[data-target]').setAttribute('cy', String(p.y));
+        if (kind === 'facing') {
+          const dot = Math.cos(a); const result = dot > 1e-6 ? 'In front' : dot < -1e-6 ? 'Behind' : 'Side-on';
+          q<HTMLElement>('[data-readout]').textContent = `Angle ${fmt(Math.abs(angle), 0)}° from forward · normalized dot F · D = ${fmt(dot)} · ${result}.`;
+        } else if (kind === 'fov') {
+          const fov = val('fov'), range = val('range'), threshold = Math.cos(rad(fov / 2)), dot = Math.cos(a), inAngle = dot >= threshold - 1e-9, inRange = distance <= range;
+          out('fov', `${fmt(fov, 0)}°`); out('range', fmt(range, 1));
+          const start = rad(-fov / 2), end = rad(fov / 2), radius = range * scale;
+          const p1 = point2(radius * Math.sin(start), radius * Math.cos(start)), p2 = point2(radius * Math.sin(end), radius * Math.cos(end));
+          q<SVGPathElement>('[data-cone]').setAttribute('d', `M ${origin.x} ${origin.y} L ${p1.x} ${p1.y} A ${radius} ${radius} 0 ${fov > 180 ? 1 : 0} 1 ${p2.x} ${p2.y} Z`);
+          q<SVGCircleElement>('[data-range]').setAttribute('r', String(radius));
+          q<HTMLElement>('[data-readout]').textContent = `dot = ${fmt(dot)}; threshold cos(${fmt(fov / 2, 1)}°) = ${fmt(threshold)}; distance ${fmt(distance, 1)} / ${fmt(range, 1)}. ${inAngle && inRange ? 'Inside cone and range.' : !inAngle && !inRange ? 'Outside cone and range.' : !inAngle ? 'Outside the angle.' : 'Inside the angle, outside range.'} Occlusion is not tested.`;
+        } else {
+          const signed = Math.sin(a) * distance;
+          q<HTMLElement>('[data-readout]').textContent = `2D signed cross z = FₓDᵧ − FᵧDₓ = ${fmt(signed)}. ${signed > 1e-6 ? 'Left of +X.' : signed < -1e-6 ? 'Right of +X.' : 'Collinear with +X: same or opposite direction; use a dot check to distinguish.'}`;
+        }
+      } else if (kind === 'projection') {
+        const ax=val('ax'), ay=val('ay'), bx=val('bx'), by=val('by'), dot=ax*bx+ay*by, denom=bx*bx+by*by;
+        [['ax',ax],['ay',ay],['bx',bx],['by',by]].forEach(([k,v])=>out(String(k),fmt(Number(v),1)));
+        const px=denom===0?0:dot/denom*bx, py=denom===0?0:dot/denom*by, rx=ax-px, ry=ay-py;
+        const A=point2(ax,ay), B=point2(bx,by), P=point2(px,py);
+        setLine(q('[data-a]'),origin.x,origin.y,A.x,A.y); setLine(q('[data-b]'),origin.x,origin.y,B.x,B.y); setLine(q('[data-proj]'),origin.x,origin.y,P.x,P.y); setLine(q('[data-remainder]'),P.x,P.y,A.x,A.y);
+        q<SVGTextElement>('[data-label-a]').setAttribute('x',String(A.x+7)); q<SVGTextElement>('[data-label-a]').setAttribute('y',String(A.y-5));
+        q<SVGTextElement>('[data-label-b]').setAttribute('x',String(B.x+7)); q<SVGTextElement>('[data-label-b]').setAttribute('y',String(B.y+14));
+        q<SVGTextElement>('[data-label-proj]').setAttribute('x',String(P.x+7)); q<SVGTextElement>('[data-label-proj]').setAttribute('y',String(P.y+28));
+        const scalar=denom===0?0:dot/Math.sqrt(denom);
+        q<HTMLElement>('[data-readout]').textContent = denom===0 ? `B = (0, 0), so projection is undefined because the direction vector is zero. The diagram uses the zero vector as a visual fallback. A · B = ${fmt(dot)}.` : `A · B = ${fmt(dot)} · |B|² = ${fmt(denom)} · vector projection = ${fmt(px)}, ${fmt(py)} · scalar projection = ${fmt(scalar)} · remainder = ${fmt(rx)}, ${fmt(ry)}.`;
+      } else if (kind === 'cross') {
+        const ax=val('ax'),ay=val('ay'),az=val('az'),bx=val('bx'),by=val('by'),bz=val('bz');
+        [['ax',ax],['ay',ay],['az',az],['bx',bx],['by',by],['bz',bz]].forEach(([k,v])=>out(String(k),fmt(Number(v),1)));
+        const cx=ay*bz-az*by, cy=az*bx-ax*bz, cz=ax*by-ay*bx;
+        // Oblique projection: world XYZ is preserved in the calculation; this maps it to SVG only.
+        const proj=(x:number,y:number,z:number)=>({x:origin.x+(x-z*.65)*34,y:origin.y-(y+(x+z)*.35)*34});
+        const A=proj(ax,ay,az),B=proj(bx,by,bz),C=proj(cx,cy,cz);
+        setLine(q('[data-a]'),origin.x,origin.y,A.x,A.y); setLine(q('[data-b]'),origin.x,origin.y,B.x,B.y); setLine(q('[data-c]'),origin.x,origin.y,C.x,C.y);
+        q<SVGTextElement>('[data-la]').setAttribute('x',String(A.x+6));q<SVGTextElement>('[data-la]').setAttribute('y',String(A.y-5));q<SVGTextElement>('[data-lb]').setAttribute('x',String(B.x+6));q<SVGTextElement>('[data-lb]').setAttribute('y',String(B.y-5));q<SVGTextElement>('[data-lc]').setAttribute('x',String(C.x+6));q<SVGTextElement>('[data-lc]').setAttribute('y',String(C.y-5));
+        const mag=Math.hypot(cx,cy,cz), da=cx*ax+cy*ay+cz*az, db=cx*bx+cy*by+cz*bz;
+        q<HTMLElement>('[data-readout]').textContent=`A × B = (${fmt(cx)}, ${fmt(cy)}, ${fmt(cz)}) · magnitude ${fmt(mag)} · (A × B) · A = ${fmt(da)} · (A × B) · B = ${fmt(db)}. ${mag===0?'Parallel or zero inputs: no usable normal.':'The result is perpendicular to both inputs (up to rounding).'}`;
+      } else if (kind === 'slope') {
+        const slope=val('slope'), input=val('input'), length=val('length'), t=rad(slope), i=rad(input), tx=Math.cos(t),ty=Math.sin(t), nx=-ty,ny=tx, vx=length*Math.cos(i),vy=length*Math.sin(i), normalPart=vx*nx+vy*ny, px=vx-normalPart*nx,py=vy-normalPart*ny;
+        out('slope',`${fmt(slope,0)}°`);out('input',`${fmt(input,0)}°`);out('length',fmt(length,1));
+        const V=point2(vx,vy),P=point2(px,py),N=point2(nx,ny);
+        const planeA=point2(-4*tx,-4*ty),planeB=point2(4*tx,4*ty);
+        setLine(q('[data-plane]'),planeA.x,planeA.y,planeB.x,planeB.y);setLine(q('[data-v]'),origin.x,origin.y,V.x,V.y);setLine(q('[data-proj]'),origin.x,origin.y,P.x,P.y);setLine(q('[data-normal-part]'),P.x,P.y,V.x,V.y);setLine(q('[data-normal]'),origin.x,origin.y,origin.x+N.x*65,origin.y-N.y*65);
+        q<HTMLElement>('[data-readout]').textContent=`Unit normal N = (${fmt(nx)}, ${fmt(ny)}) · V · N = ${fmt(normalPart)} · projected tangent vector = (${fmt(px)}, ${fmt(py)}) · projected vector · N = ${fmt(px*nx+py*ny)}.`;
+      } else if (kind === 'reflect') {
+        const impact=val('angle'), surface=val('surface'), retention=val('retention')/100, tangent=rad(surface), normalAngle=tangent+Math.PI/2, incomingAngle=tangent-rad(impact), vx=Math.cos(incomingAngle),vy=Math.sin(incomingAngle), nx=Math.cos(normalAngle),ny=Math.sin(normalAngle), dot=vx*nx+vy*ny, rx=(vx-2*dot*nx)*retention,ry=(vy-2*dot*ny)*retention;
+        out('angle',`${fmt(impact,0)}°`);out('surface',`${fmt(surface,0)}°`);out('retention',`${fmt(retention*100,0)}%`);
+        const surfA=point2(-5*Math.cos(tangent),-5*Math.sin(tangent)),surfB=point2(5*Math.cos(tangent),5*Math.sin(tangent));
+        setLine(q('[data-surface]'),surfA.x,surfA.y,surfB.x,surfB.y);setLine(q('[data-normal]'),origin.x,origin.y,origin.x+nx*90,origin.y-ny*90);setLine(q('[data-incoming]'),origin.x,origin.y,origin.x+vx*100,origin.y-vy*100);setLine(q('[data-reflected]'),origin.x,origin.y,origin.x+rx*100,origin.y-ry*100);
+        q<HTMLElement>('[data-readout]').textContent=`N is unit length · V · N = ${fmt(dot)} · reflected direction = (${fmt(rx/retention)}, ${fmt(ry/retention)}) · displayed speed retention = ${fmt(retention*100,0)}% · output magnitude ${fmt(Math.hypot(rx,ry))}. Retention is a separate illustrative loss, not part of Vector3.Reflect.`;
+      }
+    };
+    root.addEventListener('input',update);root.querySelector<HTMLButtonElement>('[data-reset]')?.addEventListener('click',()=>{root.querySelectorAll<HTMLInputElement>('input[type=range]').forEach((input)=>input.value=input.defaultValue);update();});
+    update();
+  });
+</script>
+
+<style>
+  /* Hold the lab to the prose measure so it shares the text column's edges
+     instead of breaking out to the full content width. */
+  .math-lab{margin:1rem auto 1.4rem;max-width:var(--measure);padding:1rem;border:1px solid var(--border);border-radius:12px;background:var(--bg-elev,var(--surface));color:var(--text)}
+  .math-lab header{display:flex;align-items:flex-start;justify-content:space-between;gap:.8rem}.math-lab header span{color:var(--accent);font-size:.7rem;font-weight:750;letter-spacing:.08em;text-transform:uppercase}.math-lab h3{font-size:1rem;margin:.2rem 0 .5rem}.math-lab button{border:1px solid var(--border);border-radius:7px;padding:.4rem .65rem;background:var(--bg-soft);color:var(--text);font:600 .8rem var(--font-sans);cursor:pointer}.math-lab button:focus-visible,.math-lab input:focus-visible{outline:2px solid var(--accent);outline-offset:2px}
+  .ml-note,.ml-readout{font-size:.84rem;line-height:1.5;color:var(--text-muted)}.ml-readout{padding:.65rem .75rem;border-radius:8px;background:var(--bg-soft);color:var(--text);font-family:var(--font-mono);overflow-wrap:anywhere}/* 420px is the authored viewBox width; anything larger upscales the drawing. */
+  .math-lab svg{display:block;width:100%;max-width:420px;height:auto;margin:.6rem auto;border:1px solid var(--border);border-radius:9px;background:var(--bg-soft)}
+  .math-lab .axis{stroke:var(--border-strong);stroke-width:1.4}.math-lab .observer{fill:var(--text)}.math-lab .target{fill:var(--bad);stroke:var(--bg-soft);stroke-width:2}.math-lab .forward,.math-lab .vec-a{stroke:var(--accent);stroke-width:3}.math-lab .target-line,.math-lab .vec-b{stroke:var(--info);stroke-width:3}.math-lab .vec-proj{stroke:var(--ok);stroke-width:3}.math-lab .vec-rest{stroke:var(--bad);stroke-width:2.5;stroke-dasharray:5 3}.math-lab .normal{stroke:var(--warn);stroke-width:2.5;stroke-dasharray:5 3}.math-lab .plane{stroke:var(--border-strong);stroke-width:4}.math-lab .range{fill:none;stroke:var(--border-strong);stroke-dasharray:4 5;stroke-width:1.5}.math-lab .cone{fill:color-mix(in srgb,var(--accent) 14%,transparent);stroke:var(--accent);stroke-width:1.5}.math-lab .tip{fill:var(--accent)}.math-lab .label{fill:var(--text);font:600 11px var(--font-sans)}.math-lab .subtle{fill:var(--text-muted);font:500 10px var(--font-sans)}
+  .ml-controls{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:.6rem .9rem;margin:.7rem 0}.ml-controls label{display:grid;grid-template-columns:1fr auto;gap:.2rem .5rem;align-items:center;font-size:.8rem}.ml-controls output{font:600 .78rem var(--font-mono);color:var(--accent)}.ml-controls input{grid-column:1/-1;width:100%;accent-color:var(--accent)}.ml-grid-2{grid-template-columns:repeat(2,minmax(0,1fr))}.ml-grid-3{grid-template-columns:repeat(3,minmax(0,1fr))}
+  @media(max-width:560px){.math-lab{padding:.75rem}.ml-grid-3{grid-template-columns:repeat(2,minmax(0,1fr))}.ml-controls{gap:.5rem}.math-lab .label{font-size:9px}}
+  @media(prefers-reduced-motion:reduce){.math-lab *{scroll-behavior:auto!important;transition:none!important;animation:none!important}}
+</style>

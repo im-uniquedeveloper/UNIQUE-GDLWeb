@@ -1,0 +1,73 @@
+---
+// Sticky chapter-level navigation for a lesson (opt-in, placed at the top of the lesson MDX).
+// Each tab jumps to the first anchor of its group and stays active while any of the
+// group's anchors is the section being read. Uses the lesson's existing heading anchors.
+//   <ChapterNav groups={[{ label: 'Overview', ids: ['what-youll-learn'] }, …]} />
+interface Group { label: string; ids: string[] }
+interface Props { groups: Group[] }
+const { groups } = Astro.props;
+---
+<script>
+  const nav = document.querySelector<HTMLElement>('[data-chapter-nav]');
+  if (nav) {
+    const links = [...nav.querySelectorAll<HTMLAnchorElement>('[data-cn-ids]')];
+    const groups = links.map((a) => ({
+      a,
+      els: a.dataset.cnIds!.split(',').map((id) => document.getElementById(id)).filter((e): e is HTMLElement => !!e),
+    }));
+    const navHeight = () => nav.getBoundingClientRect().height;
+    const update = () => {
+      const header = parseFloat(getComputedStyle(document.documentElement).getPropertyValue('--header-h')) || 68;
+      const y = header + navHeight() + 40;
+      let active = groups[0];
+      for (const g of groups) if (g.els.some((el) => el.getBoundingClientRect().top <= y)) active = g;
+      links.forEach((a) => a.toggleAttribute('aria-current', a === active.a));
+      if (active.a.getAttribute('aria-current') !== null) {
+        // keep the active tab visible when the bar scrolls horizontally on phones
+        const r = active.a.getBoundingClientRect(), nr = nav.getBoundingClientRect();
+        if (r.left < nr.left || r.right > nr.right) nav.scrollLeft += r.left - nr.left - 16;
+      }
+    };
+    // anchors (#subtopic, #part-n, tabs) should land below header + this bar
+    const pad = () => {
+      const header = parseFloat(getComputedStyle(document.documentElement).getPropertyValue('--header-h')) || 68;
+      document.documentElement.style.scrollPaddingTop = `${header + navHeight() + 12}px`;
+    };
+    pad();
+    window.addEventListener('resize', pad);
+    window.addEventListener('scroll', update, { passive: true });
+    window.addEventListener('resize', update);
+    update();
+  }
+</script>
+
+<nav class="chapter-nav" aria-label="Chapter sections" data-chapter-nav>
+  <ol>
+    {groups.map((g) => (
+      <li><a href={`#${g.ids[0]}`} data-cn-ids={g.ids.join(',')}>{g.label}</a></li>
+    ))}
+  </ol>
+</nav>
+
+<style>
+  .chapter-nav {
+    position: sticky; top: var(--header-h); z-index: 20;
+    margin: 0 0 8px; padding: 0; overflow-x: auto; scrollbar-width: none;
+    background: color-mix(in srgb, var(--bg) 94%, transparent); backdrop-filter: blur(8px);
+    border-bottom: 1px solid var(--border);
+  }
+  .chapter-nav::-webkit-scrollbar { display: none; }
+  .chapter-nav ol { list-style: none; display: flex; gap: 2px; margin: 0 !important; padding: 0 !important; white-space: nowrap; }
+  .chapter-nav li { margin: 0 !important; }
+  .chapter-nav a {
+    position: relative; display: block; padding: 11px 12px; font-size: 13px; font-weight: 600; color: var(--text-muted);
+  }
+  .chapter-nav a:hover { color: var(--text); text-decoration: none; }
+  .chapter-nav a[aria-current] { color: var(--accent); }
+  .chapter-nav a[aria-current]::after {
+    content: ''; position: absolute; left: 12px; right: 12px; bottom: -1px; height: 2px; border-radius: 2px; background: var(--accent);
+  }
+  /* the first section right after the bar doesn't need a section divider */
+  .chapter-nav + :global(h2) { margin-top: 22px; padding-top: 0; border-top: 0; }
+  @media (max-width: 600px) { .chapter-nav a { padding: 10px 10px; font-size: 12.5px; } }
+</style>

@@ -1,0 +1,385 @@
+---
+topic: stage-01-csharp/value-reference
+minutes: 40
+description: Learn how C# copies values and references, passes arguments, and boxes values for object-based APIs.
+level: beginner
+---
+import Part from '../../../components/Part.astro';
+import Subtopic from '../../../components/Subtopic.astro';
+import Code from '../../../components/lesson/Code.astro';
+import Output from '../../../components/lesson/Output.astro';
+import Def from '../../../components/lesson/Def.astro';
+import Mistake from '../../../components/Mistake.astro';
+import Quiz from '../../../components/Quiz.astro';
+import Question from '../../../components/Question.astro';
+import Visual from '../../../components/lesson/ValueStaticVisual.astro';
+
+<Part topic="stage-01-csharp/value-reference" n={1}>
+<Subtopic id="stage-01-csharp/value-reference/struct-class">
+
+<Def><strong>Value types</strong> carry their data as a value. <strong>Reference types</strong> carry a reference that lets code reach an object. This difference explains assignment and parameter behavior; it does not by itself tell you where data is stored in memory.</Def>
+
+### Value types: values that copy
+
+`int`, `float`, `double`, `bool`, `char`, enums, and structs are value types. Assigning one value-type variable to another copies its value, so each variable can then change independently.
+
+<Code kind="program" title="Program.cs · copying an integer">
+
+```csharp
+int score = 10;
+int savedScore = score;
+savedScore = 15;
+
+Console.WriteLine(score);
+Console.WriteLine(savedScore);
+```
+
+</Code>
+
+<Output text={"10\n15"} />
+
+`Vector2`, `Vector3`, `Quaternion`, and `Color` are familiar Unity structs. A copied `Vector3` is an independent vector value; assigning it back is necessary when you intend to update a stored vector field or property.
+
+<Visual kind="type-kinds" title="A value is copied; a reference points to an object" />
+
+### Struct: a custom value type
+
+**Definition:** A `struct` declares a value type that groups related data. Structs can contain fields, properties, methods, and constructors; use them for small values whose copy behavior is useful.
+
+<Code kind="program" title="Program.cs · a small position value">
+
+```csharp
+using System;
+
+public struct GridPoint
+{
+    public int X;
+    public int Y;
+
+    public GridPoint(int x, int y)
+    {
+        X = x;
+        Y = y;
+    }
+}
+
+class Program
+{
+    static void Main()
+    {
+        GridPoint start = new GridPoint(2, 3);
+        GridPoint copy = start;
+        copy.X = 9;
+        Console.WriteLine($"start={start.X},{start.Y}; copy={copy.X},{copy.Y}");
+    }
+}
+```
+
+</Code>
+
+<Output text="start=2,3; copy=9,3" />
+
+The constructor initializes both coordinates. Assigning `start` to `copy` copies both fields; changing `copy.X` leaves `start.X` at 2. A struct that contains reference-type fields still copies those references, so the copy is not automatically a deep copy.
+
+### Class: a custom reference type
+
+**Definition:** A `class` declares a reference type. Creating a class instance produces an object, and variables hold references that can be used to access that object.
+
+<Code kind="program" title="Program.cs · creating a class instance">
+
+```csharp
+using System;
+
+public class PlayerData
+{
+    public int Health;
+    public PlayerData(int health) => Health = health;
+}
+
+class Program
+{
+    static void Main()
+    {
+        PlayerData first = new PlayerData(100);
+        PlayerData second = first;
+        second.Health = 75;
+        Console.WriteLine(first.Health);
+    }
+}
+```
+
+</Code>
+
+<Output text="75" />
+
+`second = first` copies the reference, so both names reach the same `PlayerData` object. `new PlayerData(100)` creates a distinct instance; assigning a different object to `second` would make it independent.
+
+In Unity, `GameObject`, `Transform`, and `MonoBehaviour` components are reference types. A `string` is also a reference type, but strings are immutable: operations produce a new string value rather than editing the existing string object in place.
+
+### Struct compared with class
+
+| Choice | Copy behavior | Typical fit | Unity example |
+|---|---|---|---|
+| `struct` | Copies its fields as values; reference fields remain references | Small values with value-like meaning | `Vector3`, `Quaternion`, `Color` |
+| `class` | Copies a reference to an object | Objects with identity, shared state, or larger behavior | `GameObject`, component, inventory service |
+
+### Stack and managed heap: a concept, not a type rule
+
+**Stack:** A useful model for method calls and their local execution frames. A frame is removed when that call returns.
+
+**Managed heap:** A region managed by the runtime where many objects are allocated and later reclaimed by garbage collection when no longer reachable.
+
+These are conceptual runtime terms, not a rule that “value types live on the stack and references live on the heap.” A value-type local may be stored in different ways by an implementation, and a struct field can be stored inside a class object on the managed heap. The C# behavior to rely on is the type’s copy and identity semantics.
+
+<Visual kind="memory" title="Stack frames and managed objects are conceptual storage models" />
+
+**Unity use:** Treat `Vector3` and `Color` like values you can copy and edit locally. Treat a `Transform` reference as access to a shared Unity object. Choose a struct or class based on the meaning and intended behavior, not a guessed memory location.
+
+<Mistake>Do not choose `struct` just because you heard “structs go on the stack.” A struct field can be part of an object on the managed heap; choose value semantics when they fit the data.</Mistake>
+
+</Subtopic>
+</Part>
+
+<Part topic="stage-01-csharp/value-reference" n={2}>
+<Subtopic id="stage-01-csharp/value-reference/copy-semantics">
+
+<Def><strong>Copy semantics</strong> describes what a new variable receives during assignment. Value-type assignment copies the value; reference-type assignment copies the reference to the object.</Def>
+
+### Copying primitive values and structs
+
+<Code kind="program" title="Program.cs · copies are independent values">
+
+```csharp
+using System;
+
+public struct Health
+{
+    public int Current;
+}
+
+class Program
+{
+    static void Main()
+    {
+        int a = 4;
+        int b = a;
+        b = 9;
+
+        Health playerA = new Health { Current = 80 };
+        Health playerB = playerA;
+        playerB.Current = 20;
+
+        Console.WriteLine($"a={a}, b={b}");
+        Console.WriteLine($"A={playerA.Current}, B={playerB.Current}");
+    }
+}
+```
+
+</Code>
+
+<Output text={"a=4, b=9\nA=80, B=20"} />
+
+`b = a` copies 4. `playerB = playerA` copies the struct's `Current` field, so each `Health` variable has its own field value.
+
+<Visual kind="value-copy" title="Changing a copied value does not change the original" />
+
+### Copying a class reference
+
+<Code kind="program" title="Program.cs · two references to one object">
+
+```csharp
+using System;
+
+public class Player
+{
+    public int Health = 100;
+}
+
+class Program
+{
+    static void Main()
+    {
+        Player first = new Player();
+        Player alias = first;
+        alias.Health = 60;
+        Console.WriteLine(first.Health);
+    }
+}
+```
+
+</Code>
+
+<Output text="60" />
+
+The assignment copies the reference, not the object. Both variables can reach the same `Player`. By contrast, `Player other = new Player();` creates a second independent object.
+
+<Visual kind="shared-reference" title="Two variables can point to one shared object" />
+
+### Copying a Unity Vector3
+
+```csharp
+Vector3 positionCopy = transform.position;
+positionCopy.x = 5f;
+transform.position = positionCopy; // assign the changed value back
+```
+
+`transform.position` returns a `Vector3` value. Editing `positionCopy` changes that local copy; assigning it back updates the Transform. Similarly, copying a struct with a class field copies the class reference inside it, so the referenced object may still be shared.
+
+**Unity use:** Copy a `Vector3` to calculate a tentative movement or offset; assign the final vector to the intended property. For shared gameplay objects such as a player inventory, use a class reference and decide explicitly whether systems should share that same instance.
+
+<Mistake>“Struct copy” does not always mean every nested object is copied. Struct fields that are references still point to the same referenced objects unless you implement a deeper copy.</Mistake>
+
+</Subtopic>
+</Part>
+
+<Part topic="stage-01-csharp/value-reference" n={3}>
+<Subtopic id="stage-01-csharp/value-reference/passing">
+
+<Def>In C#, arguments are passed <strong>by value by default</strong>: the method receives a copy of the argument. For a class, that copy is the object reference, so the method can mutate the shared object but cannot normally replace the caller’s variable.</Def>
+
+### Value type passed by value
+
+```csharp
+static void Spend(int amount) { amount = 0; }
+int coins = 20;
+Spend(coins);
+Console.WriteLine(coins); // 20
+```
+
+The method changes only its local copy of `amount`.
+
+### Reference type passed by value
+
+```csharp
+class Player { public int Health = 100; }
+static void Damage(Player target) { target.Health -= 25; }
+Player hero = new Player();
+Damage(hero);
+Console.WriteLine(hero.Health); // 75
+```
+
+The copied reference still points to the same `Player`, so changing its field is visible to the caller. Reassigning `target = new Player()` would only change the local parameter; it would not replace `hero`.
+
+<Visual kind="passing" title="Type category and parameter passing are separate ideas" />
+
+### Explicit reference parameters
+
+- **`ref`** passes an initialized variable by reference. The method may change the caller’s variable.
+- **`out`** passes a variable that need not be initialized before the call; the method must assign it before it returns normally.
+- **`in`** passes a read-only reference parameter. The argument must be initialized. The compiler may use a temporary in some cases; do not assume it always improves performance.
+
+<Code kind="program" title="Program.cs · ref, out and in">
+
+```csharp
+using System;
+
+class Program
+{
+    static void AddBonus(ref int score) => score += 10;
+
+    static bool TryGetLevel(out int level)
+    {
+        level = 3;
+        return true;
+    }
+
+    static int ReadScore(in int score) => score;
+
+    static void Main()
+    {
+        int score = 5;
+        AddBonus(ref score);
+        TryGetLevel(out int level);
+        Console.WriteLine($"score={score}, level={level}, read={ReadScore(in score)}");
+    }
+}
+```
+
+</Code>
+
+<Output text="score=15, level=3, read=15" />
+
+| Scenario | What the method receives | What can affect the caller? |
+|---|---|---|
+| Value type, default | Copy of the value | Changes to parameter do not change caller variable |
+| Reference type, default | Copy of the reference | Object mutations are shared; parameter reassignment is local |
+| Value type with `ref` | Reference to caller variable | Method can change caller variable |
+| Reference type with `ref` | Reference to caller’s reference variable | Method can mutate the object and reassign caller’s variable |
+
+For `ref`, the caller initializes the variable and writes `ref` at both declaration and call. `out` must be assigned in the method. `in` prevents assignment through that parameter. These modifiers control parameter passing; they do not turn a class into a value type or vice versa.
+
+**Unity use:** Most APIs need ordinary parameters. Use `out` for a `Try...` method that returns a result plus a success flag; reserve `ref`/`in` for APIs where their semantics are useful and clear. Large structs may motivate measuring copies, but modifiers are not automatic performance wins.
+
+<Mistake>Passing a reference-type variable by value is still passing by value. The copied item is a reference, which explains why object mutation is shared while local reassignment is not.</Mistake>
+
+</Subtopic>
+</Part>
+
+<Part topic="stage-01-csharp/value-reference" n={4}>
+<Subtopic id="stage-01-csharp/value-reference/boxing">
+
+<Def><strong>Boxing</strong> converts a value type to `object` or a compatible interface type by wrapping its value. <strong>Unboxing</strong> explicitly extracts a value of the matching type from that boxed object.</Def>
+
+### Boxing: value to object
+
+```csharp
+int score = 100;
+object boxedScore = score; // boxing: wraps a copy of the int
+```
+
+Conceptually, the runtime creates an object that contains the integer value. The original `score` remains an `int`; changing it later does not change the boxed copy.
+
+<Visual kind="boxing" title="Boxing wraps a value so it can be used as an object" />
+
+### Unboxing: object to value
+
+```csharp
+int originalScore = (int)boxedScore;
+Console.WriteLine(originalScore); // 100
+```
+
+Unboxing checks that the boxed object contains the exact expected value type, then copies the value out. Casting a boxed `int` to `short`, or unboxing `null`, fails at runtime (`InvalidCastException` or `NullReferenceException` respectively).
+
+<Visual kind="unboxing" title="Unboxing checks the boxed type and copies its value out" />
+
+### Why generic collections help
+
+Older non-generic `ArrayList` stores elements as `object`, so adding an `int` requires boxing and reading it back requires a cast. `List<int>` keeps the element type as `int`, avoiding that boxing conversion in ordinary typed Add/read operations.
+
+```csharp
+using System.Collections;
+using System.Collections.Generic;
+
+ArrayList oldScores = new ArrayList();
+oldScores.Add(100);            // boxes the int
+int oldScore = (int)oldScores[0];
+
+List<int> scores = new List<int>();
+scores.Add(100);               // stores a typed int element
+int score = scores[0];
+```
+
+Boxing can add managed allocations, and repeated boxing in a frequently executed Unity path may contribute to garbage-collection work. A single boxing operation is not automatically a visible performance problem: profile the actual code before optimizing. Generic collections help retain type information and avoid many common boxing conversions.
+
+**Unity use:** Prefer `List<int>` for integer scores or `List<Vector3>` for positions rather than storing value types in an object-based collection. Be alert when passing values through APIs typed as `object` or non-generic interfaces.
+
+<Mistake>Unboxing is not a general numeric conversion. An object containing a boxed `int` must be unboxed as `int`; convert the extracted value afterward if another number type is needed.</Mistake>
+
+</Subtopic>
+</Part>
+
+## Review Questions
+
+<Quiz>
+<Question n={1} q="Does C# guarantee that all value types are stored on the stack?" options={["Yes, every value type is on the stack", "No; storage depends on context and implementation", "Only structs can be stored on the heap"]} answer={1}>Rely on value-copy semantics, not a universal stack-versus-heap rule.</Question>
+<Question n={2} q="What does assigning one class variable to another copy?" options={["A new object", "The reference to the object", "Every field into a separate object"]} answer={1}>Both references can point to the same object.</Question>
+<Question n={3} q="When a class argument is passed by value, can the method change the object?" options={["No, never", "Yes; its copied reference still reaches the same object", "Only when the parameter is static"]} answer={1}>Object mutation is shared, while reassigning the local parameter does not reassign the caller's variable.</Question>
+<Question n={4} q="What must be true for unboxing to succeed?" options={["The object must contain a boxed value of the exact requested value type", "Any numeric type can be cast from any object", "The object must be null"]} answer={0}>Unboxing checks the boxed type; a different type or null causes a runtime exception.</Question>
+</Quiz>
+
+### Further reading
+
+- [Microsoft: Value types](https://learn.microsoft.com/en-us/dotnet/csharp/language-reference/builtin-types/value-types)
+- [Microsoft: Reference types](https://learn.microsoft.com/en-us/dotnet/csharp/language-reference/keywords/reference-types)
+- [Microsoft: Method parameters (`ref`, `out`, `in`)](https://learn.microsoft.com/en-us/dotnet/csharp/language-reference/keywords/method-parameters)
+- [Microsoft: Boxing and unboxing](https://learn.microsoft.com/en-us/dotnet/csharp/programming-guide/types/boxing-and-unboxing)

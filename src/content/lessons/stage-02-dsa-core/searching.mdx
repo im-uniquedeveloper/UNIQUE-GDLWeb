@@ -1,0 +1,577 @@
+---
+topic: stage-02-dsa-core/searching
+minutes: 45
+description: Search a list item by item, halve a sorted list with binary search, and find the nearest target in a scene.
+level: beginner
+---
+import Callout from '../../../components/Callout.astro';
+import Subtopic from '../../../components/Subtopic.astro';
+import Part from '../../../components/Part.astro';
+import Mistake from '../../../components/Mistake.astro';
+import Exercise from '../../../components/Exercise.astro';
+import Quiz from '../../../components/Quiz.astro';
+import Question from '../../../components/Question.astro';
+import Concept from '../../../components/lesson/Concept.astro';
+import Def from '../../../components/lesson/Def.astro';
+import Points from '../../../components/lesson/Points.astro';
+import Why from '../../../components/lesson/Why.astro';
+import Code from '../../../components/lesson/Code.astro';
+import Output from '../../../components/lesson/Output.astro';
+import LineNotes from '../../../components/lesson/LineNotes.astro';
+import Breakdown from '../../../components/lesson/Breakdown.astro';
+import ChapterNav from '../../../components/lesson/ChapterNav.astro';
+import Cost from '../../../components/lesson/Cost.astro';
+
+<ChapterNav groups={[
+  { label: "Overview", ids: ["what-youll-learn"] },
+  { label: "Concepts", ids: ["learn-it-step-by-step"] },
+  { label: "C# Example", ids: ["complete-program"] },
+  { label: "Unity Example", ids: ["unity-usage"] },
+  { label: "Practice", ids: ["common-mistakes", "practice-exercises", "quick-check"] },
+  { label: "Recap", ids: ["recap", "cheat-sheet", "official-docs"] },
+]} />
+
+## What you'll learn
+
+- **Linear search:** check items one by one — `O(n)`, and it works on anything.
+- **Binary search:** halve a **sorted** list each step — `O(log n)`, and what its return value means.
+- **Nearest target:** the pattern for "closest enemy", and why you compare squared distances.
+- **Choosing:** when sorting first pays for itself, and when it does not.
+
+## Learn it step by step
+
+<Part topic="stage-02-dsa-core/searching" n={1} level={3}>
+
+<Subtopic id="stage-02-dsa-core/searching/linear" flat level={4}>
+
+<Concept title="Check them one by one">
+
+<Def>A linear search walks the collection from the start and stops at the first match.</Def>
+
+<Points>
+
+- It works on any collection, sorted or not.
+- Best case it matches immediately; worst case it checks everything.
+- The cost is `O(n)`, which is fine for small collections.
+
+</Points>
+
+<Code kind="snippet">
+
+```csharp
+int[] scores = { 42, 17, 93, 8, 61 };
+int target = 93;
+int foundAt = -1;
+
+for (int i = 0; i < scores.Length; i++)
+{
+    if (scores[i] == target)
+    {
+        foundAt = i;
+        break;
+    }
+}
+
+Console.WriteLine(foundAt);
+```
+
+</Code>
+
+<Output text="2" />
+
+<Breakdown items={[
+  {
+    "t": "int foundAt = -1",
+    "k": "variable",
+    "d": "-1 means not found. Any index is 0 or more, so it cannot be mistaken for a result."
+  },
+  {
+    "t": "break",
+    "k": "keyword",
+    "d": "Stops at the first match instead of checking the rest."
+  }
+]} />
+
+<Cost time="O(n)" memory="O(1)" why="Every item may need checking; nothing extra is stored." />
+
+</Concept>
+
+<Concept title="The built-in versions">
+
+<Def>`IndexOf`, `Contains`, `Find` and `Any` are all linear searches with a nicer name.</Def>
+
+<Code kind="snippet">
+
+```csharp
+List<string> names = new List<string> { "Ada", "Grace", "Alan" };
+
+Console.WriteLine(names.IndexOf("Grace"));
+Console.WriteLine(names.Contains("Linus"));
+Console.WriteLine(names.Find(n => n.StartsWith("A")));
+```
+
+</Code>
+
+<Output text={`1
+False
+Ada`} />
+
+<Points>
+
+- `IndexOf` returns the position, or `-1`.
+- `Contains` returns `true` or `false`.
+- `Find` returns the first match, or `null` / `default` when nothing matches.
+- All are `O(n)`. Calling one inside a loop over the same data makes the whole thing `O(n²)`.
+
+</Points>
+
+<Why>If you search the same collection by the same key over and over, stop searching and build a `Dictionary` once. That turns `O(n)` per lookup into `O(1)`, which is the whole point of 2.4.</Why>
+
+</Concept>
+
+</Subtopic>
+</Part>
+
+<Part topic="stage-02-dsa-core/searching" n={2} level={3}>
+
+<Subtopic id="stage-02-dsa-core/searching/binary" flat level={4}>
+
+<Concept title="Halve it each step">
+
+<Def>Binary search looks at the middle of a **sorted** range, then throws away the half that cannot contain the target.</Def>
+
+<Points>
+
+- Compare with the middle item. Equal means found.
+- Smaller means the answer is in the left half; larger means the right half.
+- Each step halves what is left, so 1,000,000 items take about 20 steps.
+
+</Points>
+
+<Code kind="snippet">
+
+```csharp
+static int BinarySearch(int[] sorted, int target)
+{
+    int low = 0;
+    int high = sorted.Length - 1;
+
+    while (low <= high)
+    {
+        int mid = low + (high - low) / 2;
+
+        if (sorted[mid] == target) return mid;
+        if (sorted[mid] < target) low = mid + 1;
+        else high = mid - 1;
+    }
+
+    return -1;
+}
+
+int[] levels = { 2, 5, 8, 12, 16, 23, 38, 56, 72, 91 };
+Console.WriteLine(BinarySearch(levels, 23));
+Console.WriteLine(BinarySearch(levels, 24));
+```
+
+</Code>
+
+<Output text={`5
+-1`} />
+
+<Breakdown items={[
+  {
+    "t": "low + (high - low) / 2",
+    "k": "operator",
+    "d": "The midpoint. Written this way it cannot overflow, unlike (low + high) / 2."
+  },
+  {
+    "t": "low = mid + 1",
+    "k": "variable",
+    "d": "The middle was too small, so the answer is to its right."
+  },
+  {
+    "t": "while (low <= high)",
+    "k": "keyword",
+    "d": "`<=`, not `<`: a range of one item still has to be checked."
+  }
+]} />
+
+<Cost time="O(log n)" memory="O(1)" why="Each step discards half the remaining range." />
+
+| Items | Linear (worst) | Binary (worst) |
+|---|---|---|
+| 10 | 10 | 4 |
+| 1,000 | 1,000 | 10 |
+| 1,000,000 | 1,000,000 | 20 |
+
+</Concept>
+
+<Concept title="The built-in, and its strange return value">
+
+<Def>`Array.BinarySearch` and `List.BinarySearch` return the index when found, and a **negative** number when not.</Def>
+
+<Points>
+
+- A result of `0` or more is the index of a match.
+- A negative result encodes where the item **would** go: the insertion point is `~result`.
+- That makes it useful for "find the next level above this score" as well as plain lookups.
+
+</Points>
+
+<Code kind="snippet">
+
+```csharp
+int[] levels = { 2, 5, 8, 12, 16 };
+
+int found = Array.BinarySearch(levels, 8);
+int missing = Array.BinarySearch(levels, 10);
+
+Console.WriteLine(found);
+Console.WriteLine(missing);
+Console.WriteLine(~missing);
+```
+
+</Code>
+
+<Output text={`2
+-4
+3`} note="10 is absent; it would belong at index 3, between 8 and 12." />
+
+<Callout type="later">
+The list must already be sorted, and sorted by the same rule the search uses. Sorting is 2.7 — and if you only search once, sorting first is usually not worth it.
+</Callout>
+
+</Concept>
+
+<Concept title="Is sorting first worth it?">
+
+<Def>Sorting costs `O(n log n)`. It pays off only when you search the same data many times.</Def>
+
+| Situation | Do this |
+|---|---|
+| One search, unsorted data | Linear search. Sorting costs more than the search saves. |
+| Many searches, data rarely changes | Sort once, then binary search each time. |
+| Many lookups by an exact key | A `Dictionary` — `O(1)`, and no sorting at all. |
+| Data changes constantly | Linear search, or a structure that stays sorted as you insert. |
+
+</Concept>
+
+</Subtopic>
+</Part>
+
+<Part topic="stage-02-dsa-core/searching" n={3} level={3}>
+
+<Subtopic id="stage-02-dsa-core/searching/nearest" flat level={4}>
+
+<Concept title="Nearest is a linear search that remembers">
+
+<Def>To find the closest item, walk everything once and keep the best candidate so far.</Def>
+
+<Points>
+
+- Start with "no best yet" and a best distance of infinity.
+- For each item, measure; if it beats the record, it becomes the new record.
+- Farthest is the same loop with the comparison flipped.
+
+</Points>
+
+<Code kind="snippet">
+
+```csharp
+float[] distances = { 12f, 4.5f, 30f, 7f };
+int nearest = -1;
+float best = float.MaxValue;
+
+for (int i = 0; i < distances.Length; i++)
+{
+    if (distances[i] < best)
+    {
+        best = distances[i];
+        nearest = i;
+    }
+}
+
+Console.WriteLine($"{nearest} at {best}");
+```
+
+</Code>
+
+<Output text="1 at 4.5" />
+
+<Cost time="O(n)" memory="O(1)" why="One pass, and only the current best is remembered." />
+
+<Why>There is no shortcut here. Unlike an exact match, you cannot stop early: the very last item might be the closest.</Why>
+
+</Concept>
+
+<Concept title="Compare squared distances">
+
+<Def>Comparing squared distances gives the same answer as comparing distances, without the square root.</Def>
+
+<Points>
+
+- Distance needs a square root, which is slower than a multiply.
+- If `a² < b²` then `a < b`, for distances, which are never negative.
+- So compare the squares while searching, and take the root only if you need the real number.
+
+</Points>
+
+<Code kind="snippet">
+
+```csharp
+// Same ordering, no square root.
+float dxA = 3f, dyA = 4f;   // real distance 5
+float dxB = 1f, dyB = 1f;   // real distance ~1.41
+
+float sqrA = dxA * dxA + dyA * dyA;
+float sqrB = dxB * dxB + dyB * dyB;
+
+Console.WriteLine(sqrA);
+Console.WriteLine(sqrB);
+Console.WriteLine(sqrB < sqrA);
+```
+
+</Code>
+
+<Output text={`25
+2
+True`} />
+
+<Callout type="unity">
+In Unity this is `Vector3.SqrMagnitude` or `(a - b).sqrMagnitude`. Use it whenever you are only comparing, which is most of the time. You will see it again in 5.2 Vectors.
+</Callout>
+
+</Concept>
+
+</Subtopic>
+</Part>
+
+## Complete program
+
+<Code kind="program" title="Searching.cs">
+
+```csharp
+using System;
+
+class Program
+{
+    static int LinearSearch(int[] values, int target)
+    {
+        for (int i = 0; i < values.Length; i++)
+        {
+            if (values[i] == target)
+            {
+                return i;
+            }
+        }
+
+        return -1;
+    }
+
+    static int BinarySearch(int[] sorted, int target)
+    {
+        int low = 0;
+        int high = sorted.Length - 1;
+        int steps = 0;
+
+        while (low <= high)
+        {
+            steps++;
+            int mid = low + (high - low) / 2;
+
+            if (sorted[mid] == target)
+            {
+                Console.WriteLine($"Found in {steps} steps");
+                return mid;
+            }
+
+            if (sorted[mid] < target)
+            {
+                low = mid + 1;
+            }
+            else
+            {
+                high = mid - 1;
+            }
+        }
+
+        Console.WriteLine($"Not found after {steps} steps");
+        return -1;
+    }
+
+    static void Main()
+    {
+        int[] sorted = { 2, 5, 8, 12, 16, 23, 38, 56, 72, 91 };
+
+        Console.WriteLine(LinearSearch(sorted, 72));
+        Console.WriteLine(BinarySearch(sorted, 72));
+        Console.WriteLine(BinarySearch(sorted, 40));
+    }
+}
+```
+
+</Code>
+
+<Output text={`8
+Found in 3 steps
+8
+Not found after 4 steps
+-1`} note="Three steps to find 72: the midpoints are 16, then 56, then 72 itself." />
+
+## Unity usage
+
+Finding the closest enemy is the most common search in a game, and it runs every frame.
+
+<Code kind="unity" title="NearestTarget.cs">
+
+```csharp
+using System.Collections.Generic;
+using UnityEngine;
+
+public class NearestTarget : MonoBehaviour
+{
+    [SerializeField] private List<Transform> targets = new List<Transform>();
+    [SerializeField] private float range = 20f;
+
+    public Transform FindNearest()
+    {
+        Transform nearest = null;
+        float bestSqr = range * range;
+
+        foreach (Transform candidate in targets)
+        {
+            if (candidate == null)
+            {
+                continue;
+            }
+
+            float sqr = (candidate.position - transform.position).sqrMagnitude;
+
+            if (sqr < bestSqr)
+            {
+                bestSqr = sqr;
+                nearest = candidate;
+            }
+        }
+
+        return nearest;
+    }
+}
+```
+
+</Code>
+
+<LineNotes items={[
+  {
+    "line": "13",
+    "code": "float bestSqr = range * range;",
+    "note": "Starting at the squared range doubles as the range check: anything further never wins."
+  },
+  {
+    "line": "17",
+    "code": "if (candidate == null) continue;",
+    "note": "A destroyed target compares equal to null, so skip it rather than measuring it."
+  },
+  {
+    "line": "22",
+    "code": "float sqr = (candidate.position - transform.position).sqrMagnitude;",
+    "note": "sqrMagnitude avoids a square root per candidate, every frame."
+  },
+  {
+    "line": "26",
+    "code": "nearest = candidate;",
+    "note": "Returns null when nothing is in range, so the caller must check."
+  }
+]} />
+
+<Callout type="unity">
+`Physics.OverlapSphere` can narrow the candidates before you loop, and layers (3.8) keep irrelevant objects out of the search entirely. Both beat making the loop itself faster.
+</Callout>
+
+## Common mistakes
+
+<Mistake n={1} title="Binary searching unsorted data">
+  <div slot="wrong">Call `Array.BinarySearch` on a list that was never sorted.</div>
+  <div slot="right">Sort first, by the same rule the search compares with. On unsorted data the result is meaningless — and it does not throw, so nothing warns you.</div>
+  It often finds the item in a small test and quietly misses it in a bigger one, which makes this a slow bug to track down.
+</Mistake>
+
+<Mistake n={2} title="Treating a negative result as 'not found' only">
+  <div slot="wrong">`if (Array.BinarySearch(a, x) == -1)` to test for absence.</div>
+  <div slot="right">Test `< 0`. The negative value encodes the insertion point and is rarely exactly `-1`.</div>
+  Searching for a missing item that belongs at index 3 returns `-4`, which is not `-1` and would pass a `== -1` test as "found".
+</Mistake>
+
+<Mistake n={3} title="Searching inside a loop over the same data">
+  <div slot="wrong">`foreach (var id in ids) { var item = allItems.Find(i => i.Id == id); }`</div>
+  <div slot="right">Build a `Dictionary<int, Item>` once, then look each id up in `O(1)`.</div>
+  The nested version is `O(n × m)`. With a few hundred of each that is tens of thousands of comparisons per frame.
+</Mistake>
+
+<Mistake n={4} title="Using magnitude when comparing">
+  <div slot="wrong">`if (Vector3.Distance(a, b) < best)` inside a per-frame loop.</div>
+  <div slot="right">Compare `sqrMagnitude` against a squared threshold. The ordering is identical and there is no square root.</div>
+  Convert to a real distance only when you display it or feed it into other maths.
+</Mistake>
+
+## Practice exercises
+
+<Exercise n={1} tier="warmup" title="Count the comparisons">
+  Add a counter to a linear search and a binary search over the same sorted array of 1,000 numbers. Search for the first item, the last, and one that is missing.
+  <div slot="hints">Generate the array with a loop rather than typing it.</div>
+  <div slot="solution">Linear takes 1 comparison for the first item and 1,000 for the last or a missing one. Binary takes about 10 every time. The gap widens as the array grows.</div>
+</Exercise>
+
+<Exercise n={2} tier="apply" title="Use the insertion point">
+  Using `Array.BinarySearch` on a sorted array of level thresholds, write a method that returns the next threshold above a given score.
+  <div slot="hints">When the result is negative, `~result` is where it would be inserted.</div>
+  <div slot="solution">If the result is 0 or more the score is exactly a threshold. Otherwise `~result` is the index of the first larger threshold — and equals the array length when the score is above them all, which you must handle.</div>
+</Exercise>
+
+<Exercise n={3} tier="apply" title="Nearest and farthest in one pass">
+  Write a method that returns both the closest and the farthest of a set of points from an origin, walking the collection only once.
+  <div slot="hints">Two records, two comparisons, one loop.</div>
+  <div slot="solution">Keep `bestSqr` starting at `float.MaxValue` and `worstSqr` at `-1`, updating each independently. One pass is still `O(n)` — two separate loops would do twice the work for the same answer.</div>
+</Exercise>
+
+<Exercise n={4} tier="challenge" title="Write the first-match binary search">
+  Given a sorted array with duplicates, write a binary search that returns the index of the **first** occurrence of a value.
+  <div slot="hints">On a match, do not return. Record the index and keep searching the left half.</div>
+  <div slot="solution">When `sorted[mid] == target`, store `mid` as the best answer and set `high = mid - 1` to look further left. The loop still halves each step, so it stays `O(log n)` — unlike stepping backwards from a match, which is `O(n)` when everything matches.</div>
+</Exercise>
+
+## Quick check
+
+<Quiz>
+  <Question n={1} q="What does a linear search cost in the worst case?" options={['O(n)', 'O(1)', 'O(log n)']} answer={0}>It may have to check every item before deciding.</Question>
+  <Question n={2} q="What must be true before a binary search works?" options={['The data is sorted', 'The data has no duplicates', 'The data is in a List']} answer={0}>Each step relies on knowing which half the answer can be in.</Question>
+  <Question n={3} q="Roughly how many steps does a binary search need for a million sorted items?" options={['About 20', 'About 1,000', 'About 500,000']} answer={0}>Each step halves the range, and 2^20 is just over a million.</Question>
+  <Question n={4} q="Array.BinarySearch returns -4. What does that mean?" options={['Not found; it would be inserted at index 3', 'Found at index 4', 'The array is unsorted']} answer={0}>A negative result is the bitwise complement of the insertion point, so ~(-4) is 3.</Question>
+  <Question n={5} q="Why compare sqrMagnitude instead of distance?" options={['It gives the same ordering without a square root', 'It is more accurate', 'It handles negative distances']} answer={0}>Take the root only when you need the actual number.</Question>
+  <Question n={6} q="You look items up by ID thousands of times per frame. What is best?" options={['A Dictionary', 'A sorted array with binary search', 'A linear search']} answer={0}>O(1) per lookup beats O(log n), and needs no sorting.</Question>
+</Quiz>
+
+## Recap
+
+- **Linear search** checks items in order: `O(n)`, works on anything, and is fine for small collections.
+- **Binary search** halves a sorted range each step: `O(log n)`, and its negative result encodes the insertion point.
+- Sorting first costs `O(n log n)`, so it only pays off across many searches.
+- **Nearest** is a single pass that remembers the best so far — compare squared distances, and you cannot stop early.
+
+## Cheat sheet
+
+| Task | Code |
+|---|---|
+| First match by value | `list.IndexOf(x)` — `-1` if absent |
+| First match by test | `list.Find(x => x.Hp <= 0)` |
+| Is it there? | `list.Contains(x)` |
+| Search sorted data | `Array.BinarySearch(a, x)` — `< 0` means absent |
+| Insertion point | `~Array.BinarySearch(a, x)` |
+| Nearest, in Unity | track the smallest `(a - b).sqrMagnitude` |
+
+## Official docs
+
+- [`Array.BinarySearch`](https://learn.microsoft.com/en-us/dotnet/api/system.array.binarysearch)
+- [`List<T>.BinarySearch`](https://learn.microsoft.com/en-us/dotnet/api/system.collections.generic.list-1.binarysearch)
+- [`List<T>.Find`](https://learn.microsoft.com/en-us/dotnet/api/system.collections.generic.list-1.find)
+- [Unity — `Vector3.sqrMagnitude`](https://docs.unity.com/en-us/engine/6000.3/script-reference/unityengine/vector3/sqrmagnitude)

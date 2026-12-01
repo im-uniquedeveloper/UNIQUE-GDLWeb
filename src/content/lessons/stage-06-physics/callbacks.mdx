@@ -1,0 +1,292 @@
+---
+topic: stage-06-physics/callbacks
+minutes: 45
+description: Detect solid contacts and trigger overlaps, understand which body setups send callbacks, and use collision contact data safely.
+level: beginner
+---
+import Subtopic from '../../../components/Subtopic.astro';
+import Mistake from '../../../components/Mistake.astro';
+import Exercise from '../../../components/Exercise.astro';
+import Quiz from '../../../components/Quiz.astro';
+import Question from '../../../components/Question.astro';
+import Concept from '../../../components/lesson/Concept.astro';
+import Def from '../../../components/lesson/Def.astro';
+import Points from '../../../components/lesson/Points.astro';
+import Code from '../../../components/lesson/Code.astro';
+import ChapterNav from '../../../components/lesson/ChapterNav.astro';
+import PhysicsChapterLab from '../../../components/lesson/PhysicsChapterLab.astro';
+
+<ChapterNav groups={[{label:"Overview",ids:["overview"]},{label:"Callbacks",ids:["collision-callbacks","trigger-callbacks"]},{label:"Requirements",ids:["requirements"]},{label:"Collision Data",ids:["collision-data"]},{label:"Practice",ids:["practice","quick-check","official-docs"]}]} />
+
+## Overview
+
+Unity 6.3 LTS · Physics 3D and Physics 2D are separate systems. Use matching colliders, Rigidbody components, callback types, and layer settings.
+
+<Subtopic id="stage-06-physics/callbacks/collision-callbacks" flat level={4}>
+
+### Solid contact: collision callbacks
+
+<Concept title="Contact and response">
+<Def>A **collision** is contact between compatible solid colliders. The physics solver can respond by stopping, sliding, or bouncing a body.</Def>
+<Points>
+
+- `OnCollisionEnter` runs when contact begins; `Stay` runs while it continues; `Exit` runs when it ends.
+- 3D signatures use `Collision`; 2D signatures end in `2D` and use `Collision2D`.
+- Collision messages follow physics simulation, not each rendered `Update`.
+- At least one participant needs a non-kinematic Rigidbody for 3D collision messages.
+
+</Points>
+</Concept>
+
+| 3D message | Signature | Use |
+|---|---|---|
+| Enter | `OnCollisionEnter(Collision other)` | One-time impact response |
+| Stay | `OnCollisionStay(Collision other)` | Ongoing contact |
+| Exit | `OnCollisionExit(Collision other)` | Contact ended |
+
+For 2D, use `OnCollisionEnter2D(Collision2D other)`, `OnCollisionStay2D`, and `OnCollisionExit2D`. Do not mix 3D and 2D callback families.
+
+<figure class="physics-flow" role="img" aria-label="Two solid colliders contact, the physics solver resolves contact, then Unity sends a collision callback"><span>Solid collider A</span><b>Contact → Solver response → OnCollision…</b><span>Solid collider B</span></figure>
+
+<Code kind="unity" title="CollisionReporter.cs">
+
+```csharp
+using UnityEngine;
+
+public class CollisionReporter : MonoBehaviour
+{
+    private void OnCollisionEnter(Collision collision)
+    {
+        Debug.Log($"Hit {collision.gameObject.name}", this);
+    }
+}
+```
+
+</Code>
+
+For a 2D game, create a separate script with the 2D callback type:
+
+<Code kind="unity" title="Collision2DReporter.cs">
+
+```csharp
+using UnityEngine;
+
+public class Collision2DReporter : MonoBehaviour
+{
+    private void OnCollisionEnter2D(Collision2D collision)
+    {
+        Debug.Log($"2D hit {collision.gameObject.name}", this);
+    }
+}
+```
+
+</Code>
+
+**Editor setup:** Save as `CollisionReporter.cs`. Create a floor with Box Collider and a cube above it with Box Collider, a non-kinematic Rigidbody, and this script. Press Play. **Expected:** the Console logs once when the cube first lands. A 2D scene needs 2D components and `OnCollisionEnter2D(Collision2D)`.
+
+<Mistake title="A collider alone does not guarantee a collision message">Two static colliders can define level geometry, but their contact does not send `OnCollision…` messages. Add a qualifying physics body and check the layer collision matrix.</Mistake>
+
+</Subtopic>
+
+<Subtopic id="stage-06-physics/callbacks/trigger-callbacks" flat level={4}>
+
+### Overlap detection: trigger callbacks
+
+<Concept title="A sensor volume">
+<Def>A **trigger** detects another collider entering, staying, or leaving its volume without normal solid collision response from that trigger.</Def>
+<Points>
+
+- Enable **Is Trigger** on a 3D Collider or Collider2D.
+- 3D uses `OnTriggerEnter(Collider other)`; 2D uses `OnTriggerEnter2D(Collider2D other)`.
+- Both have Stay and Exit forms. These are physics events, not per-rendered-frame checks.
+- At least one collider must be a trigger and at least one participant must have the matching Rigidbody body component.
+
+</Points>
+</Concept>
+
+| 3D | 2D |
+|---|---|
+| `Collider` + 3D Rigidbody | `Collider2D` + `Rigidbody2D` |
+| At least one trigger | At least one trigger |
+| At least one Rigidbody/ArticulationBody | At least one Rigidbody2D |
+| `OnTriggerEnter(Collider)` | `OnTriggerEnter2D(Collider2D)` |
+
+<PhysicsChapterLab mode="interaction" title="Solid contact or trigger overlap" />
+
+<Code kind="unity" title="CheckpointZone.cs">
+
+```csharp
+using UnityEngine;
+
+public class CheckpointZone : MonoBehaviour
+{
+    private void OnTriggerEnter(Collider other)
+    {
+        if (!other.CompareTag("Player")) return;
+        Debug.Log("Checkpoint reached", this);
+    }
+}
+```
+
+</Code>
+
+For 2D, use this matching version on a trigger with Collider2D:
+
+<Code kind="unity" title="CheckpointZone2D.cs">
+
+```csharp
+using UnityEngine;
+
+public class CheckpointZone2D : MonoBehaviour
+{
+    private void OnTriggerEnter2D(Collider2D other)
+    {
+        if (!other.CompareTag("Player")) return;
+        Debug.Log("2D checkpoint reached", this);
+    }
+}
+```
+
+</Code>
+
+**Editor setup:** Add a Box Collider to a checkpoint, enable **Is Trigger**, and attach this script. Set the moving player’s Tag to `Player`; give it a Collider and non-kinematic Rigidbody. **Expected:** entering logs once while the player passes through. For 2D, use 2D components and `OnTriggerEnter2D(Collider2D)`.
+
+<Mistake title="Using a 3D callback in a 2D scene">The physics engines do not exchange contacts. A BoxCollider2D will not call `OnTriggerEnter(Collider)`.</Mistake>
+
+</Subtopic>
+
+<Subtopic id="stage-06-physics/callbacks/requirements" flat level={4}>
+
+### Which object combinations send callbacks?
+
+<Concept title="Check body types and trigger state">
+<Def>Callback eligibility depends on collider type, Rigidbody body type, trigger state, and whether the layers are allowed to interact.</Def>
+<Points>
+
+- **Static collider:** Collider without Rigidbody; useful for fixed scenery.
+- **Dynamic body:** non-kinematic Rigidbody, moved by simulation.
+- **Kinematic body:** moved by code or animation; it is not a dynamic body.
+- Disabled colliders and inactive GameObjects do not participate. A disabled MonoBehaviour can receive collision and trigger messages.
+
+</Points>
+</Concept>
+
+For **3D solid collision messages**, neither collider is a trigger and at least one participant has a non-kinematic Rigidbody. Static-vs-dynamic and kinematic-vs-dynamic are common valid pairs; static-vs-static and kinematic-vs-kinematic do not meet this rule.
+
+#### 3D collision callbacks
+
+| A | B | Expected? | Limitation |
+|---|---|---|---|
+| Static Collider | Static Collider | No | No dynamic body |
+| Static Collider | Dynamic Rigidbody + Collider | Yes | Common floor/crate pair |
+| Kinematic Rigidbody | Dynamic Rigidbody | Yes | Dynamic body qualifies |
+| Kinematic Rigidbody | Kinematic Rigidbody | No | No non-kinematic body |
+
+#### 3D trigger callbacks
+
+| A | B | Expected? | Limitation |
+|---|---|---|---|
+| Static trigger | Static Collider | No | No physics body |
+| Static trigger | Dynamic Rigidbody + Collider | Yes | Common sensor/player pair |
+| Kinematic Rigidbody trigger | Static Collider | Yes | Pair contains a body and trigger |
+| Trigger + Rigidbody | Trigger + Rigidbody | Yes | Both scripts can receive messages |
+
+In **2D**, at least one participant needs a `Rigidbody2D` for collision or trigger messages. Dynamic bodies interact with static and kinematic bodies. With solid collision contacts, a kinematic body normally contacts only dynamic bodies unless **Use Full Kinematic Contacts** is enabled. Trigger colliders are an exception to that contact restriction.
+
+#### 2D collision callbacks
+
+| A | B | Expected? | Limitation |
+|---|---|---|---|
+| Static Collider2D | Static Collider2D | No | No Rigidbody2D |
+| Static Collider2D | Dynamic Rigidbody2D | Yes | Common ground/player pair |
+| Kinematic Rigidbody2D | Dynamic Rigidbody2D | Yes | Dynamic body participates |
+| Kinematic + Kinematic | Conditional | Full Kinematic Contacts affects contacts | Check body settings |
+
+#### 2D trigger callbacks
+
+| A | B | Expected? | Limitation |
+|---|---|---|---|
+| Static trigger | Static Collider2D | No | No Rigidbody2D |
+| Static trigger | Dynamic Rigidbody2D | Yes | Common pickup/zone |
+| Kinematic trigger | Static Collider2D | Yes | Trigger exception; includes a Rigidbody2D |
+| Kinematic trigger | Kinematic Rigidbody2D | Yes | Trigger exception; includes a Rigidbody2D |
+
+<PhysicsChapterLab mode="requirements" title="Callback configuration checker" />
+
+<Mistake title="Treating the tables as every collision rule">Layer collision matrices, include/exclude layer overrides, body types, disabled components, and contact settings can change outcomes. Use these tables as a first check, then test the actual pair in Unity.</Mistake>
+
+</Subtopic>
+
+<Subtopic id="stage-06-physics/callbacks/collision-data" flat level={4}>
+
+### Read contact and impact data
+
+<Concept title="The Collision argument">
+<Def>`Collision` describes a 3D contact pair and includes contact geometry and motion information from the physics step.</Def>
+<Points>
+
+- Check `contactCount` before calling `GetContact(0)`. Contact points and normals are world-space values.
+- `relativeVelocity` reports relative linear velocity.
+- `impulse` is the total solver impulse over the contact pair, not a universal damage score.
+- `GetContact` and `GetContacts` avoid the array allocation associated with `contacts`.
+
+</Points>
+</Concept>
+
+<PhysicsChapterLab mode="contact" title="Contact point, normal and impact vectors" />
+
+<Code kind="unity" title="ImpactReporter.cs">
+
+```csharp
+using UnityEngine;
+
+public class ImpactReporter : MonoBehaviour
+{
+    private void OnCollisionEnter(Collision collision)
+    {
+        float speed = collision.relativeVelocity.magnitude;
+        Debug.Log($"Impact speed: {speed:F2} units/s; impulse: {collision.impulse.magnitude:F2}", this);
+
+        if (collision.contactCount > 0)
+        {
+            ContactPoint contact = collision.GetContact(0);
+            Debug.DrawRay(contact.point, contact.normal, Color.green, 2f);
+        }
+    }
+}
+```
+
+</Code>
+
+**Editor setup:** Put this on a dynamic 3D Rigidbody with a Collider and drop it onto a solid floor. **Expected:** the Console reports relative speed and solver impulse; a green ray marks one contact normal. Tune impact thresholds to the game—these values alone are not a universal damage model. 2D collision data uses `Collision2D` and its own API.
+
+<Mistake title="Assuming every collision has contact points">Guard access with `contactCount > 0`; do not request a contact at index zero without checking.</Mistake>
+
+</Subtopic>
+
+## Practice
+
+<Exercise n={1} tier="apply" title="Build a checkpoint and a wall">
+Create a solid wall and a checkpoint trigger. Log contact and checkpoint entry separately.
+<div slot="hints">Use a non-trigger Box Collider for the wall. Enable Is Trigger on the checkpoint. Give the player a Rigidbody and check the layer matrix.</div>
+<div slot="solution">Wall contact calls `OnCollisionEnter`; checkpoint entry calls `OnTriggerEnter`. In a 2D scene, use only 2D components and callbacks.</div>
+</Exercise>
+
+## Quick check
+
+<Quiz>
+<Question n={1} q="Which argument type does a 3D OnCollisionEnter callback receive?" options={["Collider","Collision","Collision2D"]} answer={1}>3D collision callbacks receive `Collision`; triggers receive `Collider`.</Question>
+<Question n={2} q="What does Is Trigger change?" options={["Detects overlap without normal solid response","Adds gravity","Makes the body kinematic"]} answer={0}>A trigger detects overlap without normal solid response from that trigger.</Question>
+<Question n={3} q="What is a common requirement for a 3D trigger callback?" options={["Two static colliders","At least one trigger and a body on a participant","Both colliders disabled"]} answer={1}>At least one collider is a trigger and the pair includes a physics body.</Question>
+<Question n={4} q="How should contact data be accessed safely?" options={["Always call GetContact(0)","Check contactCount first","Use Collision2D in 3D"]} answer={1}>Check `contactCount` before asking for an indexed contact.</Question>
+</Quiz>
+
+## Official Unity references
+
+- [Unity 6.3 collision overview](https://docs.unity3d.com/6000.3/Documentation/Manual/CollidersOverview.html)
+- [Unity 6.3 collision callback](https://docs.unity3d.com/6000.3/Documentation/ScriptReference/Collider.OnCollisionEnter.html)
+- [Unity 6.3 trigger callback](https://docs.unity3d.com/6000.3/Documentation/ScriptReference/Collider.OnTriggerEnter.html)
+- [Unity 6.3 Collision data](https://docs.unity3d.com/6000.3/Documentation/ScriptReference/Collision.html)
+- [Unity 6.3 2D trigger callback](https://docs.unity3d.com/6000.3/Documentation/ScriptReference/MonoBehaviour.OnTriggerEnter2D.html)
+- [Unity 6.3 Rigidbody2D reference](https://docs.unity3d.com/6000.3/Documentation/ScriptReference/Rigidbody2D.html)
+

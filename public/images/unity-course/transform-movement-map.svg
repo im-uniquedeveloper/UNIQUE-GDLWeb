@@ -1,0 +1,30 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 900 330" role="img" aria-labelledby="title desc">
+  <title id="title">Transform movement and direction vectors</title>
+  <desc id="desc">A GameObject's Transform is shown at the center, with world axes and the object's rotated local forward, right, and up directions.</desc>
+  <rect width="900" height="330" rx="18" fill="#f3f8f6"/>
+  <g font-family="Arial, sans-serif" fill="#182b27">
+    <text x="32" y="42" font-size="19" font-weight="700">A Transform changes position and orientation</text>
+    <text x="32" y="69" font-size="13" fill="#536a62">The grid is world space; colored arrows show the selected object's local axes.</text>
+    <path d="M150 250H525M175 275V105" stroke="#8b9e97" stroke-width="2"/>
+    <path d="M525 250l-10-6v12zM175 105l-6 10h12z" fill="#8b9e97"/>
+    <text x="535" y="255" font-size="13" fill="#536a62">World X</text>
+    <text x="164" y="96" font-size="13" fill="#536a62">World Y</text>
+    <path d="M175 220L440 220M175 190L440 190M175 160L440 160M175 130L440 130M235 275V105M295 275V105M355 275V105M415 275V105" stroke="#d7e2dd"/>
+    <g transform="translate(345 200) rotate(-35)">
+      <rect x="-34" y="-34" width="68" height="68" rx="9" fill="#fff" stroke="#183d32" stroke-width="3"/>
+      <path d="M0 0H104" stroke="#dc5360" stroke-width="5"/><path d="M104 0l-12-7v14z" fill="#dc5360"/>
+      <path d="M0 0V-92" stroke="#35a477" stroke-width="5"/><path d="M0 -92l-7 12h14z" fill="#35a477"/>
+      <path d="M0 0L-54 47" stroke="#4785d2" stroke-width="5"/><path d="M-54 47l14-3-9-10z" fill="#4785d2"/>
+      <text x="109" y="4" font-size="13" fill="#a33742">right</text>
+      <text x="5" y="-96" font-size="13" fill="#21724f">up</text>
+      <text x="-100" y="67" font-size="13" fill="#3265a8">forward</text>
+    </g>
+    <text x="320" y="286" font-size="13" fill="#536a62">Rotating the object rotates its local axes too.</text>
+    <rect x="600" y="104" width="260" height="170" rx="14" fill="#fff" stroke="#c9d9d2"/>
+    <text x="622" y="135" font-size="15" font-weight="700">Position is a Vector3 value</text>
+    <text x="622" y="166" font-size="14">Read: position.x</text>
+    <text x="622" y="192" font-size="14">Change one value, then assign</text>
+    <text x="622" y="214" font-size="14">the Vector3 back to position.</text>
+    <text x="622" y="250" font-size="12" fill="#536a62">See the code example below.</text>
+  </g>
+</svg>

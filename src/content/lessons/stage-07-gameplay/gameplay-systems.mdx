@@ -1,0 +1,575 @@
+---
+title: Gameplay Systems
+topic: stage-07-gameplay/gameplay-systems
+minutes: 45
+description: Build small reusable health, pickup, inventory, and interaction systems with clear ownership and practical Unity setup.
+---
+
+import Subtopic from '../../../components/Subtopic.astro';
+import Part from '../../../components/Part.astro';
+import Def from '../../../components/lesson/Def.astro';
+import Code from '../../../components/lesson/Code.astro';
+import Exercise from '../../../components/Exercise.astro';
+import Mistake from '../../../components/Mistake.astro';
+import Quiz from '../../../components/Quiz.astro';
+import Question from '../../../components/Question.astro';
+import Chapter13Visual from '../../../components/lesson/Chapter13Visual.astro';
+
+<Part topic="stage-07-gameplay/gameplay-systems" n={1}>
+<Subtopic id="stage-07-gameplay/gameplay-systems/health" flat>
+
+<Def>A health system tracks current and maximum health, applies damage or healing, and signals when the character is defeated.</Def>
+
+### Key points
+
+- Clamp health so it stays between zero and its maximum.
+- Stop applying damage after death and emit the death notification only once.
+- `IDamageable` lets a damage source target different components through one small contract.
+- Let the health component own health rules; UI listens for health changes and displays them.
+
+`Damage source → IDamageable → Health → death event / HUD update`
+
+<Chapter13Visual kind="health" title="Apply damage, heal, and reach the defeated state" />
+
+### Unity C# example
+
+**Files:** `IDamageable.cs` and `Health.cs`. Put `Health` on a player or enemy GameObject. A weapon or hazard can call `TakeDamage(20)` through the interface. Subscribe the HUD to `HealthChanged`, read the public health values for its initial display, and subscribe the wave system to `Died` for enemies.
+
+<Code kind="unity" title="IDamageable.cs">
+
+~~~csharp
+public interface IDamageable
+{
+    void TakeDamage(int amount);
+}
+~~~
+
+</Code>
+
+<Code kind="unity" title="Health.cs">
+
+~~~csharp
+using System;
+using UnityEngine;
+
+public class Health : MonoBehaviour, IDamageable
+{
+    [SerializeField, Min(1)] private int maxHealth = 100;
+    private int currentHealth;
+    private bool isDead;
+
+    public int CurrentHealth => currentHealth;
+    public int MaxHealth => maxHealth;
+    public event Action<int, int> HealthChanged;
+    public event Action Died;
+
+    private void Awake()
+    {
+        currentHealth = maxHealth;
+    }
+
+    private void Start()
+    {
+        HealthChanged?.Invoke(currentHealth, maxHealth);
+    }
+
+    public void TakeDamage(int amount)
+    {
+        if (isDead || amount <= 0) return;
+        currentHealth = Mathf.Max(0, currentHealth - amount);
+        HealthChanged?.Invoke(currentHealth, maxHealth);
+        if (currentHealth == 0) Die();
+    }
+
+    public void Heal(int amount)
+    {
+        if (isDead || amount <= 0) return;
+        currentHealth = Mathf.Min(maxHealth, currentHealth + amount);
+        HealthChanged?.Invoke(currentHealth, maxHealth);
+    }
+
+    private void Die()
+    {
+        if (isDead) return;
+        isDead = true;
+        Died?.Invoke();
+        Debug.Log($"{name} was defeated.", this);
+    }
+}
+~~~
+
+</Code>
+
+**Editor setup:** add `Health` to the character. From a weapon, get the target's `IDamageable` component (or keep an Inspector reference for a known target) and call `TakeDamage`. The `Died` event is a point for game-specific behavior: disable the enemy, return it to a pool, or play a death sequence.
+
+**Expected result:** health changes once per call, never falls below zero or rises above max, and death is announced once. The script does not destroy or deactivate the object automatically, so it can work with pooled enemies.
+
+Unity reference: [Unity interfaces and component references](https://docs.unity.com/en-us/engine/6000.3/manual/scripting/get-started/fundamental-unity-types/class-monobehaviour).
+
+<Exercise n={1} tier="apply" title="Damage and heal a test character">
+  Add Health to a character and call `TakeDamage(25)` four times, then try one more hit and one heal.
+  <div slot="hints">Log or observe the HealthChanged event values. Keep the death response separate from the health calculation.</div>
+  <div slot="solution">Health reaches zero and the Died event fires once. Later damage does nothing; healing cannot revive this simple example after death.</div>
+</Exercise>
+
+<Mistake n={1} title="Firing death logic every frame at zero health">
+  <div slot="wrong">Run the death effect whenever `currentHealth <= 0`, including on every later hit.</div>
+  <div slot="right">Guard death with a state flag or one-time transition so score, effects, and wave notifications happen only once.</div>
+</Mistake>
+
+<Quiz>
+  <Question n={1} q="Why does Health use an IDamageable interface?" options={['Damage sources can target different health components through one contract','It makes all objects automatically take damage','It replaces colliders and physics']} answer={0}>The interface describes the operation without requiring a specific concrete health class.</Question>
+</Quiz>
+
+</Subtopic>
+</Part>
+
+<Part topic="stage-07-gameplay/gameplay-systems" n={2}>
+<Subtopic id="stage-07-gameplay/gameplay-systems/pickups" flat>
+
+<Def>A pickup is an object the player collects to trigger a reward, such as score or an item.</Def>
+
+### Pickup and score flow
+
+`Player enters trigger → validate player → add score → consume pickup`
+
+**Files:** `ScoreCounter.cs` and `ScorePickup.cs`. Put a trigger Collider on the pickup and assign a ScoreCounter to the player. For 3D trigger callbacks, at least one object in the pair needs a Rigidbody or ArticulationBody; a common setup is a Rigidbody on the moving player and `Is Trigger` enabled on the pickup collider.
+
+<Code kind="unity" title="ScoreCounter.cs">
+
+~~~csharp
+using System;
+using UnityEngine;
+
+public class ScoreCounter : MonoBehaviour
+{
+    public event Action<int> ScoreChanged;
+    public int Score { get; private set; }
+
+    public void Add(int amount)
+    {
+        if (amount <= 0) return;
+        Score += amount;
+        ScoreChanged?.Invoke(Score);
+        Debug.Log($"Score: {Score}", this);
+    }
+}
+~~~
+
+</Code>
+
+<Code kind="unity" title="ScorePickup.cs">
+
+~~~csharp
+using UnityEngine;
+
+public class ScorePickup : MonoBehaviour
+{
+    [SerializeField, Min(1)] private int points = 10;
+    private bool collected;
+
+    private void OnTriggerEnter(Collider other)
+    {
+        if (collected) return;
+        ScoreCounter score = other.GetComponentInParent<ScoreCounter>();
+        if (score == null) return;
+
+        collected = true;
+        score.Add(points);
+        Destroy(gameObject);
+    }
+}
+~~~
+
+</Code>
+
+This simple pickup destroys itself after collection. For frequent reusable collectibles, replace destruction with a pool release and reset its `collected` flag when it is taken again. If the player's colliders are on children, `GetComponentInParent` finds the counter on the player root.
+
+Unity 6.3 references: [Trigger events](https://docs.unity.com/en-us/engine/6000.3/manual/physics-section/physics-overview/collision-section/collider-interactions/ontrigger) · [Trigger setup requirements](https://docs.unity.com/en-us/engine/6000.3/manual/physics-section/physics-overview/collision-section/collider-interactions/create-trigger).
+
+</Subtopic>
+
+<Subtopic id="stage-07-gameplay/gameplay-systems/cooldowns" flat>
+
+<Def>A cooldown is the time that must pass before an action can be used again.</Def>
+
+### Cooldown with elapsed time
+
+`Time.deltaTime` reduces the remaining time by the duration of each rendered frame. This cooldown pauses when scaled game time is paused. For a menu timer that should continue during pause, use `Time.unscaledDeltaTime` instead.
+
+**Filename:** `AbilityCooldown.cs`. Attach to the player or ability owner. Call `TryUse()` from the Input System action or a test Button. Connect `CooldownChanged` to a UI indicator if desired.
+
+<Code kind="unity" title="AbilityCooldown.cs">
+
+~~~csharp
+using System;
+using UnityEngine;
+
+public class AbilityCooldown : MonoBehaviour
+{
+    [SerializeField, Min(0.1f)] private float duration = 4f;
+    private float remaining;
+
+    public event Action<float, float> CooldownChanged;
+    public bool IsReady => remaining <= 0f;
+
+    private void Update()
+    {
+        if (remaining <= 0f) return;
+        remaining = Mathf.Max(0f, remaining - Time.deltaTime);
+        CooldownChanged?.Invoke(remaining, duration);
+    }
+
+    public bool TryUse()
+    {
+        if (!IsReady) return false;
+        remaining = duration;
+        CooldownChanged?.Invoke(remaining, duration);
+        Debug.Log("Ability used.", this);
+        return true;
+    }
+}
+~~~
+
+</Code>
+
+<Chapter13Visual kind="pickup" title="Collect score and watch an ability cooldown" />
+
+**Expected result:** a successful ability call starts at four seconds and counts down to ready. Repeated calls during the cooldown return `false`. A trigger pickup adds points once before it is removed.
+
+<Exercise n={2} tier="apply" title="Collect a score pickup and use an ability">
+  Create a pickup worth 10 points and an ability with a 4-second cooldown. Call the ability during its cooldown and again after it is ready.
+  <div slot="hints">Add a Rigidbody to one object in the trigger pair. The pickup uses an internal guard in case its callback is reached again before destruction completes.</div>
+  <div slot="solution">The counter increases once when the player enters the trigger. The ability rejects use until its timer reaches zero.</div>
+</Exercise>
+
+<Mistake n={2} title="Adding score in `OnTriggerStay`">
+  <div slot="wrong">Award points on every physics update while the player remains inside the pickup.</div>
+  <div slot="right">Use an enter/interaction event and mark or remove the pickup after its first successful collection.</div>
+</Mistake>
+
+<Quiz>
+  <Question n={1} q="Which timer should a gameplay cooldown usually use if it should pause with gameplay?" options={['Time.deltaTime','Time.unscaledDeltaTime','Time.realtimeSinceStartup only']} answer={0}>Delta time follows scaled game time, so pausing with a zero time scale stops this countdown.</Question>
+</Quiz>
+
+</Subtopic>
+</Part>
+
+<Part topic="stage-07-gameplay/gameplay-systems" n={3}>
+<Subtopic id="stage-07-gameplay/gameplay-systems/inventory" flat>
+
+<Def>An inventory stores item quantities for one player, while item definitions describe reusable shared data.</Def>
+
+`Item ScriptableObject definition → runtime inventory slot → UI icon and quantity`
+
+### Keep definition and quantity separate
+
+- Store shared name, icon, and stack limit in an `ItemDefinition` asset.
+- Store each player's current quantity in a runtime slot.
+- A definition asset can be referenced by many slots; do not store a player's changing quantity in the shared asset.
+- This introductory inventory uses fixed slots and stack limits. It does not implement equipment, crafting, or persistence.
+
+**Files:** `ItemDefinition.cs` and `Inventory.cs`. Create a `Game Data/Item` asset for each item. Add `Inventory` to the player and set its slot entries in the Inspector.
+
+<Code kind="unity" title="ItemDefinition.cs">
+
+~~~csharp
+using UnityEngine;
+
+[CreateAssetMenu(fileName = "NewItem", menuName = "Game Data/Item")]
+public class ItemDefinition : ScriptableObject
+{
+    public string displayName;
+    public Sprite icon;
+    [Min(1)] public int maxStack = 5;
+}
+~~~
+
+</Code>
+
+<Code kind="unity" title="Inventory.cs">
+
+~~~csharp
+using System;
+using System.Collections.Generic;
+using UnityEngine;
+
+public class Inventory : MonoBehaviour
+{
+    [Serializable]
+    private class Slot
+    {
+        public ItemDefinition item;
+        [Min(0)] public int quantity;
+    }
+
+    [SerializeField] private List<Slot> slots = new();
+    public event Action Changed;
+
+    public bool Add(ItemDefinition item, int amount = 1)
+    {
+        if (item == null || amount <= 0) return false;
+        int capacity = 0;
+        foreach (Slot slot in slots)
+        {
+            if (slot.item == item) capacity += item.maxStack - slot.quantity;
+            else if (slot.item == null || slot.quantity <= 0) capacity += item.maxStack;
+        }
+        if (capacity < amount) return false;
+
+        foreach (Slot slot in slots)
+        {
+            if (slot.item != item && slot.item != null && slot.quantity > 0) continue;
+            if (slot.item == item && slot.quantity >= item.maxStack) continue;
+            slot.item = item;
+            int added = Mathf.Min(amount, item.maxStack - slot.quantity);
+            slot.quantity += added;
+            amount -= added;
+            if (amount == 0) break;
+        }
+        Changed?.Invoke();
+        return true;
+    }
+
+    public bool Remove(ItemDefinition item, int amount = 1)
+    {
+        if (item == null || amount <= 0) return false;
+        int total = 0;
+        foreach (Slot slot in slots)
+            if (slot.item == item) total += slot.quantity;
+        if (total < amount) return false;
+
+        for (int i = slots.Count - 1; i >= 0 && amount > 0; i--)
+        {
+            Slot slot = slots[i];
+            if (slot.item != item) continue;
+            int removed = Mathf.Min(amount, slot.quantity);
+            slot.quantity -= removed;
+            amount -= removed;
+            if (slot.quantity == 0) slot.item = null;
+        }
+        Changed?.Invoke();
+        return true;
+    }
+}
+~~~
+
+</Code>
+
+<Chapter13Visual kind="inventory" title="Add and remove item quantities in a fixed inventory" />
+
+**Expected result:** adding items fills a matching stack up to its limit, then uses empty slots. A request that cannot fit is rejected without partially changing the inventory. Removing items reduces the runtime quantity and clears empty slots.
+
+<Exercise n={3} tier="apply" title="Make two item definitions and store them">
+  Create Potion and Key assets with different icons and stack limits. Add both to the player's inventory and display their runtime quantities in a small UI.
+  <div slot="hints">Subscribe the UI to `Inventory.Changed` and read the runtime slots. Do not write quantities back to the ScriptableObject assets.</div>
+  <div slot="solution">The two assets provide shared item definitions; the player's slots store its independent quantities.</div>
+</Exercise>
+
+<Mistake n={3} title="Putting the player's quantity on the asset">
+  <div slot="wrong">Change `ItemDefinition.quantity` whenever one player collects or consumes an item.</div>
+  <div slot="right">Keep the asset as shared configuration and store changing counts in each player's inventory instance.</div>
+</Mistake>
+
+Unity 6.3 references: [ScriptableObject](https://docs.unity.com/en-us/engine/6000.3/script-reference/unityengine/scriptableobject) · [CreateAssetMenuAttribute](https://docs.unity.com/en-us/engine/6000.3/script-reference/unityengine/createassetmenuattribute).
+
+<Quiz>
+  <Question n={1} q="Where should one player's Potion count normally live?" options={["In that player's runtime inventory slot", "In the shared ItemDefinition asset", "In the item icon Sprite"]} answer={0}>The asset describes the reusable item; each player's changing quantity belongs in its runtime inventory.</Question>
+</Quiz>
+
+</Subtopic>
+</Part>
+
+<Part topic="stage-07-gameplay/gameplay-systems" n={4}>
+<Subtopic id="stage-07-gameplay/gameplay-systems/dialogue" flat>
+
+<Def>A dialogue system shows authored lines and lets the player advance or close a conversation.</Def>
+
+`Player input → nearby interactable → dialogue data → UI panel`
+
+**Filename:** `DialogueData.cs`. Create one asset per short conversation. The lines are shared authored content; the current line index belongs to the runtime dialogue panel.
+
+<Code kind="unity" title="DialogueData.cs">
+
+~~~csharp
+using UnityEngine;
+
+[CreateAssetMenu(fileName = "NewDialogue", menuName = "Game Data/Dialogue")]
+public class DialogueData : ScriptableObject
+{
+    public string speaker = "Guide";
+    [TextArea(2, 4)] public string[] lines;
+}
+~~~
+
+</Code>
+
+**Filename:** `DialoguePanel.cs`. Attach to the Canvas panel. Assign the TMP speaker and line labels. Wire Next and Close buttons to the public methods. Add the Input System package action or Unity UI input handling as described below.
+
+<Code kind="unity" title="DialoguePanel.cs">
+
+~~~csharp
+using TMPro;
+using UnityEngine;
+
+public class DialoguePanel : MonoBehaviour
+{
+    [SerializeField] private TMP_Text speakerLabel;
+    [SerializeField] private TMP_Text lineLabel;
+    private DialogueData current;
+    private int lineIndex;
+
+    public void Open(DialogueData data)
+    {
+        if (data == null || data.lines == null || data.lines.Length == 0) return;
+        current = data;
+        lineIndex = 0;
+        gameObject.SetActive(true);
+        ShowLine();
+    }
+
+    public void NextLine()
+    {
+        if (current == null) return;
+        lineIndex++;
+        if (lineIndex >= current.lines.Length) Close();
+        else ShowLine();
+    }
+
+    public void Close()
+    {
+        current = null;
+        gameObject.SetActive(false);
+    }
+
+    private void ShowLine()
+    {
+        speakerLabel.text = current.speaker;
+        lineLabel.text = current.lines[lineIndex];
+    }
+}
+~~~
+
+</Code>
+
+</Subtopic>
+
+<Subtopic id="stage-07-gameplay/gameplay-systems/interaction" flat>
+
+**Filename:** `DialogueInteractable.cs`. Put it on the NPC and assign its DialogueData and DialoguePanel. The player's detector calls `Interact()` when its Interact action is performed.
+
+<Code kind="unity" title="DialogueInteractable.cs">
+
+~~~csharp
+using UnityEngine;
+
+public class DialogueInteractable : MonoBehaviour
+{
+    [SerializeField] private DialogueData dialogue;
+    [SerializeField] private DialoguePanel panel;
+
+    public void Interact()
+    {
+        if (dialogue != null && panel != null) panel.Open(dialogue);
+    }
+}
+~~~
+
+</Code>
+
+### Interaction detector
+
+Place a trigger SphereCollider on the player as a proximity detector. Give the player a Rigidbody (often kinematic for a character controlled by a separate movement system), and ensure the NPC has a Collider. Assign the Input System **Interact** action reference and a prompt GameObject; the prompt appears when the detector finds an NPC. Keep the action enabled through the existing PlayerInput/action-map setup. The detector subscribes while enabled and removes the same callback when disabled.
+
+**Filename:** `DialogueInteractor.cs`.
+
+<Code kind="unity" title="DialogueInteractor.cs">
+
+~~~csharp
+using UnityEngine;
+using UnityEngine.InputSystem;
+
+[RequireComponent(typeof(SphereCollider))]
+public class DialogueInteractor : MonoBehaviour
+{
+    [SerializeField] private InputActionReference interactAction;
+    [SerializeField] private GameObject interactPrompt;
+    private DialogueInteractable nearby;
+
+    private void OnEnable()
+    {
+        if (interactAction != null)
+            interactAction.action.performed += OnInteract;
+    }
+
+    private void OnDisable()
+    {
+        if (interactAction != null)
+            interactAction.action.performed -= OnInteract;
+        nearby = null;
+        if (interactPrompt != null) interactPrompt.SetActive(false);
+    }
+
+    private void OnTriggerEnter(Collider other)
+    {
+        nearby = other.GetComponentInParent<DialogueInteractable>();
+        if (interactPrompt != null) interactPrompt.SetActive(nearby != null);
+    }
+
+    private void OnTriggerExit(Collider other)
+    {
+        DialogueInteractable leaving = other.GetComponentInParent<DialogueInteractable>();
+        if (nearby == leaving)
+        {
+            nearby = null;
+            if (interactPrompt != null) interactPrompt.SetActive(false);
+        }
+    }
+
+    private void OnInteract(InputAction.CallbackContext context)
+    {
+        nearby?.Interact();
+    }
+}
+~~~
+
+</Code>
+
+**Unity setup:** create an Interact action bound to a key such as `E`; include it in the active action map managed by PlayerInput. Set the player's SphereCollider to **Is Trigger**, assign the InputActionReference, and place an NPC collider in range. Create a DialogueData asset and assign it and the panel to the NPC. Wire the panel's Next and Close Buttons.
+
+<Chapter13Visual kind="dialogue" title="Open a conversation and advance through its lines" />
+
+**Expected result:** entering the detector range sets the nearby interactable. Pressing the enabled Interact action opens its conversation; Next advances and closes at the end. This simple detector remembers one nearby target; a multi-NPC game may need a nearest-target selection rule.
+
+<Exercise n={4} tier="challenge" title="Talk to an NPC in the arena">
+  Create an NPC with a two-line DialogueData asset and a nearby interaction detector. Press Interact to open the panel, advance, and close.
+  <div slot="hints">Check the action map is enabled, trigger collider setup is correct, and every DialoguePanel reference is assigned.</div>
+  <div slot="solution">The NPC opens the assigned conversation only while it is within the detector. The dialogue index changes at runtime; the shared asset lines remain unchanged.</div>
+</Exercise>
+
+<Mistake n={4} title="Confusing authored lines with current conversation state">
+  <div slot="wrong">Store a changing line index on the shared DialogueData asset.</div>
+  <div slot="right">Keep authored lines in the asset and the active line index in the runtime dialogue controller.</div>
+</Mistake>
+
+<Quiz>
+  <Question n={1} q="Which value should be runtime state rather than part of the shared DialogueData asset?" options={['The index of the line currently being shown','The authored speaker name','The authored conversation lines']} answer={0}>The active index changes as one conversation advances; the asset holds reusable authored content.</Question>
+</Quiz>
+
+</Subtopic>
+</Part>
+
+### Enemy Arena Prototype
+
+Build a small arena using the scripts in this chapter and the existing Chapter 10 game-state and Chapter 12 HUD systems:
+
+1. **Scene and prefabs:** create an arena, a player with `Health`, an enemy prefab, three spawn-point Transforms, and a projectile prefab with `PooledProjectile`.
+2. **Pooling and spawning:** add `ProjectilePool` and `SpawnPointSpawner` to managers; add `WaveSpawner` with two wave entries. Its example subscribes to each spawned enemy's `Health.Died` event, updates the alive count, and destroys that wave enemy.
+3. **Combat:** give the enemy a collider and `Health`; have projectile hit behavior call `IDamageable.TakeDamage`. Keep wave enemies unpooled in this small prototype. If you later pool them, reset health and other runtime state and return them to their pool instead of destroying them.
+4. **Pickups and score:** add trigger collectibles with `ScorePickup`; put `ScoreCounter` on the player and connect its `ScoreChanged` event to the Chapter 12 HUD.
+5. **Cooldown and inventory:** connect an ability input to `AbilityCooldown.TryUse`. Create Potion and Key `ItemDefinition` assets, add them to `Inventory`, and show quantities in a small panel.
+6. **Dialogue:** add an NPC with `DialogueInteractable`, a dialogue asset, and the proximity Interact action from 7.12.4.
+7. **Verify:** clear Wave 1, confirm Wave 2 begins only after all Wave 1 enemies are defeated, collect a pickup, use the ability during and after cooldown, add/remove inventory items, and speak to the NPC.
+
+**Completion checklist:** projectiles return and reset; wave progression waits for defeat callbacks; damage causes one death transition; score changes once per pickup; inventory item quantities are per-player; dialogue opens only in range. UI, audio, and save preferences can be added by reusing Chapter 12 components rather than creating duplicate managers.
+

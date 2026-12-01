@@ -1,0 +1,624 @@
+---
+topic: stage-02-dsa-core/trees
+minutes: 45
+description: Learn tree terminology, the four traversal orders, and the trees you already use in Unity.
+level: beginner
+---
+import Callout from '../../../components/Callout.astro';
+import Subtopic from '../../../components/Subtopic.astro';
+import Part from '../../../components/Part.astro';
+import Mistake from '../../../components/Mistake.astro';
+import Exercise from '../../../components/Exercise.astro';
+import Quiz from '../../../components/Quiz.astro';
+import Question from '../../../components/Question.astro';
+import Concept from '../../../components/lesson/Concept.astro';
+import Def from '../../../components/lesson/Def.astro';
+import Points from '../../../components/lesson/Points.astro';
+import Why from '../../../components/lesson/Why.astro';
+import Code from '../../../components/lesson/Code.astro';
+import Output from '../../../components/lesson/Output.astro';
+import LineNotes from '../../../components/lesson/LineNotes.astro';
+import Breakdown from '../../../components/lesson/Breakdown.astro';
+import ChapterNav from '../../../components/lesson/ChapterNav.astro';
+import Cost from '../../../components/lesson/Cost.astro';
+
+<ChapterNav groups={[
+  { label: "Overview", ids: ["what-youll-learn"] },
+  { label: "Concepts", ids: ["learn-it-step-by-step"] },
+  { label: "C# Example", ids: ["complete-program"] },
+  { label: "Unity Example", ids: ["unity-usage"] },
+  { label: "Practice", ids: ["common-mistakes", "practice-exercises", "quick-check"] },
+  { label: "Recap", ids: ["recap", "cheat-sheet", "official-docs"] },
+]} />
+
+## What you'll learn
+
+- **The words:** root, parent, child, leaf, depth and height, used precisely.
+- **Four orders:** pre-order, in-order, post-order and level-order, and what each is for.
+- **The tools:** recursion for depth-first, a `Queue` for level-order.
+- **Where they already are:** the Transform hierarchy, dialogue trees and skill trees.
+
+## Learn it step by step
+
+<Part topic="stage-02-dsa-core/trees" n={1} level={3}>
+
+<Subtopic id="stage-02-dsa-core/trees/terminology" flat level={4}>
+
+<Concept title="The shape">
+
+<Def>A tree is a set of nodes where every node has one parent, except the root, which has none.</Def>
+
+```text
+            Root
+           /    \
+      Weapons   Armour        ← children of Root
+       /    \        \
+   Sword   Bow      Shield    ← leaves
+```
+
+<Points>
+
+- **Root:** the single node at the top, with no parent.
+- **Parent / child:** the node directly above, and the nodes directly below.
+- **Leaf:** a node with no children.
+- **Siblings:** nodes sharing a parent.
+
+</Points>
+
+| Term | In the diagram |
+|---|---|
+| Root | `Root` |
+| Children of `Weapons` | `Sword`, `Bow` |
+| Parent of `Shield` | `Armour` |
+| Leaves | `Sword`, `Bow`, `Shield` |
+| Siblings of `Sword` | `Bow` |
+
+</Concept>
+
+<Concept title="Depth and height">
+
+<Def>Depth counts downwards from the root to a node. Height counts upwards from the deepest leaf.</Def>
+
+<Points>
+
+- The root has depth `0`. Its children have depth `1`.
+- A tree's height is the depth of its deepest node — `2` in the diagram above.
+- A **balanced** tree keeps its height near `log n`; a degenerate one is a straight line of height `n - 1`.
+
+</Points>
+
+<Why>Height is what decides cost. Most tree operations are `O(height)`, so a balanced tree of a million nodes takes about 20 steps while a degenerate one takes a million. It is the same reason binary search is `O(log n)` in 2.6.</Why>
+
+<Code kind="snippet">
+
+```csharp
+class Node
+{
+    public string Name;
+    public List<Node> Children = new List<Node>();
+}
+
+static int Height(Node node)
+{
+    int best = 0;
+
+    foreach (Node child in node.Children)
+    {
+        best = Math.Max(best, 1 + Height(child));
+    }
+
+    return best;   // a leaf has height 0
+}
+```
+
+</Code>
+
+<Cost time="O(n)" memory="O(height)" why="Every node is visited once; the stack holds one frame per level." />
+
+<Breakdown items={[
+  {
+    "t": "List<Node> Children",
+    "k": "type",
+    "d": "A general tree: any number of children. A binary tree would have Left and Right instead."
+  },
+  {
+    "t": "1 + Height(child)",
+    "k": "operator",
+    "d": "This node adds one level to whatever the tallest subtree below it measures."
+  },
+  {
+    "t": "return best",
+    "k": "keyword",
+    "d": "A leaf has no children, so the loop never runs and it returns 0 — the base case."
+  }
+]} />
+
+</Concept>
+
+</Subtopic>
+</Part>
+
+<Part topic="stage-02-dsa-core/trees" n={2} level={3}>
+
+<Subtopic id="stage-02-dsa-core/trees/traversals" flat level={4}>
+
+<Concept title="Depth-first: three orders">
+
+<Def>A depth-first traversal follows one branch to its end before backtracking. Where you handle the node decides the order.</Def>
+
+<Points>
+
+- **Pre-order:** handle the node, then its children. Top-down.
+- **Post-order:** handle the children, then the node. Bottom-up.
+- **In-order:** binary trees only — left child, node, right child.
+
+</Points>
+
+<Code kind="snippet">
+
+```csharp
+static void PreOrder(Node node)
+{
+    Console.WriteLine(node.Name);          // before the children
+
+    foreach (Node child in node.Children)
+    {
+        PreOrder(child);
+    }
+}
+
+static void PostOrder(Node node)
+{
+    foreach (Node child in node.Children)
+    {
+        PostOrder(child);
+    }
+
+    Console.WriteLine(node.Name);          // after the children
+}
+```
+
+</Code>
+
+<Points>
+
+- The two methods differ by one line's position. That line is the whole distinction.
+- Pre-order suits copying, printing a hierarchy, or applying something downwards.
+- Post-order suits deleting, measuring, or anything needing the children's answers first.
+
+</Points>
+
+<Why>Deleting a folder is post-order: you cannot remove it until its contents are gone. Printing an indented hierarchy is pre-order: the heading must appear before what it contains.</Why>
+
+</Concept>
+
+<Concept title="In-order, on a binary tree">
+
+<Def>In-order visits the left subtree, then the node, then the right subtree. On a binary search tree, that yields the values in sorted order.</Def>
+
+<Code kind="snippet">
+
+```csharp
+class BinaryNode
+{
+    public int Value;
+    public BinaryNode Left;
+    public BinaryNode Right;
+}
+
+static void InOrder(BinaryNode node)
+{
+    if (node == null)
+    {
+        return;              // base case: an empty subtree
+    }
+
+    InOrder(node.Left);
+    Console.Write($"{node.Value} ");
+    InOrder(node.Right);
+}
+```
+
+</Code>
+
+<Output text="2 5 8 12 16" note="For a binary search tree, in-order is sorted order — that is what makes the structure useful." />
+
+<Callout type="later">
+In-order only makes sense when "left" and "right" mean something. A Transform hierarchy or a skill tree has many children in no particular pair, so pre-order and post-order are the ones you use.
+</Callout>
+
+</Concept>
+
+<Concept title="Level-order: breadth-first">
+
+<Def>Level-order visits every node at depth 0, then every node at depth 1, and so on. It uses a queue rather than recursion.</Def>
+
+<Points>
+
+- Enqueue the root. Then repeatedly dequeue a node and enqueue its children.
+- The queue's first-in-first-out order is exactly what produces level by level.
+- Swap the queue for a stack and you get a depth-first traversal instead.
+
+</Points>
+
+<Code kind="snippet">
+
+```csharp
+static void LevelOrder(Node root)
+{
+    Queue<Node> pending = new Queue<Node>();
+    pending.Enqueue(root);
+
+    while (pending.Count > 0)
+    {
+        Node node = pending.Dequeue();
+        Console.WriteLine(node.Name);
+
+        foreach (Node child in node.Children)
+        {
+            pending.Enqueue(child);
+        }
+    }
+}
+```
+
+</Code>
+
+<Cost time="O(n)" memory="O(width)" why="Every node is enqueued once; the queue holds at most one level at a time." />
+
+| Order | Visits | Use it for |
+|---|---|---|
+| Pre-order | Node, then children | Printing a hierarchy, applying settings downwards |
+| Post-order | Children, then node | Deleting, summing sizes, measuring height |
+| In-order | Left, node, right | Reading a binary search tree in sorted order |
+| Level-order | Depth by depth | Nearest-first searches, laying out a tree on screen |
+
+<Why>Level-order finds the shallowest match first, which is why breadth-first search gives the shortest path in an unweighted graph — the idea behind 8.2.</Why>
+
+</Concept>
+
+</Subtopic>
+</Part>
+
+<Part topic="stage-02-dsa-core/trees" n={3} level={3}>
+
+<Subtopic id="stage-02-dsa-core/trees/tree-uses" flat level={4}>
+
+<Concept title="The Transform hierarchy">
+
+<Def>Every Unity scene is a forest of trees: each root GameObject is the root of a Transform tree.</Def>
+
+<Points>
+
+- `transform.parent` is the edge upwards; iterating a `Transform` gives its children.
+- Deactivating a parent hides the whole subtree — that is `activeInHierarchy` from 3.4.
+- Moving a parent moves its descendants, because each child's position is relative to it.
+
+</Points>
+
+<Code kind="snippet">
+
+```csharp
+// Pre-order print of a scene hierarchy.
+static void Print(Transform node, int depth = 0)
+{
+    Debug.Log(new string(' ', depth * 2) + node.name);
+
+    foreach (Transform child in node)
+    {
+        Print(child, depth + 1);
+    }
+}
+```
+
+</Code>
+
+</Concept>
+
+<Concept title="Dialogue trees">
+
+<Def>A dialogue tree is a node of text whose children are the replies, each leading to another node.</Def>
+
+<Points>
+
+- One node is shown at a time; the player's choice picks which child comes next.
+- A leaf ends the conversation.
+- Walking it is not a traversal at all — it is a single path from root to leaf, chosen at runtime.
+
+</Points>
+
+```text
+"Who goes there?"
+ ├─ "A friend."    → "Then enter."
+ └─ "None of your business."
+      ├─ "Try me."   → combat
+      └─ "Sorry."    → "Thought so."
+```
+
+</Concept>
+
+<Concept title="Skill trees">
+
+<Def>A skill tree makes each node's availability depend on its parent being unlocked.</Def>
+
+<Points>
+
+- Unlocking is a walk upwards: check every ancestor of the node you want.
+- Refunding a branch is post-order: refund the children before the node itself.
+- Drawing the tree is level-order: one row of the UI per depth.
+
+</Points>
+
+<Code kind="snippet">
+
+```csharp
+// Walking upwards: can this skill be unlocked yet?
+static bool CanUnlock(SkillNode node)
+{
+    return node.Parent == null || node.Parent.Unlocked;
+}
+```
+
+</Code>
+
+<Callout type="unity">
+Many "skill trees" in shipped games are really graphs — a node with two prerequisites has two parents, which a tree cannot represent. When that happens you have left trees behind and want 8.1 Graphs.
+</Callout>
+
+</Concept>
+
+</Subtopic>
+</Part>
+
+## Complete program
+
+<Code kind="program" title="Trees.cs">
+
+```csharp
+using System;
+using System.Collections.Generic;
+
+class Node
+{
+    public string Name;
+    public List<Node> Children = new List<Node>();
+
+    public Node(string name) => Name = name;
+
+    public Node Add(Node child)
+    {
+        Children.Add(child);
+        return this;
+    }
+}
+
+class Program
+{
+    static void PreOrder(Node node, int depth = 0)
+    {
+        Console.WriteLine($"{new string(' ', depth * 2)}{node.Name}");
+
+        foreach (Node child in node.Children)
+        {
+            PreOrder(child, depth + 1);
+        }
+    }
+
+    static int CountLeaves(Node node)
+    {
+        if (node.Children.Count == 0)
+        {
+            return 1;
+        }
+
+        int total = 0;
+
+        foreach (Node child in node.Children)
+        {
+            total += CountLeaves(child);
+        }
+
+        return total;
+    }
+
+    static void LevelOrder(Node root)
+    {
+        Queue<Node> pending = new Queue<Node>();
+        pending.Enqueue(root);
+
+        while (pending.Count > 0)
+        {
+            Node node = pending.Dequeue();
+            Console.Write($"{node.Name} ");
+
+            foreach (Node child in node.Children)
+            {
+                pending.Enqueue(child);
+            }
+        }
+
+        Console.WriteLine();
+    }
+
+    static void Main()
+    {
+        Node root = new Node("Root");
+        Node weapons = new Node("Weapons");
+        Node armour = new Node("Armour");
+
+        root.Add(weapons).Add(armour);
+        weapons.Add(new Node("Sword")).Add(new Node("Bow"));
+        armour.Add(new Node("Shield"));
+
+        PreOrder(root);
+        Console.WriteLine($"Leaves: {CountLeaves(root)}");
+        LevelOrder(root);
+    }
+}
+```
+
+</Code>
+
+<Output text={`Root
+  Weapons
+    Sword
+    Bow
+  Armour
+    Shield
+Leaves: 3
+Root Weapons Armour Sword Bow Shield `} />
+
+## Unity usage
+
+A level-order walk of the Transform hierarchy, which never recurses and so has no depth limit.
+
+<Code kind="unity" title="HierarchyWalker.cs">
+
+```csharp
+using System.Collections.Generic;
+using UnityEngine;
+
+public class HierarchyWalker : MonoBehaviour
+{
+    public Transform FindByName(string targetName)
+    {
+        Queue<Transform> pending = new Queue<Transform>();
+        pending.Enqueue(transform);
+
+        while (pending.Count > 0)
+        {
+            Transform node = pending.Dequeue();
+
+            if (node.name == targetName)
+            {
+                return node;      // the shallowest match wins
+            }
+
+            foreach (Transform child in node)
+            {
+                pending.Enqueue(child);
+            }
+        }
+
+        return null;
+    }
+}
+```
+
+</Code>
+
+<LineNotes items={[
+  {
+    "line": "9",
+    "code": "Queue<Transform> pending = new Queue<Transform>();",
+    "note": "A queue makes this breadth-first, so nearer matches are found before deeper ones."
+  },
+  {
+    "line": "16",
+    "code": "if (node.name == targetName) return node;",
+    "note": "Returning here is what makes it a search rather than a full traversal."
+  },
+  {
+    "line": "21",
+    "code": "foreach (Transform child in node)",
+    "note": "Enqueueing children is the only difference from a flat loop over a list."
+  },
+  {
+    "line": "26",
+    "code": "return null;",
+    "note": "The queue empties when every descendant has been checked. No recursion, so no stack limit."
+  }
+]} />
+
+<Callout type="unity">
+`transform.Find("A/B/C")` already walks a known path, and `GetComponentsInChildren<T>()` collects a whole subtree. Write the walk yourself when you need the order, the depth, or an early exit.
+</Callout>
+
+## Common mistakes
+
+<Mistake n={1} title="Confusing depth with height">
+  <div slot="wrong">Call the root's height `0` and a leaf's height the distance from the root.</div>
+  <div slot="right">Depth counts down from the root; height counts up from the deepest leaf. A leaf has height `0`; the root has depth `0`.</div>
+</Mistake>
+
+<Mistake n={2} title="Using in-order on a non-binary tree">
+  <div slot="wrong">Ask for "in-order" on a Transform hierarchy or a skill tree.</div>
+  <div slot="right">In-order needs a left and a right. With a list of children, use pre-order or post-order.</div>
+</Mistake>
+
+<Mistake n={3} title="Deleting a node top-down">
+  <div slot="wrong">Free a node, then try to walk into its children.</div>
+  <div slot="right">Use post-order: deal with the children first, then the node. Anything that needs its children's results is post-order.</div>
+</Mistake>
+
+<Mistake n={4} title="Modifying the tree while traversing it">
+  <div slot="wrong">Add or remove children inside the `foreach` that is walking them.</div>
+  <div slot="right">Collect the nodes first, then change them — the same rule as removing from a list in 2.3.</div>
+  In Unity, re-parenting during a `foreach (Transform child in node)` is the usual way this appears.
+</Mistake>
+
+<Mistake n={5} title="Recursing into an unbounded hierarchy">
+  <div slot="wrong">Walk a generated or player-built hierarchy recursively with no limit.</div>
+  <div slot="right">Use the queue version, or pass a depth and stop at a maximum. A stack overflow takes the Editor down with it.</div>
+</Mistake>
+
+## Practice exercises
+
+<Exercise n={1} tier="warmup" title="Name the parts">
+  Build the `Root / Weapons / Armour` tree from this lesson in code, then write methods returning the number of leaves, the height, and the depth of a named node.
+  <div slot="hints">A leaf has no children; height is `1 + the tallest child's height`.</div>
+  <div slot="solution">3 leaves, height 2, and `Sword` at depth 2. Each method is the same walk with a different thing accumulated.</div>
+</Exercise>
+
+<Exercise n={2} tier="apply" title="All four orders">
+  Print the same tree in pre-order, post-order and level-order, then build a small binary tree and print it in-order.
+  <div slot="hints">Only the position of the print statement changes between pre and post.</div>
+  <div slot="solution">Pre-order gives `Root, Weapons, Sword, Bow, Armour, Shield`; post-order gives `Sword, Bow, Weapons, Shield, Armour, Root`; level-order gives `Root, Weapons, Armour, Sword, Bow, Shield`. The in-order walk of a binary search tree comes out sorted.</div>
+</Exercise>
+
+<Exercise n={3} tier="apply" title="Rewrite a traversal without recursion">
+  Take the pre-order traversal and rewrite it with an explicit `Stack<Node>` instead of recursion.
+  <div slot="hints">Push the root; pop, handle, then push the children in reverse so the first child comes off next.</div>
+  <div slot="solution">Swapping the queue in the level-order code for a stack turns breadth-first into depth-first. Pushing children in reverse keeps the left-to-right order the recursion gives you. Neither version can overflow the call stack.</div>
+</Exercise>
+
+<Exercise n={4} tier="challenge" title="Path from root to node">
+  Write a method that returns the list of names from the root down to a named node, or an empty list if it is absent.
+  <div slot="hints">Add the node to the path before recursing, and remove it again if the branch fails — that is backtracking.</div>
+  <div slot="solution">Pre-order with a `List<string>` carried down: push the name, return true on a match, recurse into each child, and pop the name before returning false. This is exactly the backtracking pattern from 2.5, with the path as the stack.</div>
+</Exercise>
+
+## Quick check
+
+<Quiz>
+  <Question n={1} q="Which node has no parent?" options={['The root', 'A leaf', 'A sibling']} answer={0}>Every other node has exactly one parent.</Question>
+  <Question n={2} q="What is a leaf?" options={['A node with no children', 'The deepest node', 'The root of a subtree']} answer={0}>Leaves are where a depth-first traversal turns around.</Question>
+  <Question n={3} q="Which traversal handles a node before its children?" options={['Pre-order', 'Post-order', 'In-order']} answer={0}>Pre-order is top-down, which suits printing a hierarchy.</Question>
+  <Question n={4} q="Which traversal needs a queue rather than recursion?" options={['Level-order', 'Pre-order', 'Post-order']} answer={0}>First in, first out is what produces one depth at a time.</Question>
+  <Question n={5} q="You must delete a node and everything under it. Which order?" options={['Post-order', 'Pre-order', 'Level-order']} answer={0}>The children must be gone before the node can be removed.</Question>
+  <Question n={6} q="Why is a balanced tree faster to search than a degenerate one?" options={['Its height is about log n rather than n', 'It uses less memory', 'Its nodes are sorted']} answer={0}>Most tree operations cost O(height).</Question>
+</Quiz>
+
+## Recap
+
+- A tree has one **root**, every other node has one **parent**, and nodes with no children are **leaves**.
+- **Depth** counts down from the root; **height** counts up from the deepest leaf, and height is what sets the cost.
+- **Pre-order** handles a node before its children, **post-order** after, **in-order** is for binary trees, and **level-order** uses a queue.
+- Unity's Transform hierarchy is a tree you already use, and dialogue and skill trees are the same shape in your own data.
+
+## Cheat sheet
+
+| Task | Pattern |
+|---|---|
+| Visit top-down | handle node, then recurse into children |
+| Visit bottom-up | recurse into children, then handle node |
+| Visit level by level | `Queue`: dequeue, handle, enqueue children |
+| Depth-first without recursion | the same loop with a `Stack` |
+| Height of a node | `1 + max(height of children)`, leaf = `0` |
+| Walk a Unity hierarchy | `foreach (Transform child in node)` |
+
+## Official docs
+
+- [Unity — `Transform`](https://docs.unity.com/en-us/engine/6000.3/script-reference/unityengine/transform)
+- [Unity — `Transform.Find`](https://docs.unity.com/en-us/engine/6000.3/script-reference/unityengine/transform/find)
+- [`Queue<T>` — .NET API](https://learn.microsoft.com/en-us/dotnet/api/system.collections.generic.queue-1)

@@ -1,0 +1,314 @@
+---
+topic: stage-07-gameplay/scene-management
+minutes: 38
+description: Load scenes, compose them additively, and coordinate small pieces of data across scene changes.
+level: beginner
+---
+
+import Part from '../../../components/Part.astro';
+import Subtopic from '../../../components/Subtopic.astro';
+import Def from '../../../components/lesson/Def.astro';
+import Points from '../../../components/lesson/Points.astro';
+import Mistake from '../../../components/Mistake.astro';
+import Exercise from '../../../components/Exercise.astro';
+import Quiz from '../../../components/Quiz.astro';
+import Question from '../../../components/Question.astro';
+import Code from '../../../components/lesson/Code.astro';
+import GameplayLearningVisual from '../../../components/lesson/GameplayLearningVisual.astro';
+
+<Part topic="stage-07-gameplay/scene-management" n={1}>
+<Subtopic id="stage-07-gameplay/scene-management/load-scene" flat>
+
+<Def>SceneManager loads and unloads scenes while the game runs. A scene must be included in the active Build Profile's Scene List to be available in a Player build.</Def>
+
+### Key points
+
+<Points>
+
+- `LoadScene` is direct, but Unity recommends `LoadSceneAsync` in most cases to avoid loading pauses or frame hiccups.
+- `LoadSceneMode.Single` replaces loaded scenes; `Additive` keeps other loaded scenes.
+- Use a unique scene name or its full project path when names might collide.
+- Runtime loading does not add a scene to Build Profiles.
+
+</Points>
+
+Unity 6.3 API references: [`LoadScene`](https://docs.unity.com/en-us/engine/6000.3/script-reference/unityengine/scenemanagement/scenemanager/loadscene), [`LoadSceneAsync`](https://docs.unity.com/en-us/engine/6000.3/script-reference/unityengine/scenemanagement/scenemanager/loadsceneasync), and [`allowSceneActivation`](https://docs.unity.com/en-us/engine/6000.3/script-reference/unityengine/asyncoperation/allowsceneactivation).
+
+### Loading flow
+
+```text
+Main Menu → request LoadSceneAsync → loading continues → scene activates → Gameplay
+```
+
+<figure class="unity-shot">
+  <img src="/images/unity-course/build-profiles-scene-list-user.png" alt="User-supplied Unity Build Profiles screenshot showing the shared Scene List, enabled scenes, their order, and an active profile. Unity version is unverified." loading="lazy" width="1198" height="672" />
+  <figcaption>Scene List screenshot supplied by the course author. The screenshot shows a shared scene list and active profile; its exact Unity version is not verified. See the <a href="https://docs.unity.com/en-us/engine/6000.3/manual/building-and-publishing/build-settings/build-profile-scene-list" target="_blank" rel="noopener">Unity 6.3 guide to managing scenes in a build</a> for current behavior.</figcaption>
+</figure>
+
+### Synchronous and asynchronous loading
+
+```csharp
+SceneManager.LoadScene("GameScene");
+```
+
+For a loading screen or a larger transition, wait for an `AsyncOperation`:
+
+**Filename:** `GameplayLoader.cs`. Attach to a menu GameObject and connect a Button's `On Click()` to `LoadGameplay`.
+
+<Code kind="unity" title="GameplayLoader.cs">
+
+```csharp
+using System.Collections;
+using UnityEngine;
+using UnityEngine.SceneManagement;
+
+public class GameplayLoader : MonoBehaviour
+{
+    public void LoadGameplay()
+    {
+        StartCoroutine(LoadSceneRoutine());
+    }
+
+    private IEnumerator LoadSceneRoutine()
+    {
+        AsyncOperation operation =
+            SceneManager.LoadSceneAsync("Gameplay", LoadSceneMode.Single);
+
+        while (!operation.isDone)
+        {
+            Debug.Log($"Loading progress: {operation.progress:0.00}");
+            yield return null;
+        }
+    }
+}
+```
+
+</Code>
+
+**Setup:** Save `Gameplay.unity`, include and enable it in **File → Build Profiles → Scene List**, attach the script to a menu object, and connect the Button to `GameplayLoader.LoadGameplay`.
+
+**Progress note:** `AsyncOperation.progress` is not a universal percentage of all loading work. If `allowSceneActivation` is false, progress stops at `0.9`, `isDone` stays false, and the async-operation queue waits until activation is allowed. Use this only when explicit activation timing is needed.
+
+<Mistake n={1} title="The scene exists but cannot load in the build">
+  <div slot="wrong">Save `Gameplay.unity` and assume Unity automatically includes it in a Player build.</div>
+  <div slot="right">Enable it in the active Build Profile Scene List. Use the correct scene name or path, especially when names collide.</div>
+</Mistake>
+
+</Subtopic>
+
+<Subtopic id="stage-07-gameplay/scene-management/loading-screens" flat>
+
+<Def>A loading screen gives feedback while an asynchronous scene operation runs. Its progress display should reflect that operation, not promise that every loading task is measured.</Def>
+
+### Simulated loading flow
+
+<GameplayLearningVisual kind="loading" title="Simulate asynchronous scene loading and activation" />
+
+This browser model is illustrative; it does not measure Unity load time. At runtime, a small scene may load almost instantly. For references, see Unity's [LoadSceneAsync](https://docs.unity.com/en-us/engine/6000.3/script-reference/unityengine/scenemanagement/scenemanager/loadsceneasync) and [`allowSceneActivation`](https://docs.unity.com/en-us/engine/6000.3/script-reference/unityengine/asyncoperation/allowsceneactivation) documentation.
+
+### Try it in Unity
+
+1. Create and save `MainMenu` and `Gameplay` scenes.
+2. Add both to **File → Build Profiles → Scene List** and enable them.
+3. Attach `GameplayLoader` to a menu object and connect a Button to `LoadGameplay`.
+4. Enter Play Mode and click the button.
+
+**Expected result:** The operation loads the Gameplay scene. Check that the scene is included in the active profile if it cannot be found.
+
+<Exercise n={1} tier="warmup" title="Build a menu-to-level transition">
+  Add both scenes to the active profile, connect the Button, then test the transition.
+  <div slot="hints">Confirm the active Build Profile and scene spelling.</div>
+  <div slot="solution">The button invokes the loader and the gameplay scene loads. Missing scene inclusion or a misspelled path is a common cause of failure.</div>
+</Exercise>
+
+</Subtopic>
+</Part>
+
+<Part topic="stage-07-gameplay/scene-management" n={2}>
+<Subtopic id="stage-07-gameplay/scene-management/bootstrap" flat>
+
+<Def>Additive loading adds a scene while keeping already loaded scenes open. The active scene is a separate choice: it receives newly created GameObjects and supplies the current scene-level rendering settings.</Def>
+
+### Loaded, active, and persistent
+
+```text
+Bootstrap (loaded) + Gameplay (loaded) + UI (loaded)
+                         ↑ active scene choice
+DontDestroyOnLoad root object → survives a Single scene change
+```
+
+<GameplayLearningVisual kind="scenes" title="Explore additive scenes and active scene selection" />
+
+### Add and remove scenes in Play Mode
+
+**Filename:** `AdditiveSceneController.cs`. Attach to a GameObject in a root/bootstrap scene. Include `Gameplay` in the active Build Profile Scene List.
+
+<Code kind="unity" title="AdditiveSceneController.cs">
+
+```csharp
+using System.Collections;
+using UnityEngine;
+using UnityEngine.SceneManagement;
+
+public class AdditiveSceneController : MonoBehaviour
+{
+    public void OpenGameplay()
+    {
+        StartCoroutine(OpenRoutine());
+    }
+
+    private IEnumerator OpenRoutine()
+    {
+        AsyncOperation load = SceneManager.LoadSceneAsync(
+            "Gameplay", LoadSceneMode.Additive);
+        yield return load;
+
+        Scene scene = SceneManager.GetSceneByName("Gameplay");
+        if (scene.IsValid() && scene.isLoaded)
+            SceneManager.SetActiveScene(scene);
+    }
+
+    public void CloseGameplay()
+    {
+        Scene scene = SceneManager.GetSceneByName("Gameplay");
+        if (scene.IsValid() && scene.isLoaded &&
+            scene != SceneManager.GetActiveScene())
+            SceneManager.UnloadSceneAsync(scene);
+    }
+}
+```
+
+</Code>
+
+`LoadSceneMode.Additive` preserves the current scene. `SetActiveScene` does not unload other scenes. This example avoids unloading the active scene; production flow should explicitly choose which scene becomes active before unloading another. Unity's [multi-scene editing guide](https://docs.unity.com/en-us/engine/6000.3/manual/working-with-scenes/multi-scene-editing/setupmultiplescenes) shows **Open Scene Additive**, the scene header's **Set Active Scene**, **Save All**, and **Unload Scene** actions.
+
+### Multi-scene editing in the Editor
+
+1. In Project, right-click a scene asset and choose **Open Scene Additive** (or drag it into Hierarchy).
+2. In Hierarchy, open the scene header's More menu and choose **Set Active Scene**.
+3. Save from that menu or use **Save All**. Choose **Unload Scene** to unload its contents. **Remove Scene** removes only its row from Hierarchy.
+4. Configure build inclusion separately in **File → Build Profiles → Scene List**.
+
+Each scene stores `RenderSettings` and `LightmapSettings`. With multiple scenes open, Unity uses the active scene's rendering settings; additive scenes do not automatically blend skyboxes or lightmaps. Plan lighting ownership and baked lightmap references for the intended setup.
+
+Unity 6.3 API references: [`SetActiveScene`](https://docs.unity.com/en-us/engine/6000.3/script-reference/unityengine/scenemanagement/scenemanager/setactivescene) and [`UnloadSceneAsync`](https://docs.unity.com/en-us/engine/6000.3/script-reference/unityengine/scenemanagement/scenemanager/unloadsceneasync).
+
+`DontDestroyOnLoad` preserves a root GameObject and its Transform children across scene changes. It is not the same as additive loading; see the [Unity 6.3 reference](https://docs.unity.com/en-us/engine/6000.3/script-reference/unityengine/object/dontdestroyonload). Duplicate persistent managers are a common mistake.
+
+<Exercise n={2} tier="apply" title="Open and activate a second scene">
+  Save two scenes. Open the second additively, set it active from the Hierarchy scene menu, add a Cube, then unload it. Observe which scene receives the Cube and which objects remain.
+  <div slot="hints">The active scene determines the default destination for new objects.</div>
+  <div slot="solution">The Cube belongs to the scene active when it was created. Unloading the additive scene removes its objects and leaves the other loaded scene.</div>
+</Exercise>
+
+</Subtopic>
+</Part>
+
+<Part topic="stage-07-gameplay/scene-management" n={3}>
+<Subtopic id="stage-07-gameplay/scene-management/passing-data" flat>
+
+<Def>Scene data is information a later scene needs, such as a selected character or score. A reference to an ordinary object does not keep it alive after its scene unloads.</Def>
+
+### Simple data handoff
+
+```text
+Menu selection → small handoff value → next scene reads the value
+```
+
+For a small example, store a value before loading, then read it in the next scene. For larger save data, use an intentional save system.
+
+<Code kind="unity" title="SceneHandoff.cs">
+
+```csharp
+using UnityEngine;
+using UnityEngine.SceneManagement;
+
+public class SceneHandoff : MonoBehaviour
+{
+    public static int SelectedLevel { get; private set; }
+
+    public void LoadLevel(int level)
+    {
+        SelectedLevel = level;
+        SceneManager.LoadSceneAsync("LevelScene");
+    }
+}
+```
+
+</Code>
+
+The next scene can read `SceneHandoff.SelectedLevel` during setup. This static value is an introductory handoff, not persistent storage across application launches; define a reset policy for static data when needed.
+
+### Three ways to hand data over
+
+| Approach | Good for | Watch out for |
+|---|---|---|
+| A **static** field, as above | One or two simple values | Nothing resets it between play sessions in the Editor, so a stale value can survive a restart |
+| A **persistent object** with `DontDestroyOnLoad` | Data plus behaviour that must keep running, such as a music player | Duplicates when the first scene is loaded again |
+| A **ScriptableObject** asset both scenes reference | Structured data, and the option most projects settle on | Runtime changes do not persist in a build — the next topic explains why |
+
+Topic 7.3 covers the third option, and it is worth reading before you build anything larger than a level number.
+
+<Exercise n={3} tier="apply" title="Catch the stale static">
+  Use `SceneHandoff` to carry a level number. Set it to 3, load the level, then stop Play Mode and press Play again **starting from the level scene** rather than the menu. Read the value.
+  <div slot="hints">Static fields keep their value between Play Mode sessions in the Editor unless domain reload resets them.</div>
+  <div slot="solution">The level scene still sees 3, even though no menu set it this time. A build would start at 0. Reset the value explicitly when the menu loads, or move the data into a ScriptableObject where the starting value is authored.</div>
+</Exercise>
+
+</Subtopic>
+
+<Subtopic id="stage-07-gameplay/scene-management/scene-loaded" flat>
+
+<Def>`SceneManager.sceneLoaded` is an event raised after a scene loads. Subscribe while a listener is enabled and unsubscribe when it is disabled to avoid stale or duplicate handlers.</Def>
+
+### Listen for scene loads
+
+**Filename:** `SceneLoadReporter.cs`. Attach to an enabled object that remains loaded through the transition.
+
+<Code kind="unity" title="SceneLoadReporter.cs">
+
+```csharp
+using UnityEngine;
+using UnityEngine.SceneManagement;
+
+public class SceneLoadReporter : MonoBehaviour
+{
+    private void OnEnable()
+    {
+        SceneManager.sceneLoaded += OnSceneLoaded;
+    }
+
+    private void OnDisable()
+    {
+        SceneManager.sceneLoaded -= OnSceneLoaded;
+    }
+
+    private void OnSceneLoaded(Scene scene, LoadSceneMode mode)
+    {
+        Debug.Log($"Loaded {scene.name} using {mode} mode.");
+    }
+}
+```
+
+</Code>
+
+Unity 6.3 reference: [`SceneManager.sceneLoaded`](https://docs.unity.com/en-us/engine/6000.3/script-reference/unityengine/scenemanagement/scenemanager/sceneloaded).
+
+**Expected result:** The Console logs the scene name and whether it loaded in Single or Additive mode. For Single loading, put the reporter on an object that persists or subscribe before the load from an object that survives.
+
+<Mistake n={2} title="Subscribing repeatedly">
+  <div slot="wrong">Subscribe in `Update()` or every time a UI button is pressed.</div>
+  <div slot="right">Subscribe once during the listener's enabled lifetime and unsubscribe during `OnDisable()`.</div>
+</Mistake>
+
+<Quiz>
+  <Question n={1} q="What does LoadSceneMode.Additive do?" options={['Loads another scene without automatically replacing loaded scenes','Adds the scene to Build Profiles','Always makes it active']} answer={0}>Additive mode keeps existing scenes loaded; active-scene selection is separate.</Question>
+  <Question n={2} q="Where must a scene be included for a Player build to load it?" options={['The active Build Profile Scene List','Only a folder in Project','The Camera Inspector']} answer={0}>Runtime loading and build inclusion are separate tasks.</Question>
+  <Question n={3} q="What does SetActiveScene change?" options={['Which loaded scene receives new GameObjects and supplies scene rendering settings','Which scenes are unloaded','Which files are saved']} answer={0}>The active scene remains loaded; setting it does not unload other scenes.</Question>
+  <Question n={4} q="Why unsubscribe from sceneLoaded?" options={['To prevent stale or duplicate event handlers','To include scenes in a build','To force activation']} answer={0}>Pair subscriptions and unsubscriptions with the listener's lifetime.</Question>
+  <Question n={5} q="Your loading bar sticks at 90% and never finishes. What is the likely cause?" options={['allowSceneActivation is false, so progress stops at 0.9 until you allow activation','The scene is missing from the build','LoadSceneAsync was called twice']} answer={0}>Treat 0.9 as "ready", then set allowSceneActivation to true when you want the swap.</Question>
+  <Question n={6} q="A static field still holds last session’s value when you press Play. Why?" options={['Statics are not reset between Editor play sessions unless domain reload runs','The scene was not saved','Unity caches the Inspector']} answer={0}>Reset handoff data deliberately, or author it in a ScriptableObject instead.</Question>
+</Quiz>
+
+</Subtopic>
+</Part>

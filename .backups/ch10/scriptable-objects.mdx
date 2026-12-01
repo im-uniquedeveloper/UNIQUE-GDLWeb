@@ -1,0 +1,222 @@
+---
+topic: stage-07-gameplay/scriptable-objects
+minutes: 30
+description: Create reusable data assets, separate configuration from runtime state, and preview optional data-driven patterns.
+level: beginner
+---
+
+import Part from '../../../components/Part.astro';
+import Subtopic from '../../../components/Subtopic.astro';
+import Def from '../../../components/lesson/Def.astro';
+import Points from '../../../components/lesson/Points.astro';
+import Mistake from '../../../components/Mistake.astro';
+import Exercise from '../../../components/Exercise.astro';
+import Quiz from '../../../components/Quiz.astro';
+import Question from '../../../components/Question.astro';
+import Code from '../../../components/lesson/Code.astro';
+import GameplayLearningVisual from '../../../components/lesson/GameplayLearningVisual.astro';
+
+<Part topic="stage-07-gameplay/scriptable-objects" n={1}>
+<Subtopic id="stage-07-gameplay/scriptable-objects/create-asset-menu" flat>
+
+<Def>A ScriptableObject is a Unity object that stores data independently of a GameObject. Save an instance as a Project asset, then reference it from scenes or prefabs.</Def>
+
+### Key points
+
+<Points>
+
+- It derives from `ScriptableObject`, not `MonoBehaviour`, so you do not attach it as a component.
+- `[CreateAssetMenu]` adds a convenient option to the Project window's Create menu.
+- Many objects can reference one asset rather than each storing a duplicate configuration.
+
+</Points>
+
+### Data asset relationship
+
+```text
+ScriptableObject class → WeaponData.asset → Player weapon
+                                    └────→ Enemy weapon
+```
+
+### Create a WeaponData asset
+
+**File:** `WeaponData.cs`. Save the script in `Assets/Scripts/Data`.
+
+<Code kind="unity" title="WeaponData.cs">
+
+```csharp
+using UnityEngine;
+
+[CreateAssetMenu(fileName = "WeaponData", menuName = "Game Data/Weapon")]
+public class WeaponData : ScriptableObject
+{
+    [Min(0)] public int damage = 20;
+    [Min(0.01f)] public float attacksPerSecond = 2f;
+}
+```
+
+</Code>
+
+**Editor steps:** Wait for compilation. In Project, right-click and choose **Create → Game Data → Weapon**. Name the asset `StarterWeapon`. Select it and edit its values in Inspector. Asset references can then be assigned to a MonoBehaviour field.
+
+**Expected result:** The Project window contains a `StarterWeapon.asset` with editable damage and attack-speed fields. This is a real data asset, not a scene object.
+
+<Exercise n={1} tier="warmup" title="Create a weapon data asset">
+  Create `WeaponData.cs`, make a `StarterWeapon` asset, and set damage to 25. Confirm its type and value in Inspector.
+  <div slot="hints">The Create menu entry comes from the `menuName` in the attribute.</div>
+  <div slot="solution">A Weapon asset appears in Project and its selected Inspector displays the serialized values.</div>
+</Exercise>
+
+<Mistake n={1} title="Trying to attach a data asset">
+  <div slot="wrong">Drag the ScriptableObject script onto a GameObject as if it were a component.</div>
+  <div slot="right">Create an asset instance from the Project window's Create menu, then reference that asset from a MonoBehaviour field.</div>
+</Mistake>
+
+</Subtopic>
+
+<Subtopic id="stage-07-gameplay/scriptable-objects/data-containers" flat>
+
+<Def>Use a ScriptableObject for reusable configuration such as weapon stats, enemy settings, item definitions, or level rules. A MonoBehaviour reads that asset to apply the data to a scene object.</Def>
+
+### Read an asset from a GameObject
+
+**File:** `WeaponDisplay.cs`. Attach this to a Cube or weapon GameObject. Drag `StarterWeapon.asset` into the `Data` field.
+
+<Code kind="unity" title="WeaponDisplay.cs">
+
+```csharp
+using UnityEngine;
+
+public class WeaponDisplay : MonoBehaviour
+{
+    [SerializeField] private WeaponData data;
+
+    private void Start()
+    {
+        if (data == null)
+        {
+            Debug.LogError("Assign WeaponData in the Inspector.", this);
+            return;
+        }
+
+        Debug.Log($"Damage: {data.damage}, " +
+                  $"attacks per second: {data.attacksPerSecond}");
+    }
+}
+```
+
+</Code>
+
+The official [Unity 6.3 ScriptableObject documentation](https://docs.unity.com/en-us/engine/6000.3/manual/scripting/get-started/fundamental-unity-types/class-scriptable-object) shows the class and asset-creation workflow. This lesson uses an original teaching diagram rather than presenting a schematic as an Editor screenshot.
+
+**Expected result:** Press Play and the Console prints values from the assigned asset. Change the asset in Inspector and run again to see the new configuration.
+
+<Exercise n={2} tier="practice" title="Share configuration between objects">
+  Add `WeaponDisplay` to two GameObjects and assign the same `StarterWeapon` asset to both. Change the asset's damage and check both logs on the next run.
+  <div slot="hints">Both fields should point to the same Project asset, not separate copies.</div>
+  <div slot="solution">Both objects read the updated shared damage value from the one assigned asset.</div>
+</Exercise>
+
+</Subtopic>
+</Part>
+
+<Part topic="stage-07-gameplay/scriptable-objects" n={2}>
+<Subtopic id="stage-07-gameplay/scriptable-objects/shared-vs-runtime" flat>
+
+<Def>Shared data is configuration referenced by multiple objects. Runtime state is a changing value owned by one object, such as that weapon instance's current ammunition.</Def>
+
+### Shared configuration, separate state
+
+<GameplayLearningVisual kind="shared-data" title="Compare shared weapon data with per-object runtime ammunition" />
+
+### Keep runtime values on the instance
+
+```csharp
+public class WeaponRuntime : MonoBehaviour
+{
+    [SerializeField] private WeaponData data;
+    [SerializeField] private int currentAmmo = 12;
+}
+```
+
+The `WeaponData` reference can be shared; `currentAmmo` belongs to this component instance. If gameplay must change a copy of the configuration, create an intentional runtime copy and define who owns it.
+
+<Points>
+
+- Treat source assets as authored configuration.
+- Store per-player or per-enemy changing values on the runtime object or a dedicated runtime model.
+- In the Editor, changes through Inspector/authoring tools can be saved to the asset; script changes are not automatically written to disk in every workflow.
+- A built Player reads ScriptableObject asset data, but it is not a save-game system. Persist player progress with an explicit save mechanism.
+
+</Points>
+
+### Unity exercise
+
+Assign one `WeaponData` asset to a Player and Enemy weapon. Add separate `currentAmmo` values to their runtime components. Change the asset's damage and compare it with each object's ammunition.
+
+**Expected result:** Both objects use the same authored damage setting, while their ammunition values can differ. Stopping Play Mode is not a reliable persistence strategy for player data.
+
+<Mistake n={2} title="Using a shared asset as per-player save data">
+  <div slot="wrong">Write health, ammo, or unlocked levels into a shared source asset and expect a built game to save those changes automatically.</div>
+  <div slot="right">Keep changing state separate from shared configuration and use an explicit save system for progress that must survive launches.</div>
+</Mistake>
+
+</Subtopic>
+
+<Subtopic id="stage-07-gameplay/scriptable-objects/persistence" flat>
+
+<Def>ScriptableObject assets provide authored data in a Player build, but they do not automatically save runtime edits as player progress. Editor asset authoring and built-game saving are different workflows.</Def>
+
+### Where data lives
+
+| Situation | What to expect |
+|---|---|
+| Edit a value on the asset in Inspector | You are editing project configuration; save it as an asset change. |
+| Change a referenced asset from script in Editor Play Mode | It may change the in-memory object; do not assume it is written to disk or safely reset. |
+| Change asset data in a built Player | The Player can read the built asset but cannot write project asset files as a save system. |
+| Save player progress | Write to an explicit save format/location, then load it deliberately. |
+
+For runtime-only modifications, create a runtime copy where needed. Keep source assets as templates, and test Editor Play Mode separately from Player persistence.
+
+<Quiz>
+  <Question n={1} q="How is a ScriptableObject commonly used?" options={['As a project asset that stores reusable data','As a component attached directly to every GameObject','As a replacement for all MonoBehaviours']} answer={0}>A ScriptableObject asset can be referenced by GameObjects and other assets.</Question>
+  <Question n={2} q="What does CreateAssetMenu provide?" options={['A custom item in the Project Create menu','An automatic save system','A GameObject component slot']} answer={0}>The attribute lets users create asset instances through a menu.</Question>
+  <Question n={3} q="Two weapons share one configuration asset. Which value should usually be per instance?" options={['Current ammunition','Base authored damage','The ScriptableObject class']} answer={0}>Ammunition changes independently for each runtime weapon.</Question>
+  <Question n={4} q="Does a ScriptableObject automatically save player progress in a built game?" options={['No; use an explicit save system','Yes, every runtime change is written to the asset','Only when the scene is reloaded']} answer={0}>Built Player asset data is available to read; it is not automatically a persistence mechanism.</Question>
+</Quiz>
+
+</Subtopic>
+</Part>
+
+<Part topic="stage-07-gameplay/scriptable-objects" n={3}>
+<Subtopic id="stage-07-gameplay/scriptable-objects/event-channels" flat>
+
+<Def>A ScriptableObject event channel is a project pattern that lets one system raise a named event and another listen without holding a direct scene reference. Unity does not create this framework automatically.</Def>
+
+### Optional pattern · Later
+
+```text
+Player Health Changed → event-channel asset → HUD listener updates
+```
+
+A runtime set is another optional pattern: a shared asset tracks a changing collection of active objects. Both patterns need deliberate registration, cleanup, and lifecycle rules. Start with direct references or C# events for small projects, then consider these patterns when they solve a real coupling problem.
+
+<Points>
+
+- Event channels communicate events; they are not save data.
+- Runtime sets represent changing runtime membership, not an automatically maintained Unity feature.
+- The asset is the communication reference; custom scripts still implement raising and listening.
+
+</Points>
+
+<Mistake n={3} title="Assuming Unity provides event channels automatically">
+  <div slot="wrong">Create a ScriptableObject and expect it to broadcast events without custom code.</div>
+  <div slot="right">Treat event channels as a design pattern. Implement and test the event API and listener lifecycle in code.</div>
+</Mistake>
+
+### Keep the concept small
+
+For now, sketch one sender, one channel asset, and one listener. Chapter 09's C# events provide the foundation; a later architecture lesson can cover a reusable implementation.
+
+</Subtopic>
+</Part>

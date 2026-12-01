@@ -1,0 +1,309 @@
+---
+title: Spawning Systems
+topic: stage-07-gameplay/spawning
+minutes: 30
+description: Place objects at safe spawn points, schedule enemy waves, and select prefab types with relative weights.
+---
+
+import Subtopic from '../../../components/Subtopic.astro';
+import Part from '../../../components/Part.astro';
+import Def from '../../../components/lesson/Def.astro';
+import Code from '../../../components/lesson/Code.astro';
+import Exercise from '../../../components/Exercise.astro';
+import Mistake from '../../../components/Mistake.astro';
+import Quiz from '../../../components/Quiz.astro';
+import Question from '../../../components/Question.astro';
+import Chapter13Visual from '../../../components/lesson/Chapter13Visual.astro';
+
+<Part topic="stage-07-gameplay/spawning" n={1}>
+<Subtopic id="stage-07-gameplay/spawning/spawn-points" flat>
+
+<Def>A spawning system decides when and where a gameplay object appears.</Def>
+
+### Key points
+
+- A **spawn point** is a Transform that supplies a position and rotation.
+- A **spawn area** gives the system a region in which to choose a position.
+- Check that a candidate location is clear and appropriate for the game. A physics overlap check only tests the layers and volume you configure; it does not prove a point is walkable or reachable.
+- For repeatable tests, a fixed seed can reproduce a random sequence. Unity's random generator is shared static state, so save and restore its state in a test helper if other gameplay systems also use it.
+- Use a pool instead of `Instantiate` when repeated creation is frequent and profiling justifies reuse.
+
+<Chapter13Visual kind="spawn" title="Choose a fixed point or random safe location" />
+
+### Unity C# example: random spawn point
+
+**Filename:** `SpawnPointSpawner.cs`. Attach to an enemy manager. Assign an enemy prefab, three or more empty Transform spawn points, and optionally an area Transform and blocker layers. Call either method from a button or wave controller.
+
+<Code kind="unity" title="SpawnPointSpawner.cs">
+
+~~~csharp
+using UnityEngine;
+
+public class SpawnPointSpawner : MonoBehaviour
+{
+    [SerializeField] private GameObject enemyPrefab;
+    [SerializeField] private Transform[] spawnPoints;
+    [SerializeField] private Transform areaCenter;
+    [SerializeField] private Vector3 areaSize = new Vector3(12f, 0f, 12f);
+    [SerializeField] private LayerMask blockedLayers;
+    [SerializeField, Min(0.1f)] private float clearRadius = 0.5f;
+    [SerializeField, Min(1)] private int maxAreaAttempts = 12;
+
+    public GameObject SpawnAtRandomPoint()
+    {
+        if (enemyPrefab == null || spawnPoints == null || spawnPoints.Length == 0)
+        {
+            Debug.LogWarning("Assign an enemy prefab and at least one spawn point.", this);
+            return null;
+        }
+
+        int index = Random.Range(0, spawnPoints.Length);
+        Transform point = spawnPoints[index];
+        if (point == null)
+        {
+            Debug.LogWarning($"Spawn point {index} is unassigned.", this);
+            return null;
+        }
+
+        return Instantiate(enemyPrefab, point.position, point.rotation);
+    }
+
+    public GameObject SpawnInRandomArea()
+    {
+        if (enemyPrefab == null || areaCenter == null)
+        {
+            Debug.LogWarning("Assign an enemy prefab and area center.", this);
+            return null;
+        }
+
+        for (int attempt = 0; attempt < maxAreaAttempts; attempt++)
+        {
+            Vector3 offset = new Vector3(
+                Random.Range(-areaSize.x * 0.5f, areaSize.x * 0.5f),
+                Random.Range(-areaSize.y * 0.5f, areaSize.y * 0.5f),
+                Random.Range(-areaSize.z * 0.5f, areaSize.z * 0.5f));
+            Vector3 candidate = areaCenter.TransformPoint(offset);
+            bool blocked = Physics.CheckSphere(
+                candidate, clearRadius, blockedLayers, QueryTriggerInteraction.Ignore);
+            if (!blocked)
+                return Instantiate(enemyPrefab, candidate, areaCenter.rotation);
+        }
+
+        Debug.LogWarning("No clear spawn position was found within the attempt limit.", this);
+        return null;
+    }
+}
+~~~
+
+</Code>
+
+**Editor steps:** create three empty objects named `Spawn_A`, `Spawn_B`, and `Spawn_C`; place them around the arena; add them to the array; assign the enemy prefab. For area spawning, assign an area-center Transform and local dimensions, then set `blockedLayers` to layers that should prevent a spawn. `CheckSphere` only checks those colliders; it does not validate NavMesh reachability.
+
+**Expected result:** fixed-point calls create at an assigned pose. Area calls sample inside a transformed box and retry when a blocker overlaps the check sphere. Random outcomes vary; a short run need not use every point equally.
+
+Unity 6.3 references: [`Object.Instantiate`](https://docs.unity.com/en-us/engine/6000.3/script-reference/unityengine/object/instantiate) · [`Physics.CheckSphere`](https://docs.unity.com/en-us/engine/6000.3/script-reference/unityengine/physics/checksphere) · [`UnityEngine.Random`](https://docs.unity.com/en-us/engine/6000.3/script-reference/unityengine/random).
+
+<Exercise n={1} tier="apply" title="Place enemies at several spawn points">
+  Make three points around a simple arena. Call the spawner repeatedly and watch the enemy appear at different points.
+  <div slot="hints">Add empty GameObjects as points and drag their Transforms into the array. The index upper bound for `Random.Range(int, int)` is exclusive.</div>
+  <div slot="solution">Each successful call picks one valid array entry and instantiates the prefab using that point's position and rotation. Area spawning also retries points overlapping configured blocker layers.</div>
+</Exercise>
+
+<Mistake n={1} title="Checking only whether the reference exists">
+  <div slot="wrong">Assume every assigned point is a safe spawn location.</div>
+  <div slot="right">The reference check prevents missing-array errors; the level still needs to place points intentionally and test them for obstacles, player proximity, and gameplay rules.</div>
+</Mistake>
+
+<Quiz>
+  <Question n={1} q="What does a spawn-point Transform provide in this example?" options={["A position and rotation", "An enemy's health and score", "A guarantee that the ground is navigable"]} answer={0}>The Transform supplies a pose. The game must separately validate any additional placement rules.</Question>
+</Quiz>
+
+</Subtopic>
+</Part>
+
+<Part topic="stage-07-gameplay/spawning" n={2}>
+<Subtopic id="stage-07-gameplay/spawning/waves" flat>
+
+<Def>A wave system schedules groups of enemies and waits for the current group to finish before advancing.</Def>
+
+### Waves, timers, and completion
+
+- Store wave size and spawn interval as data instead of scattering timing values through enemy scripts.
+- This example uses a scaled `WaitForSeconds`; pausing the game's time scale pauses these waits. Use an unscaled wait only when the schedule should continue during pause.
+- The spawner tracks enemies sent and waits for your enemy-death system to report defeats.
+- A coroutine schedules work; it does not make work run on another thread.
+
+**Filename:** `WaveSpawner.cs`. Assign the `SpawnPointSpawner` from 7.11.1 and create one or more wave entries in the Inspector. An enemy health/death script must call `NotifyEnemyDefeated()` exactly once for each defeated enemy spawned by this manager.
+
+<Code kind="unity" title="WaveSpawner.cs">
+
+~~~csharp
+using System.Collections;
+using UnityEngine;
+
+public class WaveSpawner : MonoBehaviour
+{
+    [System.Serializable]
+    private class Wave
+    {
+        [Min(1)] public int enemyCount = 3;
+        [Min(0f)] public float interval = 1f;
+    }
+
+    [SerializeField] private SpawnPointSpawner spawner;
+    [SerializeField] private Wave[] waves;
+    private Coroutine run;
+    private int alive;
+
+    public void StartWaves()
+    {
+        if (run == null && spawner != null && waves != null && waves.Length > 0)
+            run = StartCoroutine(RunWaves());
+    }
+
+    public void StopWaves()
+    {
+        if (run == null) return;
+        StopCoroutine(run);
+        run = null;
+    }
+
+    public void NotifyEnemyDefeated()
+    {
+        alive = Mathf.Max(0, alive - 1);
+    }
+
+    private IEnumerator RunWaves()
+    {
+        for (int waveIndex = 0; waveIndex < waves.Length; waveIndex++)
+        {
+            Wave wave = waves[waveIndex];
+            int spawned = 0;
+            while (spawned < wave.enemyCount)
+            {
+                GameObject enemy = spawner.SpawnAtRandomPoint();
+                Health health = enemy != null ? enemy.GetComponent<Health>() : null;
+                if (enemy != null && health != null)
+                {
+                    spawned++;
+                    alive++;
+                    health.Died += () =>
+                    {
+                        NotifyEnemyDefeated();
+                        Destroy(enemy);
+                    };
+                }
+                else if (enemy != null)
+                {
+                    Debug.LogError("Spawned wave enemies need a Health component.", enemy);
+                    Destroy(enemy);
+                }
+                if (spawned < wave.enemyCount)
+                    yield return new WaitForSeconds(wave.interval);
+            }
+
+            while (alive > 0)
+                yield return null;
+
+            Debug.Log($"Wave {waveIndex + 1} complete.", this);
+        }
+
+        run = null;
+        Debug.Log("All waves complete.", this);
+    }
+}
+~~~
+
+</Code>
+
+**Run it:** call `StartWaves()` from a UI Button or game flow. The wave pauses between emitted enemies using the configured interval, then waits until the enemy system reports that all spawned enemies are defeated.
+
+<Chapter13Visual kind="waves" title="Schedule waves and roll an illustrative weighted choice" />
+
+</Subtopic>
+
+<Subtopic id="stage-07-gameplay/spawning/weighted-spawn" flat>
+
+### Weighted spawning
+
+Weights are **relative chances**, not required percentages. For weights `Basic = 60`, `Fast = 30`, `Heavy = 10`, the total is 100, so their approximate selection chances are 60%, 30%, and 10%. If weights are `6`, `3`, and `1`, the relative chances are the same. Random selection does not guarantee those proportions in a small sample.
+
+**Filename:** `WeightedEnemySpawner.cs`. Assign a prefab and positive weight for each choice, plus spawn points. Invalid or zero-weight entries are ignored; no usable entries produce a warning.
+
+<Code kind="unity" title="WeightedEnemySpawner.cs">
+
+~~~csharp
+using System;
+using UnityEngine;
+
+public class WeightedEnemySpawner : MonoBehaviour
+{
+    [Serializable]
+    private class Choice
+    {
+        public GameObject prefab;
+        [Min(0)] public int weight = 1;
+    }
+
+    [SerializeField] private Choice[] choices;
+    [SerializeField] private Transform[] spawnPoints;
+
+    public bool SpawnWeighted()
+    {
+        if (spawnPoints == null || spawnPoints.Length == 0)
+        {
+            Debug.LogWarning("Assign at least one spawn point.", this);
+            return false;
+        }
+
+        int total = 0;
+        foreach (Choice choice in choices)
+            if (choice != null && choice.prefab != null && choice.weight > 0)
+                total += choice.weight;
+
+        if (total <= 0)
+        {
+            Debug.LogWarning("Assign at least one prefab with a positive weight.", this);
+            return false;
+        }
+
+        int roll = UnityEngine.Random.Range(0, total);
+        foreach (Choice choice in choices)
+        {
+            if (choice == null || choice.prefab == null || choice.weight <= 0) continue;
+            if (roll < choice.weight)
+            {
+                Transform point = spawnPoints[UnityEngine.Random.Range(0, spawnPoints.Length)];
+                if (point == null) return false;
+                Instantiate(choice.prefab, point.position, point.rotation);
+                return true;
+            }
+            roll -= choice.weight;
+        }
+        return false;
+    }
+}
+~~~
+
+</Code>
+
+<Exercise n={2} tier="challenge" title="Add a second wave and weighted enemies">
+  Configure a wave with three enemies, then a second wave with five. Add Basic, Fast, and Heavy choices with weights 60, 30, and 10. Defeat enemies and verify the next wave waits for the current wave to finish.
+  <div slot="hints">Connect defeat notification once per enemy. Weights need not sum to 100, but the total must be positive and entries must have valid prefabs.</div>
+  <div slot="solution">The wave routine schedules the configured counts and waits until each spawned enemy's Health death event reduces `alive` to zero. Weighted selection chooses a valid prefab in proportion to its weight.</div>
+</Exercise>
+
+<Mistake n={2} title="Advancing on spawn completion alone">
+  <div slot="wrong">Start the next wave as soon as the last enemy is created, even while earlier enemies remain alive.</div>
+  <div slot="right">Track both how many enemies were spawned and how many remain alive. Notify the wave owner once when an enemy dies.</div>
+</Mistake>
+
+Unity 6.3 references: [StartCoroutine](https://docs.unity.com/en-us/engine/6000.3/script-reference/unityengine/monobehaviour/startcoroutine) · [Unity coroutine guidance](https://docs.unity.com/en-us/engine/6000.3/manual/scripting/coroutines-section/coroutines) · [Physics.CheckSphere](https://docs.unity.com/en-us/engine/6000.3/script-reference/unityengine/physics/checksphere) · [UnityEngine.Random](https://docs.unity.com/en-us/engine/6000.3/script-reference/unityengine/random).
+
+<Quiz>
+  <Question n={1} q="Do weights 6, 3, and 1 represent the same relative chances as 60, 30, and 10?" options={['Yes, the ratios are the same','No, weights must total exactly 100','No, each weight is a number of seconds']} answer={0}>Weighted selection uses each weight relative to the total, so scaling all weights by the same factor preserves the ratios.</Question>
+</Quiz>
+
+</Subtopic>
+</Part>
+

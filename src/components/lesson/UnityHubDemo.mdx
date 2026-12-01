@@ -1,0 +1,126 @@
+import Subtopic from '../Subtopic.astro';
+import Def from './Def.astro';
+import HubCapture from './UnityHubCapture.astro';
+import Workflow from './UnityHubWorkflow.astro';
+
+<Subtopic id="stage-00-setup/unity-hub/install-lts" flat level={2} endCompletion={false}>
+
+<div class="demo-pair">
+<div>
+
+<Def>
+
+**Unity Hub** manages Editor versions, projects, and modules. The **Unity Editor** is where you build and test your game.
+
+</Def>
+
+### Install and verify
+
+1. [Install Unity Hub](https://docs.unity.com/en-us/hub/install-hub-win-mac) and sign in.
+2. Activate your Unity license if prompted.
+3. Open **Installs → Install Editor** and select **Unity 6.3 LTS**.
+4. After installation, check that the version starts with **6000.3**.
+
+- **Version missing?** Check the Archive tab.
+- **Download stalled?** Check free disk space and Hub’s Downloads panel.
+
+</div>
+
+<HubCapture name="install-lts" caption="Unity Hub Installs with Unity 6.3 LTS (6000.3.11f1). The highlighted button starts another Editor installation." highlight={[87.4,19,11.3,9.2]} />
+
+</div>
+
+</Subtopic>
+
+<Subtopic id="stage-00-setup/unity-hub/platform-modules" flat level={2} endCompletion={false}>
+
+<div class="demo-pair">
+<div>
+
+<Def>
+
+Build support modules add tools for exporting your game to a target platform.
+
+</Def>
+
+- **Web:** Choose Web Build Support. Unity 2022.3 called the target WebGL.
+- **Android:** Include Android Build Support, SDK and NDK Tools, and OpenJDK.
+- **Desktop:** Add support for the target OS and scripting backend as needed.
+
+### Add a module
+
+1. Find the Editor under **Installs** in Hub.
+2. Choose **Manage → Manage modules**.
+3. Select the required modules and install them.
+4. Check the target in **File → Build Profiles** in Unity.
+
+</div>
+
+<Workflow caption="Educational diagram · Add support to the Editor you use" steps={["Choose a target","Find its module","Install in Hub","Verify in Build Profiles"]} />
+
+</div>
+
+</Subtopic>
+
+<Subtopic id="stage-00-setup/unity-hub/urp-templates" flat level={2} endCompletion={false}>
+
+<div class="demo-pair">
+<div>
+
+<Def>
+
+Universal 2D and Universal 3D both use the **Universal Render Pipeline (URP)**.
+
+</Def>
+
+- **Universal 2D** starts with a 2D Renderer.
+- **Universal 3D** starts with defaults for 3D scenes.
+- Both templates can use 2D and 3D assets.
+
+### Create a practice project
+
+1. Open **Projects → New project** in Hub.
+2. Select Editor **6000.3.x** and a Universal template.
+3. Name the project **SetupSandbox** and choose a writable folder.
+4. Select **Create project**.
+5. Verify the render pipeline in **Project Settings → Graphics** and check **Quality** for an override.
+
+</div>
+
+<HubCapture name="urp-templates" caption="The New project window with Unity 6.3 LTS. Both Universal templates are highlighted." highlight={[38.3,53.7,55.1,30.5]} />
+
+</div>
+
+</Subtopic>
+
+<Subtopic id="stage-00-setup/unity-hub/upgrading" flat level={2} endCompletion={false}>
+
+<div class="demo-pair">
+<div>
+
+<Def>
+
+Use the project’s saved Editor version for everyday work. An upgrade can rewrite project files and change package behavior.
+
+</Def>
+
+### Open an existing project
+
+1. Select **Projects → Add → Add project from disk**.
+2. Choose the folder that contains **Assets**, **Packages**, and **ProjectSettings**.
+3. Find the saved Editor version in `ProjectVersion.txt` under `ProjectSettings`.
+4. Open the project with that version. Install it first if needed.
+
+### Upgrade a copy
+
+- Back up the project before choosing a newer Editor.
+- Check the Console and key scenes after import. Run Play Mode and a test build.
+- If validation fails, restore the backup. Opening upgraded files in an older Editor is unreliable.
+
+</div>
+
+<Workflow caption="Educational diagram · Upgrade and verify a copy" steps={["Check saved version","Back up the project","Upgrade the copy","Test before switching"]} />
+
+</div>
+
+</Subtopic>

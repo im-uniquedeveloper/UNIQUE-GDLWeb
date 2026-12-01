@@ -1,0 +1,454 @@
+---
+topic: stage-01-csharp/unity-csharp-limits
+minutes: 55
+description: Check Unity's documented C# language level, understand feature caveats, and adapt modern examples safely.
+level: beginner
+---
+import Part from '../../../components/Part.astro';
+import Subtopic from '../../../components/Subtopic.astro';
+import Code from '../../../components/lesson/Code.astro';
+import Output from '../../../components/lesson/Output.astro';
+import Def from '../../../components/lesson/Def.astro';
+import Mistake from '../../../components/Mistake.astro';
+import Quiz from '../../../components/Quiz.astro';
+import Question from '../../../components/Question.astro';
+import Visual from '../../../components/lesson/LanguageFeaturesVisual.astro';
+
+## Start here
+
+<Def>The <strong>C# language version</strong> identifies which language syntax and compiler features are available. Unity documents its compiler and language support separately from .NET APIs and scripting backends.</Def>
+
+Different C# releases add language features. A modern standalone .NET SDK may accept syntax that Unity's compiler does not. Before adapting a tutorial, check the target Unity editor's documentation and compile in that editor.
+
+**Keep these four terms separate:**
+
+- **C# compiler and language version:** which source syntax and compiler features can be used.
+- **.NET API compatibility level:** which library APIs are exposed to the project.
+- **Scripting backend:** how Unity runs or translates managed code, for example Mono or IL2CPP.
+- **Target platform:** where the built player runs, which may impose additional API and platform restrictions.
+
+<Visual kind="compatibility-stack" title="Language, API profile and backend are related but separate compatibility choices" />
+
+Unity's compiler documentation currently lists Roslyn and C# 9.0 for the specified releases. That is the documented language baseline, not a guarantee that every feature introduced in C# 9 works in Unity.
+
+<Part topic="stage-01-csharp/unity-csharp-limits" n={1}>
+<Subtopic id="stage-01-csharp/unity-csharp-limits/csharp-9">
+
+## 1.27.1 — C# Language Versions in Unity
+
+### What C# 9.0 means here
+
+<Def><strong>C# 9.0</strong> is the language level that Unity's version-specific compiler reference says its Editor uses for these releases.</Def>
+
+The compiler parses C# source and reports unsupported syntax. Unity then builds scripts for its execution environment using the selected scripting backend. The API compatibility setting controls the available library surface; it does not upgrade the C# parser.
+
+### Verified compatibility table
+
+| Unity release | Compiler and language version in official reference | Documented limitations |
+|---|---|---|
+| Unity 2022.3 LTS | Roslyn · C# 9.0 | Unity's page lists five unsupported C# 9 features; records have `IsExternalInit` and serialization caveats |
+| Unity 6.0 | Roslyn · C# 9.0 | Same five documented C# 9 exceptions and record caveats |
+| Unity 6.3 LTS | Roslyn · C# 9.0 | The Unity 6.3 versioned page lists the same five exceptions and record caveats |
+
+Unity 6.0 and 6.3 are checked against their own versioned documentation; the 6.0 result is not being assumed for every Unity 6 release.
+
+<Visual kind="compatibility-check" title="Unity's versioned compiler references identify C# 9.0 for these editors" />
+
+### Useful features at this language level
+
+Unity's C# 9 baseline still supports the course's everyday foundations: classes and structs, interfaces, generics, delegates and events, lambdas, pattern matching, tuples, extension methods, LINQ, and iterators. The compiler documentation notes specific exceptions, so confirm a feature when it appears in an example.
+
+These concepts remain useful because they help organize gameplay code, represent data, respond to events, and process collections. The course examples focus on compatible syntax, not on using the newest syntax for its own sake.
+
+<Mistake>Do not infer C# support from a .NET version number, backend, or the fact that a modern IDE understands a feature. The targeted Unity Editor's compiler reference is the source to check.</Mistake>
+
+</Subtopic>
+</Part>
+
+<Part topic="stage-01-csharp/unity-csharp-limits" n={2}>
+<Subtopic id="stage-01-csharp/unity-csharp-limits/unsupported-9">
+
+## 1.27.2 — C# 9 Features Unity Documents as Unsupported
+
+Unity's 2022.3, 6.0, and 6.3 compiler references list the following C# 9 features as unsupported. The language version alone does not guarantee these individual features.
+
+<Visual kind="unsupported-boundary" title="C# 9 baseline includes documented feature exceptions" />
+
+### Init-only setters
+
+<Def>An <code>init</code> accessor is intended to allow a property to be assigned during object initialization, then prevent later assignment through that property.</Def>
+
+This is standard C# 9 syntax, but Unity documents init-only setters as unsupported in these editor versions. Full use also depends on `System.Runtime.CompilerServices.IsExternalInit` being available to the compiler.
+
+<Code kind="snippet" title="Standard C# 9 syntax · not supported by Unity's documented compiler feature set">
+
+```csharp
+public class PlayerData
+{
+    public string Name { get; init; }
+}
+
+var player = new PlayerData { Name = "Hero" };
+```
+
+</Code>
+
+For Unity data, use constructor initialization for ordinary C# objects or a supported serialized field/property design for Inspector data. A constructor alternative is not exactly the same language rule as `init`.
+
+<Code kind="snippet" title="Compatible C# alternative · initialize through a constructor">
+
+```csharp
+public class PlayerData
+{
+    public string Name { get; private set; }
+
+    public PlayerData(string name)
+    {
+        Name = name;
+    }
+}
+```
+
+</Code>
+
+### Covariant return types
+
+<Def>Covariant return types allow an overriding method to return a more specific compatible reference type than the base method's return type.</Def>
+
+This is different from generic covariance such as an interface's type-parameter conversion. Unity documents covariant return types as unsupported for its C# 9 compiler.
+
+<Code kind="snippet" title="Standard C# 9 syntax · covariant override not supported by Unity">
+
+```csharp
+public class Character { }
+public class Player : Character { }
+
+public class CharacterFactory
+{
+    public virtual Character Create() => new Character();
+}
+
+public class PlayerFactory : CharacterFactory
+{
+    // Standard covariant-return feature; unsupported by Unity's documented compiler.
+    public override Player Create() => new Player();
+}
+```
+
+</Code>
+
+Compatible alternative: preserve the declared return type in the override, or use a separately named method when callers need a strongly typed result.
+
+<Code kind="snippet" title="C# 9 compatible alternative · keep the declared return type">
+
+```csharp
+public class PlayerFactory : CharacterFactory
+{
+    public override Character Create() => new Player();
+    public Player CreatePlayer() => new Player();
+}
+```
+
+</Code>
+
+### Module initializers
+
+<Def>A module initializer is a method marked to run when its module is initialized, before ordinary calls into that module.</Def>
+
+This is not the same as calling a method from `Main`, nor is it identical to a type's static constructor. Unity documents module initializers as unsupported.
+
+<Code kind="snippet" title="Standard C# 9 syntax · module initializer not supported by Unity">
+
+```csharp
+using System.Runtime.CompilerServices;
+
+internal static class ModuleSetup
+{
+    [ModuleInitializer]
+    internal static void InitializeModule()
+    {
+        // Standard C# 9 example; not supported by Unity's documented compiler.
+    }
+}
+```
+
+</Code>
+
+In Unity, `Awake()` is appropriate for initializing a component instance. `RuntimeInitializeOnLoadMethod` can run static setup at a documented Unity lifecycle point. Static constructors have type-initialization semantics. These options have different timing and lifetime rules; they are not drop-in equivalents.
+
+### Suppressing the `localsinit` flag
+
+<Def>`SkipLocalsInit` is an advanced low-level feature that asks a compiler not to emit the usual local-variable initialization flag for a method or module.</Def>
+
+Unity lists suppression of the `localsinit` flag as unsupported. Local variables should be written clearly and safely; do not use this low-level option as a beginner optimization.
+
+### Extensible calling conventions
+
+<Def>A calling convention describes low-level rules for passing arguments and returning from a method, including how unmanaged function calls interoperate.</Def>
+
+Unity documents extensible calling conventions for unmanaged function pointers as unsupported. This limitation does not mean all unmanaged function pointer support is absent; Unity's documentation distinguishes basic unmanaged function pointer support from extensible conventions. Beginners should avoid depending on this native-interoperability feature.
+
+### Summary of documented exceptions
+
+| Feature | Purpose | Unity status for 2022.3 / 6.0 / 6.3 | Safer beginner choice |
+|---|---|---|---|
+| Init-only setter | Initialization-only property assignment | Listed as unsupported | Constructor initialization or a supported Unity serialization model |
+| Covariant return | More-specific return type in an override | Listed as unsupported | Keep the base return type or add a typed method |
+| Module initializer | Run setup on module initialization | Listed as unsupported | Use the appropriate Unity lifecycle hook for the intended timing |
+| `localsinit` suppression | Change low-level local initialization metadata | Listed as unsupported | Use normal initialized variables; avoid premature low-level tuning |
+| Extensible calling conventions | Specify additional unmanaged call conventions | Listed as unsupported | Use a documented interop API/shape supported by the target |
+
+These are Unity documentation findings, not results from compiling each unsupported snippet in the Unity Editor.
+
+<Mistake>Do not present a workaround as proof that Unity officially supports a feature. A compatibility shim may address one missing type but cannot add compiler or runtime support for every feature.</Mistake>
+
+</Subtopic>
+</Part>
+
+<Part topic="stage-01-csharp/unity-csharp-limits" n={3}>
+<Subtopic id="stage-01-csharp/unity-csharp-limits/records">
+
+## 1.27.3 — Records, `IsExternalInit`, and Unity Serialization
+
+### Record definition
+
+<Def>A <strong>record</strong> is a C# data-oriented type that provides value-based equality behavior and concise syntax for carrying data.</Def>
+
+A positional record declares data in its parameter list. Record syntax and init-only properties are C# 9 features, but Unity's documented support has caveats.
+
+<Code kind="snippet" title="Standard C# 9 record syntax · check target Unity compatibility">
+
+```csharp
+public record PlayerData(string Name, int Health);
+
+var player = new PlayerData("Hero", 100);
+Console.WriteLine(player.Health);
+```
+
+</Code>
+
+This defines a record containing `Name` and `Health`. Records commonly use init-only properties and value-oriented equality. An ordinary class typically models identity and does not gain record equality automatically. A struct is a value type with its own value-copy behavior; a `record struct` is a later language feature and is not part of Unity's C# 9 baseline.
+
+### The `IsExternalInit` caveat
+
+<Def><code>IsExternalInit</code> is a compiler-support type used by C# init-only properties and record features on target frameworks that do not provide it.</Def>
+
+Unity's versioned compiler reference explains that full record support requires `System.Runtime.CompilerServices.IsExternalInit`, which is only available in .NET 5 and later in the context described by the documentation. Unity's supported profile does not provide that type by default. Unity documents a project-local declaration as a workaround for this missing type:
+
+<Code kind="snippet" title="Documented compiler shim · not added to this project">
+
+```csharp
+namespace System.Runtime.CompilerServices
+{
+    internal static class IsExternalInit
+    {
+    }
+}
+```
+
+</Code>
+
+This declaration attempts to satisfy a compiler type reference. It does not change Unity's compiler language version, remove the documented unsupported init-only feature, guarantee all record scenarios, or add record support to Unity's serializer. Avoid adding it casually: duplicate definitions or a future framework-provided type can conflict. Verify the exact editor, package, and build targets before using such a workaround. This lesson does not add it to the project.
+
+### Unity serialization and records
+
+<Def>Unity serialization is the built-in process that stores supported data in assets such as scenes, prefabs, and ScriptableObjects so the Editor can restore and display it.</Def>
+
+Unity's compiler documentation explicitly says not to use C# records in serialized types because Unity's serialization system does not support records. This is a statement about Unity's built-in serialization, not a claim about every external JSON or data serialization library.
+
+For beginner Inspector-facing data, use a supported serializable class or struct and supported fields:
+
+<Code kind="unity" title="PlayerData.cs · supported serialized-field pattern">
+
+```csharp
+using System;
+using UnityEngine;
+
+[Serializable]
+public class PlayerData
+{
+    [SerializeField] private string playerName;
+    [SerializeField] private int health;
+
+    public string PlayerName => playerName;
+    public int Health => health;
+}
+```
+
+</Code>
+
+This pattern uses fields for Unity's built-in serialization and read-only properties for code access. Follow Unity serialization rules for the containing object and field types.
+
+<Visual kind="record-serialization" title="Compiler compatibility and Unity's built-in serialization are separate checks" />
+
+### Records, classes, and structs at a glance
+
+| Type | Data and equality | Mutability / construction | Typical use | Unity Inspector data |
+|---|---|---|---|---|
+| Record class | Reference type with generated value-oriented equality | Positional or property-based; commonly init-oriented | Immutable data transfer outside constrained Unity serialization | Unity documents records as unsupported in serialized types |
+| Class | Reference type; equality is usually identity unless overridden | Constructor and mutable or controlled members | Identity-bearing objects and reusable behavior | Can be serialized when it follows Unity's supported rules |
+| Struct | Value type with copy semantics; equality can be defined | Small value-like data | Coordinates, measurements, compact values | Can be serialized when it follows Unity's supported rules |
+
+<Mistake>Do not turn the record workaround into a blanket recommendation. The `IsExternalInit` shim addresses a compiler dependency; it does not make records valid Unity Inspector serialization types.</Mistake>
+
+</Subtopic>
+</Part>
+
+<Part topic="stage-01-csharp/unity-csharp-limits" n={4}>
+<Subtopic id="stage-01-csharp/unity-csharp-limits/no-csharp-10">
+
+## 1.27.4 — C# 10 and Later Features
+
+Unity's documented C# 9 compiler does not accept C# 10 or C# 11 syntax simply because a newer IDE highlights it. The features below are examples of newer syntax and their simpler C# 9 alternatives.
+
+### File-scoped namespaces · C# 10
+
+<Def>A file-scoped namespace declares that the rest of one source file belongs to a namespace, without a surrounding brace block.</Def>
+
+**Newer C# 10 form:**
+
+<Code kind="snippet" title="C# 10 · file-scoped namespace">
+
+```csharp
+namespace UniqueGames.Characters;
+
+public class Player
+{
+}
+```
+
+</Code>
+
+**C# 9 block-scoped alternative:**
+
+<Code kind="snippet" title="C# 9 · block-scoped namespace">
+
+```csharp
+namespace UniqueGames.Characters
+{
+    public class Player
+    {
+    }
+}
+```
+
+</Code>
+
+The block form is more verbose but supported by the documented C# 9 language level. Keep braces correctly matched when adapting the file.
+
+### Global using directives · C# 10
+
+<Def>A <code>global using</code> directive makes a namespace or alias available to every source file in its compilation.</Def>
+
+**Newer C# 10 form:**
+
+<Code kind="snippet" title="C# 10 · global using">
+
+```csharp
+global using System;
+```
+
+</Code>
+
+**C# 9 alternative:**
+
+<Code kind="snippet" title="C# 9 · ordinary using">
+
+```csharp
+using System;
+```
+
+</Code>
+
+Put the ordinary directive in each source file that uses names from `System`. A normal `using` is local to that file (or applicable scope); it does not automatically affect the whole project.
+
+### Required members · C# 11
+
+<Def>The <code>required</code> modifier asks supported C# compilers to require an object initializer to assign a member when creating an instance.</Def>
+
+**Newer C# 11 form:**
+
+<Code kind="snippet" title="C# 11 · required member">
+
+```csharp
+public class PlayerData
+{
+    public required string Name { get; set; }
+}
+
+var player = new PlayerData { Name = "Hero" };
+```
+
+</Code>
+
+**C# 9 alternative:**
+
+<Code kind="snippet" title="C# 9 · constructor initialization">
+
+```csharp
+public class PlayerData
+{
+    public string Name { get; }
+
+    public PlayerData(string name)
+    {
+        Name = name;
+    }
+}
+
+var player = new PlayerData("Hero");
+```
+
+</Code>
+
+Constructor initialization makes the required value explicit in this example, but it does not reproduce every compiler rule or object-initializer behavior of `required`.
+
+### Version summary
+
+| Feature | Introduced in | Unity 2022.3 / 6.0 / 6.3 C# 9 status | Compatible alternative |
+|---|---:|---|---|
+| File-scoped namespaces | C# 10 | Not part of documented C# 9 syntax | Block-scoped namespace |
+| Global using directives | C# 10 | Not part of documented C# 9 syntax | Ordinary `using` in each source file |
+| Required members | C# 11 | Not part of documented C# 9 syntax | Constructor-based initialization where appropriate |
+
+<Visual kind="syntax-alternatives" title="Rewrite newer namespace and using syntax with C# 9 forms" />
+
+### When a tutorial example fails in Unity
+
+1. Read the compiler error and note the file and line.
+2. Identify the syntax or feature that triggered it.
+3. Check which C# version introduced that feature.
+4. Open the compiler reference for the exact Unity Editor version you target.
+5. Confirm whether Unity documents the feature as supported or unsupported.
+6. Rewrite it using compatible syntax when a clear alternative exists.
+7. Compile in the target Unity project and verify the behavior.
+
+Do not routinely force a newer language version through compiler flags. That can move a project outside Unity's documented support and still cannot guarantee runtime, API, backend, or platform compatibility.
+
+<Visual kind="compatibility-workflow" title="Check a feature against the target Editor before adapting it" />
+
+<Mistake>A modern .NET compiler accepting an example proves only that the tested .NET toolchain accepted it. It does not prove Unity 6.3 accepts or supports it.</Mistake>
+
+</Subtopic>
+</Part>
+
+## Review Questions
+
+Try these after all four sections. The review checks understanding and does not alter roadmap completion tracking.
+
+<Quiz>
+  <Question n={1} q="What does the C# language version tell you?" options={["Which syntax and compiler features are available", "Which Unity modules are installed", "Which GPU a project uses", "Which namespaces are imported automatically"]} answer={0}>The language version describes compiler language support. API profiles and scripting backends are separate compatibility choices.</Question>
+  <Question n={2} q="What C# language version do Unity's 2022.3, 6.0, and 6.3 compiler references report?" options={["C# 7.3", "C# 8.0", "C# 9.0", "C# 11.0"]} answer={2}>The versioned Unity compiler pages report Roslyn and C# 9.0 for these releases, while also listing feature exceptions.</Question>
+  <Question n={3} q="Does Unity's C# 9 designation mean init-only setters are supported?" options={["Yes, every C# 9 feature is supported", "No, Unity explicitly lists init-only setters as unsupported", "Only if the property is public", "Only on IL2CPP"]} answer={1}>Unity's compiler references list init-only setters among unsupported C# 9 features.</Question>
+  <Question n={4} q="What does declaring IsExternalInit solve in some environments?" options={["It upgrades Unity to C# 11", "It can provide a compiler-required support type for record/init scenarios", "It makes records serializable by Unity", "It enables every C# 10 feature"]} answer={1}>The shim may satisfy a missing type reference. It does not change Unity's compiler version or add built-in record serialization.</Question>
+  <Question n={5} q="Which namespace form works with the documented C# 9 baseline?" options={["Only file-scoped namespaces", "Block-scoped namespace braces", "C# 10 global using only", "Required-member namespace"]} answer={1}>Traditional block-scoped namespace syntax is supported by C# 9 and is a compatible alternative.</Question>
+  <Question n={6} q="A C# 11 example uses `required`. What is a practical older-language alternative for this data class?" options={["Leave the property unset", "Initialize it through a constructor", "Use a global using", "Change the scripting backend"]} answer={1}>A constructor can require the value at object creation, though it does not reproduce every required-member rule.</Question>
+</Quiz>
+
+## References
+
+- [Unity 2022.3 · C# compiler](https://docs.unity3d.com/2022.3/Documentation/Manual/CSharpCompiler.html)
+- [Unity 6.0 · C# compiler and language version](https://docs.unity.com/en-us/engine/6000.0/manual/programming-environment/overview-of-dot-net-in-unity/csharp-compiler)
+- [Unity 6.3 · C# compiler and language version](https://docs.unity.com/en-us/engine/6000.3/manual/programming-environment/overview-of-dot-net-in-unity/csharp-compiler)
+- [Microsoft · C# language version history](https://learn.microsoft.com/dotnet/csharp/whats-new/csharp-version-history)
+- [Microsoft · Records](https://learn.microsoft.com/dotnet/csharp/language-reference/builtin-types/record)

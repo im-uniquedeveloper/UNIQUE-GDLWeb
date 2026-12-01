@@ -1,0 +1,654 @@
+---
+topic: stage-02-dsa-core/hashing
+minutes: 50
+description: Look items up by key with Dictionary, test membership with HashSet, and understand why hashing makes both O(1).
+level: beginner
+---
+import Callout from '../../../components/Callout.astro';
+import Subtopic from '../../../components/Subtopic.astro';
+import Part from '../../../components/Part.astro';
+import Mistake from '../../../components/Mistake.astro';
+import Exercise from '../../../components/Exercise.astro';
+import Quiz from '../../../components/Quiz.astro';
+import Question from '../../../components/Question.astro';
+import Concept from '../../../components/lesson/Concept.astro';
+import Def from '../../../components/lesson/Def.astro';
+import Points from '../../../components/lesson/Points.astro';
+import Why from '../../../components/lesson/Why.astro';
+import Code from '../../../components/lesson/Code.astro';
+import Output from '../../../components/lesson/Output.astro';
+import LineNotes from '../../../components/lesson/LineNotes.astro';
+import Breakdown from '../../../components/lesson/Breakdown.astro';
+import ChapterNav from '../../../components/lesson/ChapterNav.astro';
+import Cost from '../../../components/lesson/Cost.astro';
+
+<ChapterNav groups={[
+  { label: "Overview", ids: ["what-youll-learn"] },
+  { label: "Concepts", ids: ["learn-it-step-by-step"] },
+  { label: "C# Example", ids: ["complete-program"] },
+  { label: "Unity Example", ids: ["unity-usage"] },
+  { label: "Practice", ids: ["common-mistakes", "practice-exercises", "quick-check"] },
+  { label: "Recap", ids: ["recap", "cheat-sheet", "official-docs"] },
+]} />
+
+## What you'll learn
+
+- **Hashing:** how a key turns into a slot, and why that makes lookups `O(1)`.
+- **Dictionary:** store and find values by an ID, and count things.
+- **TryGetValue:** ask once instead of twice, and never hit a `KeyNotFoundException`.
+- **HashSet:** keep a collection with no duplicates, and test membership fast.
+
+## Learn it step by step
+
+<Part topic="stage-02-dsa-core/hashing" n={1} level={3}>
+
+<Subtopic id="stage-02-dsa-core/hashing/hashing-concept" flat level={4}>
+
+<Concept title="From key to slot">
+
+<Def>A hash function turns a key into a number. That number decides which slot the item is stored in.</Def>
+
+<Points>
+
+- Searching a list means checking items one by one: `O(n)`.
+- Hashing calculates **where** the item should be, then looks only there: `O(1)`.
+- The same key always hashes to the same number, so you can find it again.
+
+</Points>
+
+Picture a cloakroom with 8 numbered pegs. The rule is "add up the letters of the name, divide by 8, use the remainder". `"Bat"` always lands on the same peg, so collecting it means going straight to that peg — not checking all eight.
+
+<Code kind="snippet">
+
+```csharp
+string key = "Bat";
+int hash = key.GetHashCode();
+int slot = Math.Abs(hash % 8);
+
+Console.WriteLine(slot >= 0 && slot < 8);
+```
+
+</Code>
+
+<Output text="True" note="The hash value itself differs between runs and machines; only the slot arithmetic matters here." />
+
+<Cost time="O(1) average" memory="O(n)" why="One calculation reaches the slot, whatever the collection's size." />
+
+</Concept>
+
+<Concept title="Collisions, and why O(1) is 'average'">
+
+<Def>A collision is two different keys landing in the same slot. The collection stores both there and compares them when asked.</Def>
+
+<Points>
+
+- Collisions are normal: there are far more possible keys than slots.
+- A slot holds a small group, so a lookup checks a few items rather than all `n`.
+- Worst case, every key collides and lookup degrades to `O(n)`. With sensible keys that does not happen.
+
+</Points>
+
+<Why>This is why the cost is written `O(1)` **average**. You rely on good spread, and .NET's built-in types hash well, so in practice lookups behave as constant time.</Why>
+
+</Concept>
+
+<Concept title="What makes a key usable">
+
+<Def>A key must give the same hash every time, and two equal keys must give the same hash.</Def>
+
+<Points>
+
+- `int`, `string`, `enum` and most value types work out of the box.
+- If you write a custom key type, override `Equals` **and** `GetHashCode` together.
+- **Never change a key after it is stored.** Its hash changes, so the collection looks in the wrong slot and the item is lost.
+
+</Points>
+
+<Callout type="later">
+For a custom key, a `record` or a `readonly struct` is the safest starting point: the compiler writes `Equals` and `GetHashCode` for you, and the value cannot change after it is stored.
+</Callout>
+
+</Concept>
+
+</Subtopic>
+</Part>
+
+<Part topic="stage-02-dsa-core/hashing" n={2} level={3}>
+
+<Subtopic id="stage-02-dsa-core/hashing/dictionary" flat level={4}>
+
+<Concept title="Pairs of key and value">
+
+<Def>`Dictionary<TKey, TValue>` stores values that you look up by key, not by position.</Def>
+
+<Points>
+
+- A list answers "what is at index 3?". A dictionary answers "what belongs to key 1042?".
+- Keys are unique. Adding the same key twice throws; assigning to it overwrites.
+- The order is not guaranteed. Never rely on the order you added things in.
+
+</Points>
+
+<Code kind="snippet">
+
+```csharp
+Dictionary<int, string> items = new Dictionary<int, string>();
+items[101] = "Health Potion";
+items[102] = "Iron Sword";
+
+Console.WriteLine(items[102]);
+Console.WriteLine(items.Count);
+```
+
+</Code>
+
+<Output text={`Iron Sword
+2`} />
+
+<Breakdown items={[
+  {
+    "t": "Dictionary<int, string>",
+    "k": "type",
+    "d": "The first type is the key, the second is the value: an int ID to an item name."
+  },
+  {
+    "t": "items[101] = …",
+    "k": "operator",
+    "d": "Adds the pair if the key is new, and overwrites the value if it is not."
+  },
+  {
+    "t": "items[102]",
+    "k": "variable",
+    "d": "Reads by key in `O(1)`. Throws KeyNotFoundException if the key is absent."
+  }
+]} />
+
+<Cost time="O(1) average" memory="O(n)" why="The key hashes straight to its slot." />
+
+</Concept>
+
+<Concept title="An item database">
+
+<Def>A dictionary built once at startup turns an ID into full data for the rest of the game.</Def>
+
+<Code kind="snippet">
+
+```csharp
+Dictionary<int, string> itemNames = new Dictionary<int, string>
+{
+    { 101, "Health Potion" },
+    { 102, "Iron Sword" },
+    { 103, "Oak Shield" },
+};
+
+int[] inventory = { 102, 101, 102 };
+
+foreach (int id in inventory)
+{
+    Console.WriteLine(itemNames[id]);
+}
+```
+
+</Code>
+
+<Output text={`Iron Sword
+Health Potion
+Iron Sword`} />
+
+<Why>The alternative is a `List<Item>` searched with a loop for every lookup. That is `O(n)` per lookup, and with a few hundred items and several lookups per frame it adds up.</Why>
+
+</Concept>
+
+<Concept title="Counting things">
+
+<Def>A dictionary from thing to number is the standard way to count occurrences.</Def>
+
+<Code kind="snippet">
+
+```csharp
+string[] drops = { "Coin", "Gem", "Coin", "Coin", "Gem" };
+Dictionary<string, int> counts = new Dictionary<string, int>();
+
+foreach (string drop in drops)
+{
+    counts.TryGetValue(drop, out int current);
+    counts[drop] = current + 1;
+}
+
+foreach (KeyValuePair<string, int> pair in counts)
+{
+    Console.WriteLine($"{pair.Key}: {pair.Value}");
+}
+```
+
+</Code>
+
+<Output text={`Coin: 3
+Gem: 2`} note="The enumeration order is not guaranteed; sort the keys if you need a fixed order." />
+
+<Points>
+
+- `TryGetValue` gives `0` for a key that is not there yet, which is exactly the starting count.
+- `foreach` over a dictionary gives `KeyValuePair<TKey, TValue>` items, with `.Key` and `.Value`.
+- `counts.Keys` and `counts.Values` walk one side only.
+
+</Points>
+
+</Concept>
+
+</Subtopic>
+</Part>
+
+<Part topic="stage-02-dsa-core/hashing" n={3} level={3}>
+
+<Subtopic id="stage-02-dsa-core/hashing/try-get-value" flat level={4}>
+
+<Concept title="Two lookups, or one">
+
+<Def>`ContainsKey` followed by the indexer hashes the key twice. `TryGetValue` does the whole job in one lookup.</Def>
+
+<Points>
+
+- Both are correct. `TryGetValue` is the idiomatic one, and it is half the work.
+- It returns `true` or `false`, and hands back the value through an `out` parameter.
+- When it returns `false`, the `out` value is the type's default: `0`, `null`, `false`.
+
+</Points>
+
+<Code kind="snippet">
+
+```csharp
+Dictionary<int, string> items = new Dictionary<int, string> { { 101, "Potion" } };
+
+// Two lookups: one to check, one to read.
+if (items.ContainsKey(101))
+{
+    Console.WriteLine(items[101]);
+}
+
+// One lookup.
+if (items.TryGetValue(101, out string name))
+{
+    Console.WriteLine(name);
+}
+```
+
+</Code>
+
+<Output text={`Potion
+Potion`} />
+
+<Breakdown items={[
+  {
+    "t": "TryGetValue(101, out string name)",
+    "k": "keyword",
+    "d": "Declares `name` and fills it in the same statement."
+  },
+  {
+    "t": "out",
+    "k": "keyword",
+    "d": "The method writes to this variable instead of returning the value."
+  },
+  {
+    "t": "if (…)",
+    "k": "operator",
+    "d": "The return value says whether the key was found, so there is nothing else to check."
+  }
+]} />
+
+</Concept>
+
+<Concept title="The missing key">
+
+<Def>Reading a key that is not in the dictionary with the indexer throws `KeyNotFoundException`.</Def>
+
+<Points>
+
+- Reading a missing key throws. **Writing** to a missing key is fine: it adds it.
+- `Add` throws if the key already exists; the indexer overwrites it instead.
+- `TryGetValue` never throws, which is why it suits data you do not control.
+
+</Points>
+
+<Code kind="snippet">
+
+```csharp
+Dictionary<int, string> items = new Dictionary<int, string>();
+
+items[404] = "Added by assignment";          // fine: creates the key
+Console.WriteLine(items[404]);
+
+Console.WriteLine(items[999]);               // throws
+```
+
+</Code>
+
+<Output text={`Added by assignment
+Unhandled exception: KeyNotFoundException: The given key '999' was not present in the dictionary.`} />
+
+| You want | Use |
+|---|---|
+| The value, and you know the key exists | `dict[key]` |
+| The value, if it exists | `dict.TryGetValue(key, out var v)` |
+| To add, and it must be new | `dict.Add(key, value)` |
+| To add or overwrite | `dict[key] = value` |
+| Just to know if it is there | `dict.ContainsKey(key)` |
+
+</Concept>
+
+</Subtopic>
+</Part>
+
+<Part topic="stage-02-dsa-core/hashing" n={4} level={3}>
+
+<Subtopic id="stage-02-dsa-core/hashing/hashset" flat level={4}>
+
+<Concept title="A collection with no duplicates">
+
+<Def>`HashSet<T>` stores unique values and answers "is this in here?" in `O(1)`.</Def>
+
+<Points>
+
+- It is a dictionary with keys and no values.
+- `Add` returns `false` if the item was already there — no exception, no duplicate.
+- `Contains` is `O(1)`, against `O(n)` for `List.Contains`.
+
+</Points>
+
+<Code kind="snippet">
+
+```csharp
+HashSet<string> collected = new HashSet<string>();
+
+Console.WriteLine(collected.Add("Key"));     // new
+Console.WriteLine(collected.Add("Key"));     // already there
+Console.WriteLine(collected.Contains("Key"));
+Console.WriteLine(collected.Count);
+```
+
+</Code>
+
+<Output text={`True
+False
+True
+1`} />
+
+<Cost time="O(1) average" memory="O(n)" why="Membership is a hash lookup, not a scan." />
+
+</Concept>
+
+<Concept title="Visited sets">
+
+<Def>A visited set stops an algorithm from processing the same thing twice.</Def>
+
+<Points>
+
+- Before working on an item, check the set. If it is in there, skip it.
+- Otherwise add it and carry on.
+- This is the core of graph traversal, which you will meet in 8.2.
+
+</Points>
+
+<Code kind="snippet">
+
+```csharp
+string[] rooms = { "Hall", "Cave", "Hall", "Tower", "Cave" };
+HashSet<string> visited = new HashSet<string>();
+
+foreach (string room in rooms)
+{
+    if (!visited.Add(room))
+    {
+        continue;        // Add returned false: already visited
+    }
+
+    Console.WriteLine($"Exploring {room}");
+}
+```
+
+</Code>
+
+<Output text={`Exploring Hall
+Exploring Cave
+Exploring Tower`} />
+
+<Why>`Add` doing the check and the insert in one call is why this reads so cleanly. Checking `Contains` first and then calling `Add` hashes the item twice for the same result.</Why>
+
+</Concept>
+
+<Concept title="Choosing between them">
+
+| Question | Structure |
+|---|---|
+| What is at position 3? | `List<T>` |
+| What data belongs to ID 1042? | `Dictionary<int, T>` |
+| Is this thing in the collection? | `HashSet<T>` |
+| How many of each kind are there? | `Dictionary<T, int>` |
+
+<Points>
+
+- Use a list when order matters or you walk everything anyway.
+- Use a dictionary when you look things up by something other than position.
+- Use a set when the only question is membership, and duplicates are wrong.
+
+</Points>
+
+</Concept>
+
+</Subtopic>
+</Part>
+
+## Complete program
+
+<Code kind="program" title="Lookups.cs">
+
+```csharp
+using System;
+using System.Collections.Generic;
+
+class Program
+{
+    static void Main()
+    {
+        // ID to name: a tiny item database.
+        Dictionary<int, string> itemNames = new Dictionary<int, string>
+        {
+            { 101, "Health Potion" },
+            { 102, "Iron Sword" },
+        };
+
+        int[] picked = { 101, 102, 101, 999 };
+
+        // Count what the player picked up, skipping unknown IDs.
+        Dictionary<string, int> counts = new Dictionary<string, int>();
+        HashSet<int> unknown = new HashSet<int>();
+
+        foreach (int id in picked)
+        {
+            if (!itemNames.TryGetValue(id, out string name))
+            {
+                unknown.Add(id);
+                continue;
+            }
+
+            counts.TryGetValue(name, out int current);
+            counts[name] = current + 1;
+        }
+
+        foreach (KeyValuePair<string, int> pair in counts)
+        {
+            Console.WriteLine($"{pair.Key} x{pair.Value}");
+        }
+
+        Console.WriteLine($"Unknown IDs: {unknown.Count}");
+    }
+}
+```
+
+</Code>
+
+<Output text={`Health Potion x2
+Iron Sword x1
+Unknown IDs: 1`} />
+
+## Unity usage
+
+A trigger zone tracks which objects are currently inside it. A set is the right structure: each object is in there once, and the only question asked is "is it in?".
+
+<Code kind="unity" title="TriggerZone.cs">
+
+```csharp
+using System.Collections.Generic;
+using UnityEngine;
+
+public class TriggerZone : MonoBehaviour
+{
+    private readonly HashSet<GameObject> inside = new HashSet<GameObject>();
+
+    private void OnTriggerEnter(Collider other)
+    {
+        inside.Add(other.gameObject);
+    }
+
+    private void OnTriggerExit(Collider other)
+    {
+        inside.Remove(other.gameObject);
+    }
+
+    public bool Contains(GameObject target)
+    {
+        return inside.Contains(target);
+    }
+
+    private void Update()
+    {
+        // A destroyed object never raises OnTriggerExit, so clear those out.
+        inside.RemoveWhere(go => go == null);
+    }
+}
+```
+
+</Code>
+
+<LineNotes items={[
+  {
+    "line": "6",
+    "code": "private readonly HashSet<GameObject> inside = new HashSet<GameObject>();",
+    "note": "A set cannot hold the same object twice, so re-entering never double-counts."
+  },
+  {
+    "line": "10",
+    "code": "inside.Add(other.gameObject);",
+    "note": "Add returns false if it was already there, which here is harmless."
+  },
+  {
+    "line": "20",
+    "code": "return inside.Contains(target);",
+    "note": "O(1), where scanning a List of everything inside would be O(n)."
+  },
+  {
+    "line": "26",
+    "code": "inside.RemoveWhere(go => go == null);",
+    "note": "Destroying an object inside the trigger raises no Exit callback, so the set would keep a dead entry."
+  }
+]} />
+
+<Callout type="unity">
+`HashSet` does not show in the Inspector — Unity does not serialise it. Keep a `List` for authored data and build the set in `Awake` when you need both.
+</Callout>
+
+## Common mistakes
+
+<Mistake n={1} title="ContainsKey followed by the indexer">
+  <div slot="wrong">`if (dict.ContainsKey(id)) { var v = dict[id]; }`</div>
+  <div slot="right">`if (dict.TryGetValue(id, out var v)) { … }` — one lookup instead of two, and it reads better.</div>
+  Not wrong, just twice the work. In a loop over thousands of IDs the difference is real.
+</Mistake>
+
+<Mistake n={2} title="Reading a key that might not exist">
+  <div slot="wrong">`var name = itemNames[id];` on an ID that came from a save file or a network message.</div>
+  <div slot="right">Use `TryGetValue` for any key you did not just put in yourself, and decide what a miss should do.</div>
+  Reading a missing key throws `KeyNotFoundException`. Writing to one does not — it quietly adds it.
+</Mistake>
+
+<Mistake n={3} title="Changing a key after storing it">
+  <div slot="wrong">Use a mutable class as a key, then change a field it hashes on.</div>
+  <div slot="right">Use an immutable key: an `int` ID, a `string`, a `record` or a `readonly struct`.</div>
+  The object is still in the dictionary, but it hashes to a different slot now, so lookups miss it. It is effectively lost without any error.
+</Mistake>
+
+<Mistake n={4} title="Relying on dictionary order">
+  <div slot="wrong">Assume a `foreach` over a dictionary gives the keys in the order they were added.</div>
+  <div slot="right">Sort explicitly when order matters, or keep a separate list for the order.</div>
+  It can look stable in a small test and change as soon as the contents grow and the structure re-slots its items.
+</Mistake>
+
+<Mistake n={5} title="Using a List for membership tests">
+  <div slot="wrong">`if (visited.Contains(node))` on a `List` inside a loop.</div>
+  <div slot="right">Make `visited` a `HashSet<T>`. `Contains` goes from `O(n)` to `O(1)`, which turns an `O(n²)` loop into `O(n)`.</div>
+</Mistake>
+
+## Practice exercises
+
+<Exercise n={1} tier="warmup" title="Count the letters">
+  Given `"mississippi"`, build a `Dictionary<char, int>` of how many times each letter appears, then print each letter and its count.
+  <div slot="hints">`TryGetValue(c, out int current)` gives 0 for a letter you have not seen yet.</div>
+  <div slot="solution">m:1, i:4, s:4, p:2. The `TryGetValue` + `dict[c] = current + 1` pair handles both the first occurrence and the rest, with no special case.</div>
+</Exercise>
+
+<Exercise n={2} tier="apply" title="Swap ContainsKey for TryGetValue">
+  Write a lookup using `ContainsKey` then the indexer, then rewrite it with `TryGetValue`. Add a `Console.WriteLine` inside a custom key type's `GetHashCode` to count how often each version hashes.
+  <div slot="hints">A small `record Key(int Id)` with an overridden `GetHashCode` makes the hashing visible.</div>
+  <div slot="solution">The first version prints twice per lookup, the second once. Same result, half the work — which is the whole argument for `TryGetValue`.</div>
+</Exercise>
+
+<Exercise n={3} tier="apply" title="Find the duplicates">
+  Given an `int[]` of player IDs, use a `HashSet<int>` to print the IDs that appear more than once, each reported only on its second appearance.
+  <div slot="hints">`Add` returns `false` when the item was already present.</div>
+  <div slot="solution">Loop the array; `if (!seen.Add(id)) Console.WriteLine(id);`. One pass, `O(n)` overall, and no nested loop.</div>
+</Exercise>
+
+<Exercise n={4} tier="challenge" title="Lose an item on purpose">
+  Make a mutable `class PlayerKey` with a `Name` field, override `Equals` and `GetHashCode` on `Name`, and use it as a dictionary key. Store a value, then change `Name`, then try to read the value back.
+  <div slot="hints">Try `dict.ContainsKey(key)` with the very object you stored under.</div>
+  <div slot="solution">The lookup fails even though the object is still in the dictionary and `Count` is 1: the new `Name` hashes to a different slot, so the search looks in the wrong place. Enumerating the dictionary still finds it. This is why keys must not change.</div>
+</Exercise>
+
+## Quick check
+
+<Quiz>
+  <Question n={1} q="Why is a dictionary lookup faster than searching a list?" options={['It calculates where the item should be instead of checking each one', 'It keeps the items sorted', 'It caches the last result']} answer={0}>Hashing the key gives the slot directly, so the size of the collection barely matters.</Question>
+  <Question n={2} q="What happens when you read a key that is not in a Dictionary with dict[key]?" options={['It throws KeyNotFoundException', 'It returns null', 'It adds the key with a default value']} answer={0}>Writing to a missing key adds it; reading one throws.</Question>
+  <Question n={3} q="What is the advantage of TryGetValue over ContainsKey plus the indexer?" options={['It does one lookup instead of two', 'It is the only way to read a value', 'It sorts the keys']} answer={0}>Both are correct, but TryGetValue hashes the key once.</Question>
+  <Question n={4} q="What does HashSet.Add return when the item is already present?" options={['false, and the set is unchanged', 'true, and it stores a duplicate', 'It throws']} answer={0}>That return value is what makes the visited-set pattern a single call.</Question>
+  <Question n={5} q="Why must a key never change after it is stored?" options={['Its hash changes, so lookups search the wrong slot', 'The dictionary becomes read-only', 'Equals stops being called']} answer={0}>The item is still stored, but it can no longer be found by key.</Question>
+  <Question n={6} q="You need to know whether an object is in a collection, and nothing else. Which fits?" options={['HashSet<T>', 'List<T>', 'Dictionary<T, T>']} answer={0}>A set is exactly a membership structure, with O(1) Contains.</Question>
+</Quiz>
+
+## Recap
+
+- Hashing turns a key into a slot, so lookups cost `O(1)` on average rather than `O(n)`.
+- `Dictionary<TKey, TValue>` finds a value by key; the indexer adds on write and throws on a missing read.
+- `TryGetValue` asks once, never throws, and gives `default` when the key is absent.
+- `HashSet<T>` holds unique values with `O(1)` `Contains`, and `Add` reports whether the item was new.
+- Keys must be stable: never change one after it has gone into a dictionary or a set.
+
+## Cheat sheet
+
+| Task | Code |
+|---|---|
+| Add or overwrite | `dict[key] = value` |
+| Add, failing on a duplicate | `dict.Add(key, value)` |
+| Read safely | `dict.TryGetValue(key, out var value)` |
+| Count occurrences | `dict.TryGetValue(k, out int c); dict[k] = c + 1;` |
+| Remove | `dict.Remove(key)` |
+| Unique collection | `new HashSet<T>()` |
+| Add and test in one call | `if (set.Add(item)) { … }` |
+| Clear dead entries | `set.RemoveWhere(x => x == null)` |
+
+## Official docs
+
+- [`Dictionary<TKey,TValue>` — .NET API](https://learn.microsoft.com/en-us/dotnet/api/system.collections.generic.dictionary-2)
+- [`Dictionary.TryGetValue`](https://learn.microsoft.com/en-us/dotnet/api/system.collections.generic.dictionary-2.trygetvalue)
+- [`HashSet<T>`](https://learn.microsoft.com/en-us/dotnet/api/system.collections.generic.hashset-1)
+- [Choosing a collection](https://learn.microsoft.com/en-us/dotnet/standard/collections/)

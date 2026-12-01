@@ -21,7 +21,7 @@ const { title, description, currentStage, currentTopic, toc = [], progressIds = 
 const hasToc = toc.length > 0;
 ---
 <BaseLayout title={title} description={description} active="learn" currentStage={currentStage} activeNav={classroom?.key}>
-  <div class:list={['docs', { 'docs--no-toc': !hasToc, 'has-classroom': classroom }]}>
+  <div class:list={['docs', { 'docs--no-toc': !hasToc, 'has-classroom': classroom, 'fundamentals-course': classroom?.key === 'fundamentals', 'foundation-chapter-one': currentStage === 'stage-00-setup' && currentTopic && classroom }]}>
     {classroom ? (
       <CourseSidebar courseTitle={classroom.title} courseUrl={classroom.url} navKey={classroom.key}
         chapters={classroom.chapters} currentTopic={currentTopic} />

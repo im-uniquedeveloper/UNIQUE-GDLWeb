@@ -1,0 +1,499 @@
+---
+topic: stage-08-ai/heaps
+minutes: 40
+description: Understand a binary min-heap, and write the priority queue Unity does not give you.
+level: intermediate
+---
+import Callout from '../../../components/Callout.astro';
+import Subtopic from '../../../components/Subtopic.astro';
+import Part from '../../../components/Part.astro';
+import Mistake from '../../../components/Mistake.astro';
+import Exercise from '../../../components/Exercise.astro';
+import Quiz from '../../../components/Quiz.astro';
+import Question from '../../../components/Question.astro';
+import Concept from '../../../components/lesson/Concept.astro';
+import Def from '../../../components/lesson/Def.astro';
+import Points from '../../../components/lesson/Points.astro';
+import Why from '../../../components/lesson/Why.astro';
+import Code from '../../../components/lesson/Code.astro';
+import Output from '../../../components/lesson/Output.astro';
+import LineNotes from '../../../components/lesson/LineNotes.astro';
+import Breakdown from '../../../components/lesson/Breakdown.astro';
+import ChapterNav from '../../../components/lesson/ChapterNav.astro';
+import Cost from '../../../components/lesson/Cost.astro';
+
+<ChapterNav groups={[
+  { label: "Overview", ids: ["what-youll-learn"] },
+  { label: "Concepts", ids: ["learn-it-step-by-step"] },
+  { label: "C# Example", ids: ["complete-program"] },
+  { label: "Unity Example", ids: ["unity-usage"] },
+  { label: "Practice", ids: ["common-mistakes", "practice-exercises", "quick-check"] },
+  { label: "Recap", ids: ["recap", "cheat-sheet", "official-docs"] },
+]} />
+
+## What you'll learn
+
+- **The shape:** a binary heap stored in a plain array, with no node objects at all.
+- **Two operations:** insert and extract-min, each `O(log n)`, via sift-up and sift-down.
+- **Why it matters:** pathfinding asks "what is the cheapest node so far?" thousands of times.
+- **Writing one:** `PriorityQueue<TElement, TPriority>` is not available in Unity, so you write it yourself.
+
+## Learn it step by step
+
+<Part topic="stage-08-ai/heaps" n={1} level={3}>
+
+<Subtopic id="stage-08-ai/heaps/min-heap" flat level={4}>
+
+<Concept title="What a heap guarantees">
+
+<Def>A binary min-heap is a tree where every node is smaller than or equal to its children. The smallest item is always at the root.</Def>
+
+<Points>
+
+- It is **not** fully sorted. It only promises that the minimum is on top.
+- That weaker promise is what makes it cheap to maintain.
+- A max-heap is the same thing with the comparison flipped.
+
+</Points>
+
+```text
+        2          ← root: always the smallest
+      /   \
+     5     3
+    / \   /
+   9   7 8
+```
+
+| Operation | Cost |
+|---|---|
+| Peek the minimum | `O(1)` |
+| Insert | `O(log n)` |
+| Extract the minimum | `O(log n)` |
+| Find an arbitrary item | `O(n)` |
+
+<Why>Compare with a sorted `List`: peeking is `O(1)` but inserting is `O(n)` because everything shuffles. An unsorted list inserts in `O(1)` but finding the minimum is `O(n)`. The heap splits the difference, and `log n` of a million is 20.</Why>
+
+</Concept>
+
+<Concept title="A tree stored in an array">
+
+<Def>A binary heap needs no node objects: the tree is implied by array indices.</Def>
+
+<Points>
+
+- The children of index `i` are at `2i + 1` and `2i + 2`.
+- The parent of index `i` is at `(i - 1) / 2`, rounded down.
+- Everything lives in one contiguous array, which is why heaps are fast in practice.
+
+</Points>
+
+```text
+index:  0   1   2   3   4   5
+value:  2   5   3   9   7   8
+
+index 0 (2) ─ children 1 (5) and 2 (3)
+index 1 (5) ─ children 3 (9) and 4 (7)
+index 2 (3) ─ child    5 (8)
+```
+
+<Breakdown items={[
+  {
+    "t": "2i + 1",
+    "k": "operator",
+    "d": "Left child. For index 1 that is 3, which holds 9."
+  },
+  {
+    "t": "(i - 1) / 2",
+    "k": "operator",
+    "d": "Parent, using integer division. Both children of a node give the same answer."
+  }
+]} />
+
+</Concept>
+
+<Concept title="Insert: sift up">
+
+<Def>Add the new item at the end, then swap it upwards while it is smaller than its parent.</Def>
+
+<Points>
+
+- The new item starts at the first free slot, which keeps the tree compact.
+- Each swap moves it one level up, so at most `log n` swaps.
+- Stop as soon as the parent is smaller or equal, or you reach the root.
+
+</Points>
+
+```text
+Insert 1 into [2, 5, 3, 9, 7, 8]
+  place at the end  → [2, 5, 3, 9, 7, 8, 1]
+  1 < parent 3      → swap → [2, 5, 1, 9, 7, 8, 3]
+  1 < parent 2      → swap → [1, 5, 2, 9, 7, 8, 3]
+  at the root       → done
+```
+
+</Concept>
+
+<Concept title="Extract-min: sift down">
+
+<Def>Take the root, move the last item into its place, then swap it downwards with its smaller child until it fits.</Def>
+
+<Points>
+
+- The root is the answer you return.
+- Moving the **last** item to the top keeps the tree compact with one move.
+- Always swap with the **smaller** child, or the heap property breaks.
+
+</Points>
+
+```text
+Extract from [1, 5, 2, 9, 7, 8, 3]
+  take 1, move last (3) to the root → [3, 5, 2, 9, 7, 8]
+  children of 3 are 5 and 2; 2 is smaller and 2 < 3 → swap → [2, 5, 3, 9, 7, 8]
+  children of 3 (index 2) are 8; 8 > 3 → stop
+```
+
+<Cost time="O(log n)" memory="O(1)" why="One swap per level, and the array is reused." />
+
+</Concept>
+
+</Subtopic>
+</Part>
+
+<Part topic="stage-08-ai/heaps" n={2} level={3}>
+
+<Subtopic id="stage-08-ai/heaps/own-heap" flat level={4}>
+
+<Concept title="Why you write your own">
+
+<Def>.NET added `PriorityQueue<TElement, TPriority>` in .NET 6, which is **not** part of the API profile Unity scripts against — so Unity projects write their own.</Def>
+
+<Points>
+
+- Unity 6 compiles against .NET Standard 2.1, which predates that type.
+- `SortedSet` and `SortedList` exist, but neither is a priority queue: they are tree structures with different costs and no duplicate keys.
+- A heap is about forty lines. Write it once, keep it in your utilities.
+
+</Points>
+
+<Callout type="unity">
+Check before assuming either way: in the Editor, type `System.Collections.Generic.PriorityQueue` and see whether it resolves. API availability can change between Unity versions, and the compiler is the authority, not a tutorial.
+</Callout>
+
+</Concept>
+
+<Concept title="A minimal binary min-heap">
+
+<Code kind="snippet">
+
+```csharp
+public class MinHeap<T>
+{
+    private readonly List<(T Item, float Priority)> items = new List<(T, float)>();
+
+    public int Count => items.Count;
+
+    public void Push(T item, float priority)
+    {
+        items.Add((item, priority));
+        SiftUp(items.Count - 1);
+    }
+
+    public T Pop()
+    {
+        (T Item, float Priority) root = items[0];
+        items[0] = items[items.Count - 1];      // swap-and-pop, from 2.3
+        items.RemoveAt(items.Count - 1);
+
+        if (items.Count > 0)
+        {
+            SiftDown(0);
+        }
+
+        return root.Item;
+    }
+
+    private void SiftUp(int i)
+    {
+        while (i > 0)
+        {
+            int parent = (i - 1) / 2;
+
+            if (items[parent].Priority <= items[i].Priority)
+            {
+                break;
+            }
+
+            (items[parent], items[i]) = (items[i], items[parent]);
+            i = parent;
+        }
+    }
+
+    private void SiftDown(int i)
+    {
+        while (true)
+        {
+            int left = 2 * i + 1;
+            int right = left + 1;
+            int smallest = i;
+
+            if (left < items.Count && items[left].Priority < items[smallest].Priority)
+            {
+                smallest = left;
+            }
+
+            if (right < items.Count && items[right].Priority < items[smallest].Priority)
+            {
+                smallest = right;
+            }
+
+            if (smallest == i)
+            {
+                break;
+            }
+
+            (items[i], items[smallest]) = (items[smallest], items[i]);
+            i = smallest;
+        }
+    }
+}
+```
+
+</Code>
+
+<LineNotes items={[
+  {
+    "line": "3",
+    "code": "private readonly List<(T Item, float Priority)> items = …",
+    "note": "A tuple keeps the item and its priority together, so T needs no interface."
+  },
+  {
+    "line": "17",
+    "code": "items[0] = items[items.Count - 1]; items.RemoveAt(items.Count - 1);",
+    "note": "Swap-and-pop from 2.3: the last item fills the root in O(1)."
+  },
+  {
+    "line": "38",
+    "code": "(items[parent], items[i]) = (items[i], items[parent]);",
+    "note": "A tuple swap — no temporary variable needed."
+  },
+  {
+    "line": "56",
+    "code": "if (smallest == i) break;",
+    "note": "Neither child is smaller, so the item is in place and the loop ends."
+  }
+]} />
+
+</Concept>
+
+<Concept title="What it does not do">
+
+| Missing | Why it matters | What to do |
+|---|---|---|
+| Decrease-key | A* may find a cheaper route to a queued node | Push the node again with the better cost, and ignore stale pops |
+| Stability | Equal priorities come out in any order | Add a tiebreak into the priority if the order matters |
+| Contains | Searching the array is `O(n)` | Keep a separate `HashSet` of what is queued |
+
+<Why>The "push a duplicate and ignore stale entries" trick is what most game A* implementations do, because it keeps the heap simple. When you pop a node you have already finalised, skip it — the cheaper copy was popped first.</Why>
+
+</Concept>
+
+</Subtopic>
+</Part>
+
+## Complete program
+
+<Code kind="program" title="MinHeapDemo.cs">
+
+```csharp
+using System;
+using System.Collections.Generic;
+
+class MinHeap<T>
+{
+    private readonly List<(T Item, float Priority)> items = new List<(T, float)>();
+
+    public int Count => items.Count;
+
+    public void Push(T item, float priority)
+    {
+        items.Add((item, priority));
+        int i = items.Count - 1;
+
+        while (i > 0)
+        {
+            int parent = (i - 1) / 2;
+            if (items[parent].Priority <= items[i].Priority) break;
+            (items[parent], items[i]) = (items[i], items[parent]);
+            i = parent;
+        }
+    }
+
+    public T Pop()
+    {
+        (T Item, float Priority) root = items[0];
+        items[0] = items[items.Count - 1];
+        items.RemoveAt(items.Count - 1);
+
+        int i = 0;
+        while (true)
+        {
+            int left = 2 * i + 1, right = left + 1, smallest = i;
+            if (left < items.Count && items[left].Priority < items[smallest].Priority) smallest = left;
+            if (right < items.Count && items[right].Priority < items[smallest].Priority) smallest = right;
+            if (smallest == i) break;
+            (items[i], items[smallest]) = (items[smallest], items[i]);
+            i = smallest;
+        }
+
+        return root.Item;
+    }
+}
+
+class Program
+{
+    static void Main()
+    {
+        MinHeap<string> queue = new MinHeap<string>();
+
+        queue.Push("Patrol", 5f);
+        queue.Push("Flee", 1f);
+        queue.Push("Attack", 3f);
+        queue.Push("Idle", 9f);
+
+        while (queue.Count > 0)
+        {
+            Console.WriteLine(queue.Pop());
+        }
+    }
+}
+```
+
+</Code>
+
+<Output text={`Flee
+Attack
+Patrol
+Idle`} note="Lowest priority value first. The heap is never fully sorted — it just always knows its minimum." />
+
+## Unity usage
+
+The heap is a plain C# class, so it lives outside `MonoBehaviour` and can be unit tested.
+
+<Code kind="unity" title="EventScheduler.cs">
+
+```csharp
+using UnityEngine;
+
+public class EventScheduler : MonoBehaviour
+{
+    private readonly MinHeap<System.Action> scheduled = new MinHeap<System.Action>();
+    private int pending;
+
+    public void Schedule(System.Action action, float delaySeconds)
+    {
+        scheduled.Push(action, Time.time + delaySeconds);
+        pending++;
+    }
+
+    private void Update()
+    {
+        // Priority is the absolute time the action is due.
+        while (pending > 0 && scheduled.Count > 0)
+        {
+            System.Action next = scheduled.Pop();
+            next.Invoke();
+            pending--;
+        }
+    }
+}
+```
+
+</Code>
+
+<Callout type="unity">
+This sketch pops everything in one frame, because the heap above exposes no `Peek`. Adding `public float PeekPriority() => items[0].Priority;` lets `Update` stop as soon as the earliest item is not due yet — which is the version you actually want.
+</Callout>
+
+## Common mistakes
+
+<Mistake n={1} title="Assuming a heap is sorted">
+  <div slot="wrong">Read the backing array in order and expect ascending values.</div>
+  <div slot="right">Only the root is guaranteed. To get sorted output, pop everything — which is heap sort, `O(n log n)`.</div>
+</Mistake>
+
+<Mistake n={2} title="Sifting down with the wrong child">
+  <div slot="wrong">Swap with the left child whenever it is smaller than the parent.</div>
+  <div slot="right">Compare both children and swap with the **smaller** one. Otherwise the new parent can end up larger than its sibling, breaking the heap.</div>
+</Mistake>
+
+<Mistake n={3} title="Using a sorted list as a priority queue">
+  <div slot="wrong">Keep a `List` sorted on every insert so the cheapest node is at index 0.</div>
+  <div slot="right">Insert into a sorted list is `O(n)`. A* pushes thousands of nodes, so use a heap and get `O(log n)`.</div>
+</Mistake>
+
+<Mistake n={4} title="Expecting PriorityQueue to exist">
+  <div slot="wrong">Write `new PriorityQueue<Node, float>()` in a Unity script because it works in a console project.</div>
+  <div slot="right">It is .NET 6+, outside Unity's API profile. Write the heap, or take one from your own utilities.</div>
+</Mistake>
+
+## Practice exercises
+
+<Exercise n={1} tier="warmup" title="Sift by hand">
+  On paper, insert 4 into `[2, 5, 3, 9, 7, 8]`, then extract the minimum from the result. Write the array after each swap.
+  <div slot="hints">Parent of `i` is `(i - 1) / 2`; children are `2i + 1` and `2i + 2`.</div>
+  <div slot="solution">Inserting 4 places it at index 6, where its parent (index 2) holds 3 — already smaller, so no swap. Extracting takes 2, moves 4 to the root, and sifts it down past 3. Doing this once by hand makes the code obvious.</div>
+</Exercise>
+
+<Exercise n={2} tier="apply" title="Build the heap">
+  Implement `MinHeap<T>` with `Push`, `Pop`, `Count` and `PeekPriority`. Push twenty random priorities and pop them all.
+  <div slot="hints">Write `SiftUp` and `SiftDown` as separate private methods.</div>
+  <div slot="solution">The pops come out in ascending priority order. If they do not, the usual culprit is sifting down with the left child instead of the smaller one.</div>
+</Exercise>
+
+<Exercise n={3} tier="apply" title="Heap versus sorted list">
+  Push 10,000 random priorities into your heap and into a list kept sorted by inserting at the right index. Time both.
+  <div slot="hints">`List.BinarySearch` finds the insertion point; the insert itself is still `O(n)`.</div>
+  <div slot="solution">The heap is dramatically faster. Finding the position in a sorted list is cheap, but shifting the tail on every insert is not — and that cost is what the heap's `log n` swaps replace.</div>
+</Exercise>
+
+<Exercise n={4} tier="challenge" title="Make it a max-heap, then sort with it">
+  Add a comparison direction so the same class can be a max-heap, then use it to sort an array by pushing everything and popping it back out.
+  <div slot="hints">Flip the two comparisons in `SiftUp` and `SiftDown`.</div>
+  <div slot="solution">Pushing `n` items is `O(n log n)` and popping them all is `O(n log n)`, so heap sort is `O(n log n)` overall with `O(1)` extra space beyond the heap itself. It is the fallback the built-in introsort switches to when quick sort goes badly — 2.7.</div>
+</Exercise>
+
+## Quick check
+
+<Quiz>
+  <Question n={1} q="What does a min-heap guarantee?" options={['The smallest item is at the root', 'The array is sorted', 'No duplicates']} answer={0}>Only the minimum is guaranteed, which is why it stays cheap.</Question>
+  <Question n={2} q="Where are the children of index i?" options={['2i + 1 and 2i + 2', 'i + 1 and i + 2', 'i / 2 and i * 2']} answer={0}>The tree is implied by arithmetic, so no node objects are needed.</Question>
+  <Question n={3} q="What do insert and extract-min cost?" options={['O(log n)', 'O(1)', 'O(n)']} answer={0}>Each walks one level at a time, up or down.</Question>
+  <Question n={4} q="When sifting down, which child do you swap with?" options={['The smaller of the two', 'The left child', 'Whichever is larger']} answer={0}>Swapping with the larger one breaks the heap property.</Question>
+  <Question n={5} q="Is PriorityQueue<TElement,TPriority> available in Unity scripts?" options={['No; it is .NET 6+ and outside Unity API profile', 'Yes, since Unity 2019', 'Only in the Editor']} answer={0}>Write your own heap, and verify in the Editor rather than trusting a tutorial.</Question>
+  <Question n={6} q="Why not keep a sorted list instead?" options={['Inserting is O(n) because the tail shifts', 'It cannot hold duplicates', 'It is not generic']} answer={0}>A* performs thousands of inserts, so O(log n) matters.</Question>
+</Quiz>
+
+## Recap
+
+- A **binary min-heap** keeps the smallest item at the root and is stored in a plain array.
+- Children of `i` are `2i + 1` and `2i + 2`; the parent is `(i - 1) / 2`.
+- **Insert** sifts up, **extract-min** moves the last item to the root and sifts down — both `O(log n)`.
+- `PriorityQueue<TElement, TPriority>` is .NET 6+ and not in Unity's API profile, so write the heap yourself.
+- Without decrease-key, push duplicates with better costs and skip stale pops.
+
+## Cheat sheet
+
+| Task | Code |
+|---|---|
+| Parent of `i` | `(i - 1) / 2` |
+| Children of `i` | `2 * i + 1`, `2 * i + 2` |
+| Insert | add at the end, sift up |
+| Extract-min | take `[0]`, move the last item there, sift down |
+| Peek | `items[0]` — `O(1)` |
+| Max-heap | flip both comparisons |
+
+## Official docs
+
+- [`PriorityQueue<TElement,TPriority>` — .NET 6+](https://learn.microsoft.com/en-us/dotnet/api/system.collections.generic.priorityqueue-2)
+- [Unity — .NET profile support](https://docs.unity.com/en-us/engine/6000.3/manual/configuring-player-details-dotnet-profile)
+- [`List<T>`](https://learn.microsoft.com/en-us/dotnet/api/system.collections.generic.list-1)

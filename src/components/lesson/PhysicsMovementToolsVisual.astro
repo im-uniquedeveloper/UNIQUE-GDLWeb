@@ -1,0 +1,135 @@
+---
+interface Props { mode: 'movement' | 'debug' | 'cost'; title: string }
+const { mode, title } = Astro.props;
+const subtitle = {
+  movement: 'Browser teaching model: the controls illustrate control ownership, not a Unity physics simulation.',
+  debug: 'Browser diagram: toggling outlines reveals the modeled collision shapes; it does not connect to Unity.',
+  cost: 'Conceptual comparison only. No FPS, milliseconds, or CPU benchmark is being measured.'
+}[mode];
+---
+
+<section class="physics-visual" data-physics-visual data-mode={mode} aria-label={title}>
+  <header class="pv-head">
+    <div><span class="pv-kicker">Interactive learning model</span><h3>{title}</h3><p>{subtitle}</p></div>
+    {mode === 'movement' && <button type="button" data-reset>Reset</button>}
+  </header>
+
+  {mode === 'movement' && <>
+    <div class="move-controls" aria-label="Movement model controls">
+      <button type="button" data-action="move">Move forward</button>
+      <button type="button" data-action="jump">Jump</button>
+      <button type="button" data-action="push">External push</button>
+    </div>
+    <div class="move-pair">
+      <div class="move-card" data-move-card="controller">
+        <h4>CharacterController</h4>
+        <div class="move-track"><span class="floor"></span><span class="move-token controller-token" data-token="controller" aria-label="CharacterController character">C</span><span class="blocker">Wall</span></div>
+        <p class="move-status" data-status="controller" aria-live="polite">Waiting for a code-driven command.</p>
+      </div>
+      <div class="move-card" data-move-card="rigidbody">
+        <h4>Dynamic Rigidbody</h4>
+        <div class="move-track"><span class="floor"></span><span class="move-token body-token" data-token="rigidbody" aria-label="Rigidbody character">R</span><span class="blocker">Wall</span></div>
+        <p class="move-status" data-status="rigidbody" aria-live="polite">Waiting for a physics-driven response.</p>
+      </div>
+    </div>
+    <p class="pv-readout" data-readout aria-live="polite">Choose an action. Both characters use simplified, illustrative rules.</p>
+  </>}
+
+  {mode === 'debug' && <>
+    <div class="debug-controls"><label><input type="checkbox" data-outline checked /> Show collider outlines</label><label><input type="checkbox" data-mismatch /> Model an oversized player collider</label></div>
+    <div class="debug-scene" data-debug-scene>
+      <div class="debug-ground"><span>Ground mesh</span><i data-shape="ground" aria-hidden="true"></i></div>
+      <div class="debug-player"><span>Player mesh</span><i data-shape="player" aria-hidden="true"></i></div>
+      <div class="debug-wall"><span>Wall mesh</span><i data-shape="wall" aria-hidden="true"></i></div>
+      <div class="debug-trigger"><span>Trigger area</span><i data-shape="trigger" aria-hidden="true"></i></div>
+      <span class="debug-legend"><i></i> Modeled collider boundaries</span>
+    </div>
+    <p class="pv-readout" data-debug-readout aria-live="polite">Collider outlines are visible. Compare the shape boundary with each rendered object.</p>
+  </>}
+
+  {mode === 'cost' && <>
+    <div class="cost-controls">
+      <label>Active simulated bodies <input type="range" min="0" max="20" value="8" data-bodies /><output data-bodies-out>8</output></label>
+      <label>Collider shape <select data-shape-choice><option value="primitive">Primitive / compound shapes</option><option value="complex">More complex mesh shapes</option></select></label>
+      <label>Query frequency <select data-query-rate><option value="occasional">Occasional, event-based</option><option value="often">Repeated every rendered frame</option></select></label>
+      <label>Fixed timestep <select data-timestep><option value="0.02">0.02 s (50 Hz)</option><option value="0.01">0.01 s (100 Hz)</option><option value="0.04">0.04 s (25 Hz)</option></select></label>
+    </div>
+    <div class="cost-scene" aria-hidden="true"><span class="cost-floor"></span><span class="cost-body">Bodies</span><span class="cost-query">Query</span><span class="cost-contact">Contacts</span></div>
+    <p class="pv-readout" data-cost-readout aria-live="polite">This combination describes factors to investigate, not a performance score. Profile a repeatable scene on the target device.</p>
+  </>}
+</section>
+
+<script>
+  document.querySelectorAll<HTMLElement>('[data-physics-visual]').forEach((visual) => {
+    const q = <T extends Element>(selector: string) => visual.querySelector<T>(selector);
+    if (visual.dataset.mode === 'movement') {
+      const positions = { controller: 0, rigidbody: 0 };
+      const write = (message: string) => { const el = q<HTMLElement>('[data-readout]'); if (el) el.textContent = message; };
+      const setX = (name: 'controller' | 'rigidbody', x: number) => {
+        positions[name] = Math.max(0, Math.min(72, x));
+        const token = q<HTMLElement>(`[data-token="${name}"]`);
+        if (token) token.style.left = `${positions[name]}%`;
+      };
+      visual.querySelectorAll<HTMLButtonElement>('[data-action]').forEach((button) => button.addEventListener('click', () => {
+        const action = button.dataset.action;
+        if (action === 'move') {
+          (['controller', 'rigidbody'] as const).forEach((name) => setX(name, positions[name] + 16));
+          const atWall = positions.controller >= 72;
+          q<HTMLElement>('[data-status="controller"]')!.textContent = atWall ? 'The requested move is constrained at the wall.' : 'Moved by a requested CharacterController.Move delta.';
+          q<HTMLElement>('[data-status="rigidbody"]')!.textContent = atWall ? 'The collider contacts the wall; physics constrains its motion.' : 'Moved by a controlled velocity change in a physics step.';
+          write(atWall ? 'Both collision shapes are stopped by the wall in this simplified model.' : 'Both approaches moved because code supplied movement. Their collision and external-force behavior still differ.');
+        } else if (action === 'jump') {
+          q<HTMLElement>('[data-token="controller"]')!.classList.add('jumped');
+          q<HTMLElement>('[data-token="rigidbody"]')!.classList.add('jumped');
+          q<HTMLElement>('[data-status="controller"]')!.textContent = 'A controller jump needs scripted vertical speed and gravity.';
+          q<HTMLElement>('[data-status="rigidbody"]')!.textContent = 'A dynamic body can jump through an impulse or chosen velocity.';
+          write('Jump is shown as a short pose. Unity still needs the grounded check and vertical-motion logic described in the lesson.');
+          window.setTimeout(() => visual.querySelectorAll('.move-token').forEach((token) => token.classList.remove('jumped')), 450);
+        } else if (action === 'push') {
+          setX('rigidbody', positions.rigidbody + 18);
+          q<HTMLElement>('[data-status="controller"]')!.textContent = 'Unaffected by a force unless your code translates that interaction into movement.';
+          q<HTMLElement>('[data-status="rigidbody"]')!.textContent = 'An active dynamic Rigidbody can respond to an applied force.';
+          write('The model applies an external push only to the Rigidbody. A controller can still push bodies through custom hit logic.');
+        }
+      }));
+      q<HTMLButtonElement>('[data-reset]')?.addEventListener('click', () => {
+        setX('controller', 0); setX('rigidbody', 0);
+        q<HTMLElement>('[data-status="controller"]')!.textContent = 'Waiting for a code-driven command.';
+        q<HTMLElement>('[data-status="rigidbody"]')!.textContent = 'Waiting for a physics-driven response.';
+        write('Choose an action. Both characters use simplified, illustrative rules.');
+      });
+    }
+    if (visual.dataset.mode === 'debug') {
+      const scene = q<HTMLElement>('[data-debug-scene]')!;
+      const outline = q<HTMLInputElement>('[data-outline]')!;
+      const mismatch = q<HTMLInputElement>('[data-mismatch]')!;
+      const readout = q<HTMLElement>('[data-debug-readout]')!;
+      const update = () => {
+        scene.classList.toggle('hide-outlines', !outline.checked);
+        scene.classList.toggle('oversized-player', mismatch.checked);
+        readout.textContent = !outline.checked ? 'Outlines hidden. Turn them back on to compare render shapes and collider boundaries.' : mismatch.checked ? 'The player collider is deliberately oversized in this diagram; inspect the boundary rather than the visible mesh.' : 'Collider outlines are visible. Compare the shape boundary with each rendered object.';
+      };
+      outline.addEventListener('change', update); mismatch.addEventListener('change', update);
+    }
+    if (visual.dataset.mode === 'cost') {
+      const bodies = q<HTMLInputElement>('[data-bodies]')!;
+      const readout = q<HTMLElement>('[data-cost-readout]')!;
+      const update = () => {
+        const count = Number(bodies.value);
+        q<HTMLOutputElement>('[data-bodies-out]')!.value = String(count);
+        const shape = q<HTMLSelectElement>('[data-shape-choice]')!.value;
+        const queries = q<HTMLSelectElement>('[data-query-rate]')!.value;
+        const timestep = Number(q<HTMLSelectElement>('[data-timestep]')!.value);
+        const factors = [count > 12 ? 'many active bodies' : count > 0 ? 'some active bodies' : 'no active bodies in this model', shape === 'complex' ? 'more complex collider shapes' : 'simple collider shapes', queries === 'often' ? 'queries repeated each rendered frame' : 'occasional queries', `${Math.round(1 / timestep)} fixed simulation steps per simulated second`];
+        readout.textContent = `Factors selected: ${factors.join('; ')}. This is not a cost estimate. Measure Profiler data before changing settings.`;
+      };
+      visual.querySelectorAll('input,select').forEach((el) => el.addEventListener('input', update));
+      visual.querySelectorAll('select').forEach((el) => el.addEventListener('change', update));
+      update();
+    }
+  });
+</script>
+
+<style>
+  .physics-visual{margin:18px 0;padding:16px;border:1px solid var(--border);border-radius:12px;background:var(--bg-soft);color:var(--text);min-width:0}.pv-head{display:flex;justify-content:space-between;gap:14px;align-items:flex-start}.pv-head h3{margin:2px 0 3px;font-size:18px}.pv-head p{margin:4px 0;color:var(--text-muted);font-size:13px}.pv-kicker{font-size:10px;letter-spacing:.1em;text-transform:uppercase;color:var(--accent);font-weight:700}.physics-visual button,.physics-visual select{min-height:38px;padding:7px 10px;border:1px solid var(--border);border-radius:7px;background:var(--bg-elev);color:var(--text);font:inherit}.physics-visual button{cursor:pointer}.physics-visual button:focus-visible,.physics-visual select:focus-visible,.physics-visual input:focus-visible{outline:3px solid var(--accent);outline-offset:2px}.move-controls,.debug-controls,.cost-controls{display:flex;flex-wrap:wrap;gap:10px;align-items:center;margin:14px 0}.move-pair{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px}.move-card{padding:12px;border:1px solid var(--border);border-radius:10px;background:var(--bg-elev);min-width:0}.move-card h4{margin:0 0 8px;font-size:14px}.move-track{height:110px;position:relative;overflow:hidden;border:1px solid var(--border);border-radius:8px;background:linear-gradient(180deg,transparent 75%,color-mix(in srgb,var(--accent) 30%,transparent) 76%,transparent 80%)}.floor{position:absolute;bottom:22%;left:0;right:0;height:2px;background:var(--accent)}.move-token{position:absolute;left:0;bottom:23%;display:grid;place-items:center;width:30px;height:34px;border-radius:12px 12px 7px 7px;background:#37a88f;color:#fff;font-weight:700;transition:left .25s ease,transform .25s ease;z-index:1}.body-token{background:#478bc1}.move-token.jumped{transform:translateY(-30px)}.blocker{position:absolute;left:78%;bottom:23%;height:55px;padding:4px;border-left:5px solid #d88365;font-size:10px;color:var(--text-muted)}.move-status{min-height:38px;margin:8px 0 0;color:var(--text-muted);font-size:12px}.pv-readout{margin:12px 0 0;padding:10px 12px;border-radius:8px;background:var(--bg-elev);font-size:13px;line-height:1.5}.debug-controls label,.cost-controls label{display:flex;align-items:center;gap:8px;font-size:13px}.debug-scene{position:relative;min-height:205px;overflow:hidden;border:1px solid var(--border);border-radius:10px;background:linear-gradient(#7d9ab1 0 72%,#909078 72% 100%)}.debug-ground span,.debug-player span,.debug-wall span,.debug-trigger span{position:absolute;font-size:11px;color:#15211d;background:#ffffffb8;padding:2px 5px;border-radius:3px}.debug-ground span{left:4%;bottom:5%}.debug-ground i{position:absolute;inset:72% 0 0;border-top:2px dashed #f4c463}.debug-player span{left:18%;top:46%}.debug-player i{position:absolute;left:20%;bottom:28%;width:38px;height:80px;border:2px dashed #39d6ab;border-radius:22px 22px 12px 12px}.debug-wall span{left:53%;top:34%}.debug-wall i{position:absolute;left:54%;bottom:28%;width:76px;height:100px;border:2px dashed #39d6ab;background:#6b7979}.debug-trigger span{right:5%;top:39%}.debug-trigger i{position:absolute;right:4%;bottom:28%;width:90px;height:85px;border:2px dashed #ead56b;border-radius:50%;background:#ead56b20}.debug-scene.hide-outlines .debug-ground i,.debug-scene.hide-outlines .debug-player i,.debug-scene.hide-outlines .debug-wall i,.debug-scene.hide-outlines .debug-trigger i{opacity:0}.debug-scene.oversized-player .debug-player i{left:17%;width:72px}.debug-legend{position:absolute;right:8px;bottom:8px;padding:4px 7px;border-radius:5px;background:#14231fe6;color:#e5f3ed;font-size:10px}.debug-legend i{display:inline-block;width:14px;border-top:2px dashed #39d6ab;margin-right:4px;vertical-align:middle}.cost-controls label{padding:7px 9px;border:1px solid var(--border);border-radius:8px;background:var(--bg-elev)}.cost-scene{height:98px;position:relative;overflow:hidden;border:1px solid var(--border);border-radius:9px;background:linear-gradient(180deg,transparent 76%,color-mix(in srgb,var(--accent) 25%,transparent) 77%)}.cost-floor{position:absolute;bottom:23%;left:0;right:0;height:2px;background:var(--accent)}.cost-body{position:absolute;left:13%;bottom:25%;width:70px;height:52px;display:grid;place-items:center;border:2px solid #5396bf;border-radius:9px;background:#5396bf22;font-size:12px}.cost-query{position:absolute;left:31%;top:22%;width:40%;height:52%;border:2px dotted #d8a64c;border-radius:50%;display:grid;place-items:center;font-size:11px}.cost-contact{position:absolute;right:10%;bottom:25%;width:48px;height:48px;border:2px solid #b7686a;border-radius:50%;display:grid;place-items:center;font-size:10px}@media(prefers-reduced-motion:reduce){.physics-visual *{scroll-behavior:auto!important;transition:none!important;animation:none!important}}@media(max-width:620px){.physics-visual{padding:12px}.move-pair{grid-template-columns:1fr}.move-track{height:92px}.cost-controls label{width:100%;justify-content:space-between}.pv-head{align-items:flex-start}}
+</style>

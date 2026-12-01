@@ -1,0 +1,497 @@
+/* ============================================================================
+   Home page redesign demo — isolated styles.
+
+   Loaded ONLY by src/pages/home-demo.astro. Every selector is prefixed with
+   .gdl-demo (set via BaseLayout's bodyClass), so nothing here can reach the
+   live homepage or any lesson page. The site's own tokens stay authoritative
+   for the header and theme switch; the --d-* tokens below are demo-local.
+   ============================================================================ */
+
+.gdl-demo {
+  /* Demo palette — light. Teal stays the brand accent; cyan is a partner hue
+     used only in gradients, never alone for text. */
+  --d-accent: #0b7a75;
+  --d-accent-2: #0e7490;
+  --d-ink: #0f1f24;
+  --d-ink-muted: #51636a;
+  --d-canvas: #f6f8f9;
+  --d-surface: #ffffff;
+  --d-hairline: #e1e8eb;
+  --d-hairline-strong: #c9d4d8;
+  --d-glow-a: color-mix(in srgb, var(--d-accent) 16%, transparent);
+  --d-glow-b: color-mix(in srgb, var(--d-accent-2) 12%, transparent);
+  --d-grid: color-mix(in srgb, var(--d-ink) 7%, transparent);
+  --d-shadow: 0 1px 2px rgba(15, 31, 36, .05), 0 18px 40px rgba(15, 31, 36, .09);
+  --d-ease: cubic-bezier(.22, 1, .36, 1);
+  --d-radius: 16px;
+
+  background: var(--d-canvas);
+  color: var(--d-ink);
+}
+
+:root[data-theme='dark'] .gdl-demo {
+  /* Deep slate canvas, a step darker than the site's --bg so the ambient glow
+     and the code panel both have somewhere to sit. */
+  --d-accent: #2dd4bf;
+  --d-accent-2: #38bdf8;
+  --d-ink: #e6eef0;
+  --d-ink-muted: #93a7ae;
+  --d-canvas: #070b0d;
+  --d-surface: #0d1518;
+  --d-hairline: #1b2a30;
+  --d-hairline-strong: #294049;
+  --d-glow-a: color-mix(in srgb, var(--d-accent) 20%, transparent);
+  --d-glow-b: color-mix(in srgb, var(--d-accent-2) 16%, transparent);
+  --d-grid: color-mix(in srgb, #ffffff 5%, transparent);
+  --d-shadow: 0 1px 2px rgba(0, 0, 0, .5), 0 24px 56px rgba(0, 0, 0, .45);
+}
+
+/* ---------------------------------------------------------------- ambient --
+   One fixed layer behind everything: two drifting colour fields, a masked
+   grid, and a vignette. Painted on a single composited element rather than
+   per-section backgrounds, and it animates transform only. */
+.gdl-demo .ambient {
+  position: fixed; inset: 0; z-index: -1; pointer-events: none;
+  background: var(--d-canvas);
+  overflow: hidden;
+}
+.gdl-demo .ambient::before {
+  content: ''; position: absolute; inset: -30%;
+  background:
+    radial-gradient(42% 42% at 22% 18%, var(--d-glow-a), transparent 70%),
+    radial-gradient(38% 38% at 80% 8%, var(--d-glow-b), transparent 70%),
+    radial-gradient(44% 40% at 62% 88%, var(--d-glow-a), transparent 72%);
+  will-change: transform;
+}
+.gdl-demo .ambient::after {
+  content: ''; position: absolute; inset: 0;
+  background-image:
+    linear-gradient(var(--d-grid) 1px, transparent 1px),
+    linear-gradient(90deg, var(--d-grid) 1px, transparent 1px);
+  background-size: 48px 48px;
+  mask-image: radial-gradient(120% 90% at 50% 0%, #000 0%, transparent 70%);
+  -webkit-mask-image: radial-gradient(120% 90% at 50% 0%, #000 0%, transparent 70%);
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  .gdl-demo .ambient::before { animation: d-drift 26s ease-in-out infinite alternate; }
+}
+@keyframes d-drift {
+  from { transform: translate3d(-2%, -1%, 0) scale(1); }
+  to   { transform: translate3d(2%, 2%, 0) scale(1.06); }
+}
+
+/* ----------------------------------------------------------------- header --
+   The site header is shared, so it is only restyled while the demo body class
+   is present. Links get a sliding underline instead of a static bar. */
+.gdl-demo .site-header {
+  background: color-mix(in srgb, var(--d-canvas) 82%, transparent);
+  border-bottom-color: var(--d-hairline);
+}
+.gdl-demo .nav-link {
+  position: relative;
+  transition: color .18s var(--d-ease), background .18s var(--d-ease);
+}
+.gdl-demo .nav-link::after {
+  content: ''; position: absolute; left: 10px; right: 10px; bottom: 3px; height: 2px;
+  border-radius: 2px; background: linear-gradient(90deg, var(--d-accent), var(--d-accent-2));
+  transform: scaleX(0); transform-origin: left; opacity: 0;
+  transition: transform .26s var(--d-ease), opacity .2s linear;
+}
+.gdl-demo .nav-link:hover::after,
+.gdl-demo .nav-link:focus-visible::after { transform: scaleX(1); opacity: .55; }
+.gdl-demo .nav-link[aria-current='page']::after,
+.gdl-demo .nav-link.is-active::after { transform: scaleX(1); opacity: 1; }
+.gdl-demo .nav-link[aria-current='page'] { color: var(--d-accent); }
+
+/* ------------------------------------------------------------------ shell -- */
+.gdl-demo .demo-main { max-width: 1180px; margin: 0 auto; padding: 0 24px 96px; }
+.gdl-demo .d-section { padding-top: 88px; scroll-margin-top: calc(var(--header-h) + 16px); }
+
+.gdl-demo .d-head { max-width: 62ch; margin: 0 0 28px; }
+.gdl-demo .d-kicker {
+  display: inline-flex; align-items: center; gap: 8px; margin: 0 0 10px;
+  font-size: 11px; font-weight: 700; letter-spacing: .14em; text-transform: uppercase;
+  color: var(--d-accent);
+}
+.gdl-demo .d-kicker::before {
+  content: ''; width: 18px; height: 1px;
+  background: linear-gradient(90deg, var(--d-accent), transparent);
+}
+.gdl-demo .d-head h2 {
+  margin: 0; font: 800 clamp(1.5rem, 1.1rem + 1.3vw, 2.1rem)/1.15 var(--font-display);
+  letter-spacing: -.03em; color: var(--d-ink);
+}
+.gdl-demo .d-head p { margin: 10px 0 0; font-size: 15px; line-height: 1.65; color: var(--d-ink-muted); }
+
+/* ------------------------------------------------------------------- hero -- */
+.gdl-demo .d-hero {
+  display: grid; grid-template-columns: minmax(0, 1.05fr) minmax(0, .95fr);
+  gap: 48px; align-items: center; padding: 72px 0 8px;
+}
+.gdl-demo .d-eyebrow {
+  display: inline-flex; align-items: center; gap: 9px; padding: 6px 14px 6px 10px;
+  border-radius: 99px; border: 1px solid color-mix(in srgb, var(--d-accent) 28%, transparent);
+  background: color-mix(in srgb, var(--d-accent) 10%, transparent);
+  color: var(--d-accent); font-size: 11.5px; font-weight: 700; letter-spacing: .08em; text-transform: uppercase;
+}
+.gdl-demo .d-eyebrow .pulse {
+  width: 7px; height: 7px; border-radius: 50%; background: var(--d-accent); flex: none;
+}
+@media (prefers-reduced-motion: no-preference) {
+  .gdl-demo .d-eyebrow .pulse { animation: d-pulse 2.6s ease-out infinite; }
+}
+@keyframes d-pulse {
+  0%   { box-shadow: 0 0 0 0 color-mix(in srgb, var(--d-accent) 55%, transparent); }
+  70%  { box-shadow: 0 0 0 9px transparent; }
+  100% { box-shadow: 0 0 0 0 transparent; }
+}
+
+.gdl-demo .d-hero h1 {
+  margin: 20px 0 0;
+  font: 800 clamp(2.1rem, 1.3rem + 3.2vw, 3.6rem)/1.06 var(--font-display);
+  letter-spacing: -.04em; color: var(--d-ink); max-width: 17ch; text-wrap: balance;
+}
+/* Gradient only on the brand phrase; a solid colour is the fallback so the
+   words never vanish where background-clip:text is unsupported. */
+.gdl-demo .d-hero h1 .grad {
+  color: var(--d-accent);
+  background: linear-gradient(100deg, var(--d-accent), var(--d-accent-2) 70%);
+  -webkit-background-clip: text; background-clip: text;
+}
+@supports (-webkit-background-clip: text) or (background-clip: text) {
+  .gdl-demo .d-hero h1 .grad { -webkit-text-fill-color: transparent; }
+}
+.gdl-demo .d-lede {
+  margin: 20px 0 0; max-width: 46ch; font-size: 16.5px; line-height: 1.65; color: var(--d-ink-muted);
+}
+.gdl-demo .d-cta { display: flex; flex-wrap: wrap; gap: 12px; margin: 28px 0 0; }
+
+/* buttons ------------------------------------------------------------------ */
+.gdl-demo .d-btn {
+  position: relative; display: inline-flex; align-items: center; justify-content: center; gap: 9px;
+  min-height: 48px; padding: 0 22px; border-radius: 12px; border: 1px solid transparent;
+  font: 650 15px var(--font-sans); cursor: pointer; overflow: hidden; isolation: isolate;
+  transition: transform .16s var(--d-ease), box-shadow .22s var(--d-ease),
+              border-color .2s var(--d-ease), background .2s var(--d-ease);
+}
+.gdl-demo .d-btn:hover { text-decoration: none; }
+.gdl-demo .d-btn svg { flex: none; transition: transform .22s var(--d-ease); }
+.gdl-demo .d-btn:hover svg.arrow { transform: translateX(3px); }
+/* Press feedback: small, fast, and it returns. */
+.gdl-demo .d-btn:active { transform: scale(.975); transition-duration: .06s; }
+
+.gdl-demo .d-btn.primary {
+  background: linear-gradient(135deg, var(--d-accent), var(--d-accent-2));
+  color: #04201f; font-weight: 700;
+  box-shadow: 0 1px 2px rgba(0, 0, 0, .18), 0 10px 26px color-mix(in srgb, var(--d-accent) 26%, transparent);
+}
+.gdl-demo .d-btn.primary:hover {
+  box-shadow: 0 2px 4px rgba(0, 0, 0, .2), 0 16px 36px color-mix(in srgb, var(--d-accent) 36%, transparent);
+  transform: translateY(-1px);
+}
+/* Shine sweep, hover only, transform-driven. */
+.gdl-demo .d-btn.primary::after {
+  content: ''; position: absolute; inset: 0; z-index: -1;
+  background: linear-gradient(100deg, transparent 20%, rgba(255, 255, 255, .38) 50%, transparent 80%);
+  transform: translateX(-120%);
+}
+@media (prefers-reduced-motion: no-preference) {
+  .gdl-demo .d-btn.primary:hover::after { transition: transform .72s var(--d-ease); transform: translateX(120%); }
+}
+.gdl-demo .d-btn.ghost {
+  background: color-mix(in srgb, var(--d-surface) 70%, transparent);
+  border-color: var(--d-hairline-strong); color: var(--d-ink);
+  backdrop-filter: blur(8px);
+}
+.gdl-demo .d-btn.ghost:hover {
+  border-color: var(--d-accent); color: var(--d-accent);
+  transform: translateY(-1px); box-shadow: var(--d-shadow);
+}
+.gdl-demo .d-btn:focus-visible { outline: 2px solid var(--d-accent); outline-offset: 3px; }
+
+/* hero search --------------------------------------------------------------- */
+.gdl-demo .d-search { margin: 26px 0 0; max-width: 460px; }
+.gdl-demo .d-search input {
+  height: 50px; border-radius: 12px;
+  border: 1px solid var(--d-hairline-strong);
+  background: color-mix(in srgb, var(--d-surface) 72%, transparent);
+  backdrop-filter: blur(8px);
+  transition: border-color .2s var(--d-ease), box-shadow .2s var(--d-ease);
+}
+.gdl-demo .d-search input:focus {
+  border-color: var(--d-accent);
+  box-shadow: 0 0 0 4px color-mix(in srgb, var(--d-accent) 18%, transparent);
+}
+
+/* hero art ------------------------------------------------------------------ */
+.gdl-demo .d-art { position: relative; justify-self: end; width: 100%; max-width: 470px; }
+.gdl-demo .d-art::before {
+  content: ''; position: absolute; inset: -14% -10%; pointer-events: none;
+  background: radial-gradient(closest-side, var(--d-glow-a), transparent 72%);
+}
+.gdl-demo .d-code {
+  position: relative; border-radius: 18px; overflow: hidden;
+  background: #0a1619;
+  border: 1px solid color-mix(in srgb, var(--d-accent) 24%, transparent);
+  box-shadow: var(--d-shadow);
+  transform: perspective(1200px) rotateY(-5deg) rotateX(2deg);
+  transition: transform .5s var(--d-ease);
+}
+@media (prefers-reduced-motion: no-preference) {
+  .gdl-demo .d-art:hover .d-code { transform: perspective(1200px) rotateY(-1.5deg) rotateX(.5deg) translateY(-4px); }
+}
+.gdl-demo .d-code-bar {
+  display: flex; align-items: center; justify-content: space-between;
+  padding: 11px 15px; background: #071113; border-bottom: 1px solid rgba(255, 255, 255, .06);
+}
+.gdl-demo .d-dots { display: flex; gap: 6px; }
+.gdl-demo .d-dots i { width: 10px; height: 10px; border-radius: 50%; background: #f26d5f; }
+.gdl-demo .d-dots i:nth-child(2) { background: #f2b84b; }
+.gdl-demo .d-dots i:nth-child(3) { background: #43c98d; }
+.gdl-demo .d-file { font: 500 12px var(--font-mono); color: #83aaa6; }
+.gdl-demo .d-code pre {
+  margin: 0; padding: 16px 18px; overflow-x: auto;
+  font: 12.5px/1.72 var(--font-mono); color: #d8e6e4;
+  font-variant-ligatures: none;
+}
+.gdl-demo .d-code .k { color: #7fd4ff; }
+.gdl-demo .d-code .t { color: #5fe0c8; }
+.gdl-demo .d-code .f { color: #ffd479; }
+.gdl-demo .d-code .n { color: #f7a46b; }
+.gdl-demo .d-code .c { color: #6f8f8c; font-style: italic; }
+.gdl-demo .d-code-foot {
+  display: flex; align-items: center; gap: 9px; padding: 10px 15px;
+  border-top: 1px solid rgba(255, 255, 255, .06); font-size: 12px; color: #9cc2be;
+}
+.gdl-demo .d-live {
+  width: 7px; height: 7px; border-radius: 50%; background: #43c98d;
+  box-shadow: 0 0 0 3px rgba(67, 201, 141, .18);
+}
+
+.gdl-demo .d-chip {
+  position: absolute; display: flex; align-items: center; gap: 8px;
+  padding: 10px 14px; border-radius: 14px;
+  background: color-mix(in srgb, var(--d-surface) 88%, transparent);
+  border: 1px solid var(--d-hairline); box-shadow: var(--d-shadow);
+  backdrop-filter: blur(10px);
+  font-size: 13px; font-weight: 600; color: var(--d-ink);
+}
+.gdl-demo .d-chip.one { left: -18px; bottom: 44px; color: var(--d-accent); }
+/* Sits clear of the code window's title bar, which it used to cover. */
+.gdl-demo .d-chip.two { right: -12px; top: 30%; }
+@media (prefers-reduced-motion: no-preference) {
+  .gdl-demo .d-chip.one { animation: d-float 7s ease-in-out infinite alternate; }
+  .gdl-demo .d-chip.two { animation: d-float 9s ease-in-out .8s infinite alternate-reverse; }
+}
+@keyframes d-float { from { translate: 0 0; } to { translate: 0 -8px; } }
+
+/* ------------------------------------------------------------------ stats -- */
+.gdl-demo .d-stats {
+  display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 14px;
+  margin: 64px 0 0; padding: 0; list-style: none;
+}
+.gdl-demo .d-stat {
+  display: flex; align-items: center; gap: 14px; padding: 18px 20px;
+  border: 1px solid var(--d-hairline); border-radius: var(--d-radius);
+  background: color-mix(in srgb, var(--d-surface) 62%, transparent);
+  backdrop-filter: blur(10px);
+  transition: border-color .22s var(--d-ease), transform .22s var(--d-ease);
+}
+.gdl-demo .d-stat:hover { border-color: color-mix(in srgb, var(--d-accent) 40%, transparent); transform: translateY(-2px); }
+.gdl-demo .d-stat .ico {
+  flex: none; width: 42px; height: 42px; border-radius: 12px; display: grid; place-items: center;
+  background: linear-gradient(135deg, color-mix(in srgb, var(--d-accent) 18%, transparent), color-mix(in srgb, var(--d-accent-2) 14%, transparent));
+  color: var(--d-accent);
+}
+.gdl-demo .d-stat b { display: block; font: 800 20px/1.2 var(--font-display); letter-spacing: -.02em; color: var(--d-ink); }
+.gdl-demo .d-stat span { font-size: 13px; color: var(--d-ink-muted); }
+
+/* ------------------------------------------------------------------ cards -- */
+.gdl-demo .d-grid { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 18px; }
+.gdl-demo .d-card {
+  position: relative; display: flex; flex-direction: column; min-width: 0;
+  padding: 24px 22px 20px; border-radius: var(--d-radius);
+  border: 1px solid var(--d-hairline);
+  background: color-mix(in srgb, var(--d-surface) 72%, transparent);
+  backdrop-filter: blur(10px);
+  color: var(--d-ink); overflow: hidden; isolation: isolate;
+  transition: transform .26s var(--d-ease), border-color .26s var(--d-ease), box-shadow .26s var(--d-ease);
+}
+/* Pointer spotlight: --mx/--my are set by the page script on pointermove.
+   Opacity-only transition, so nothing reflows. */
+.gdl-demo .d-card::before {
+  content: ''; position: absolute; inset: -1px; z-index: -1; opacity: 0;
+  background: radial-gradient(260px circle at var(--mx, 50%) var(--my, 0%),
+              color-mix(in srgb, var(--d-accent) 16%, transparent), transparent 70%);
+  transition: opacity .3s var(--d-ease);
+}
+.gdl-demo .d-card:hover, .gdl-demo .d-card:focus-visible {
+  transform: translateY(-4px); text-decoration: none;
+  border-color: color-mix(in srgb, var(--d-accent) 45%, transparent);
+  box-shadow: var(--d-shadow);
+}
+.gdl-demo .d-card:hover::before, .gdl-demo .d-card:focus-visible::before { opacity: 1; }
+.gdl-demo .d-card:focus-visible { outline: 2px solid var(--d-accent); outline-offset: 3px; }
+
+.gdl-demo .d-card-top { display: flex; align-items: center; justify-content: space-between; gap: 10px; margin-bottom: 16px; }
+.gdl-demo .d-card-ico {
+  width: 44px; height: 44px; border-radius: 13px; display: grid; place-items: center; flex: none;
+  background: linear-gradient(135deg, color-mix(in srgb, var(--d-accent) 20%, transparent), color-mix(in srgb, var(--d-accent-2) 12%, transparent));
+  border: 1px solid color-mix(in srgb, var(--d-accent) 22%, transparent);
+  color: var(--d-accent);
+  transition: transform .28s var(--d-ease), box-shadow .28s var(--d-ease);
+}
+.gdl-demo .d-card:hover .d-card-ico {
+  transform: translateY(-2px) scale(1.04);
+  box-shadow: 0 8px 22px color-mix(in srgb, var(--d-accent) 28%, transparent);
+}
+.gdl-demo .d-tag {
+  padding: 4px 10px; border-radius: 99px; font-size: 10.5px; font-weight: 700;
+  letter-spacing: .07em; text-transform: uppercase; white-space: nowrap;
+  background: color-mix(in srgb, var(--d-accent) 12%, transparent); color: var(--d-accent);
+  border: 1px solid color-mix(in srgb, var(--d-accent) 22%, transparent);
+}
+.gdl-demo .d-tag.warm {
+  background: color-mix(in srgb, var(--highlight) 14%, transparent);
+  color: var(--highlight); border-color: color-mix(in srgb, var(--highlight) 26%, transparent);
+}
+.gdl-demo .d-card h3 { margin: 0 0 8px; font: 700 17px/1.3 var(--font-display); letter-spacing: -.02em; }
+.gdl-demo .d-card p { margin: 0 0 16px; font-size: 14px; line-height: 1.6; color: var(--d-ink-muted); }
+.gdl-demo .d-meta {
+  display: flex; flex-wrap: wrap; gap: 6px 14px; margin: auto 0 14px;
+  font-size: 12px; color: var(--d-ink-muted); font-variant-numeric: tabular-nums;
+}
+.gdl-demo .d-meta span { position: relative; }
+.gdl-demo .d-meta span + span::before {
+  content: ''; position: absolute; left: -8px; top: 50%; width: 3px; height: 3px;
+  border-radius: 50%; background: var(--d-hairline-strong); transform: translateY(-50%);
+}
+/* Course progress. The live homepage styles .cc-progress in its own page-scoped
+   block, which does not load here, so the demo restyles it rather than leaving
+   it at inherited body size. The data-progress-* contract is untouched, so
+   site.ts keeps filling the bar exactly as it does on the live page. */
+.gdl-demo .cc-progress { display: block; margin: 0 0 14px; }
+.gdl-demo .cc-progress .bar {
+  display: block; height: 5px; border-radius: 99px; overflow: hidden;
+  background: color-mix(in srgb, var(--d-ink) 10%, transparent);
+}
+.gdl-demo .cc-progress .bar > span {
+  display: block; height: 100%; width: 0; border-radius: inherit;
+  background: linear-gradient(90deg, var(--d-accent), var(--d-accent-2));
+  transition: width .35s var(--d-ease);
+}
+.gdl-demo .cc-progress-text {
+  display: block; margin-top: 7px; font-size: 11.5px; color: var(--d-ink-muted);
+  font-variant-numeric: tabular-nums;
+}
+
+.gdl-demo .d-card-cta {
+  display: inline-flex; align-items: center; gap: 7px; padding-top: 14px;
+  border-top: 1px solid var(--d-hairline);
+  font-size: 13.5px; font-weight: 650; color: var(--d-accent);
+}
+.gdl-demo .d-card-cta svg { transition: transform .22s var(--d-ease); }
+.gdl-demo .d-card:hover .d-card-cta svg { transform: translateX(4px); }
+
+/* --------------------------------------------------------------- roadmap --- */
+.gdl-demo .d-rail {
+  display: grid; grid-auto-flow: column; grid-auto-columns: 210px; gap: 12px;
+  overflow-x: auto; padding: 4px 4px 18px; margin: 0 -4px; list-style: none;
+  scroll-snap-type: x proximity; overscroll-behavior-inline: contain;
+}
+.gdl-demo .d-rail > li { scroll-snap-align: start; display: flex; }
+.gdl-demo .d-stage {
+  display: flex; flex-direction: column; align-items: flex-start; gap: 8px; width: 100%; min-width: 0;
+  padding: 16px 16px 18px;
+  border: 1px solid var(--d-hairline); border-radius: 14px;
+  background: color-mix(in srgb, var(--d-surface) 62%, transparent);
+  color: var(--d-ink);
+  transition: transform .22s var(--d-ease), border-color .22s var(--d-ease);
+}
+.gdl-demo .d-stage:hover {
+  text-decoration: none; transform: translateY(-3px);
+  border-color: color-mix(in srgb, var(--track, var(--d-accent)) 50%, transparent);
+}
+.gdl-demo .d-stage:focus-visible { outline: 2px solid var(--d-accent); outline-offset: 3px; }
+.gdl-demo .d-stage-n {
+  display: inline-grid; place-items: center; min-width: 30px; height: 24px; padding: 0 8px;
+  border-radius: 7px; font: 700 12px var(--font-display);
+  background: color-mix(in srgb, var(--track, var(--d-accent)) 16%, transparent);
+  color: var(--track, var(--d-accent));
+}
+.gdl-demo .d-stage strong { font: 650 14px/1.35 var(--font-sans); }
+.gdl-demo .d-stage small { font-size: 12px; color: var(--d-ink-muted); }
+
+/* ------------------------------------------------------------------- band -- */
+.gdl-demo .d-band {
+  position: relative; margin-top: 88px; padding: 56px 40px; border-radius: 22px; overflow: hidden;
+  border: 1px solid color-mix(in srgb, var(--d-accent) 26%, transparent);
+  background:
+    radial-gradient(70% 140% at 12% 0%, color-mix(in srgb, var(--d-accent) 16%, transparent), transparent 70%),
+    radial-gradient(60% 130% at 88% 100%, color-mix(in srgb, var(--d-accent-2) 14%, transparent), transparent 70%),
+    color-mix(in srgb, var(--d-surface) 80%, transparent);
+  text-align: center;
+}
+.gdl-demo .d-band h2 {
+  margin: 0; font: 800 clamp(1.5rem, 1.1rem + 1.5vw, 2.2rem)/1.15 var(--font-display); letter-spacing: -.03em;
+}
+.gdl-demo .d-band p { margin: 12px auto 26px; max-width: 48ch; font-size: 15.5px; line-height: 1.6; color: var(--d-ink-muted); }
+.gdl-demo .d-band .d-cta { justify-content: center; margin: 0; }
+
+/* ----------------------------------------------------------------- footer -- */
+.gdl-demo .d-footer {
+  margin-top: 80px; padding: 28px 24px; border-top: 1px solid var(--d-hairline);
+  color: var(--d-ink-muted); font-size: 13.5px;
+}
+.gdl-demo .d-footer-in {
+  max-width: 1180px; margin: 0 auto; display: flex; flex-wrap: wrap; gap: 8px 28px; justify-content: space-between;
+}
+.gdl-demo .d-footer em { font-style: normal; color: var(--d-accent); }
+
+/* --------------------------------------------------------------- reveals --- */
+/* Sections hide only when motion is welcome AND the script is running, so a
+   no-JS or reduced-motion visitor always sees fully rendered content. */
+@media (prefers-reduced-motion: no-preference) {
+  .gdl-demo.js-reveal [data-reveal] { opacity: 0; transform: translateY(18px); }
+  .gdl-demo.js-reveal [data-reveal].is-in {
+    opacity: 1; transform: none;
+    transition: opacity .6s var(--d-ease), transform .6s var(--d-ease);
+    transition-delay: var(--d, 0ms);
+  }
+  /* Hero entrance runs on load, staggered, and leaves no residue. */
+  .gdl-demo [data-enter] { animation: d-rise .62s var(--d-ease) backwards; animation-delay: var(--d, 0ms); }
+}
+@keyframes d-rise { from { opacity: 0; transform: translateY(16px); } }
+
+/* ------------------------------------------------------------ responsive --- */
+@media (max-width: 1023px) {
+  .gdl-demo .d-hero { grid-template-columns: minmax(0, 1fr); gap: 40px; padding-top: 48px; }
+  .gdl-demo .d-art { justify-self: start; max-width: 520px; }
+  .gdl-demo .d-code { transform: none; }
+  .gdl-demo .d-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+}
+@media (max-width: 719px) {
+  .gdl-demo .demo-main { padding: 0 16px 72px; }
+  .gdl-demo .d-section { padding-top: 64px; }
+  .gdl-demo .d-hero { padding-top: 32px; gap: 32px; }
+  .gdl-demo .d-stats { grid-template-columns: minmax(0, 1fr); margin-top: 48px; }
+  .gdl-demo .d-grid { grid-template-columns: minmax(0, 1fr); }
+  .gdl-demo .d-band { padding: 40px 22px; margin-top: 64px; border-radius: 18px; }
+  .gdl-demo .d-btn { flex: 1 1 100%; }
+  /* At phone width the chips sit on top of the code window. Keep the one that
+     says something ("Understanding > copying"); the version chip only repeats
+     the eyebrow, so it goes. */
+  .gdl-demo .d-chip.one { left: 0; bottom: -14px; }
+  .gdl-demo .d-chip.two { display: none; }
+  .gdl-demo .d-art::before { inset: -6%; }
+}
+
+/* A final stop for anyone who asks for less motion. */
+@media (prefers-reduced-motion: reduce) {
+  .gdl-demo .ambient::before,
+  .gdl-demo .d-chip,
+  .gdl-demo .d-eyebrow .pulse { animation: none !important; }
+  .gdl-demo [data-reveal] { opacity: 1 !important; transform: none !important; }
+  .gdl-demo .d-code { transform: none; }
+}

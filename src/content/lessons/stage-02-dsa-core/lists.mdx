@@ -1,0 +1,592 @@
+---
+topic: stage-02-dsa-core/lists
+minutes: 45
+description: Use List<T> for collections that grow, remove items safely while looping, and use swap-and-pop when order does not matter.
+level: beginner
+---
+import Callout from '../../../components/Callout.astro';
+import Subtopic from '../../../components/Subtopic.astro';
+import Part from '../../../components/Part.astro';
+import Mistake from '../../../components/Mistake.astro';
+import Exercise from '../../../components/Exercise.astro';
+import Quiz from '../../../components/Quiz.astro';
+import Question from '../../../components/Question.astro';
+import Concept from '../../../components/lesson/Concept.astro';
+import Def from '../../../components/lesson/Def.astro';
+import Points from '../../../components/lesson/Points.astro';
+import Why from '../../../components/lesson/Why.astro';
+import Code from '../../../components/lesson/Code.astro';
+import Output from '../../../components/lesson/Output.astro';
+import LineNotes from '../../../components/lesson/LineNotes.astro';
+import Breakdown from '../../../components/lesson/Breakdown.astro';
+import ChapterNav from '../../../components/lesson/ChapterNav.astro';
+import Cost from '../../../components/lesson/Cost.astro';
+
+<ChapterNav groups={[
+  { label: "Overview", ids: ["what-youll-learn"] },
+  { label: "Concepts", ids: ["learn-it-step-by-step"] },
+  { label: "C# Example", ids: ["complete-program"] },
+  { label: "Unity Example", ids: ["unity-usage"] },
+  { label: "Practice", ids: ["common-mistakes", "practice-exercises", "quick-check"] },
+  { label: "Recap", ids: ["recap", "cheat-sheet", "official-docs"] },
+]} />
+
+## What you'll learn
+
+- **Cost:** why `Add` is usually cheap, and why `Insert(0, …)` and `RemoveAt(0)` are not.
+- **Capacity:** what a list does when it runs out of room, and how to avoid the copying.
+- **Removing safely:** why a `foreach` throws when you remove, and the two fixes.
+- **Swap-and-pop:** remove in `O(1)` when the order of the list does not matter.
+
+## Learn it step by step
+
+<Part topic="stage-02-dsa-core/lists" n={1} level={3}>
+
+<Subtopic id="stage-02-dsa-core/lists/list-cost" flat level={4}>
+
+<Concept title="A list is an array that grows">
+
+<Def>`List<T>` stores items of one type in order, and grows by itself as you add more.</Def>
+
+<Points>
+
+- An array has a fixed length. A list does not: `Add` always works.
+- Inside, a list **is** an array. It keeps a bigger array than it needs and fills it up.
+- `Count` is how many items you have. `Capacity` is how many fit before it must grow.
+
+</Points>
+
+<Code kind="snippet">
+
+```csharp
+List<string> enemies = new List<string>();
+enemies.Add("Slime");
+enemies.Add("Bat");
+
+Console.WriteLine(enemies.Count);
+Console.WriteLine(enemies[0]);
+```
+
+</Code>
+
+<Output text={`2
+Slime`} />
+
+<Breakdown items={[
+  {
+    "t": "List<string>",
+    "k": "type",
+    "d": "The `<string>` says what the list holds. Only strings go in."
+  },
+  {
+    "t": "Add(item)",
+    "k": "keyword",
+    "d": "Puts an item at the end, and makes the list one longer."
+  },
+  {
+    "t": "enemies[0]",
+    "k": "variable",
+    "d": "Reads by index, exactly like an array, and costs `O(1)`."
+  }
+]} />
+
+</Concept>
+
+<Concept title="What happens when it runs out of room">
+
+<Def>When a list is full, it makes a bigger array, copies every item across, and uses that one instead.</Def>
+
+<Points>
+
+- The new array is normally **twice** the size, so this does not happen often.
+- One `Add` that triggers a resize costs `O(n)`. Every other `Add` costs `O(1)`.
+- Spread over many adds, the average is `O(1)`. That is what "amortised" means.
+
+</Points>
+
+<Code kind="snippet">
+
+```csharp
+List<int> scores = new List<int>();
+Console.WriteLine(scores.Capacity);
+
+for (int i = 0; i < 5; i++)
+{
+    scores.Add(i);
+    Console.WriteLine($"{scores.Count} of {scores.Capacity}");
+}
+```
+
+</Code>
+
+<Output text={`0
+1 of 4
+2 of 4
+3 of 4
+4 of 4
+5 of 8`} note="Exact capacities are an implementation detail; the doubling pattern is the point." />
+
+<Cost time="O(1) amortised" memory="O(n)" why="Most adds are free; the occasional resize copies every item." />
+
+<Why>If you already know roughly how many items you need, say so when you create the list. `new List<int>(1000)` makes the array once instead of growing it eight times.</Why>
+
+</Concept>
+
+<Concept title="The expensive operations">
+
+<Def>Inserting or removing anywhere except the end has to shuffle every item after it.</Def>
+
+<Points>
+
+- `Insert(0, x)` moves every existing item one place right.
+- `RemoveAt(0)` moves every later item one place left.
+- Both are `O(n)`. At the **end** of the list, both are `O(1)`.
+
+</Points>
+
+<Code kind="snippet">
+
+```csharp
+List<string> queue = new List<string> { "A", "B", "C" };
+
+queue.Insert(0, "First");   // shuffles A, B and C right
+queue.RemoveAt(0);          // shuffles them back left
+
+Console.WriteLine(string.Join(", ", queue));
+```
+
+</Code>
+
+<Output text="A, B, C" />
+
+<Cost time="O(n)" memory="O(1)" why="Every item after the position moves one slot." />
+
+| Operation | Cost | Note |
+|---|---|---|
+| `list[i]` | `O(1)` | Same as an array. |
+| `Add(x)` | `O(1)` amortised | Occasionally resizes. |
+| `Insert(0, x)` | `O(n)` | Shuffles everything right. |
+| `RemoveAt(count - 1)` | `O(1)` | Nothing comes after it. |
+| `RemoveAt(0)` | `O(n)` | Shuffles everything left. |
+| `Contains(x)` | `O(n)` | Checks items one by one. |
+
+<Callout type="later">
+If you need fast adding and removing at the **front**, `Queue<T>` is the right structure. You will meet it in 2.5 Stacks and queues.
+</Callout>
+
+</Concept>
+
+</Subtopic>
+</Part>
+
+<Part topic="stage-02-dsa-core/lists" n={2} level={3}>
+
+<Subtopic id="stage-02-dsa-core/lists/remove-iterating" flat level={4}>
+
+<Concept title="Why the loop throws">
+
+<Def>A `foreach` refuses to continue if the collection changes while it is running.</Def>
+
+<Points>
+
+- `foreach` walks the list with an enumerator, which assumes nothing is added or removed.
+- Changing the list makes the enumerator invalid, and the next step throws.
+- The exception is `InvalidOperationException: Collection was modified`.
+
+</Points>
+
+<Code kind="snippet">
+
+```csharp
+List<int> numbers = new List<int> { 1, 2, 3, 4 };
+
+foreach (int n in numbers)
+{
+    if (n % 2 == 0)
+    {
+        numbers.Remove(n);   // throws on the next loop step
+    }
+}
+```
+
+</Code>
+
+<Output text="Unhandled exception: InvalidOperationException: Collection was modified; enumeration operation may not execute." />
+
+</Concept>
+
+<Concept title="Fix 1: loop backwards">
+
+<Def>A backwards `for` loop can remove safely, because removing an item only shifts items you have already passed.</Def>
+
+<Points>
+
+- Start at `Count - 1` and count down to `0`.
+- Removing at `i` moves later items left, and you are not going there again.
+- This is the fix to reach for when you remove **while** you decide.
+
+</Points>
+
+<Code kind="snippet">
+
+```csharp
+List<int> numbers = new List<int> { 1, 2, 3, 4 };
+
+for (int i = numbers.Count - 1; i >= 0; i--)
+{
+    if (numbers[i] % 2 == 0)
+    {
+        numbers.RemoveAt(i);
+    }
+}
+
+Console.WriteLine(string.Join(", ", numbers));
+```
+
+</Code>
+
+<Output text="1, 3" />
+
+<Why>Going forwards and removing at `i` pulls the next item into position `i`, and then `i++` steps straight over it. Half your items are never checked.</Why>
+
+</Concept>
+
+<Concept title="Fix 2: collect, then remove">
+
+<Def>Decide first and change afterwards: gather what should go in a second list, then remove those items.</Def>
+
+<Points>
+
+- The `foreach` only reads, so nothing throws.
+- It reads clearly when the decision is complicated.
+- It costs one extra list, and each `Remove` is `O(n)`.
+
+</Points>
+
+<Code kind="snippet">
+
+```csharp
+List<int> numbers = new List<int> { 1, 2, 3, 4 };
+List<int> toRemove = new List<int>();
+
+foreach (int n in numbers)
+{
+    if (n % 2 == 0)
+    {
+        toRemove.Add(n);
+    }
+}
+
+foreach (int n in toRemove)
+{
+    numbers.Remove(n);
+}
+
+Console.WriteLine(string.Join(", ", numbers));
+```
+
+</Code>
+
+<Output text="1, 3" />
+
+<Callout type="later">
+For a simple test, `numbers.RemoveAll(n => n % 2 == 0);` does the whole job in one line, and does the shuffling once rather than once per item.
+</Callout>
+
+</Concept>
+
+</Subtopic>
+</Part>
+
+<Part topic="stage-02-dsa-core/lists" n={3} level={3}>
+
+<Subtopic id="stage-02-dsa-core/lists/swap-pop" flat level={4}>
+
+<Concept title="Removing in O(1)">
+
+<Def>Swap-and-pop moves the last item over the one you are removing, then removes the last slot.</Def>
+
+<Points>
+
+- Nothing shuffles, so the cost is `O(1)` instead of `O(n)`.
+- The order of the list changes. Use it only when order does not matter.
+- It is the standard trick for bullets, particles, enemies and other "bag of things" lists.
+
+</Points>
+
+<Code kind="snippet">
+
+```csharp
+static void SwapRemove<T>(List<T> list, int index)
+{
+    list[index] = list[list.Count - 1];
+    list.RemoveAt(list.Count - 1);
+}
+
+List<string> bag = new List<string> { "A", "B", "C", "D" };
+SwapRemove(bag, 1);
+
+Console.WriteLine(string.Join(", ", bag));
+```
+
+</Code>
+
+<Output text="A, D, C" note="B is gone and D took its place. The order is no longer the order you added things in." />
+
+<Breakdown items={[
+  {
+    "t": "list[index] = list[list.Count - 1]",
+    "k": "operator",
+    "d": "Copies the last item over the one being removed."
+  },
+  {
+    "t": "list.RemoveAt(list.Count - 1)",
+    "k": "keyword",
+    "d": "Removes the end slot, which is `O(1)` because nothing follows it."
+  }
+]} />
+
+<Cost time="O(1)" memory="O(1)" why="One copy and one shortening, whatever the list's length." />
+
+</Concept>
+
+<Concept title="Looping with swap-and-pop">
+
+<Def>When you swap-and-pop inside a loop, do not advance the index: a new item has just landed there.</Def>
+
+<Points>
+
+- A backwards loop works without thinking about it.
+- A forwards loop must skip the `i++` whenever it removes.
+- Getting this wrong skips items, and the bug only shows with certain data.
+
+</Points>
+
+<Code kind="snippet">
+
+```csharp
+List<int> values = new List<int> { 5, 2, 9, 2, 7 };
+
+for (int i = values.Count - 1; i >= 0; i--)
+{
+    if (values[i] == 2)
+    {
+        values[i] = values[values.Count - 1];
+        values.RemoveAt(values.Count - 1);
+    }
+}
+
+Console.WriteLine(string.Join(", ", values));
+```
+
+</Code>
+
+<Output text="5, 7, 9" />
+
+| Need | Use |
+|---|---|
+| Keep the original order | `RemoveAt(i)` in a backwards loop — `O(n)` each |
+| Order does not matter | Swap-and-pop — `O(1)` each |
+| Remove by a simple test | `RemoveAll(predicate)` |
+
+</Concept>
+
+</Subtopic>
+</Part>
+
+## Complete program
+
+<Code kind="program" title="ListCosts.cs">
+
+```csharp
+using System;
+using System.Collections.Generic;
+
+class Program
+{
+    static void SwapRemove<T>(List<T> list, int index)
+    {
+        list[index] = list[list.Count - 1];
+        list.RemoveAt(list.Count - 1);
+    }
+
+    static void Main()
+    {
+        List<string> enemies = new List<string> { "Slime", "Bat", "Ghost", "Wolf" };
+        Console.WriteLine($"Start: {string.Join(", ", enemies)}");
+
+        // Ordered removal: everything after the item shuffles left.
+        enemies.RemoveAt(0);
+        Console.WriteLine($"Ordered: {string.Join(", ", enemies)}");
+
+        // Unordered removal: the last item fills the gap.
+        SwapRemove(enemies, 0);
+        Console.WriteLine($"Swapped: {string.Join(", ", enemies)}");
+
+        // Removing while looping, backwards so the indexes stay valid.
+        List<int> hits = new List<int> { 3, 0, 7, 0, 1 };
+        for (int i = hits.Count - 1; i >= 0; i--)
+        {
+            if (hits[i] == 0)
+            {
+                hits.RemoveAt(i);
+            }
+        }
+
+        Console.WriteLine($"Hits: {string.Join(", ", hits)}");
+    }
+}
+```
+
+</Code>
+
+<Output text={`Start: Slime, Bat, Ghost, Wolf
+Ordered: Bat, Ghost, Wolf
+Swapped: Wolf, Ghost
+Hits: 3, 7, 1`} />
+
+## Unity usage
+
+A spawner keeps its live enemies in a list and clears out the dead ones every frame. Order does not matter, so it swaps and pops.
+
+<Code kind="unity" title="EnemyTracker.cs">
+
+```csharp
+using System.Collections.Generic;
+using UnityEngine;
+
+public class EnemyTracker : MonoBehaviour
+{
+    [SerializeField] private List<GameObject> enemies = new List<GameObject>();
+
+    public void Register(GameObject enemy)
+    {
+        enemies.Add(enemy);
+    }
+
+    private void Update()
+    {
+        for (int i = enemies.Count - 1; i >= 0; i--)
+        {
+            if (enemies[i] == null)
+            {
+                enemies[i] = enemies[enemies.Count - 1];
+                enemies.RemoveAt(enemies.Count - 1);
+            }
+        }
+    }
+}
+```
+
+</Code>
+
+<LineNotes items={[
+  {
+    "line": "6",
+    "code": "[SerializeField] private List<GameObject> enemies = new List<GameObject>();",
+    "note": "A List shows in the Inspector, so you can watch it fill and empty while the game runs."
+  },
+  {
+    "line": "15",
+    "code": "for (int i = enemies.Count - 1; i >= 0; i--)",
+    "note": "Backwards, so removing an entry never skips the next one."
+  },
+  {
+    "line": "17",
+    "code": "if (enemies[i] == null)",
+    "note": "A destroyed GameObject compares equal to null; that is Unity's overloaded ==, covered in 4.5."
+  },
+  {
+    "line": "19",
+    "code": "enemies[i] = enemies[enemies.Count - 1];",
+    "note": "Swap-and-pop: the last enemy fills the gap instead of shuffling the rest."
+  }
+]} />
+
+<Callout type="unity">
+Spawning and destroying enemies every wave is wasteful. Once this works, 7.10 Object pooling reuses them instead — and a pool is a list you never remove from, only mark free.
+</Callout>
+
+## Common mistakes
+
+<Mistake n={1} title="Removing inside a foreach">
+  <div slot="wrong">Call `enemies.Remove(e)` on the loop variable inside `foreach (var e in enemies)`.</div>
+  <div slot="right">Loop backwards with a `for`, or collect the doomed items first and remove them afterwards.</div>
+  The exception is `InvalidOperationException: Collection was modified`. It fires on the next step of the loop, not on the `Remove` itself, which is why the stack trace can look confusing.
+</Mistake>
+
+<Mistake n={2} title="Looping forwards while removing">
+  <div slot="wrong">`for (int i = 0; i < list.Count; i++)` with a `list.RemoveAt(i)` inside.</div>
+  <div slot="right">Count down from `list.Count - 1`, or do not increment `i` on the iterations where you removed something.</div>
+  Removing at `i` slides the next item into `i`, and `i++` then steps over it. Two matching items in a row means the second one survives.
+</Mistake>
+
+<Mistake n={3} title="Using RemoveAt(0) as a queue">
+  <div slot="wrong">Treat a list as a queue by adding at the end and taking from the front with `RemoveAt(0)`.</div>
+  <div slot="right">Use `Queue<T>`. Its `Dequeue` is `O(1)`; `RemoveAt(0)` on a list is `O(n)` because everything shuffles left.</div>
+</Mistake>
+
+<Mistake n={4} title="Swapping and popping when order matters">
+  <div slot="wrong">Use swap-and-pop on a turn order, a leaderboard or a waypoint path.</div>
+  <div slot="right">Keep `RemoveAt(i)` where the order is part of the meaning. Swap-and-pop is for collections where any order is equally correct.</div>
+</Mistake>
+
+## Practice exercises
+
+<Exercise n={1} tier="warmup" title="Watch the capacity double">
+  Create an empty `List<int>`, print `Capacity`, then add twenty numbers, printing `Count` and `Capacity` each time.
+  <div slot="hints">Print only when the capacity changes if the output gets noisy.</div>
+  <div slot="solution">Capacity starts at 0, becomes 4 on the first add, then 8, 16 and 32. Count climbs by one each time. The jumps are the resizes, and each one copies every item already stored.</div>
+</Exercise>
+
+<Exercise n={2} tier="apply" title="Remove every zero, two ways">
+  Starting from `{ 3, 0, 7, 0, 0, 1 }`, write one version that removes the zeros with a backwards loop and one that collects them first. Confirm both print `3, 7, 1`.
+  <div slot="hints">Then try it forwards with `i++` and see which zeros survive.</div>
+  <div slot="solution">Both correct versions give `3, 7, 1`. The forwards version leaves one zero behind, because the two adjacent zeros make it skip the second one.</div>
+</Exercise>
+
+<Exercise n={3} tier="apply" title="Measure swap-and-pop">
+  Fill a list with 100,000 ints. Time removing the first 10,000 with `RemoveAt(0)`, then do the same with swap-and-pop, using `System.Diagnostics.Stopwatch`.
+  <div slot="hints">Build a fresh list for the second run so both start equal.</div>
+  <div slot="solution">`RemoveAt(0)` takes dramatically longer, because each call shuffles tens of thousands of items. Swap-and-pop stays flat: the work per removal does not depend on the list's length.</div>
+</Exercise>
+
+<Exercise n={4} tier="challenge" title="Write RemoveAllSwap">
+  Write `static void RemoveAllSwap<T>(List<T> list, Func<T, bool> match)` that removes every matching item using swap-and-pop, in one pass.
+  <div slot="hints">Walk backwards, so a swapped-in item is one you have not examined yet.</div>
+  <div slot="solution">Loop from `list.Count - 1` down to `0`; when `match(list[i])` is true, copy the last item over index `i` and remove the last slot. Each item is examined once and each removal is `O(1)`, so the whole pass is `O(n)`.</div>
+</Exercise>
+
+## Quick check
+
+<Quiz>
+  <Question n={1} q="What is the cost of list[5] on a list of 10,000 items?" options={['O(1)', 'O(n)', 'O(log n)']} answer={0}>A list is an array underneath, so reading by index goes straight to the item.</Question>
+  <Question n={2} q="Why is Add described as O(1) amortised rather than O(1)?" options={['Occasionally it resizes and copies every item', 'It is slower on the first call only', 'It depends on the type stored']} answer={0}>Most adds are free; the rare doubling costs O(n), which averages out across many adds.</Question>
+  <Question n={3} q="Which operation on a List is O(n)?" options={['RemoveAt(0)', 'RemoveAt(Count - 1)', 'Reading by index']} answer={0}>Removing at the front shuffles every later item one place left.</Question>
+  <Question n={4} q="Removing inside a foreach throws. What is the simplest fix?" options={['Loop backwards with a for loop', 'Wrap it in try/catch', 'Call Clear first']} answer={0}>Going backwards means a removal only shifts items you have already passed.</Question>
+  <Question n={5} q="When is swap-and-pop the wrong choice?" options={['When the order of the list is meaningful', 'When the list is long', 'When the list holds reference types']} answer={0}>It is O(1) precisely because it does not preserve order.</Question>
+</Quiz>
+
+## Recap
+
+- A `List<T>` is a growable array: indexing is `O(1)`, and it doubles its storage when it fills up.
+- `Add` and removing at the end are cheap. Inserting or removing at the front is `O(n)`.
+- Never add or remove inside a `foreach`. Loop backwards, or collect first and change afterwards.
+- Swap-and-pop removes in `O(1)` by letting the last item fill the gap — at the cost of the order.
+
+## Cheat sheet
+
+| Task | Code |
+|---|---|
+| Create with room reserved | `new List<int>(1000)` |
+| Add at the end | `list.Add(x)` |
+| Remove keeping order | `list.RemoveAt(i)` |
+| Remove ignoring order | `list[i] = list[list.Count - 1]; list.RemoveAt(list.Count - 1);` |
+| Remove by a test | `list.RemoveAll(x => x.Health <= 0)` |
+| Safe removal loop | `for (int i = list.Count - 1; i >= 0; i--)` |
+
+## Official docs
+
+- [`List<T>` — .NET API](https://learn.microsoft.com/en-us/dotnet/api/system.collections.generic.list-1)
+- [`List<T>.Capacity`](https://learn.microsoft.com/en-us/dotnet/api/system.collections.generic.list-1.capacity)
+- [`List<T>.RemoveAll`](https://learn.microsoft.com/en-us/dotnet/api/system.collections.generic.list-1.removeall)

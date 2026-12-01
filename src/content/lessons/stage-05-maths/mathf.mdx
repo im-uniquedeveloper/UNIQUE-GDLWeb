@@ -1,0 +1,201 @@
+---
+topic: stage-05-maths/mathf
+minutes: 45
+description: Use Mathf helpers for limits, repeating motion, float comparisons, and smooth procedural noise.
+level: beginner
+---
+
+import Subtopic from '../../../components/Subtopic.astro';
+import Def from '../../../components/lesson/Def.astro';
+import Points from '../../../components/lesson/Points.astro';
+import Formula from '../../../components/lesson/Formula.astro';
+import Exercise from '../../../components/Exercise.astro';
+import Quiz from '../../../components/Quiz.astro';
+import Question from '../../../components/Question.astro';
+import Mistake from '../../../components/Mistake.astro';
+import MathfChapterLab from '../../../components/lesson/MathfChapterLab.astro';
+
+<Subtopic id="stage-05-maths/mathf/clamp-abs">
+
+<Def><code>Mathf</code> is Unity’s collection of common single-precision math helpers. These methods make everyday bounds, comparisons, and sign checks concise.</Def>
+
+<Points>
+
+- `Clamp(value, min, max)` keeps a value inside an interval. `Clamp(14, 0, 10)` is `10`.
+- `Abs(x)` returns a non-negative magnitude: `Abs(-6) = 6`; useful for a distance difference on one axis.
+- `Min(a, b)` chooses the smaller value; `Max(a, b)` chooses the larger. For `4` and `9`, results are `4` and `9`.
+- `Sign(x)` returns `-1` for negative input and `1` for zero or positive input. In Unity, **`Mathf.Sign(0)` is `1`**, not `0`.
+
+</Points>
+
+<Formula expr="Clamp(v, lo, hi) = min(max(v, lo), hi)" symbols={[
+  { s: 'v', d: 'value being bounded' }, { s: 'lo', d: 'lower limit' }, { s: 'hi', d: 'upper limit' }
+]} />
+
+**Worked example:** Health `112`, minimum `0`, maximum `100` becomes `Clamp(112, 0, 100) = 100`. The operation limits the result; it does not change the original variable unless you assign the result back.
+
+<MathfChapterLab kind="clamp" title="Clamp a value between limits" />
+
+**Unity use:** clamp health after healing, use `Abs(a - b)` to compare the magnitude of two scalar readings, and use `Min`/`Max` to select a lower or higher bound. [`Mathf.Clamp`](https://docs.unity.com/en-us/engine/6000.3/script-reference/unityengine/mathf/clamp), [`Mathf.Abs`](https://docs.unity.com/en-us/engine/6000.3/script-reference/unityengine/mathf/abs), [`Mathf.Min`](https://docs.unity.com/en-us/engine/6000.3/script-reference/unityengine/mathf/min), [`Mathf.Max`](https://docs.unity.com/en-us/engine/6000.3/script-reference/unityengine/mathf/max), and [`Mathf.Sign`](https://docs.unity.com/en-us/engine/6000.3/script-reference/unityengine/mathf/sign).
+
+```csharp
+health = Mathf.Clamp(health, 0f, maxHealth);
+float difference = Mathf.Abs(currentValue - previousValue);
+float higher = Mathf.Max(first, second);
+float direction = Mathf.Sign(input); // zero returns 1 in Unity
+```
+
+**Common mistake:** `Clamp` expects a sensible ordered interval. If the minimum exceeds the maximum, swap or validate them before using it.
+
+<Mistake n={1} title="Comparing two floats with ==">
+<div slot="wrong">
+
+```csharp
+if (current == max)
+```
+
+</div>
+<div slot="right">
+
+```csharp
+if (Mathf.Approximately(
+        current, max))
+```
+
+</div>
+Values that should be equal on paper often differ in the last bits after a few multiplications, so `==` can stay false forever and the branch never runs. `Mathf.Approximately` compares with a tolerance scaled to the size of the numbers. Integers, and values you assigned without arithmetic, are safe to compare directly.
+</Mistake>
+
+<Exercise n={1} tier="warmup" title="Keep stamina in range">
+Stamina is 7, then an effect adds 6. Clamp it to 0–10. What value is stored? What does `Mathf.Sign(0)` return?
+  <div slot="solution">The stored value is 10 after assigning the Clamp result. `Mathf.Sign(0)` returns 1.</div>
+</Exercise>
+
+<Quiz><Question n={1} q="What does Mathf.Clamp(−3, 0, 10) return, and what does Mathf.Sign(0) return?" options={['0 and 1','−3 and 0','0 and 0']} answer={0}>Clamp limits −3 to the lower bound. Unity documents Sign as returning 1 when its input is zero.</Question></Quiz>
+
+</Subtopic>
+
+<Subtopic id="stage-05-maths/mathf/repeat">
+
+<Def>`Repeat` wraps a growing value back to the start of a range. `PingPong` travels across the range, then reverses direction.</Def>
+
+<Points>
+
+- `Mathf.Repeat(t, length)` produces a repeating value in the interval from zero up to (but not including) `length` for positive `length`.
+- `Mathf.PingPong(t, length)` rises from zero to `length`, then falls back toward zero.
+- Example at `t = 7`, `length = 5`: Repeat is `2`; PingPong is `3`.
+- Both are useful for looping progress. PingPong is a value pattern; your script still decides which property to update.
+
+</Points>
+
+<Formula expr="Repeat(t,L) = t − L⌊t/L⌋     ·     PingPong(t,L) = L − |Repeat(t,2L) − L|" symbols={[
+  { s: 't', d: 'increasing input, often time' }, { s: 'L', d: 'positive range length' }, { s: '⌊ ⌋', d: 'floor: round down to an integer' }
+]} />
+
+**Worked example:** for length `5` and input `7`, the wrap has passed one complete cycle: `7 − 5 = 2`. PingPong has moved up to 5 and back 2, so its value is `3`.
+
+<MathfChapterLab kind="repeat" title="Compare wrapping with reversing" />
+
+Unity APIs: [`Mathf.Repeat`](https://docs.unity.com/en-us/engine/6000.3/script-reference/unityengine/mathf/repeat) and [`Mathf.PingPong`](https://docs.unity.com/en-us/engine/6000.3/script-reference/unityengine/mathf/pingpong). The lab’s controls use positive lengths; Unity documents Repeat’s behavior for negative inputs as not guaranteed to match the mathematical modulo definition.
+
+```csharp
+float wrapped = Mathf.Repeat(Time.time, 5f);
+float backAndForth = Mathf.PingPong(Time.time, 5f);
+```
+
+Use a repeating value for a looping texture offset or cycle phase; use PingPong for a light that fades up and down. A typical animation maps PingPong output into the needed property range.
+
+**Common mistake:** `Repeat` jumps back to the beginning at a cycle boundary; it does not reverse. `PingPong` reverses. A zero or negative length is not a useful range for these examples.
+
+<Exercise n={2} tier="apply" title="Predict the cycle">
+For `length = 4` and `t = 6`, predict Repeat and PingPong. Then scrub the lab to check.
+  <div slot="solution">Repeat is 2. PingPong is 2 because the value has traveled 4 up and 2 back.</div>
+</Exercise>
+
+<Quiz><Question n={1} q="Which helper reverses its output direction at the end of each range?" options={['Mathf.PingPong','Mathf.Repeat','Mathf.Abs']} answer={0}>PingPong moves forward and backward; Repeat wraps to the start.</Question></Quiz>
+
+</Subtopic>
+
+<Subtopic id="stage-05-maths/mathf/approximately">
+
+<Def>Floating-point calculations can leave tiny rounding differences. `Mathf.Approximately(a, b)` asks whether two values are close enough for Unity’s comparison rule.</Def>
+
+<Points>
+
+- A decimal such as `0.1` may not have an exact finite binary floating-point representation.
+- Two calculations intended to match can therefore differ by a very small amount.
+- `a == b` tests exact stored values; `Mathf.Approximately(a, b)` tests closeness using Unity’s value-dependent tolerance.
+- The tolerance is not one universal fixed epsilon that suits every scale or application.
+
+</Points>
+
+<Formula expr="difference = |a − b|     ·     compare closeness with Mathf.Approximately(a,b)" symbols={[
+  { s: 'a, b', d: 'the two floating-point values' }, { s: '|a − b|', d: 'absolute difference, ignoring which value is larger' }
+]} />
+
+**Worked example:** `0.1f + 0.2f` may not be stored exactly as `0.3f`, so exact equality can be false even when the difference is tiny. Use approximate comparison when that small representation difference is acceptable for the decision.
+
+<MathfChapterLab kind="approximately" title="Inspect exact and approximate comparison" />
+
+Unity reference: [`Mathf.Approximately`](https://docs.unity.com/en-us/engine/6000.3/script-reference/unityengine/mathf/approximately). The browser lab shows exact comparison and difference, plus an explicitly illustrative scale-aware tolerance; it does **not** claim to reproduce Unity’s implementation.
+
+```csharp
+if (Mathf.Approximately(currentSpeed, targetSpeed))
+{
+    // Treat the values as practically equal for this decision.
+}
+```
+
+For physics thresholds, currency, or other domain rules, choose a tolerance that matches the meaning and scale of the data. Approximate equality is not a replacement for a deliberate application-specific rule.
+
+**Common mistake:** Do not compare calculated floats with `==` just because their printed decimal values look identical. Conversely, do not use approximate equality for integers or exact identifiers.
+
+<Exercise n={3} tier="apply" title="Choose the right comparison">
+Set the lab values to `0.3` and `0.1 + 0.2` (or nearby values). Record the exact comparison and absolute difference. Why can displayed rounding hide a difference?
+  <div slot="solution">Formatting rounds the displayed digits; the stored floating-point values can still differ. The appropriate closeness rule depends on the application.</div>
+</Exercise>
+
+<Quiz><Question n={1} q="Why can two float expressions that should be equal fail an exact == comparison?" options={['Their binary floating-point representations can differ slightly','Unity randomizes float comparisons','The == operator compares only whole numbers']} answer={0}>Many decimal fractions cannot be represented exactly in finite binary floating point.</Question></Quiz>
+
+</Subtopic>
+
+<Subtopic id="stage-05-maths/mathf/perlin">
+
+<Def>Perlin noise produces smoothly changing pseudo-random-looking values from coordinates. Nearby inputs usually produce related values, unlike independent random samples.</Def>
+
+<Points>
+
+- Unity’s `Mathf.PerlinNoise(x, y)` samples a deterministic 2D noise field; the same coordinates produce the same result.
+- Input coordinates control where the field is sampled. Scaling them changes how quickly the pattern varies (frequency).
+- Scaling output changes its vertical range (amplitude); offsetting input samples another part of the field.
+- Noise can help create terrain heights, subtle motion, or procedural variation. It is not a substitute for a dedicated 3D noise function.
+
+</Points>
+
+<Formula expr="height(x) = baseline + amplitude × (2 × noise(frequency × x + offset) − 1)" symbols={[
+  { s: 'noise', d: 'smooth coordinate-based value, commonly near 0 to 1' }, { s: 'frequency', d: 'input scale: higher values vary more quickly' }, { s: 'amplitude', d: 'output scale: higher values make larger changes' }, { s: 'offset', d: 'where sampling begins in the field' }
+]} />
+
+**Worked example:** if a sample is `0.75`, remapping it to `−1..1` gives `2 × 0.75 − 1 = 0.5`. With amplitude `2` and baseline `3`, the output is `3 + 2 × 0.5 = 4`.
+
+<MathfChapterLab kind="perlin" title="Compare smooth noise and random samples" />
+
+The graph is a custom browser value-noise illustration, not Unity’s `Mathf.PerlinNoise` algorithm. Unity documents Perlin results as usually within 0–1, while noting values can be slightly outside that range; clamp only if your use requires strict bounds. [Unity reference: Mathf.PerlinNoise](https://docs.unity.com/en-us/engine/6000.3/script-reference/unityengine/mathf/perlinnoise).
+
+```csharp
+float noise = Mathf.PerlinNoise(worldX * frequency, worldZ * frequency);
+float height = baseHeight + (noise - 0.5f) * amplitude;
+```
+
+For terrain, sample related coordinates so neighboring points form a continuous surface. The snippet is only a height calculation; terrain mesh generation, collision, and filtering are separate work.
+
+**Common mistake:** Calling ordinary random separately for every neighboring vertex creates abrupt changes. Noise is coordinate-based and smooth; independent random values are not.
+
+<Exercise n={4} tier="apply" title="Tune a procedural height">
+Set the smooth graph to a low frequency, then a high frequency. Keep amplitude fixed. Describe what changes and what does not.
+  <div slot="solution">Higher frequency makes features vary more quickly across the sampled distance. Amplitude controls their vertical size independently.</div>
+</Exercise>
+
+<Quiz><Question n={1} q="What is the key visual difference between Perlin noise and independent random samples?" options={['Nearby noise samples change smoothly; independent samples can jump abruptly','Perlin noise always changes only by whole numbers','Independent random samples are always smooth']} answer={0}>Noise is correlated over nearby input coordinates, so it varies smoothly.</Question></Quiz>
+
+</Subtopic>

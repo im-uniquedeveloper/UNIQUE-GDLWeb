@@ -1,0 +1,79 @@
+---
+interface Props { kind: 'arrays' | 'list' | 'remove' | 'errors' | 'stepping' | 'stack' | 'logging'; title: string }
+const { kind, title } = Astro.props;
+const descriptions: Record<Props['kind'], string> = {
+  arrays: 'An array has indexes from zero through length minus one. A rectangular array uses row and column indexes. A jagged array contains separate arrays.',
+  list: 'A list contains Count live items and has Capacity reserved for its current internal storage. Add may increase capacity when needed.',
+  remove: 'A collection enumerator expects the collection structure to stay stable. Choose a removal workflow that does not change that structure during foreach.',
+  errors: 'Compiler errors prevent a build. Exceptions occur while running. Logic errors can run without an exception but produce the wrong result.',
+  stepping: 'A breakpoint pauses before its line executes. Step commands advance, enter a call, or run back out of the current method.',
+  stack: 'The most recent call is at the top of the active call chain. Returning from a method resumes its caller.',
+  logging: 'A useful log records a checkpoint and the values needed to compare expected and actual behavior.',
+};
+---
+<figure class:list={['collections-debug-visual', `is-${kind}`]} role="img" aria-label={`${title}. ${descriptions[kind]}`}>
+  <figcaption>{title}</figcaption>
+  {kind === 'arrays' && <div class="array-examples" aria-hidden="true">
+    <div class="array-row"><b>1D</b><code>score</code>{[0, 1, 2, 3].map((n) => <span><small>[{n}]</small>{[12, 8, 20, 5][n]}</span>)}</div>
+    <div class="array-row"><b>2D</b><code>grid[row, column]</code><span><small>[0,0]</small>A</span><span><small>[0,1]</small>B</span><span><small>[1,0]</small>C</span><span><small>[1,1]</small>D</span></div>
+    <div class="jagged"><b>Jagged</b><code>rounds[round][enemy]</code>{[["A", "B", "C"], ["D"], ["E", "F"]].map((row, i) => <span><small>rounds[{i}]</small>{row.map((x) => <i>{x}</i>)}</span>)}</div>
+  </div>}
+  {kind === 'list' && <div class="list-model" aria-hidden="true">
+    <div class="list-items"><b>List&lt;string&gt;</b>{['Key', 'Potion', 'Map'].map((x, i) => <span><small>[{i}]</small>{x}</span>)}<em>Count = 3</em></div>
+    <div class="capacity"><b>Capacity = 4</b><span>3 used</span><span>1 spare slot</span><small>Adding past Capacity may grow internal storage.</small></div>
+    <div class="method-chips"><code>Add</code><code>Insert</code><code>Remove</code><code>RemoveAt</code><code>Contains</code><code>Clear</code></div>
+  </div>}
+  {kind === 'remove' && <div class="remove-paths" aria-hidden="true">
+    <section class="unsafe"><b>Unsafe during foreach</b><code>foreach item → Remove(item)</code><span>Collection changes while enumerator is active</span><strong>InvalidOperationException</strong></section>
+    <section><b>Safe alternatives</b><code>Reverse for → RemoveAt(i)</code><code>RemoveAll(predicate)</code><code>Collect removals → apply after foreach</code><span>Choose the approach that matches your task.</span></section>
+  </div>}
+  {kind === 'errors' && <div class="error-types" aria-hidden="true">
+    <section><b>Compile-time</b><span>Source → compiler</span><strong>Build stops</strong></section>
+    <section><b>Runtime exception</b><span>Build succeeds → code runs</span><strong>Execution throws</strong></section>
+    <section><b>Logic error</b><span>Build succeeds → code runs</span><strong>Wrong result</strong></section>
+  </div>}
+  {kind === 'stepping' && <div class="step-actions" aria-hidden="true">
+    <section><b>Breakpoint</b><span>Pause before line</span></section><section><b>Continue</b><span>Run to next stop</span></section><section><b>Step Over · F10</b><span>Run call as one step</span></section><section><b>Step Into · F11</b><span>Enter called method</span></section><section><b>Step Out · Shift+F11</b><span>Finish current method</span></section>
+  </div>}
+  {kind === 'stack' && <div class="call-stack" aria-hidden="true"><span>Main()</span><b>calls ↓</b><span>UpdateScore()</span><b>calls ↓</b><strong>CalculateBonus() · paused here</strong></div>}
+  {kind === 'logging' && <div class="log-flow" aria-hidden="true">{['Unexpected result', 'Log checkpoint + values', 'Compare with expected', 'Narrow to one step', 'Fix and retest'].map((label, i) => <span><small>{i + 1}</small>{label}</span>)}</div>}
+</figure>
+<style>
+  .collections-debug-visual { margin: 14px 0 18px; padding: clamp(14px, 2vw, 20px); border: 1px solid var(--border); border-radius: 12px; background: var(--bg-soft); color: var(--text); }
+  .collections-debug-visual figcaption { margin: 0 0 13px; font-size: .92rem; font-weight: 750; }
+  .collections-debug-visual b { font-size: .8rem; }
+  .collections-debug-visual code { font: 600 .76rem/1.45 var(--font-mono); overflow-wrap: anywhere; }
+  .array-examples { display: grid; gap: 8px; }
+  .array-row { display: grid; grid-template-columns: 48px minmax(120px, 1fr) repeat(4, minmax(45px, 65px)); gap: 7px; align-items: center; }
+  .array-row > span, .jagged > span { display: grid; place-items: center; min-height: 42px; padding: 5px; border: 1px solid var(--border); border-radius: 7px; background: var(--bg-elev); font-weight: 700; }
+  .array-row small, .jagged small { color: var(--accent); font: 600 .65rem/1.3 var(--font-mono); }
+  .array-row code, .jagged code { color: var(--text-muted); }
+  .jagged { display: grid; grid-template-columns: 48px minmax(120px, 1fr) 1fr 1fr 1fr; gap: 7px; align-items: center; }
+  .jagged > span { display: flex; justify-content: flex-start; gap: 5px; }
+  .jagged i { display: grid; place-items: center; min-width: 24px; height: 25px; border-radius: 5px; background: color-mix(in srgb, var(--accent) 14%, transparent); font: 700 .72rem var(--font-mono); font-style: normal; }
+  .list-model { display: grid; grid-template-columns: 1.2fr .9fr; gap: 12px; }
+  .list-items, .capacity { display: grid; gap: 6px; padding: 11px; border: 1px solid var(--border); border-radius: 9px; background: var(--bg-elev); }
+  .list-items span, .capacity span { display: flex; justify-content: space-between; padding: 5px 7px; border-radius: 5px; background: var(--bg-soft); font-size: .8rem; }
+  .list-items small { color: var(--accent); font-family: var(--font-mono); }
+  .list-items em { color: var(--text-muted); font-size: .75rem; font-style: normal; }
+  .capacity small { color: var(--text-muted); font-size: .76rem; line-height: 1.4; }
+  .method-chips { grid-column: 1 / -1; display: flex; flex-wrap: wrap; gap: 7px; }
+  .method-chips code { padding: 5px 8px; border: 1px solid var(--border); border-radius: 6px; background: var(--bg-elev); color: var(--accent); }
+  .remove-paths, .error-types { display: grid; grid-template-columns: repeat(2, minmax(0,1fr)); gap: 10px; }
+  .remove-paths section, .error-types section, .step-actions section { display: grid; gap: 7px; align-content: start; padding: 11px; border: 1px solid var(--border); border-radius: 9px; background: var(--bg-elev); }
+  .remove-paths .unsafe { border-color: color-mix(in srgb, #e58b67 55%, var(--border)); }
+  .remove-paths span, .error-types span, .error-types strong, .step-actions span { font-size: .76rem; line-height: 1.4; }
+  .remove-paths strong { color: #d77958; font-size: .77rem; }
+  .error-types { grid-template-columns: repeat(3, minmax(0,1fr)); }
+  .error-types strong { color: var(--accent); }
+  .step-actions { display: grid; grid-template-columns: repeat(5,minmax(0,1fr)); gap: 8px; }
+  .call-stack { display: grid; justify-items: center; gap: 6px; }
+  .call-stack span, .call-stack strong { width: min(100%, 430px); padding: 9px; border: 1px solid var(--border); border-radius: 7px; background: var(--bg-elev); text-align: center; font: 650 .82rem/1.4 var(--font-mono); }
+  .call-stack strong { border-color: color-mix(in srgb, var(--accent) 45%, var(--border)); color: var(--accent); }
+  .call-stack b { color: var(--text-muted); }
+  .log-flow { display: grid; grid-template-columns: repeat(5,minmax(0,1fr)); gap: 18px; }
+  .log-flow span { position: relative; display: flex; align-items: flex-start; gap: 7px; min-width: 0; padding: 9px; border: 1px solid var(--border); border-radius: 8px; background: var(--bg-elev); font-size: .75rem; line-height: 1.4; }
+  .log-flow span:not(:last-child)::after { content: '→'; position: absolute; left: calc(100% + 4px); top: 50%; color: var(--accent); transform: translateY(-50%); font-weight: 800; }
+  .log-flow small { color: var(--accent); font-weight: 800; }
+  @media (max-width: 720px) { .array-row { grid-template-columns: 42px minmax(85px,1fr) repeat(4,minmax(32px,1fr)); gap: 4px; } .array-row code, .jagged code { font-size: .64rem; } .jagged { grid-template-columns: 42px minmax(85px,1fr) 1fr 1fr 1fr; gap: 4px; } .jagged > span { flex-wrap: wrap; } .list-model, .remove-paths, .error-types { grid-template-columns: 1fr; } .step-actions { grid-template-columns: repeat(2,minmax(0,1fr)); } .log-flow { grid-template-columns: 1fr; gap: 9px; } .log-flow span:not(:last-child)::after { content: '↓'; left: 50%; top: calc(100% - 3px); transform: translateX(-50%); z-index: 1; } }
+</style>

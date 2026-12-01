@@ -1,0 +1,188 @@
+---
+topic: stage-05-maths/dot
+minutes: 35
+description: Read angles, test a field of view, and find how much one vector points along another.
+level: beginner
+---
+
+import Subtopic from '../../../components/Subtopic.astro';
+import Def from '../../../components/lesson/Def.astro';
+import Points from '../../../components/lesson/Points.astro';
+import Formula from '../../../components/lesson/Formula.astro';
+import Exercise from '../../../components/Exercise.astro';
+import Quiz from '../../../components/Quiz.astro';
+import Question from '../../../components/Question.astro';
+import Mistake from '../../../components/Mistake.astro';
+import Code from '../../../components/lesson/Code.astro';
+import MathOpFigure from '../../../components/lesson/MathOpFigure.astro';
+import MathVectorLab from '../../../components/lesson/MathVectorLab.astro';
+
+<Subtopic id="stage-05-maths/dot/facing">
+
+<Def>The **dot product** measures how much two vectors point in the same direction. It is a number, not a vector.</Def>
+
+<Points>
+
+- Positive means the angle between nonzero vectors is less than 90°.
+- Zero means they are perpendicular.
+- Negative means their angle is greater than 90°.
+- For an angle comparison, normalize both vectors first. Otherwise their lengths also change the result.
+
+</Points>
+
+<Formula expr="A · B = AxBx + AyBy + AzBz = |A||B| cos θ" symbols={[
+  { s: 'A, B', d: 'the two vectors' },
+  { s: 'θ', d: 'the angle between them' },
+  { s: '|A|, |B|', d: 'their lengths' },
+]} />
+
+For example, `(0, 0, 1) · (0.6, 0, 0.8) = 0.8`. Both vectors have length 1, so `cos θ = 0.8` and the angle is about 36.9°. The positive result says the target points generally forward.
+
+<MathOpFigure kind="dot" />
+
+<MathVectorLab kind="facing" title="Is the target in front?" />
+
+### Unity application
+
+To test whether a target is generally in front, use the direction **from the player to the target**, then compare it with the player's forward direction. Unity's [`Vector3.Dot`](https://docs.unity.com/en-us/engine/6000.3/script-reference/unityengine/vector3/dot) returns their dot product; normalize the target direction when the value should describe only angle.
+
+<Code kind="unity" title="FieldOfView.cs">
+
+```csharp
+using UnityEngine;
+
+public class FieldOfView : MonoBehaviour
+{
+    [SerializeField] private Transform target;
+    [SerializeField, Range(0f, 180f)] private float viewAngle = 60f;
+
+    private bool CanSee()
+    {
+        if (target == null) return false;
+
+        Vector3 toTarget = (target.position - transform.position).normalized;
+        float threshold = Mathf.Cos(viewAngle * 0.5f * Mathf.Deg2Rad);
+        return Vector3.Dot(transform.forward, toTarget) >= threshold;
+    }
+
+    private void Update()
+    {
+        Debug.Log(CanSee() ? "Target in view" : "Target out of view");
+    }
+}
+```
+
+</Code>
+
+`transform.forward` is already unit length, so normalising `toTarget` is enough to make the dot product equal the cosine of the angle between them. Comparing against `Mathf.Cos` of the half-angle turns the whole cone test into one multiply-and-compare.
+
+<Mistake n={1} title="Comparing an unnormalised dot product against an angle">
+<div slot="wrong">
+
+```csharp
+Vector3 to = target - myPos;
+float d = Vector3.Dot(fwd, to);
+if (d > 0.5f) { }
+```
+
+</div>
+<div slot="right">
+
+```csharp
+Vector3 to = target - myPos;
+to = to.normalized;
+float d = Vector3.Dot(fwd, to);
+if (d > 0.5f) { }
+```
+
+</div>
+With an unnormalised input the result scales with distance, so a target directly ahead fails the test when it is close and a target far off to the side passes it. Only normalised inputs give a dot product that equals the cosine of the angle.
+</Mistake>
+
+<Exercise n={1} tier="warmup" title="Classify the direction">
+Use the diagram at 60°, 90°, and 120°. Record the dot product sign and classify each target as in front, side-on, or behind.
+  <div slot="hints">For unit directions, the dot product is `cos θ`.</div>
+  <div slot="solution">At 60° it is positive and the target is in front; at 90° it is zero and side-on; at 120° it is negative and behind.</div>
+</Exercise>
+
+<Quiz>
+  <Question n={1} q="Two unit vectors have a dot product of 0. Which statement is true?" options={['They are perpendicular','They point in opposite directions','They have the same direction']} answer={0}>For unit vectors, a zero dot product means their angle is 90°.</Question>
+</Quiz>
+
+</Subtopic>
+
+<Subtopic id="stage-05-maths/dot/fov">
+
+<Def>A **field-of-view test** checks whether a target direction falls inside a viewing cone. Check distance separately to get a finite detection range.</Def>
+
+<Points>
+
+- `F` is the unit forward direction; `D` is the unit direction from observer to target.
+- `α` is the cone's full FOV, so the threshold uses the half-angle `α / 2`.
+- The target is inside the angular boundary when `F · D ≥ cos(α / 2)`.
+- The angle test does not tell you whether a wall blocks the target.
+
+</Points>
+
+<Formula expr="F · D ≥ cos(α / 2)  and  distance ≤ range" symbols={[
+  { s: 'F', d: 'normalized observer forward direction' },
+  { s: 'D', d: 'normalized direction to the target' },
+  { s: 'α', d: 'full field-of-view angle' },
+]} />
+
+**Example:** with a 90° FOV, the half-angle is 45° and the dot threshold is about `0.707`. A target 30° off-center passes the angle test; one 50° off-center does not. Both still need to pass the distance test.
+
+<MathVectorLab kind="fov" title="Test a target against a view cone" />
+
+The diagram checks angle and distance independently. It does not include obstacle or line-of-sight checks. In code, `Mathf.Cos` takes radians, so convert a degree half-angle with `Mathf.Deg2Rad` before calculating a cosine threshold.
+
+### Common mistake
+
+Passing the dot threshold means only that the target lies within the cone. A wall can still block it; use a separate ray or visibility check when obstacles matter.
+
+<Exercise n={2} tier="apply" title="Tune a guard's vision">
+Set the FOV to 90° and range to 4. Put the target at 30° and distance 3, then at 50°, then at distance 4.5. Note which independent condition fails in each case.
+  <div slot="solution">The first target passes both. At 50° it fails the cone test. At 30° and distance 4.5 it passes the cone but fails range.</div>
+</Exercise>
+
+<Quiz>
+  <Question n={1} q="Why compare against cos(FOV / 2) instead of cos(FOV)?" options={['The FOV value describes the whole cone, but the test compares a direction to its centerline','The target distance must be halved','Cosine only works for angles under 45°']} answer={0}>The angle between forward and a cone edge is half of the cone's full angle.</Question>
+</Quiz>
+
+</Subtopic>
+
+<Subtopic id="stage-05-maths/dot/projection">
+
+<Def>The **projection of A onto B** is the part of A that lies along B's direction.</Def>
+
+<Points>
+
+- The vector projection keeps both direction and signed length.
+- The scalar projection is a signed number: the length of the component along B.
+- A negative value means A points partly against B.
+- The zero vector cannot provide a projection direction.
+
+</Points>
+
+<Formula expr="projB A = ((A · B) / (B · B)) B" symbols={[
+  { s: 'A', d: 'the vector being projected' },
+  { s: 'B', d: 'the direction we project onto' },
+  { s: 'B · B', d: 'squared length; must be nonzero' },
+]} />
+
+The **scalar projection** is `(A · B) / |B|`. If `B` is a unit vector, vector projection simplifies to `(A · B)B`. For `A = (3, 2)` and `B = (1, 0)`, the vector projection is `(3, 0)` and the perpendicular remainder is `(0, 2)`.
+
+<MathVectorLab kind="projection" title="Separate along-direction and sideways parts" />
+
+Unity's [`Vector3.Project`](https://docs.unity.com/en-us/engine/6000.3/script-reference/unityengine/vector3/project) performs this vector projection. It returns zero when the direction is nearly zero; in a manual calculation, do not divide by `B · B` when it is zero.
+
+<Exercise n={3} tier="apply" title="Find the component along a line">
+Set `A = (3, 2)` and `B = (1, 0)`. Then change `B` to `(-1, 0)`. Compare the projected vector and scalar projection.
+  <div slot="solution">For `(1, 0)`, the vector projection is `(3, 0)` and scalar projection is `3`. For `(-1, 0)`, the vector projection is still `(3, 0)` as a point on the same line, while the scalar relative to B is `-3`.</div>
+</Exercise>
+
+<Quiz>
+  <Question n={1} q="What does a negative scalar projection tell you?" options={['A points partly opposite the chosen direction B','A and B are perpendicular','The projected vector must be zero']} answer={0}>The sign carries directional information: a negative component points against B.</Question>
+</Quiz>
+
+</Subtopic>

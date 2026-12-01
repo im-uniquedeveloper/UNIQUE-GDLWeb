@@ -1,0 +1,181 @@
+---
+type Kind = 'deg-rad' | 'atan2' | 'angle' | 'sincos' | 'lerp' | 'move' | 'smooth' | 'exp' | 'curve';
+interface Props { kind: Kind; title: string }
+const { kind, title } = Astro.props;
+const uid = `motion-${kind}`;
+---
+
+<section class="motion-lab" data-motion-lab={kind} aria-label={title}>
+  <header class="motion-head"><div><span>Interactive math diagram</span><h3>{title}</h3></div><button type="button" data-reset>Reset</button></header>
+  <p class="motion-note">A browser-based math model. It illustrates the calculation; it does not move objects in a Unity scene.</p>
+
+  {kind === 'deg-rad' && <>
+    <svg viewBox="0 0 420 250" role="img" aria-label="A rotating ray on a circle with angle marked in degrees and radians">
+      <defs><marker id={`${uid}-arrow`} markerWidth="8" markerHeight="8" refX="6" refY="3" orient="auto"><path d="M0,0 L0,6 L7,3 z" class="arrow"/></marker></defs>
+      <circle cx="210" cy="125" r="82" class="ring"/><line x1="100" y1="125" x2="320" y2="125" class="axis"/><line x1="210" y1="225" x2="210" y2="25" class="axis"/><path data-arc class="arc"/><line data-ray x1="210" y1="125" x2="292" y2="125" class="ray" marker-end={`url(#${uid}-arrow)`}/><circle cx="210" cy="125" r="4" class="origin"/><text x="325" y="130" class="axis-label">0° / 0 rad</text><text data-angle-label x="220" y="47" class="label">0°</text>
+    </svg>
+    <div class="motion-controls"><label>Angle <output data-out="angle">60°</output><input data-in="angle" type="range" min="-360" max="720" step="1" value="60" /></label></div>
+    <p class="motion-readout" data-readout aria-live="polite"></p>
+  </>}
+
+  {kind === 'atan2' && <>
+    <svg viewBox="0 0 420 280" role="img" aria-label="A target around an origin, with a direction ray and angle measured from positive X">
+      <defs><marker id={`${uid}-arrow`} markerWidth="8" markerHeight="8" refX="6" refY="3" orient="auto"><path d="M0,0 L0,6 L7,3 z" class="arrow"/></marker></defs>
+      <line x1="35" y1="140" x2="385" y2="140" class="axis"/><line x1="210" y1="260" x2="210" y2="20" class="axis"/><circle cx="210" cy="140" r="5" class="origin"/><text x="365" y="132" class="axis-label">+X</text><text x="218" y="32" class="axis-label">+Y</text>
+      <line data-vector x1="210" y1="140" x2="285" y2="90" class="ray" marker-end={`url(#${uid}-arrow)`}/><circle data-target cx="285" cy="90" r="9" class="target" tabindex="0" role="slider" aria-label="Draggable target; use arrow keys to move"/><text data-angle-label x="220" y="56" class="label">45°</text>
+    </svg>
+    <div class="motion-controls two"><label>Target X <output data-out="x">3</output><input data-in="x" type="range" min="-4" max="4" step="0.1" value="3" /></label><label>Target Y <output data-out="y">2</output><input data-in="y" type="range" min="-3" max="3" step="0.1" value="2" /></label></div>
+    <p class="motion-readout" data-readout aria-live="polite"></p>
+  </>}
+
+  {kind === 'angle' && <>
+    <svg viewBox="0 0 420 255" role="img" aria-label="Two vectors from a common origin with an unsigned and signed angle arc">
+      <defs><marker id={`${uid}-arrow`} markerWidth="8" markerHeight="8" refX="6" refY="3" orient="auto"><path d="M0,0 L0,6 L7,3 z" class="arrow"/></marker></defs>
+      <line x1="55" y1="160" x2="370" y2="160" class="axis"/><line x1="210" y1="235" x2="210" y2="25" class="axis"/><line x1="210" y1="160" x2="340" y2="160" class="ray" marker-end={`url(#${uid}-arrow)`}/><line data-to x1="210" y1="160" x2="302" y2="68" class="other-ray" marker-end={`url(#${uid}-arrow)`}/><path data-arc class="arc"/><circle cx="210" cy="160" r="4" class="origin"/><text x="345" y="151" class="label">From</text><text data-to-label x="294" y="62" class="label">To</text>
+    </svg>
+    <div class="motion-controls"><label>Direction of second vector <output data-out="angle">45°</output><input data-in="angle" type="range" min="-180" max="180" step="1" value="45" /></label></div>
+    <p class="motion-readout" data-readout aria-live="polite"></p>
+  </>}
+
+  {kind === 'sincos' && <>
+    <svg viewBox="0 0 420 320" role="img" aria-label="Unit circle and sine and cosine curves marked at the selected angle">
+      <circle cx="112" cy="100" r="62" class="ring"/><line x1="38" y1="100" x2="186" y2="100" class="axis"/><line x1="112" y1="176" x2="112" y2="24" class="axis"/><line data-circle-ray x1="112" y1="100" x2="174" y2="100" class="ray"/><circle data-circle-dot cx="174" cy="100" r="5" class="target"/><text x="40" y="196" class="axis-label">cos θ = x, sin θ = y</text>
+      <line x1="38" y1="255" x2="388" y2="255" class="axis"/><line x1="38" y1="205" x2="38" y2="300" class="axis"/><path data-sin class="curve-sin"/><path data-cos class="curve-cos"/><line data-phase x1="38" y1="205" x2="38" y2="300" class="phase"/><circle data-sin-dot r="4" class="target"/><circle data-cos-dot r="4" class="ray-dot"/><text x="333" y="222" class="label">sin</text><text x="333" y="291" class="label">cos</text><text x="38" y="315" class="axis-label">0°</text><text x="376" y="315" class="axis-label">360°</text>
+    </svg>
+    <div class="motion-controls"><label>Angle <output data-out="angle">45°</output><input data-in="angle" type="range" min="0" max="360" step="1" value="45" /></label></div>
+    <div class="motion-actions"><button type="button" data-play>Play rotation</button></div>
+    <p class="motion-readout" data-readout aria-live="polite"></p>
+  </>}
+
+  {kind === 'lerp' && <>
+    <svg viewBox="0 0 420 170" role="img" aria-label="Number line showing endpoints, the interpolated value, and a movable factor">
+      <line x1="45" y1="85" x2="375" y2="85" class="axis thick"/><circle data-a-dot cx="55" cy="85" r="7" class="ray-dot"/><circle data-b-dot cx="365" cy="85" r="7" class="target"/><circle data-value-dot cx="210" cy="85" r="9" class="origin"/><text data-a-label x="48" y="120" class="label">A</text><text data-b-label x="355" y="120" class="label">B</text><text data-value-label x="195" y="55" class="label">Lerp</text>
+    </svg>
+    <div class="motion-controls three"><label>Start A <output data-out="a">2</output><input data-in="a" type="range" min="-5" max="5" step="0.5" value="2" /></label><label>End B <output data-out="b">8</output><input data-in="b" type="range" min="-5" max="5" step="0.5" value="8" /></label><label>Factor t <output data-out="t">0.5</output><input data-in="t" type="range" min="-0.25" max="1.25" step="0.01" value="0.5" /></label><label>Value x <output data-out="x">5</output><input data-in="x" type="range" min="-5" max="10" step="0.5" value="5" /></label></div>
+    <p class="motion-readout" data-readout aria-live="polite"></p>
+  </>}
+
+  {kind === 'move' && <>
+    <svg viewBox="0 0 420 180" role="img" aria-label="Two number lines compare constant-step MoveTowards and proportional Lerp values over repeated calls">
+      <line x1="35" y1="55" x2="385" y2="55" class="axis thick"/><line x1="35" y1="125" x2="385" y2="125" class="axis thick"/><circle data-move-dot cx="35" cy="55" r="8" class="ray-dot"/><circle data-lerp-dot cx="35" cy="125" r="8" class="target"/><text x="38" y="32" class="label">MoveTowards</text><text x="38" y="157" class="label">Lerp</text><text x="350" y="42" class="axis-label">target</text>
+    </svg>
+    <div class="motion-controls two"><label>MoveTowards max step <output data-out="step">1</output><input data-in="step" type="range" min="0.2" max="2" step="0.1" value="1" /></label><label>Lerp fraction per call <output data-out="factor">0.2</output><input data-in="factor" type="range" min="0.05" max="0.6" step="0.01" value="0.2" /></label></div>
+    <div class="motion-actions"><button type="button" data-step>Step once</button><button type="button" data-play>Play</button></div><p class="motion-readout" data-readout aria-live="polite"></p>
+  </>}
+
+  {kind === 'smooth' && <>
+    <svg viewBox="0 0 420 165" role="img" aria-label="A position marker moves toward a target while smooth time changes the response curve">
+      <line x1="35" y1="90" x2="385" y2="90" class="axis thick"/><circle cx="35" cy="90" r="7" class="ray-dot"/><circle cx="385" cy="90" r="8" class="target"/><circle data-position cx="35" cy="90" r="9" class="origin"/><path data-trail class="curve-sin"/><text x="26" y="125" class="axis-label">start</text><text x="356" y="125" class="axis-label">target</text>
+    </svg>
+    <div class="motion-controls three"><label>Target <output data-out="target">10</output><input data-in="target" type="range" min="4" max="10" step="0.5" value="10" /></label><label>Smooth time <output data-out="smooth">0.5 s</output><input data-in="smooth" type="range" min="0.15" max="1.5" step="0.05" value="0.5" /></label><label>Elapsed time <output data-out="elapsed">0.5 s</output><input data-in="elapsed" type="range" min="0" max="2" step="0.01" value="0.5" /></label></div>
+    <div class="motion-actions"><button type="button" data-play>Play</button></div><p class="motion-readout" data-readout aria-live="polite"></p>
+  </>}
+
+  {kind === 'exp' && <>
+    <svg viewBox="0 0 420 205" role="img" aria-label="Three progress bars compare exponential smoothing at 30, 60, and 120 frames per second">
+      <g class="fps-row" data-fps="30"><text x="20" y="48" class="label">30 FPS</text><rect x="95" y="30" width="280" height="22" rx="11" class="track"/><rect data-bar x="95" y="30" width="0" height="22" rx="11" class="bar"/><text data-value x="380" y="48" class="axis-label">0</text></g>
+      <g class="fps-row" data-fps="60"><text x="20" y="103" class="label">60 FPS</text><rect x="95" y="85" width="280" height="22" rx="11" class="track"/><rect data-bar x="95" y="85" width="0" height="22" rx="11" class="bar"/><text data-value x="380" y="103" class="axis-label">0</text></g>
+      <g class="fps-row" data-fps="120"><text x="20" y="158" class="label">120 FPS</text><rect x="95" y="140" width="280" height="22" rx="11" class="track"/><rect data-bar x="95" y="140" width="0" height="22" rx="11" class="bar"/><text data-value x="380" y="158" class="axis-label">0</text></g>
+    </svg>
+    <div class="motion-controls two"><label>Response rate k <output data-out="rate">4</output><input data-in="rate" type="range" min="1" max="10" step="0.1" value="4" /></label><label>Elapsed seconds <output data-out="elapsed">1.0 s</output><input data-in="elapsed" type="range" min="0.1" max="2" step="0.1" value="1" /></label></div>
+    <p class="motion-readout" data-readout aria-live="polite"></p>
+  </>}
+
+  {kind === 'curve' && <>
+    <svg viewBox="0 0 420 235" role="img" aria-label="A selectable easing curve with a point showing current time and progress">
+      <line x1="60" y1="190" x2="370" y2="190" class="axis"/><line x1="60" y1="190" x2="60" y2="25" class="axis"/><path data-curve class="curve-sin"/><line data-marker x1="60" y1="190" x2="60" y2="190" class="phase"/><circle data-dot cx="60" cy="190" r="7" class="target"/><text x="50" y="212" class="axis-label">0</text><text x="365" y="212" class="axis-label">1</text><text x="28" y="32" class="axis-label">1</text><text x="70" y="38" class="label">progress</text>
+    </svg>
+    <div class="motion-controls two"><label>Curve preset <select data-in="preset"><option value="linear">Linear</option><option value="in">Ease in</option><option value="out">Ease out</option><option value="inout">Ease in-out</option></select></label><label>Time t <output data-out="t">0.5</output><input data-in="t" type="range" min="0" max="1" step="0.01" value="0.5" /></label></div>
+    <p class="motion-readout" data-readout aria-live="polite"></p>
+  </>}
+</section>
+
+<script>
+  const clamp01 = (v: number) => Math.min(1, Math.max(0, v));
+  const fmt = (v: number, d = 2) => Number.isFinite(v) ? (Math.abs(v) < 1e-9 ? 0 : v).toFixed(d) : 'undefined';
+  const rad = (d: number) => d * Math.PI / 180;
+
+  document.querySelectorAll<HTMLElement>('[data-motion-lab]').forEach((root) => {
+    const kind = root.dataset.motionLab!;
+    const q = <T extends Element>(sel: string) => root.querySelector<T>(sel)!;
+    const val = (key: string) => Number(q<HTMLInputElement>(`[data-in="${key}"]`).value);
+    const out = (key: string, text: string) => { const el = root.querySelector<HTMLOutputElement>(`[data-out="${key}"]`); if (el) el.textContent = text; };
+    const line = (el: SVGLineElement, x1: number, y1: number, x2: number, y2: number) => { el.setAttribute('x1', String(x1)); el.setAttribute('y1', String(y1)); el.setAttribute('x2', String(x2)); el.setAttribute('y2', String(y2)); };
+    let calls = 0, timer = 0;
+    const stop = () => { if (timer) window.clearInterval(timer); timer = 0; const b = root.querySelector<HTMLButtonElement>('[data-play]'); if (b) b.textContent = 'Play'; };
+    const redraw = () => {
+      if (kind === 'deg-rad') {
+        const a = val('angle'), t = rad(a), x = 210 + 82 * Math.cos(t), y = 125 - 82 * Math.sin(t);
+        out('angle', `${fmt(a,0)}°`); line(q('[data-ray]'),210,125,x,y);
+        const sweep = ((a % 360) + 360) % 360, large = sweep > 180 ? 1 : 0;
+        q<SVGPathElement>('[data-arc]').setAttribute('d', `M 250 125 A 40 40 0 ${large} 0 ${210 + 40*Math.cos(t)} ${125 - 40*Math.sin(t)}`);
+        q<SVGTextElement>('[data-angle-label]').textContent = `${fmt(a,0)}°`;
+        q<HTMLElement>('[data-readout]').textContent = `${fmt(a,0)}° = ${fmt(rad(a))} rad. One full turn is 360° = 2π rad ≈ 6.283 rad.`;
+      } else if (kind === 'atan2') {
+        const x = val('x'), y = val('y'), dist = Math.hypot(x,y), angle = Math.atan2(y,x), deg = angle * 180 / Math.PI;
+        out('x',fmt(x,1)); out('y',fmt(y,1));
+        const px=210+x*38, py=140-y*38; line(q('[data-vector]'),210,140,px,py); q<SVGCircleElement>('[data-target]').setAttribute('cx',String(px)); q<SVGCircleElement>('[data-target]').setAttribute('cy',String(py));
+        q<SVGTextElement>('[data-angle-label]').textContent = `${fmt(deg,1)}°`; q<SVGTextElement>('[data-angle-label]').setAttribute('x',String(Math.min(335,px+8))); q<SVGTextElement>('[data-angle-label]').setAttribute('y',String(Math.max(44,py-12)));
+        q<SVGCircleElement>('[data-target]').setAttribute('aria-valuetext',`Target coordinates ${fmt(x,1)}, ${fmt(y,1)}`);q<SVGCircleElement>('[data-target]').setAttribute('aria-valuenow',fmt(deg,1));q<SVGCircleElement>('[data-target]').setAttribute('aria-valuemin','-180');q<SVGCircleElement>('[data-target]').setAttribute('aria-valuemax','180');
+        q<HTMLElement>('[data-readout]').textContent = dist < 1e-9 ? 'The target is at the origin: its direction and aim angle are undefined.' : `Direction = (${fmt(x,1)}, ${fmt(y,1)}) · distance = ${fmt(dist)} · atan2(y, x) = ${fmt(angle)} rad = ${fmt(deg,1)}°. Range: −180° to 180°.`;
+      } else if (kind === 'angle') {
+        const deg=val('angle'), a=rad(deg), unsigned=Math.abs(deg), ox=210, oy=160, len=130, x=ox+len*Math.cos(a),y=oy-len*Math.sin(a), sweep=((deg%360)+360)%360, large=sweep>180?1:0, sweepFlag=deg>=0?0:1;
+        out('angle',`${fmt(deg,0)}°`); line(q('[data-to]'),ox,oy,x,y); q<SVGPathElement>('[data-arc]').setAttribute('d',`M ${ox+48} ${oy} A 48 48 0 ${large} ${sweepFlag} ${ox+48*Math.cos(a)} ${oy-48*Math.sin(a)}`); q<SVGTextElement>('[data-to-label]').setAttribute('x',String(Math.min(340,x+5))); q<SVGTextElement>('[data-to-label]').setAttribute('y',String(Math.max(40,y-5)));
+        q<HTMLElement>('[data-readout]').textContent=`Vector3.Angle-style magnitude: ${fmt(Math.min(180,unsigned),0)}°. Signed angle about +Z in this XY diagram: ${fmt(deg,0)}° (positive counterclockwise). The axis chooses the plane/sign; these methods compare directions, not positions.`;
+      } else if (kind === 'sincos') {
+        const deg=val('angle'), t=rad(deg), c=Math.cos(t), s=Math.sin(t), cx=112+62*c, cy=100-62*s;
+        out('angle',`${fmt(deg,0)}°`); line(q('[data-circle-ray]'),112,100,cx,cy); q<SVGCircleElement>('[data-circle-dot]').setAttribute('cx',String(cx)); q<SVGCircleElement>('[data-circle-dot]').setAttribute('cy',String(cy));
+        const px=38+350*deg/360, pyS=255-42*s, pyC=255-42*c;
+        const wave=(fn:(x:number)=>number)=>{let d=''; for(let i=0;i<=72;i++){const a=2*Math.PI*i/72,x=38+350*i/72,y=255-42*fn(a); d+=`${i?' L':'M'} ${x} ${y}`;}return d;};
+        q<SVGPathElement>('[data-sin]').setAttribute('d',wave(Math.sin)); q<SVGPathElement>('[data-cos]').setAttribute('d',wave(Math.cos)); line(q('[data-phase]'),px,205,px,300);
+        const sd=q<SVGCircleElement>('[data-sin-dot]');sd.setAttribute('cx',String(px));sd.setAttribute('cy',String(pyS));const cd=q<SVGCircleElement>('[data-cos-dot]');cd.setAttribute('cx',String(px));cd.setAttribute('cy',String(pyC));
+        q<HTMLElement>('[data-readout]').textContent=`At ${fmt(deg,0)}° = ${fmt(t)} rad: cos θ = x = ${fmt(c)}, sin θ = y = ${fmt(s)} on the unit circle. Oscillation repeats every 360° (2π rad).`;
+      } else if (kind === 'lerp') {
+        const a=val('a'),b=val('b'),t=val('t'),x=val('x'),ct=clamp01(t),v=a+(b-a)*ct, inv=Math.abs(b-a)<1e-9?0:clamp01((x-a)/(b-a)), remap=100*inv;
+        out('a',fmt(a,1));out('b',fmt(b,1));out('t',fmt(t,2));out('x',fmt(x,1));
+        const map=(n:number)=>55+(n+5)/15*310;
+        q<SVGCircleElement>('[data-a-dot]').setAttribute('cx',String(map(a)));q<SVGCircleElement>('[data-b-dot]').setAttribute('cx',String(map(b)));q<SVGCircleElement>('[data-value-dot]').setAttribute('cx',String(map(v)));q<SVGTextElement>('[data-a-label]').setAttribute('x',String(map(a)-5));q<SVGTextElement>('[data-b-label]').setAttribute('x',String(map(b)-5));q<SVGTextElement>('[data-value-label]').setAttribute('x',String(map(v)-20));
+        q<HTMLElement>('[data-readout]').textContent=`Mathf.Lerp(A, B, t) clamps t to [0,1]: ${fmt(a)} → ${fmt(b)} at t=${fmt(t,2)} gives ${fmt(v)}. InverseLerp(A, B, x=${fmt(x,1)}) = ${fmt(inv)}; remap to [0,100] = ${fmt(remap)}. Reverse endpoints work; if A = B, Unity returns t = 0 because the source range has no width.`;
+      } else if (kind === 'move') {
+        const step=val('step'),factor=val('factor'),move=Math.min(10,calls*step),lerp=10*(1-Math.pow(1-factor,calls));out('step',fmt(step,1));out('factor',fmt(factor,2));
+        q<SVGCircleElement>('[data-move-dot]').setAttribute('cx',String(35+350*move/10));q<SVGCircleElement>('[data-lerp-dot]').setAttribute('cx',String(35+350*lerp/10));q<HTMLElement>('[data-readout]').textContent=`${calls} call${calls===1?'':'s'}: MoveTowards = ${fmt(move)} (fixed step, stops at target); repeated Lerp = ${fmt(lerp)} (fixed fraction, progressively smaller steps). They use different parameter meanings.`;
+      } else if (kind === 'smooth') {
+        const target=val('target'),smooth=Math.max(.0001,val('smooth')),elapsed=val('elapsed');let current=0,velocity=0;const dt=1/120;
+        for(let time=0;time+1e-9<elapsed;time+=dt){const step=Math.min(dt,elapsed-time),omega=2/smooth,x=omega*step,exp=1/(1+x+.48*x*x+.235*x*x*x),previous=current,change=current-target,temp=(velocity+omega*change)*step;velocity=(velocity-omega*temp)*exp;const next=target+(change+temp)*exp;if((target-previous>0)!==(target-next>0)){current=target;velocity=0;}else current=next;}
+        out('target',fmt(target,1));out('smooth',`${fmt(smooth,2)} s`);out('elapsed',`${fmt(elapsed,2)} s`);
+        const px=35+350*current/10; q<SVGCircleElement>('[data-position]').setAttribute('cx',String(px));
+        let path='';for(let i=0;i<=40;i++){let c=0,v=0;const time=elapsed*i/40;for(let z=0;z<Math.floor(time/dt);z++){const x=2/smooth*dt,ex=1/(1+x+.48*x*x+.235*x*x*x),ch=c-target,tmp=(v+2/smooth*ch)*dt;v=(v-2/smooth*tmp)*ex;c=target+(ch+tmp)*ex;}const xx=35+350*c/10,yy=90-28*Math.sin(Math.PI*i/40);path+=`${i?' L':'M'} ${xx} ${yy}`;}q<SVGPathElement>('[data-trail]').setAttribute('d',path);
+        q<HTMLElement>('[data-readout]').textContent=`After ${fmt(elapsed,2)} s: position ${fmt(current)} of ${fmt(target)}, tracked velocity ${fmt(velocity)} units/s. Mathf.SmoothDamp updates this velocity by reference each call. smoothTime is approximate, not a deadline; Unity's method also guards against overshoot.`;
+      } else if (kind === 'exp') {
+        const k=val('rate'),elapsed=val('elapsed');out('rate',fmt(k,1));out('elapsed',`${fmt(elapsed,1)} s`);
+        const vals=[30,60,120].map(fps=>{const dt=1/fps,n=Math.round(elapsed*fps),t=1-Math.exp(-k*dt);let x=0;for(let i=0;i<n;i++)x+=(1-x)*t;const row=q<SVGGElement>(`[data-fps="${fps}"]`);row.querySelector<SVGRectElement>('[data-bar]')!.setAttribute('width',String(280*x));row.querySelector<SVGTextElement>('[data-value]')!.textContent=fmt(x*100,1)+'%';return x;});
+        q<HTMLElement>('[data-readout]').textContent=`t = 1 − e^(−kΔt). For equal elapsed time, 30/60/120 FPS reach ${vals.map(x=>fmt(x*100,1)+'%').join(' / ')} of the same target (small rounding differences only). Larger k responds faster.`;
+      } else if (kind === 'curve') {
+        const t=val('t'),preset=q<HTMLSelectElement>('[data-in="preset"]').value,fn=(x:number)=>preset==='in'?x*x:preset==='out'?1-(1-x)*(1-x):preset==='inout'?x*x*(3-2*x):x,eased=fn(t);out('t',fmt(t,2));
+        let d='';for(let i=0;i<=50;i++){const x=i/50,y=fn(x);d+=`${i?' L':'M'} ${60+310*x} ${190-165*y}`;}q<SVGPathElement>('[data-curve]').setAttribute('d',d);line(q('[data-marker]'),60+310*t,190,60+310*t,190-165*eased);const dot=q<SVGCircleElement>('[data-dot]');dot.setAttribute('cx',String(60+310*t));dot.setAttribute('cy',String(190-165*eased));
+        q<HTMLElement>('[data-readout]').textContent=`At normalized time t=${fmt(t,2)}, ${preset} curve outputs ${fmt(eased,2)}. An AnimationCurve maps its input time to an output value; a script or animation system must apply that value to a property.`;
+      }
+    };
+    root.querySelectorAll<HTMLInputElement>('input[type="range"]').forEach((el)=>el.addEventListener('input',()=>{if(kind==='move')calls=0;redraw();}));
+    root.querySelector<HTMLSelectElement>('select')?.addEventListener('change',redraw);
+    root.querySelector<HTMLButtonElement>('[data-reset]')?.addEventListener('click',()=>{stop();root.querySelectorAll<HTMLInputElement>('input[type="range"]').forEach(el=>el.value=el.defaultValue);const select=root.querySelector<HTMLSelectElement>('select');if(select)select.selectedIndex=0;calls=0;redraw();});
+    root.querySelector<HTMLButtonElement>('[data-step]')?.addEventListener('click',()=>{calls++;redraw();});
+    root.querySelector<HTMLButtonElement>('[data-play]')?.addEventListener('click',(event)=>{const button=event.currentTarget as HTMLButtonElement;if(timer){stop();return;}button.textContent='Pause';timer=window.setInterval(()=>{if(kind==='move'){calls++;if(calls*val('step')>=10&&10*(1-Math.pow(1-val('factor'),calls))>=9.95)stop();}else if(kind==='sincos'){const slider=q<HTMLInputElement>('[data-in="angle"]');slider.value=String((val('angle')+2)%361);}else{const slider=q<HTMLInputElement>('[data-in="elapsed"]');const next=Math.min(Number(slider.max),val('elapsed')+.02);slider.value=String(next);if(next>=Number(slider.max))stop();}redraw();},40);});
+    if(kind==='atan2'){
+      const svg=q<SVGSVGElement>('svg'),target=q<SVGCircleElement>('[data-target]');let drag=false;
+      const moveTo=(event:PointerEvent)=>{const pt=svg.createSVGPoint();pt.x=event.clientX;pt.y=event.clientY;const p=pt.matrixTransform(svg.getScreenCTM()!.inverse());const xi=q<HTMLInputElement>('[data-in="x"]'),yi=q<HTMLInputElement>('[data-in="y"]');xi.value=String(Math.max(-4,Math.min(4,(p.x-210)/38)));yi.value=String(Math.max(-3,Math.min(3,(140-p.y)/38)));redraw();};
+      target.addEventListener('pointerdown',e=>{drag=true;target.setPointerCapture(e.pointerId);});target.addEventListener('pointermove',e=>{if(drag)moveTo(e);});target.addEventListener('pointerup',()=>drag=false);target.addEventListener('keydown',e=>{const key=e as KeyboardEvent,xi=q<HTMLInputElement>('[data-in="x"]'),yi=q<HTMLInputElement>('[data-in="y"]');if(key.key==='ArrowLeft')xi.stepDown();else if(key.key==='ArrowRight')xi.stepUp();else if(key.key==='ArrowUp')yi.stepUp();else if(key.key==='ArrowDown')yi.stepDown();else return;key.preventDefault();redraw();});
+    }
+    redraw();
+  });
+</script>
+
+<style>
+  /* Hold the lab to the prose measure so it shares the text column's edges
+     instead of breaking out to the full content width. */
+  .motion-lab{border:1px solid var(--border);border-radius:14px;background:var(--surface);padding:1rem;margin:1rem auto;max-width:var(--measure);min-width:0;overflow:hidden}
+  .motion-head{display:flex;justify-content:space-between;align-items:center;gap:1rem}.motion-head span{font-size:.68rem;text-transform:uppercase;letter-spacing:.08em;color:var(--accent);font-weight:700}.motion-head h3{font-size:1rem;margin:.15rem 0 0}.motion-head button,.motion-actions button{border:1px solid var(--border);background:var(--surface-raised,var(--bg-soft));color:var(--text);border-radius:8px;padding:.4rem .7rem;font:inherit;cursor:pointer}.motion-note{font-size:.78rem;color:var(--text-muted);margin:.5rem 0}.motion-lab /* 420px is the authored viewBox width; anything larger upscales the drawing. */
+  svg{display:block;width:100%;max-width:420px;height:auto;margin:.35rem auto .6rem;background:var(--bg-soft);border-radius:10px}.motion-lab .ring{fill:none;stroke:var(--border-strong);stroke-width:1.5}.motion-lab .axis{stroke:var(--border-strong);stroke-width:1.2}.motion-lab .thick{stroke-width:4}.motion-lab .ray{stroke:var(--accent);stroke-width:3}.motion-lab .other-ray{stroke:var(--info);stroke-width:3}.motion-lab .arc,.motion-lab .curve-sin{fill:none;stroke:var(--accent);stroke-width:2.5}.motion-lab .curve-cos{fill:none;stroke:var(--info);stroke-width:2.5}.motion-lab .phase{stroke:var(--warn);stroke-dasharray:4 4;stroke-width:1.5}.motion-lab .origin,.motion-lab .ray-dot{fill:var(--accent)}.motion-lab .target{fill:var(--bad);stroke:var(--surface);stroke-width:2;cursor:grab;touch-action:none}.motion-lab .target:focus{outline:none;stroke:var(--accent);stroke-width:4}.motion-lab .arrow{fill:var(--accent)}.motion-lab .label{fill:var(--text);font:600 11px var(--font-sans)}.motion-lab .axis-label{fill:var(--text-muted);font:500 10px var(--font-sans)}.motion-lab .track{fill:var(--border)}.motion-lab .bar{fill:var(--accent)}.motion-controls{display:grid;grid-template-columns:minmax(0,1fr);gap:.55rem .9rem;margin:.65rem 0}.motion-controls.two{grid-template-columns:repeat(2,minmax(0,1fr))}.motion-controls.three{grid-template-columns:repeat(3,minmax(0,1fr))}.motion-controls label{display:grid;grid-template-columns:1fr auto;gap:.15rem .4rem;align-items:center;font-size:.8rem}.motion-controls output{font:600 .78rem var(--font-mono);color:var(--accent)}.motion-controls input{grid-column:1/-1;width:100%;accent-color:var(--accent)}.motion-controls select{grid-column:1/-1;min-width:0;border:1px solid var(--border);border-radius:6px;background:var(--bg-soft);color:var(--text);padding:.35rem}.motion-readout{background:var(--bg-soft);border-radius:8px;padding:.65rem .75rem;font-size:.84rem;line-height:1.5;margin:.55rem 0 0}.motion-actions{display:flex;gap:.5rem;margin:.55rem 0}.motion-lab button:focus-visible,.motion-lab input:focus-visible,.motion-lab select:focus-visible{outline:2px solid var(--accent);outline-offset:2px}
+  @media(max-width:600px){.motion-lab{padding:.7rem}.motion-controls.two,.motion-controls.three{grid-template-columns:1fr 1fr}.motion-controls.three label:last-child{grid-column:1/-1}.motion-lab .label{font-size:10px}}
+  @media(prefers-reduced-motion:reduce){.motion-lab *{scroll-behavior:auto!important;transition:none!important;animation:none!important}}
+</style>

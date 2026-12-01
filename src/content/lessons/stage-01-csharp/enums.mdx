@@ -1,0 +1,328 @@
+---
+topic: stage-01-csharp/enums
+minutes: 25
+description: Define named choices for game states and categories, then learn how optional flags combine independent abilities.
+level: beginner
+---
+import Part from '../../../components/Part.astro';
+import Subtopic from '../../../components/Subtopic.astro';
+import Code from '../../../components/lesson/Code.astro';
+import Output from '../../../components/lesson/Output.astro';
+import Def from '../../../components/lesson/Def.astro';
+import Mistake from '../../../components/Mistake.astro';
+import Quiz from '../../../components/Quiz.astro';
+import Question from '../../../components/Question.astro';
+import Visual from '../../../components/lesson/EnumsVisual.astro';
+
+<Part topic="stage-01-csharp/enums" n={1}>
+<Subtopic id="stage-01-csharp/enums/enum-basics">
+
+<Def>An <strong>enum</strong> (short for enumeration) is a value type that gives a named set of related integral values. Use it when a variable should represent one choice from a known set, such as a game state or weapon type.</Def>
+
+### Why use an enum?
+
+- Names such as `GameState.Paused` explain intent better than a raw `2` or the string `"Paused"`.
+- The compiler helps keep assignments and comparisons within the intended enum type.
+- A regular enum represents one choice at a time; it does not automatically implement transitions or behavior.
+
+### Declare members and understand their values
+
+The `enum` keyword declares the type. `GameState` is its name, and the entries are its members. By default, the underlying type is `int`; implicit values start at zero and increase by one.
+
+<Code kind="program" title="Program.cs · enum members and values">
+
+```csharp
+using System;
+
+public enum GameState
+{
+    MainMenu, // 0
+    Playing,  // 1
+    Paused,   // 2
+    GameOver  // 3
+}
+
+class Program
+{
+    static void Main()
+    {
+        GameState state = GameState.Playing;
+        Console.WriteLine($"{state} = {(int)state}");
+    }
+}
+```
+
+</Code>
+
+<Output text="Playing = 1" />
+
+`GameState state` declares an enum variable. Assign a named member with `GameState.Playing`; casting to `int` reveals the underlying numeric value. The `.` accesses a member through its enum type.
+
+<Visual kind="members" title="Default values follow declaration order" />
+
+You can assign explicit values when they have meaning or need stable identifiers:
+
+<Code kind="snippet" title="Custom enum values">
+
+```csharp
+public enum Difficulty
+{
+    Easy = 1,
+    Medium = 5,
+    Hard = 10
+}
+
+Difficulty selected = Difficulty.Hard;
+Console.WriteLine((int)selected); // 10
+```
+
+</Code>
+
+If one member has an explicit value, later implicit members still increment from the preceding member. Explicit casts can also create an underlying value that has no declared name—for example, `(GameState)99`. An enum does **not** validate every possible numeric value automatically.
+
+### Choose behavior with `if` or `switch`
+
+Use `if`/`else if` when a small number of checks combine naturally with other conditions. Use `switch` when each named state has a distinct action.
+
+<Code kind="program" title="Program.cs · choose a player response">
+
+```csharp
+using System;
+
+public enum PlayerState { Idle, Walking, Running, Jumping }
+
+class Program
+{
+    static void Main()
+    {
+        PlayerState currentState = PlayerState.Running;
+
+        switch (currentState)
+        {
+            case PlayerState.Idle:
+                Console.WriteLine("Player is idle");
+                break;
+            case PlayerState.Walking:
+                Console.WriteLine("Player is walking");
+                break;
+            case PlayerState.Running:
+                Console.WriteLine("Player is running");
+                break;
+            case PlayerState.Jumping:
+                Console.WriteLine("Player is jumping");
+                break;
+            default:
+                Console.WriteLine("Unknown state");
+                break;
+        }
+    }
+}
+```
+
+</Code>
+
+<Output text="Player is running" />
+
+The switch evaluates `currentState`, jumps to the matching `case`, runs that block, and `break` exits the switch. `default` provides a fallback for unnamed or otherwise unhandled values. A switch expression is a compact alternative when each arm produces a value:
+
+<Code kind="snippet" title="A switch expression returns a label">
+
+```csharp
+string label = currentState switch
+{
+    PlayerState.Idle => "Ready",
+    PlayerState.Walking => "Moving",
+    PlayerState.Running => "Fast",
+    PlayerState.Jumping => "Airborne",
+    _ => "Unknown"
+};
+```
+
+</Code>
+
+<Visual kind="switch" title="One enum value selects one matching behavior" />
+
+### Practical use in Unity
+
+Enums are useful for player states (`Idle`, `Walking`, `Jumping`, `Attacking`), game states (`MainMenu`, `Playing`, `Paused`, `GameOver`), enemy states (`Patrol`, `Chase`, `Attack`, `Retreat`), weapon types, and difficulty levels.
+
+Unity displays a serialized enum field as a dropdown. The enum names the choice; your code still needs to decide what each choice does.
+
+<Code kind="unity" title="PlayerStatePicker.cs">
+
+```csharp
+using UnityEngine;
+
+public enum PlayerState
+{
+    Idle,
+    Walking,
+    Running,
+    Jumping,
+    Attacking
+}
+
+public class PlayerStatePicker : MonoBehaviour
+{
+    [SerializeField] private PlayerState currentState = PlayerState.Idle;
+
+    private void Start()
+    {
+        switch (currentState)
+        {
+            case PlayerState.Running:
+                Debug.Log("Use the running behavior");
+                break;
+            case PlayerState.Attacking:
+                Debug.Log("Use the attack behavior");
+                break;
+            default:
+                Debug.Log($"Current state: {currentState}");
+                break;
+        }
+    }
+}
+```
+
+</Code>
+
+Attach this component to a GameObject, then choose **Current State** in its Inspector. This field is private to other scripts but visible to Unity because of `[SerializeField]`.
+
+<Mistake>Do not rely on unexplained numbers or repeated string comparisons for a fixed set of choices. Also take care when reordering or changing numeric enum values used in serialized scenes and prefabs: saved values can then refer to a different member.</Mistake>
+
+**Try it:** Change `currentState` to `Jumping`, then add a matching switch case. Check that the selected state and the behavior remain separate ideas.
+
+</Subtopic>
+</Part>
+
+<Part topic="stage-01-csharp/enums" n={2}>
+<Subtopic id="stage-01-csharp/enums/flags" trackProgress={false}>
+
+### Later: combine independent options with `[Flags]`
+
+<Def>A <strong>Flags enum</strong> is an enum designed so one value can represent several independent options at once. The `[Flags]` attribute communicates that bit-field intent and affects formatting; it does not assign values or reject invalid combinations for you.</Def>
+
+Regular enums are for mutually exclusive choices, like one current game state. Flags are for combinations, like a character that can both jump and dash.
+
+### Give each option its own bit
+
+Use powers of two—1, 2, 4, 8—so each option occupies a separate binary position. `None = 0` means no bits are set.
+
+<Code kind="program" title="Program.cs · independent ability flags">
+
+```csharp
+using System;
+
+[Flags]
+public enum PlayerAbility
+{
+    None = 0,
+    Jump = 1,
+    Sprint = 2,
+    Dash = 4,
+    Swim = 8
+}
+
+class Program
+{
+    static void Main()
+    {
+        PlayerAbility abilities = PlayerAbility.Jump | PlayerAbility.Dash;
+        Console.WriteLine(abilities);
+        Console.WriteLine((int)abilities);
+    }
+}
+```
+
+</Code>
+
+<Output text="Jump, Dash" />
+<Output text="5" />
+
+The bitwise OR operator `|` combines bits: Jump is `0001`, Dash is `0100`, so the combined value is `0101` (decimal 5).
+
+| Ability | Decimal | Binary |
+|---|---:|---:|
+| `None` | 0 | `0000` |
+| `Jump` | 1 | `0001` |
+| `Sprint` | 2 | `0010` |
+| `Dash` | 4 | `0100` |
+| `Swim` | 8 | `1000` |
+
+<Visual kind="flags" title="OR combines separate option bits" />
+
+### Check, add, remove, or toggle a flag
+
+Use AND (`&`) to compare the bits for an option. If all bits in `flag` are present, `(abilities & flag) == flag` is true. `HasFlag` performs the same all-bits check; a bitwise check makes the operation explicit.
+
+<Code kind="program" title="Program.cs · update and inspect flags">
+
+```csharp
+using System;
+
+[Flags]
+public enum PlayerAbility { None = 0, Jump = 1, Sprint = 2, Dash = 4, Swim = 8 }
+
+class Program
+{
+    static void Main()
+    {
+        PlayerAbility abilities = PlayerAbility.Jump | PlayerAbility.Dash;
+        bool canDash = (abilities & PlayerAbility.Dash) == PlayerAbility.Dash;
+        Console.WriteLine($"Can dash: {canDash}");
+
+        abilities |= PlayerAbility.Sprint;       // add
+        abilities &= ~PlayerAbility.Jump;        // remove
+        abilities ^= PlayerAbility.Swim;         // toggle on (or off if already set)
+        Console.WriteLine(abilities);
+    }
+}
+```
+
+</Code>
+
+<Output text="Can dash: True" />
+<Output text="Sprint, Dash, Swim" />
+
+- **Combine/add:** `a | b` / `abilities |= flag` sets the selected bit.
+- **Check:** `(abilities & flag) == flag` checks that all bits in `flag` are present.
+- **Remove:** `abilities &= ~flag` clears the selected bit.
+- **Toggle:** `abilities ^= flag` flips the selected bit.
+- **`HasFlag`:** `abilities.HasFlag(PlayerAbility.Dash)` is another readable all-bits test.
+
+<Visual kind="flag-check" title="AND keeps only matching bits when checking an option" />
+
+`None` needs a special check: `(abilities & PlayerAbility.None) == PlayerAbility.None` is always true because zero has no set bits; `HasFlag(PlayerAbility.None)` is also true. To test that no options are active, compare `abilities == PlayerAbility.None`.
+
+**Unity use:** Flags can describe independent permissions, abilities, equipment options, status categories, or damage categories. Use a regular enum if exactly one choice should be active at a time.
+
+<Mistake>Do not use sequential values such as 0, 1, 2, 3 for independent flags: `3` already combines the bits for 1 and 2. `[Flags]` does not prevent undefined bits, so validate values when they come from untrusted data.</Mistake>
+
+</Subtopic>
+</Part>
+
+## Review Questions
+
+### Core lesson — required
+
+<Quiz>
+<Question n={1} q="What does an enum provide?" options={["A named set of related integral values", "A collection that automatically runs behaviors", "A string-only variable"]} answer={0}>An enum makes a fixed set of choices readable and type-specific.</Question>
+<Question n={2} q="What is the default underlying type and first implicit value for a C# enum?" options={["int, starting at 0", "string, starting empty", "bool, starting false"]} answer={0}>By default, enum members use int values beginning at zero and increasing by one.</Question>
+<Question n={3} q="Does an enum guarantee that a variable always contains a declared member?" options={["Yes, all invalid numeric values are rejected", "No, a cast can create an unnamed underlying value", "Only when the enum is public"]} answer={1}>An enum has an integral representation, and explicit casts can produce values without a named member.</Question>
+<Question n={4} q="What does a switch statement do with an enum value?" options={["Runs the matching case", "Runs every case in order", "Changes the enum declaration"]} answer={0}>Switch chooses the matching case; `break` exits that switch and `default` can handle other values.</Question>
+<Question n={5} q="In Unity, what does a serialized enum field do by itself?" options={["Shows a dropdown for choosing a value", "Automatically creates state transitions", "Plays an animation for each member"]} answer={0}>The enum and serialized field provide a selectable value. Code must implement the corresponding behavior.</Question>
+</Quiz>
+
+### Later: Flags check — optional
+
+<Quiz>
+<Question n={1} q="Why do independent flags commonly use powers of two?" options={["Each option uses a separate bit", "They sort alphabetically", "The Flags attribute assigns those values"]} answer={0}>Separate bits let OR combine options without overlap.</Question>
+<Question n={2} q="What is the value of Jump (0001) OR Dash (0100)?" options={["0101", "0100", "0000"]} answer={0}>OR sets the bits present in either option, producing 0101.</Question>
+<Question n={3} q="How should code check that no abilities are set?" options={["abilities == PlayerAbility.None", "abilities.HasFlag(PlayerAbility.None)", "(abilities & PlayerAbility.None) == PlayerAbility.None"]} answer={0}>A zero flag is considered present by HasFlag and the zero-mask AND check, so equality is the clear empty-set test.</Question>
+</Quiz>
+
+### Further reading
+
+- [Microsoft Learn: Enumeration types](https://learn.microsoft.com/en-us/dotnet/csharp/language-reference/builtin-types/enum)
+- [Microsoft Learn: FlagsAttribute](https://learn.microsoft.com/en-us/dotnet/api/system.flagsattribute)
+- [Unity Manual: Script serialization](https://docs.unity3d.com/Manual/script-Serialization.html)

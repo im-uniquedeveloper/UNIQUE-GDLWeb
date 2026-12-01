@@ -1,0 +1,299 @@
+/* ============================================================================
+   Game-background demo — scene layer only.
+
+   Loaded ONLY by src/pages/home-game-demo.astro, on top of home-demo.css.
+   Every selector is prefixed .gdl-game, which that page adds alongside
+   .gdl-demo, so none of this can reach /home-demo, the live homepage or any
+   lesson page.
+
+   Rules the whole file obeys:
+     - Animate transform / opacity / translate / rotate only. No layout
+       properties, so nothing here can reflow or shift the content.
+     - Everything is pinned to a gutter and clipped by .ambient, so there is no
+       horizontal overflow and nothing sits behind the reading column.
+     - Every animation lives inside a (prefers-reduced-motion: no-preference)
+       block. Under `reduce` the scene is present but still.
+   ============================================================================ */
+
+.gdl-game {
+  /* Width of the free gutter beside the 1180px content column. Every piece of
+     the scene is sized and placed against this, so nothing can stray under the
+     reading column at any viewport width. */
+  --g-gut: max(0px, (100vw - 1180px) / 2);
+
+  /* Decorative ink. Deliberately far below text contrast — this is texture,
+     not content, and it sits in the gutters behind everything. */
+  --g-line: color-mix(in srgb, #0b7a75 42%, transparent);
+  --g-line-soft: color-mix(in srgb, #15454f 20%, transparent);
+  --g-text: color-mix(in srgb, #15454f 26%, transparent);
+  --g-glow: color-mix(in srgb, #0e7490 50%, transparent);
+  --g-solid: color-mix(in srgb, #0b7a75 55%, transparent);
+}
+:root[data-theme='dark'] .gdl-game {
+  --g-line: color-mix(in srgb, #2dd4bf 46%, transparent);
+  --g-line-soft: color-mix(in srgb, #9fe9e0 18%, transparent);
+  --g-text: color-mix(in srgb, #9fe9e0 24%, transparent);
+  --g-glow: color-mix(in srgb, #38bdf8 55%, transparent);
+  --g-solid: color-mix(in srgb, #2dd4bf 60%, transparent);
+}
+
+/* The mouse-parallax wrapper. The page script writes --gx/--gy in the range
+   -1..1; the whole scene moves as one composited layer rather than each piece
+   being transformed separately. */
+.gdl-game .g-depth {
+  position: absolute; inset: 0; pointer-events: none;
+  transform: translate3d(calc(var(--gx, 0) * 7px), calc(var(--gy, 0) * 7px), 0);
+  transition: transform .5s cubic-bezier(.22, 1, .36, 1);
+}
+.gdl-game .g-depth > * { position: absolute; }
+
+/* ------------------------------------------------------ 2D platformer ----
+   A 150x96 stage in the lower-left gutter. Three platforms and a cube that
+   runs the loop: hop p1 -> p2 -> p3, overshoot, fall, respawn. All three
+   animations share the 14s period so their phases stay in lockstep. */
+.gdl-game .g-play {
+  left: 6px; bottom: 15%; width: 122px; height: 96px;
+  opacity: .72;
+}
+.gdl-game .g-plat {
+  position: absolute; height: 4px; border-radius: 2px;
+  background: var(--g-line); opacity: .55;
+}
+.gdl-game .g-plat.p1 { left: 0; bottom: 6px; width: 34px; }
+.gdl-game .g-plat.p2 { left: 44px; bottom: 32px; width: 30px; }
+.gdl-game .g-plat.p3 { left: 84px; bottom: 58px; width: 34px; }
+
+.gdl-game .g-hop,
+.gdl-game .g-fall,
+.gdl-game .g-cube { display: block; }
+.gdl-game .g-hop { position: absolute; left: 11px; bottom: 10px; width: 12px; height: 12px; }
+.gdl-game .g-cube {
+  width: 12px; height: 12px; border-radius: 2.5px;
+  border: 1.5px solid var(--g-solid);
+  background: color-mix(in srgb, var(--g-solid) 26%, transparent);
+  transform-origin: 50% 100%;
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  .gdl-game .g-hop  { animation: g-run 14s cubic-bezier(.4, 0, .6, 1) infinite; }
+  .gdl-game .g-fall { animation: g-jump 14s linear infinite; }
+  .gdl-game .g-cube { animation: g-squash 14s linear infinite; }
+}
+
+/* Horizontal travel. The flat holds are the moments the cube is standing. */
+@keyframes g-run {
+  0%,   6%  { transform: translateX(0); }
+  18%       { transform: translateX(41px); }
+  24%, 30%  { transform: translateX(41px); }
+  42%       { transform: translateX(82px); }
+  48%, 54%  { transform: translateX(82px); }
+  66%, 78%  { transform: translateX(106px); }  /* overshoots the last platform */
+  79%       { transform: translateX(106px); }
+  80%, 100% { transform: translateX(0); }      /* respawn, covered by the fade */
+}
+/* Vertical. Rising eases out, falling eases in — that asymmetry is what reads
+   as gravity. The long drop at 66-78% is the missed jump. */
+@keyframes g-jump {
+  0%,  6%   { transform: translateY(0); animation-timing-function: cubic-bezier(.2,.7,.4,1); }
+  12%       { transform: translateY(-34px); animation-timing-function: cubic-bezier(.6,0,.9,.5); }
+  18%, 30%  { transform: translateY(-26px); animation-timing-function: cubic-bezier(.2,.7,.4,1); }
+  36%       { transform: translateY(-60px); animation-timing-function: cubic-bezier(.6,0,.9,.5); }
+  42%, 60%  { transform: translateY(-52px); animation-timing-function: cubic-bezier(.55,0,.9,.45); }
+  78%       { transform: translateY(44px); }   /* falls past the stage floor */
+  79%       { transform: translateY(44px); }
+  80%, 100% { transform: translateY(0); }
+}
+/* Landing squash: brief, and it always returns to 1. Also carries the
+   fade-out on the fall and the fade-in on respawn. */
+@keyframes g-squash {
+  0%, 17%, 29%, 41%, 73% { transform: scale(1, 1); opacity: 1; }
+  18.5%, 42.5% { transform: scale(1.3, .68); }
+  21%, 45%     { transform: scale(1, 1); }
+  79%  { opacity: 0; }
+  83%  { opacity: 0; }
+  88%, 100% { opacity: 1; transform: scale(1, 1); }
+}
+
+/* ------------------------------------------- Scene-view wireframe cube ----
+   A real CSS 3D cube: six bordered faces in a preserve-3d parent. Crisper
+   than faking it in SVG, and the rotation stays a single transform. */
+.gdl-game .g-scene {
+  right: 8px; top: 22%; width: 88px; height: 88px;
+  perspective: 420px; opacity: .8;
+}
+.gdl-game .g-cube3d {
+  position: absolute; inset: 14px;
+  transform-style: preserve-3d;
+  transform: rotateX(-24deg) rotateY(-32deg);
+}
+.gdl-game .g-cube3d .f {
+  position: absolute; inset: 0;
+  border: 1px solid var(--g-line);
+  background: color-mix(in srgb, var(--g-line) 7%, transparent);
+}
+.gdl-game .g-cube3d .fx1 { transform: rotateY(  0deg) translateZ(32px); }
+.gdl-game .g-cube3d .fx2 { transform: rotateY(180deg) translateZ(32px); }
+.gdl-game .g-cube3d .fy1 { transform: rotateY( 90deg) translateZ(32px); }
+.gdl-game .g-cube3d .fy2 { transform: rotateY(-90deg) translateZ(32px); }
+.gdl-game .g-cube3d .fz1 { transform: rotateX( 90deg) translateZ(32px); }
+.gdl-game .g-cube3d .fz2 { transform: rotateX(-90deg) translateZ(32px); }
+
+.gdl-game .g-axes { position: absolute; inset: 0; width: 100%; height: 100%; overflow: visible; }
+.gdl-game .g-axes path { stroke-width: 1.3; fill: none; stroke-linecap: round; }
+.gdl-game .g-axes .ax-x { stroke: var(--g-solid); }
+.gdl-game .g-axes .ax-y { stroke: var(--g-glow); }
+.gdl-game .g-axes .ax-z { stroke: var(--g-line-soft); }
+.gdl-game .g-axes .ax-o { fill: var(--g-solid); stroke: none; }
+.gdl-game .g-axes .ax-l {
+  fill: var(--g-text); font: 600 7px var(--font-mono); letter-spacing: .04em;
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  .gdl-game .g-cube3d { animation: g-spin 54s linear infinite; }
+  .gdl-game .g-axes { animation: g-bob 11s ease-in-out infinite alternate; }
+}
+@keyframes g-spin {
+  from { transform: rotateX(-24deg) rotateY(-32deg); }
+  to   { transform: rotateX(-24deg) rotateY(328deg); }
+}
+@keyframes g-bob { from { transform: translateY(-3px); } to { transform: translateY(3px); } }
+
+/* ----------------------------------------------- GameObject icon chips ----
+   Small labelled icons that surface, turn very slowly, and fade again. */
+.gdl-game .g-obj {
+  display: inline-flex; align-items: center; gap: 6px;
+  color: var(--g-line); opacity: 0;
+}
+.gdl-game .g-obj svg { width: 17px; height: 17px; flex: none; }
+.gdl-game .g-obj em {
+  font: 500 9.5px var(--font-mono); font-style: normal;
+  letter-spacing: .08em; text-transform: uppercase; color: var(--g-text);
+}
+.gdl-game .g-obj.left  { left: 8px; }
+.gdl-game .g-obj.right { right: 8px; flex-direction: row-reverse; }
+.gdl-game .g-obj { max-width: calc(var(--g-gut) - 14px); overflow: hidden; }
+.gdl-game .g-obj:nth-of-type(1) { top: 58%; }
+.gdl-game .g-obj:nth-of-type(2) { top: 36%; }
+.gdl-game .g-obj:nth-of-type(3) { top: 74%; }
+
+@media (prefers-reduced-motion: no-preference) {
+  .gdl-game .g-obj {
+    animation: g-obj-cycle 42s ease-in-out infinite;
+    animation-delay: calc(var(--i) * -13s);
+  }
+  .gdl-game .g-obj svg {
+    animation: g-obj-turn 30s linear infinite;
+    animation-delay: calc(var(--i) * -7s);
+  }
+}
+@keyframes g-obj-cycle {
+  0%, 100% { opacity: 0; transform: translateY(10px); }
+  12%, 30% { opacity: .85; transform: translateY(0); }
+  44%      { opacity: 0; transform: translateY(-12px); }
+}
+@keyframes g-obj-turn { from { rotate: 0deg; } to { rotate: 360deg; } }
+
+/* ------------------------------------------------------ code fragments ----
+   Occasional, not a wall: each is invisible for most of its 48s cycle. */
+.gdl-game .g-frag {
+  font: 500 9.5px var(--font-mono); letter-spacing: .01em; white-space: nowrap;
+  color: var(--g-text); opacity: 0;
+  /* Clamped to the gutter, with a fade at the inner end so a long fragment
+     dissolves toward the content rather than being cut off square. */
+  max-width: calc(var(--g-gut) - 12px); overflow: hidden;
+}
+.gdl-game .g-frag.left {
+  left: 8px;
+  mask-image: linear-gradient(to right, #000 55%, transparent 100%);
+  -webkit-mask-image: linear-gradient(to right, #000 55%, transparent 100%);
+}
+.gdl-game .g-frag.right {
+  right: 8px; text-align: right;
+  mask-image: linear-gradient(to left, #000 55%, transparent 100%);
+  -webkit-mask-image: linear-gradient(to left, #000 55%, transparent 100%);
+}
+.gdl-game .g-frag:nth-of-type(1) { top: 24%; }
+.gdl-game .g-frag:nth-of-type(2) { top: 46%; }
+.gdl-game .g-frag:nth-of-type(3) { top: 68%; }
+.gdl-game .g-frag:nth-of-type(4) { top: 84%; }
+.gdl-game .g-frag:nth-of-type(5) { top: 31%; }
+.gdl-game .g-frag:nth-of-type(6) { top: 59%; }
+.gdl-game .g-frag:nth-of-type(7) { top: 15%; }
+.gdl-game .g-frag:nth-of-type(8) { top: 78%; }
+
+@media (prefers-reduced-motion: no-preference) {
+  .gdl-game .g-frag {
+    animation: g-frag-cycle 48s ease-in-out infinite;
+    animation-delay: calc(var(--i) * -6s);
+  }
+}
+@keyframes g-frag-cycle {
+  0%, 100% { opacity: 0; transform: translateY(14px); }
+  8%, 20%  { opacity: 1; transform: translateY(0); }
+  30%      { opacity: 0; transform: translateY(-16px); }
+}
+
+/* ------------------------------------------------------ particle trails ---
+   A dot with a short tail drawn by its own box-shadow, visible for roughly a
+   fifth of each cycle. Six of them, staggered, so one appears every few
+   seconds rather than all together. */
+.gdl-game .g-dust {
+  width: 3px; height: 3px; border-radius: 50%;
+  background: var(--g-glow);
+  box-shadow: 0 7px 7px -4px var(--g-glow), 0 14px 11px -7px var(--g-glow);
+  opacity: 0;
+}
+.gdl-game .g-dust.left  { left: calc(14px + var(--i) * 9px); }
+.gdl-game .g-dust.right { right: calc(12px + var(--i) * 8px); }
+.gdl-game .g-dust:nth-of-type(odd)  { bottom: 12%; }
+.gdl-game .g-dust:nth-of-type(even) { bottom: 26%; }
+
+@media (prefers-reduced-motion: no-preference) {
+  .gdl-game .g-dust {
+    animation: g-dust-rise 19s ease-in-out infinite;
+    animation-delay: calc(var(--i) * -3.1s);
+  }
+}
+@keyframes g-dust-rise {
+  0%   { opacity: 0; transform: translateY(0) scale(.6); }
+  6%   { opacity: .85; }
+  22%  { opacity: .5; }
+  30%  { opacity: 0; transform: translateY(-120px) scale(1); }
+  100% { opacity: 0; transform: translateY(-120px) scale(1); }
+}
+
+/* ----------------------------------------------------------- responsive ---
+   Tablet: keep the scene, drop its weight. Phone: the gutters are gone, so
+   the decorations would sit under the content column. Grid only. */
+/* The content column is a fixed 1180px, so the gutter the scene lives in is
+   simply (viewport - 1180) / 2. These thresholds are that arithmetic, not
+   taste: a piece is shown only at widths where its own width fits the gutter.
+     >= 1400px  (gutter >= 110px)  everything
+     >= 1240px  (gutter >= 30px)   icons and particles only
+     <  1240px                     grid only
+   Below 900px the phone rules also drop the mouse-parallax transform. */
+@media (max-width: 1399px) {
+  .gdl-game .g-play,
+  .gdl-game .g-scene,
+  .gdl-game .g-frag { display: none; }
+  .gdl-game .g-obj em { display: none; }
+  .gdl-game .g-obj svg { width: 15px; height: 15px; }
+}
+@media (max-width: 1239px) {
+  .gdl-game .g-obj,
+  .gdl-game .g-dust { display: none; }
+}
+@media (max-width: 899px) {
+  .gdl-game .g-depth { transform: none; }
+}
+
+/* --------------------------------------------------------- reduced motion --
+   Everything stays visible but still. The cube parks on the first platform,
+   the wireframe holds its three-quarter view, and the fragments and icons
+   resolve to a fixed low opacity instead of cycling. */
+@media (prefers-reduced-motion: reduce) {
+  .gdl-game .g-depth { transform: none !important; transition: none !important; }
+  .gdl-game .g-frag { opacity: .9; transform: none; }
+  .gdl-game .g-obj { opacity: .8; transform: none; }
+  .gdl-game .g-dust { display: none; }
+}

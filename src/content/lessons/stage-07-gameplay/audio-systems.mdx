@@ -1,0 +1,249 @@
+---
+topic: stage-07-gameplay/audio-systems
+minutes: 38
+description: Organize music and effects, add modest variation, and save accessible audio settings.
+level: beginner
+---
+
+import Part from '../../../components/Part.astro';
+import Subtopic from '../../../components/Subtopic.astro';
+import Def from '../../../components/lesson/Def.astro';
+import Points from '../../../components/lesson/Points.astro';
+import Mistake from '../../../components/Mistake.astro';
+import Exercise from '../../../components/Exercise.astro';
+import Quiz from '../../../components/Quiz.astro';
+import Question from '../../../components/Question.astro';
+import Code from '../../../components/lesson/Code.astro';
+import Chapter12Visual from '../../../components/lesson/Chapter12Visual.astro';
+
+<Part topic="stage-07-gameplay/audio-systems" n={1}>
+<Subtopic id="stage-07-gameplay/audio-systems/audio-manager" flat>
+
+<Def>An AudioManager is a small helper that gives gameplay one place to request music or sound effects. It is a project pattern, not a built-in Unity system.</Def>
+
+### A simple route
+
+`Gameplay event → AudioManager → AudioSource → (optional AudioMixer group) → AudioListener`
+
+Use one looping source for music and a separate source for effects when that makes routing and settings easier. Keep the manager focused; UI, save data, and game state can remain in their existing systems.
+
+**Filename:** `SimpleAudioManager.cs`. Create a GameObject named `AudioManager`, add two AudioSources, assign them to the script, then add it to the scene. Assign a music clip and test `PlayMusic` from a temporary Button or test script.
+
+<Code kind="unity" title="SimpleAudioManager.cs">
+
+~~~csharp
+using UnityEngine;
+
+public class SimpleAudioManager : MonoBehaviour
+{
+    [SerializeField] private AudioSource musicSource;
+    [SerializeField] private AudioSource effectsSource;
+
+    public void PlayMusic(AudioClip clip)
+    {
+        if (musicSource == null || clip == null) return;
+        if (musicSource.clip == clip && musicSource.isPlaying) return;
+        musicSource.clip = clip;
+        musicSource.loop = true;
+        musicSource.Play();
+    }
+
+    public void PlayEffect(AudioClip clip)
+    {
+        if (effectsSource == null || clip == null) return;
+        effectsSource.PlayOneShot(clip);
+    }
+
+    public void StopMusic()
+    {
+        if (musicSource != null) musicSource.Stop();
+    }
+}
+~~~
+
+</Code>
+
+`PlayOneShot` is useful for short effects that can overlap; `Play` on a looping source is suitable for continuous music. An AudioSource still needs a valid clip and an active listener in the scene to be heard.
+
+<Exercise n={1} tier="warmup" title="Play menu music and a click">
+  Assign a music clip to a looping source and a click clip to the effects source. Trigger the effect from a Button, then verify both sources in Play Mode.
+  <div slot="solution">Music continues on the loop source while the click plays as a one-shot through the effects source.</div>
+</Exercise>
+
+</Subtopic>
+</Part>
+
+<Part topic="stage-07-gameplay/audio-systems" n={2}>
+<Subtopic id="stage-07-gameplay/audio-systems/one-shots" flat>
+
+<Def>`PlayOneShot()` plays a clip without replacing the AudioSource's assigned clip. Looping playback repeats an AudioSource clip until it is stopped.</Def>
+
+### Choose by behavior
+
+| Use | Typical setup |
+|---|---|
+| Repeating ambience or music | Assigned clip + `loop = true` + `Play()` |
+| A click or impact that may overlap | `PlayOneShot(clip)` |
+| A sound that should stop or change | Managed source + `Stop()` / new clip |
+
+Keep an eye on repeated triggers: if many effects fire at once, consider limiting the source count or using a deliberate voice strategy.
+
+<Quiz>
+  <Question n={1} q="Which call is commonly used for a short effect that can overlap on one AudioSource?" options={['PlayOneShot(clip)','SetActive(false)','LoadAudioData()']} answer={0}>PlayOneShot plays a clip without replacing the source's assigned clip.</Question>
+</Quiz>
+
+</Subtopic>
+
+<Subtopic id="stage-07-gameplay/audio-systems/variation" flat>
+
+<Def>Audio variation selects among similar clips or changes playback properties slightly, making repeated actions less mechanical.</Def>
+
+### Keep variation subtle
+
+- Assign a few related clips in the Inspector.
+- Select a random clip for each event.
+- Use a narrow pitch range and clamp it to valid positive values.
+- For effects that must overlap independently, consider separate sources; one AudioSource's pitch is shared by its playback voices.
+
+<Chapter12Visual kind="audio-variation" title="Explore a pitch range and playback choice" />
+
+**Filename:** `RandomizedImpactAudio.cs`. Attach to an object with an AudioSource, assign at least one clip, and call `PlayRandom()` from a collision or Button. Use a source dedicated to short effects.
+
+<Code kind="unity" title="RandomizedImpactAudio.cs">
+
+~~~csharp
+using UnityEngine;
+
+[RequireComponent(typeof(AudioSource))]
+public class RandomizedImpactAudio : MonoBehaviour
+{
+    [SerializeField] private AudioClip[] clips;
+    [SerializeField, Range(0f, 0.3f)] private float pitchVariation = 0.08f;
+    private AudioSource source;
+
+    private void Awake()
+    {
+        source = GetComponent<AudioSource>();
+    }
+
+    public void PlayRandom()
+    {
+        if (clips == null || clips.Length == 0) return;
+
+        AudioClip clip = clips[Random.Range(0, clips.Length)];
+        if (clip == null) return;
+
+        source.pitch = Random.Range(1f - pitchVariation, 1f + pitchVariation);
+        source.PlayOneShot(clip);
+    }
+}
+~~~
+
+</Code>
+
+**Expected result:** each call chooses an assigned clip and a pitch near 1.0. This is illustrative variation, not a guarantee that clips sound equally loud or that every sample will be selected in a short run.
+
+<Mistake n={1} title="Using an excessively wide pitch range">
+  <div slot="wrong">A small click becomes unnaturally low or sharp, and can feel like a different sound.</div>
+  <div slot="right">Start with a narrow range, listen in Play Mode, and adjust by ear for the particular clip.</div>
+</Mistake>
+
+<Exercise n={2} tier="apply" title="Vary a footstep or impact">
+  Assign two or more similar clips and connect a Button to `PlayRandom`. Compare the default pitch range with a smaller range.
+  <div slot="solution">Each activation plays an assigned variation, with modest pitch change. Restore the source pitch to 1 when another system later uses the same AudioSource for non-varied playback.</div>
+</Exercise>
+
+</Subtopic>
+</Part>
+
+<Part topic="stage-07-gameplay/audio-systems" n={3}>
+<Subtopic id="stage-07-gameplay/audio-systems/volume-settings" flat>
+
+<Def>An AudioMixer routes sources through groups and exposes selected parameters for scripts. A saved volume setting can restore the player's slider choices next session.</Def>
+
+### Slider values and decibels
+
+An exposed Mixer volume parameter uses decibels, while a UI Slider commonly uses a normalized value from 0 to 1. Convert the range logarithmically; `20 × log10(linear)` maps amplitude to dB. Since log of zero is undefined, map the slider's zero endpoint to a quiet floor such as -80 dB.
+
+<Chapter12Visual kind="mixer" title="Adjust, save, and restore example mix levels" />
+
+**Filename:** `SavedMixerSettings.cs`. Create an AudioMixer with Music and SFX groups. Route the sources to those groups, expose each group's Volume parameter, and name them exactly `MusicVolume` and `SfxVolume`. Add two Sliders with a 0–1 range and assign all references below.
+
+<Code kind="unity" title="SavedMixerSettings.cs">
+
+~~~csharp
+using UnityEngine;
+using UnityEngine.Audio;
+using UnityEngine.UI;
+
+public class SavedMixerSettings : MonoBehaviour
+{
+    private const string MusicKey = "settings.music";
+    private const string SfxKey = "settings.sfx";
+    private const float MinDb = -80f;
+
+    [SerializeField] private AudioMixer mixer;
+    [SerializeField] private Slider musicSlider;
+    [SerializeField] private Slider sfxSlider;
+
+    private void Start()
+    {
+        if (mixer == null || musicSlider == null || sfxSlider == null) return;
+
+        musicSlider.SetValueWithoutNotify(PlayerPrefs.GetFloat(MusicKey, 0.75f));
+        sfxSlider.SetValueWithoutNotify(PlayerPrefs.GetFloat(SfxKey, 0.8f));
+        ApplyMusic(musicSlider.value);
+        ApplySfx(sfxSlider.value);
+    }
+
+    private void OnEnable()
+    {
+        if (musicSlider != null) musicSlider.onValueChanged.AddListener(ApplyMusic);
+        if (sfxSlider != null) sfxSlider.onValueChanged.AddListener(ApplySfx);
+    }
+
+    private void OnDisable()
+    {
+        if (musicSlider != null) musicSlider.onValueChanged.RemoveListener(ApplyMusic);
+        if (sfxSlider != null) sfxSlider.onValueChanged.RemoveListener(ApplySfx);
+    }
+
+    public void SaveSettings()
+    {
+        if (musicSlider == null || sfxSlider == null) return;
+        PlayerPrefs.SetFloat(MusicKey, musicSlider.value);
+        PlayerPrefs.SetFloat(SfxKey, sfxSlider.value);
+        PlayerPrefs.Save();
+    }
+
+    private void ApplyMusic(float value) => SetMixerVolume("MusicVolume", value);
+    private void ApplySfx(float value) => SetMixerVolume("SfxVolume", value);
+
+    private void SetMixerVolume(string parameter, float value)
+    {
+        float db = value <= 0.0001f ? MinDb : Mathf.Max(MinDb, 20f * Mathf.Log10(value));
+        if (!mixer.SetFloat(parameter, db))
+            Debug.LogWarning($"Audio Mixer parameter '{parameter}' was not found.");
+    }
+}
+~~~
+
+</Code>
+
+**Setup and expected result:** set both Sliders' Minimum/Maximum to 0/1, wire a Save Button to `SaveSettings`, and expose both group Volume parameters with the exact names. Moving a slider changes its group; Save then restarting the scene restores the values. The script calls `SetFloat` from `Start` or later, not from `Awake`/`OnEnable`, as required by the API guidance.
+
+**Important:** once an exposed parameter is set with `AudioMixer.SetFloat`, snapshots no longer control it until it is cleared or managed by script. For snapshot-driven mix changes, design the interaction deliberately.
+
+Unity 6.3 references: [Audio Mixer overview](https://docs.unity.com/en-us/engine/6000.3/manual/audio/mixer/overview) · [AudioMixer.SetFloat](https://docs.unity.com/en-us/engine/6000.3/script-reference/unityengine/audio/audiomixer/setfloat) · [PlayerPrefs](https://docs.unity.com/en-us/engine/6000.3/script-reference/unityengine/playerprefs).
+
+<Mistake n={2} title="Sending a linear slider value directly as dB">
+  <div slot="wrong">The response curve feels wrong because slider values and decibels use different scales.</div>
+  <div slot="right">Convert the normalized amplitude to decibels and handle the zero endpoint separately.</div>
+</Mistake>
+
+<Quiz>
+  <Question n={2} q="What is the reason to convert a 0–1 slider before calling AudioMixer.SetFloat for group volume?" options={['The exposed volume parameter is in decibels','The Mixer accepts only integers','The Slider changes the AudioSource clip']} answer={0}>AudioMixer exposed volume parameters use dB values, not the normalized slider scale.</Question>
+</Quiz>
+
+</Subtopic>
+</Part>

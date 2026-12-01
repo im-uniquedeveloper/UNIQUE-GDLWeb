@@ -1,0 +1,533 @@
+---
+topic: stage-08-ai/sensing
+minutes: 45
+description: Give an enemy senses with distance checks, raycast line of sight and a field-of-view cone built from the dot product.
+level: intermediate
+---
+import Callout from '../../../components/Callout.astro';
+import Subtopic from '../../../components/Subtopic.astro';
+import Part from '../../../components/Part.astro';
+import Mistake from '../../../components/Mistake.astro';
+import Exercise from '../../../components/Exercise.astro';
+import Quiz from '../../../components/Quiz.astro';
+import Question from '../../../components/Question.astro';
+import Concept from '../../../components/lesson/Concept.astro';
+import Def from '../../../components/lesson/Def.astro';
+import Points from '../../../components/lesson/Points.astro';
+import Why from '../../../components/lesson/Why.astro';
+import Code from '../../../components/lesson/Code.astro';
+import Output from '../../../components/lesson/Output.astro';
+import LineNotes from '../../../components/lesson/LineNotes.astro';
+import Breakdown from '../../../components/lesson/Breakdown.astro';
+import ChapterNav from '../../../components/lesson/ChapterNav.astro';
+import Cost from '../../../components/lesson/Cost.astro';
+
+<ChapterNav groups={[
+  { label: "Overview", ids: ["what-youll-learn"] },
+  { label: "Concepts", ids: ["learn-it-step-by-step"] },
+  { label: "C# Example", ids: ["complete-program"] },
+  { label: "Unity Example", ids: ["unity-usage"] },
+  { label: "Practice", ids: ["common-mistakes", "practice-exercises", "quick-check"] },
+  { label: "Recap", ids: ["recap", "cheat-sheet", "official-docs"] },
+]} />
+
+## What you'll learn
+
+- **Range:** distance checks done cheaply, and when a trigger zone is better.
+- **Line of sight:** a raycast that respects walls, and which layers it should hit.
+- **Field of view:** a vision cone from the dot product, so enemies cannot see behind them.
+- **Order:** the three filters, cheapest first, so most frames cost almost nothing.
+
+## Learn it step by step
+
+<Part topic="stage-08-ai/sensing" n={1} level={3}>
+
+<Subtopic id="stage-08-ai/sensing/distance" flat level={4}>
+
+<Concept title="Is the player close enough?">
+
+<Def>A distance check is the cheapest sense: compare the gap between two positions against a range.</Def>
+
+<Points>
+
+- Compare **squared** distances, exactly as in 2.6: no square root is needed to compare.
+- `sqrMagnitude` against `range * range` is one multiply and one subtraction.
+- This is the first filter. Everything more expensive goes behind it.
+
+</Points>
+
+<Code kind="snippet">
+
+```csharp
+float range = 8f;
+Vector3 toTarget = target.position - transform.position;
+
+if (toTarget.sqrMagnitude <= range * range)
+{
+    // Close enough — now do the expensive checks.
+}
+```
+
+</Code>
+
+<Breakdown items={[
+  {
+    "t": "toTarget",
+    "k": "variable",
+    "d": "The vector from this enemy to the target. Used again for both later checks."
+  },
+  {
+    "t": "sqrMagnitude",
+    "k": "keyword",
+    "d": "Length squared. Same ordering as the real distance, without the square root."
+  },
+  {
+    "t": "range * range",
+    "k": "operator",
+    "d": "Square the threshold instead of rooting the distance."
+  }
+]} />
+
+<Cost time="O(1)" memory="O(1)" why="A subtraction and a few multiplies, per target." />
+
+</Concept>
+
+<Concept title="Trigger zones instead">
+
+<Def>A trigger collider lets the physics engine tell you when something enters range, rather than you asking every frame.</Def>
+
+| | Distance check | Trigger zone |
+|---|---|---|
+| Who does the work | Your `Update` | The physics system |
+| Cost | Per target, per frame | Only on enter and exit |
+| Shape | A sphere, or whatever you code | Any collider shape |
+| Needs | Nothing | A collider, and a Rigidbody on one side |
+
+<Points>
+
+- A trigger suits "is anything near me at all?" with many possible targets.
+- A distance check suits "how far is *this* target?", which you need anyway for decisions.
+- Many enemies use both: a trigger to notice, a distance check to decide.
+
+</Points>
+
+<Callout type="unity">
+`OnTriggerExit` does not fire when an object is destroyed inside the trigger. Keep the set of what is inside tidy — the `HashSet` pattern from 2.4 handles it.
+</Callout>
+
+</Concept>
+
+</Subtopic>
+</Part>
+
+<Part topic="stage-08-ai/sensing" n={2} level={3}>
+
+<Subtopic id="stage-08-ai/sensing/line-of-sight" flat level={4}>
+
+<Concept title="Can it actually see through?">
+
+<Def>A raycast fires a line from the eyes towards the target and reports the first collider it hits.</Def>
+
+<Points>
+
+- If the first hit is the target, nothing is in the way.
+- If it is a wall, the target is hidden.
+- Cast from an **eye height**, not the feet, or every small step blocks the view.
+
+</Points>
+
+<Code kind="snippet">
+
+```csharp
+[SerializeField] private Transform eyes;
+[SerializeField] private LayerMask sightBlockers;   // walls + the target's layer
+
+private bool HasLineOfSight(Transform target)
+{
+    Vector3 origin = eyes.position;
+    Vector3 toTarget = target.position - origin;
+
+    if (Physics.Raycast(origin, toTarget.normalized, out RaycastHit hit,
+                        toTarget.magnitude, sightBlockers))
+    {
+        return hit.transform == target;
+    }
+
+    return false;
+}
+```
+
+</Code>
+
+<Points>
+
+- The ray's **length** is the real distance to the target, so walls beyond it are ignored.
+- The `LayerMask` is from 3.8: include walls and the target, exclude bullets and effects.
+- Returning `false` when nothing is hit is the safe default — it means the mask is wrong.
+
+</Points>
+
+<Why>Normalising gives the direction; the un-normalised `magnitude` gives the length. Pass both, or the ray runs to infinity and reports a wall on the far side of the level as "in the way".</Why>
+
+</Concept>
+
+<Concept title="Aiming at the right point">
+
+<Def>Raycast to a point on the target's body, not to its transform origin, which is usually at its feet.</Def>
+
+<Points>
+
+- A `Transform` origin at ground level is blocked by every kerb and crate.
+- Use a child "chest" transform, or add a fixed height offset.
+- For a more forgiving check, cast at several points: head, chest, feet. Any hit counts as visible.
+
+</Points>
+
+<Cost time="O(1) per ray" memory="O(1)" why="A raycast is cheap individually, but one per enemy per frame adds up." />
+
+</Concept>
+
+</Subtopic>
+</Part>
+
+<Part topic="stage-08-ai/sensing" n={3} level={3}>
+
+<Subtopic id="stage-08-ai/sensing/fov-dot" flat level={4}>
+
+<Concept title="The dot product as an angle test">
+
+<Def>The dot product of two **normalised** vectors is the cosine of the angle between them.</Def>
+
+| Dot result | Meaning |
+|---|---|
+| `1` | Same direction |
+| `0` | Perpendicular — exactly to the side |
+| `-1` | Opposite — directly behind |
+
+<Points>
+
+- Dot is cheap: three multiplies and two adds, with no trigonometry.
+- Both vectors **must** be normalised, or the result is scaled by their lengths.
+- Comparing dot values directly avoids calling `Acos` at all.
+
+</Points>
+
+<Code kind="snippet">
+
+```csharp
+Vector3 forward = transform.forward;                     // already normalised
+Vector3 toTarget = (target.position - transform.position).normalized;
+
+float dot = Vector3.Dot(forward, toTarget);
+Debug.Log(dot);          // 1 ahead, 0 beside, -1 behind
+```
+
+</Code>
+
+</Concept>
+
+<Concept title="A vision cone">
+
+<Def>A field of view of `N` degrees means the target must lie within `N / 2` degrees either side of forward.</Def>
+
+<Code kind="snippet">
+
+```csharp
+[SerializeField, Range(0f, 360f)] private float fieldOfView = 90f;
+
+private bool InView(Transform target)
+{
+    Vector3 toTarget = (target.position - transform.position).normalized;
+    float dot = Vector3.Dot(transform.forward, toTarget);
+
+    // cos is largest straight ahead, so "inside the cone" is dot >= cos(half angle).
+    return dot >= Mathf.Cos(fieldOfView * 0.5f * Mathf.Deg2Rad);
+}
+```
+
+</Code>
+
+<Breakdown items={[
+  {
+    "t": "fieldOfView * 0.5f",
+    "k": "operator",
+    "d": "Half the cone, because the angle is measured from forward in both directions."
+  },
+  {
+    "t": "Mathf.Deg2Rad",
+    "k": "variable",
+    "d": "Mathf.Cos takes radians; the Inspector value is friendlier in degrees."
+  },
+  {
+    "t": "dot >= cos(half)",
+    "k": "operator",
+    "d": "Greater-or-equal, because cosine shrinks as the angle grows."
+  }
+]} />
+
+<Points>
+
+- Cache the cosine when the field of view does not change: compute it in `Awake`.
+- A 90° cone gives a threshold of about `0.707`; 360° gives `-1`, which sees everything.
+- `Vector3.Angle` does the same job in degrees, but it costs an `Acos` per call.
+
+</Points>
+
+</Concept>
+
+<Concept title="Putting the three together, cheapest first">
+
+<Def>Order the checks so the expensive ones only run when the cheap ones pass.</Def>
+
+```text
+1. In range?        squared distance   ← cheapest, rejects most targets
+2. In the cone?     dot product        ← cheap, no trigonometry
+3. Not blocked?     raycast            ← most expensive, runs least often
+```
+
+<Why>Any order gives the same answer, but this one does the least work. Raycasting first means every enemy casts a ray every frame at every target, including ones behind them and far out of range.</Why>
+
+</Concept>
+
+</Subtopic>
+</Part>
+
+## Complete program
+
+<Code kind="program" title="Sensing.cs">
+
+```csharp
+using System;
+
+class Program
+{
+    // A 2D stand-in for Unity's Vector3 so this runs on its own.
+    struct Vec
+    {
+        public float X, Y;
+        public Vec(float x, float y) { X = x; Y = y; }
+        public static Vec operator -(Vec a, Vec b) => new Vec(a.X - b.X, a.Y - b.Y);
+        public float SqrMagnitude => X * X + Y * Y;
+        public float Magnitude => MathF.Sqrt(SqrMagnitude);
+        public Vec Normalized { get { float m = Magnitude; return new Vec(X / m, Y / m); } }
+        public static float Dot(Vec a, Vec b) => a.X * b.X + a.Y * b.Y;
+    }
+
+    static bool CanSee(Vec eye, Vec forward, Vec target, float range, float fovDegrees)
+    {
+        Vec toTarget = target - eye;
+
+        if (toTarget.SqrMagnitude > range * range)
+        {
+            return false;                       // out of range
+        }
+
+        float dot = Vec.Dot(forward, toTarget.Normalized);
+        float threshold = MathF.Cos(fovDegrees * 0.5f * (MathF.PI / 180f));
+
+        return dot >= threshold;                // inside the cone
+    }
+
+    static void Main()
+    {
+        Vec eye = new Vec(0f, 0f);
+        Vec forward = new Vec(0f, 1f);          // facing +Y
+
+        Console.WriteLine(CanSee(eye, forward, new Vec(0f, 5f), 8f, 90f));    // ahead
+        Console.WriteLine(CanSee(eye, forward, new Vec(5f, 0f), 8f, 90f));    // 90° to the side
+        Console.WriteLine(CanSee(eye, forward, new Vec(0f, -5f), 8f, 90f));   // behind
+        Console.WriteLine(CanSee(eye, forward, new Vec(0f, 20f), 8f, 90f));   // too far
+    }
+}
+```
+
+</Code>
+
+<Output text={`True
+False
+False
+False`} note="Straight ahead passes. Exactly 90° to the side sits on the boundary of a 90° cone and fails; behind and out of range fail outright." />
+
+## Unity usage
+
+<Code kind="unity" title="EnemyVision.cs">
+
+```csharp
+using UnityEngine;
+
+public class EnemyVision : MonoBehaviour
+{
+    [SerializeField] private Transform eyes;
+    [SerializeField] private float range = 10f;
+    [SerializeField, Range(0f, 360f)] private float fieldOfView = 90f;
+    [SerializeField] private LayerMask sightBlockers;
+
+    private float cosHalfFov;
+
+    private void Awake()
+    {
+        cosHalfFov = Mathf.Cos(fieldOfView * 0.5f * Mathf.Deg2Rad);
+    }
+
+    public bool CanSee(Transform target)
+    {
+        Vector3 origin = eyes != null ? eyes.position : transform.position;
+        Vector3 toTarget = target.position - origin;
+
+        if (toTarget.sqrMagnitude > range * range)
+        {
+            return false;
+        }
+
+        if (Vector3.Dot(transform.forward, toTarget.normalized) < cosHalfFov)
+        {
+            return false;
+        }
+
+        if (Physics.Raycast(origin, toTarget.normalized, out RaycastHit hit,
+                            toTarget.magnitude, sightBlockers))
+        {
+            return hit.transform == target;
+        }
+
+        return false;
+    }
+
+    private void OnDrawGizmosSelected()
+    {
+        Vector3 origin = eyes != null ? eyes.position : transform.position;
+        Gizmos.color = Color.yellow;
+        Gizmos.DrawWireSphere(origin, range);
+
+        Vector3 left = Quaternion.Euler(0f, -fieldOfView * 0.5f, 0f) * transform.forward;
+        Vector3 right = Quaternion.Euler(0f, fieldOfView * 0.5f, 0f) * transform.forward;
+        Gizmos.DrawLine(origin, origin + left * range);
+        Gizmos.DrawLine(origin, origin + right * range);
+    }
+}
+```
+
+</Code>
+
+<LineNotes items={[
+  {
+    "line": "14",
+    "code": "cosHalfFov = Mathf.Cos(fieldOfView * 0.5f * Mathf.Deg2Rad);",
+    "note": "Computed once in Awake, not per frame. Recompute it if the FOV changes at runtime."
+  },
+  {
+    "line": "22",
+    "code": "if (toTarget.sqrMagnitude > range * range) return false;",
+    "note": "Cheapest filter first: most targets are rejected here."
+  },
+  {
+    "line": "27",
+    "code": "if (Vector3.Dot(transform.forward, toTarget.normalized) < cosHalfFov) return false;",
+    "note": "The cone test, with no trigonometry at runtime."
+  },
+  {
+    "line": "32",
+    "code": "Physics.Raycast(origin, toTarget.normalized, out hit, toTarget.magnitude, sightBlockers)",
+    "note": "The expensive check, and the only one that knows about walls."
+  },
+  {
+    "line": "44",
+    "code": "Gizmos.DrawLine(origin, origin + left * range);",
+    "note": "Drawing the cone is how you tune the numbers without guessing."
+  }
+]} />
+
+<Callout type="unity">
+`OnDrawGizmosSelected` draws only for the selected object, which keeps a scene full of enemies readable. Tune the range and FOV with the gizmo visible — numbers that look fine in the Inspector often look wrong in the level.
+</Callout>
+
+## Common mistakes
+
+<Mistake n={1} title="Dot product on un-normalised vectors">
+  <div slot="wrong">`Vector3.Dot(transform.forward, target.position - transform.position)`</div>
+  <div slot="right">Normalise the direction first. Otherwise the result scales with distance and the cone appears to widen as the target gets closer.</div>
+  The symptom is maddening: the cone seems right at one distance and wrong at another.
+</Mistake>
+
+<Mistake n={2} title="Raycasting from the feet">
+  <div slot="wrong">Cast from `transform.position`, which usually sits on the floor.</div>
+  <div slot="right">Cast from an eye transform or add a height offset, and aim at the target's chest rather than its origin.</div>
+</Mistake>
+
+<Mistake n={3} title="An unbounded ray">
+  <div slot="wrong">`Physics.Raycast(origin, direction, out hit, Mathf.Infinity, mask)`</div>
+  <div slot="right">Pass the real distance to the target. An infinite ray reports geometry far behind the target as blocking.</div>
+</Mistake>
+
+<Mistake n={4} title="Forgetting the target's own layer in the mask">
+  <div slot="wrong">A mask of walls only, then testing `hit.transform == target`.</div>
+  <div slot="right">Include the target's layer, or the ray passes straight through it and either hits a wall behind or nothing at all — both read as "cannot see".</div>
+</Mistake>
+
+<Mistake n={5} title="Sensing every frame for every enemy">
+  <div slot="wrong">Full sight checks in `Update` on fifty enemies.</div>
+  <div slot="right">Order the checks cheapest-first, and stagger enemies so each senses every few frames. Nobody notices a 0.2 s reaction delay.</div>
+</Mistake>
+
+## Practice exercises
+
+<Exercise n={1} tier="warmup" title="Read the dot product">
+  Log `Vector3.Dot(transform.forward, toTarget.normalized)` while walking a target around an enemy. Note the value directly ahead, at the sides and behind.
+  <div slot="hints">Keep both vectors normalised, or the numbers will not match the table.</div>
+  <div slot="solution">Roughly 1 ahead, 0 at the sides and −1 behind. Those three readings are the whole field-of-view test.</div>
+</Exercise>
+
+<Exercise n={2} tier="apply" title="Build the cone">
+  Add a `fieldOfView` slider and draw the cone with gizmos. Confirm that 360° sees everything and 10° is a narrow beam.
+  <div slot="hints">Cache the cosine in `Awake` and compare against it.</div>
+  <div slot="solution">At 360° the threshold is −1, so every direction passes. Narrowing it raises the threshold until only targets nearly straight ahead qualify.</div>
+</Exercise>
+
+<Exercise n={3} tier="apply" title="Hide behind a wall">
+  Add the raycast, put a wall between enemy and player, and confirm detection stops. Then remove the target's layer from the mask and see what happens.
+  <div slot="hints">Log what the ray actually hit, not just true or false.</div>
+  <div slot="solution">With the wall, the first hit is the wall, so `hit.transform == target` is false. Without the target's layer in the mask, the ray ignores the player entirely and detection never succeeds — a mask bug that looks exactly like a logic bug.</div>
+</Exercise>
+
+<Exercise n={4} tier="challenge" title="Memory and suspicion">
+  Keep sensing the player for a few seconds after sight is lost: remember the last seen position and stay alert until a timer expires.
+  <div slot="hints">Store `lastSeenPosition` and a `float alertUntil = Time.time + memorySeconds`.</div>
+  <div slot="solution">The enemy moves to where the player was rather than instantly forgetting at the doorway. That one timer is the difference between an enemy that feels blind and one that feels like it is looking for you.</div>
+</Exercise>
+
+## Quick check
+
+<Quiz>
+  <Question n={1} q="Why compare sqrMagnitude against range * range?" options={['It avoids a square root and gives the same ordering', 'It is more accurate', 'It handles negative ranges']} answer={0}>Take the square root only when you need the actual distance.</Question>
+  <Question n={2} q="What does a dot product of 0 between two normalised vectors mean?" options={['They are perpendicular', 'They point the same way', 'They are opposite']} answer={0}>1 is ahead, 0 is to the side, −1 is behind.</Question>
+  <Question n={3} q="What must be true before using Dot for a field-of-view test?" options={['Both vectors are normalised', 'Both are world space', 'The angle is below 90°']} answer={0}>Otherwise the result scales with the vectors' lengths.</Question>
+  <Question n={4} q="A 90° field of view compares the dot against what?" options={['cos(45°), about 0.707', 'cos(90°), which is 0', '0.5']} answer={0}>The angle is measured from forward in both directions, so halve it.</Question>
+  <Question n={5} q="Why pass the distance to the target as the raycast length?" options={['An infinite ray can report geometry beyond the target as blocking', 'It is faster to type', 'Raycast requires it']} answer={0}>Limit the ray to the span you actually care about.</Question>
+  <Question n={6} q="In which order should the three checks run?" options={['Distance, cone, raycast', 'Raycast, cone, distance', 'Cone, raycast, distance']} answer={0}>Cheapest first, so the expensive raycast runs least often.</Question>
+</Quiz>
+
+## Recap
+
+- **Distance** is the cheapest sense: compare `sqrMagnitude` with `range * range`.
+- A **trigger zone** lets physics notice targets for you; a distance check answers "how far is this one?".
+- **Line of sight** is a raycast from eye height to the target's body, limited to the real distance, with the right `LayerMask`.
+- **Field of view** is a dot product against the cosine of half the angle — no trigonometry at runtime.
+- Run the three in order of cost, and stagger enemies rather than sensing everything every frame.
+
+## Cheat sheet
+
+| Task | Code |
+|---|---|
+| In range | `toTarget.sqrMagnitude <= range * range` |
+| Direction | `(target.position - origin).normalized` |
+| Angle test | `Vector3.Dot(transform.forward, dir) >= cosHalfFov` |
+| Cone threshold | `Mathf.Cos(fov * 0.5f * Mathf.Deg2Rad)` |
+| Line of sight | `Physics.Raycast(origin, dir, out hit, dist, mask)` |
+| Visualise | `OnDrawGizmosSelected` with `DrawWireSphere` and `DrawLine` |
+
+## Official docs
+
+- [Unity — `Physics.Raycast`](https://docs.unity.com/en-us/engine/6000.3/script-reference/unityengine.physics.raycast)
+- [Unity — `Vector3.Dot`](https://docs.unity.com/en-us/engine/6000.3/script-reference/unityengine/vector3/dot)
+- [Unity — `Vector3.sqrMagnitude`](https://docs.unity.com/en-us/engine/6000.3/script-reference/unityengine/vector3/sqrmagnitude)
+- [Unity — `LayerMask`](https://docs.unity.com/en-us/engine/6000.3/script-reference/unityengine/layermask)

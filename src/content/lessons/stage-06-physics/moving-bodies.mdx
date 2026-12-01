@@ -1,0 +1,335 @@
+---
+topic: stage-06-physics/moving-bodies
+minutes: 45
+description: Choose forces, velocity, physics movement, damping, torque, and explosions for the motion you want.
+level: beginner
+---
+import Subtopic from '../../../components/Subtopic.astro';
+import Mistake from '../../../components/Mistake.astro';
+import Exercise from '../../../components/Exercise.astro';
+import Quiz from '../../../components/Quiz.astro';
+import Question from '../../../components/Question.astro';
+import Concept from '../../../components/lesson/Concept.astro';
+import Def from '../../../components/lesson/Def.astro';
+import Points from '../../../components/lesson/Points.astro';
+import Code from '../../../components/lesson/Code.astro';
+import ChapterNav from '../../../components/lesson/ChapterNav.astro';
+import PhysicsChapterLab from '../../../components/lesson/PhysicsChapterLab.astro';
+
+<ChapterNav groups={[{label:"Overview",ids:["overview"]},{label:"Forces",ids:["add-force"]},{label:"Movement",ids:["move-position","linear-velocity"]},{label:"Damping & rotation",ids:["damping","torque-api"]},{label:"Practice",ids:["practice","quick-check","official-docs"]}]} />
+
+## Overview
+
+Unity 6.3 LTS · Rigidbody motion belongs to the physics simulation. Choose an API that matches whether a body should react to forces and contacts.
+
+<Subtopic id="stage-06-physics/moving-bodies/add-force" flat level={4}>
+
+### AddForce and ForceMode
+
+<Concept title="Change motion through a force">
+<Def>Rigidbody.AddForce asks the physics engine to change a dynamic body’s motion using a selected force mode.</Def>
+<Points>
+
+- Force: sustained force; velocity change depends on mass and fixed-step duration.
+- Acceleration: sustained acceleration; ignores mass.
+- Impulse: one-time momentum change; depends on mass.
+- VelocityChange: one-time velocity change; ignores mass and step duration.
+- Calls are accumulated for the next simulation step. Kinematic or inactive bodies do not respond.
+
+</Points>
+</Concept>
+
+| Mode | Use | Mass matters? | Step duration matters? |
+|---|---|---:|---:|
+| Force | Ongoing push | Yes | Yes |
+| Acceleration | Ongoing acceleration | No | Yes |
+| Impulse | Jump or knockback | Yes | No |
+| VelocityChange | Immediate velocity adjustment | No | No |
+
+Force uses newtons; Acceleration uses units/s²; Impulse uses N·s; VelocityChange uses units/s. Example: a 2 kg body given 6 N·s receives Δv = 6 / 2 = 3 units/s, ignoring other effects.
+
+<PhysicsChapterLab mode="force" title="ForceMode comparison (simplified)" />
+
+<Code kind="unity" title="JumpImpulse.cs">
+
+```csharp
+using UnityEngine;
+
+[RequireComponent(typeof(Rigidbody))]
+public class JumpImpulse : MonoBehaviour
+{
+    [SerializeField] private float jumpImpulse = 5f;
+    private Rigidbody body;
+
+    private void Awake() => body = GetComponent<Rigidbody>();
+
+    private void Start()
+    {
+        body.AddForce(Vector3.up * jumpImpulse, ForceMode.Impulse);
+    }
+}
+```
+
+</Code>
+
+**Editor setup:** Attach to a cube with Box Collider and Rigidbody. Keep **Is Kinematic** off and gravity on. Press Play. **Expected:** one upward push, followed by gravity. For ongoing thrust, apply force in FixedUpdate while the thrust condition is true.
+
+<Mistake title="Applying ongoing force in Update">Update runs at variable render rates. Apply sustained forces in FixedUpdate so they follow physics steps.</Mistake>
+
+</Subtopic>
+
+<Subtopic id="stage-06-physics/moving-bodies/move-position" flat level={4}>
+
+### MovePosition and MoveRotation
+
+<Concept title="Move a kinematic Rigidbody">
+<Def>MovePosition and MoveRotation request physics-aware pose changes, commonly for a kinematic body updated in FixedUpdate.</Def>
+<Points>
+
+- Kinematic bodies are controlled by code, not forces or gravity.
+- The MovePosition target is in world space and respects interpolation.
+- Use Rigidbody.position for an intentional teleport.
+- Avoid directly changing the Transform of an active physics body.
+
+</Points>
+</Concept>
+
+<PhysicsChapterLab mode="movement" title="Physics movement methods" />
+
+<Code kind="unity" title="KinematicMover.cs">
+
+```csharp
+using UnityEngine;
+
+[RequireComponent(typeof(Rigidbody))]
+public class KinematicMover : MonoBehaviour
+{
+    [SerializeField] private float speed = 2f;
+    private Rigidbody body;
+
+    private void Awake() => body = GetComponent<Rigidbody>();
+
+    private void FixedUpdate()
+    {
+        Vector3 next = body.position + Vector3.right * speed * Time.fixedDeltaTime;
+        body.MovePosition(next);
+    }
+}
+```
+
+</Code>
+
+**Editor setup:** Attach to a GameObject with Rigidbody and Collider; enable **Is Kinematic**. Press Play. **Expected:** it moves right through fixed updates. Kinematic motion may push dynamic bodies, but forces do not move the kinematic body itself.
+
+The 2D equivalent uses a Rigidbody2D and a Vector2 target:
+
+<Code kind="snippet" title="Rigidbody2D MovePosition excerpt" lines={false}>
+
+```csharp
+private void FixedUpdate()
+{
+    Vector2 next = body.position + Vector2.right * speed * Time.fixedDeltaTime;
+    body.MovePosition(next);
+}
+```
+
+</Code>
+
+This is a method excerpt for a component that has cached a Rigidbody2D named body and a speed field; it is not a complete standalone script.
+
+<Mistake title="Using MovePosition as a teleport">Use Rigidbody.position for an intentional immediate reposition; MovePosition is intended for movement across physics steps.</Mistake>
+
+</Subtopic>
+
+<Subtopic id="stage-06-physics/moving-bodies/linear-velocity" flat level={4}>
+
+### Direct velocity control
+
+<Concept title="Set a dynamic body's motion">
+<Def>Linear velocity is the rate and direction a Rigidbody’s position changes, measured in world units per second.</Def>
+<Points>
+
+- Unity 6.3 uses Rigidbody.linearVelocity and Rigidbody2D.linearVelocity.
+- Direct velocity control suits an immediate change such as a jump.
+- Setting velocity every step can erase gravity, collision, and force effects.
+- Capture player input in Update; apply physics changes in FixedUpdate.
+
+</Points>
+</Concept>
+
+| Body | Unity 2022.3 | Unity 6.3 |
+|---|---|---|
+| Rigidbody | velocity | linearVelocity |
+| Rigidbody2D | velocity | linearVelocity |
+
+<Code kind="unity" title="VelocityLaunch.cs">
+
+```csharp
+using UnityEngine;
+
+[RequireComponent(typeof(Rigidbody))]
+public class VelocityLaunch : MonoBehaviour
+{
+    [SerializeField] private Vector3 launchVelocity = new Vector3(0f, 4f, 6f);
+    private Rigidbody body;
+
+    private void Awake() => body = GetComponent<Rigidbody>();
+
+    private void Start()
+    {
+        body.linearVelocity = launchVelocity;
+    }
+}
+```
+
+</Code>
+
+**Editor setup:** Attach to a dynamic 3D Rigidbody with a Collider. **Expected:** it launches using the world-space vector, then gravity and collisions still affect it. In 2D use a Vector2 and Rigidbody2D.linearVelocity.
+
+Here is a minimal 2D launch counterpart. Use this instead of a 3D Rigidbody script in a 2D scene:
+
+<Code kind="unity" title="Launch2D.cs">
+
+```csharp
+using UnityEngine;
+
+[RequireComponent(typeof(Rigidbody2D))]
+public class Launch2D : MonoBehaviour
+{
+    [SerializeField] private Vector2 launchVelocity = new Vector2(3f, 5f);
+    private Rigidbody2D body;
+
+    private void Awake() => body = GetComponent<Rigidbody2D>();
+
+    private void Start()
+    {
+        body.linearVelocity = launchVelocity;
+    }
+}
+```
+
+</Code>
+
+<Mistake title="Mixing Transform movement and Rigidbody simulation">Choose dynamic forces/velocity or kinematic MovePosition. Changing transform.position every frame bypasses normal Rigidbody motion and can produce poor contacts.</Mistake>
+
+</Subtopic>
+
+<Subtopic id="stage-06-physics/moving-bodies/damping" flat level={4}>
+
+### Linear and angular damping
+
+<Concept title="Reduce motion over time">
+<Def>**Damping** gradually reduces a body’s linear or rotational motion. It is different from friction between touching colliders.</Def>
+<Points>
+
+- Linear damping slows translation; angular damping slows rotation.
+- Friction comes from colliders and their Physics Materials.
+- Increasing damping slows motion more quickly.
+
+</Points>
+</Concept>
+
+| Property | Unity 2022.3 | Unity 6.3 |
+|---|---|---|
+| 3D linear | drag | linearDamping |
+| 3D angular | angularDrag | angularDamping |
+| 2D linear | drag | linearDamping |
+| 2D angular | angularDrag | angularDamping |
+
+**Editor practice:** Select a Rigidbody, change **Linear Damping** and **Angular Damping**, then apply an impulse or torque. Compare how quickly translation and rotation settle.
+
+<Mistake title="Using damping as surface friction">Damping affects body motion even without surface contact. Use Physics Materials to tune contact friction and bounce.</Mistake>
+
+</Subtopic>
+
+<Subtopic id="stage-06-physics/moving-bodies/torque-api" flat level={4}>
+
+### Torque and explosion force
+
+<Concept title="Turn or push from a blast">
+<Def>**Torque** changes angular motion. A 3D explosion force pushes nearby Rigidbodies away from a center.</Def>
+<Points>
+
+- AddTorque accepts a torque vector and ForceMode.
+- Off-center forces can also cause rotation.
+- AddExplosionForce is a 3D Rigidbody API; Rigidbody2D has no matching method.
+- Radius, position, mass, and mode affect the result.
+
+</Points>
+</Concept>
+
+<PhysicsChapterLab mode="rotation" title="Torque and angular damping illustration" />
+
+<Code kind="unity" title="RigidbodyEffectsDemo.cs">
+
+```csharp
+using UnityEngine;
+
+public class RigidbodyEffectsDemo : MonoBehaviour
+{
+    [SerializeField] private Rigidbody target;
+    [SerializeField] private float force = 8f;
+    [SerializeField] private float radius = 5f;
+    [SerializeField] private float torque = 4f;
+    [SerializeField] private float linearDamping = 0.5f;
+    [SerializeField] private float angularDamping = 0.2f;
+
+    private void Start()
+    {
+        if (target == null) return;
+        target.linearDamping = linearDamping;
+        target.angularDamping = angularDamping;
+    }
+
+    public void Spin()
+    {
+        if (target != null)
+            target.AddTorque(Vector3.up * torque, ForceMode.Impulse);
+    }
+
+    public void Blast()
+    {
+        if (target != null)
+            target.AddExplosionForce(force, transform.position, radius, 0.5f, ForceMode.Impulse);
+    }
+}
+```
+
+</Code>
+
+**Editor setup:** Save as RigidbodyEffectsDemo.cs, attach to an empty GameObject, and assign a dynamic Rigidbody to **Target**. Invoke Spin or Blast from UI Buttons or gameplay events. **Expected:** Start sets damping, Spin adds angular impulse, and Blast pushes the body away. Damping values are per-body settings; tune them for the project.
+
+<Exercise n={1} tier="apply" title="Choose a motion method">
+Make a cube jump with an impulse, a platform travel with MovePosition, and a prop spin with torque. Note why each Rigidbody is dynamic or kinematic.
+<div slot="hints">The jump and spinning prop need dynamic bodies. Use a kinematic body for a code-driven platform.</div>
+<div slot="solution">Dynamic bodies respond to physics forces. A kinematic platform follows scripted poses and can influence dynamic bodies without being moved by forces.</div>
+</Exercise>
+
+<Mistake title="Calling AddForce on a kinematic body">A kinematic body follows pose updates. Use a dynamic body if forces should move it.</Mistake>
+
+</Subtopic>
+
+## Practice
+
+## Quick check
+
+<Quiz>
+<Question n={1} q="Which ForceMode ignores mass and fixed-step duration for the velocity change?" options={["Force","Acceleration","Impulse","VelocityChange"]} answer={3}>VelocityChange applies the specified velocity difference directly.</Question>
+<Question n={2} q="Which method commonly moves a kinematic Rigidbody continuously?" options={["transform.position","MovePosition in FixedUpdate","AddForce on a kinematic body"]} answer={1}>MovePosition follows physics update timing and interpolation.</Question>
+<Question n={3} q="What is the Unity 6.3 property for 3D linear velocity?" options={["velocity","linearVelocity","speed"]} answer={1}>Unity 6 uses Rigidbody.linearVelocity; Unity 2022.3 uses velocity.</Question>
+<Question n={4} q="Does Rigidbody2D have AddExplosionForce?" options={["Yes, identical behavior","No, this is a 3D Rigidbody API","Only on static colliders"]} answer={1}>The built-in explosion method is for 3D Rigidbody.</Question>
+</Quiz>
+
+## Official Unity references
+
+- [Unity 6.3 Rigidbody.AddForce](https://docs.unity3d.com/6000.3/Documentation/ScriptReference/Rigidbody.AddForce.html)
+- [Unity 6.3 Rigidbody.linearVelocity](https://docs.unity3d.com/6000.3/Documentation/ScriptReference/Rigidbody-linearVelocity.html)
+- [Unity 6.3 Rigidbody.MovePosition](https://docs.unity3d.com/6000.3/Documentation/ScriptReference/Rigidbody.MovePosition.html)
+- [Unity 6.3 Rigidbody.linearDamping](https://docs.unity3d.com/6000.3/Documentation/ScriptReference/Rigidbody-linearDamping.html)
+- [Unity 6.3 Rigidbody2D.linearVelocity](https://docs.unity3d.com/6000.3/Documentation/ScriptReference/Rigidbody2D-linearVelocity.html)
+- [Unity 6.3 Rigidbody2D.linearDamping](https://docs.unity3d.com/6000.3/Documentation/ScriptReference/Rigidbody2D-linearDamping.html)
+- [Unity 6.3 Rigidbody2D.MovePosition](https://docs.unity3d.com/6000.3/Documentation/ScriptReference/Rigidbody2D.MovePosition.html)
+- [Unity 6.3 Rigidbody.AddTorque](https://docs.unity3d.com/6000.3/Documentation/ScriptReference/Rigidbody.AddTorque.html)
+- [Unity 6.3 Rigidbody.AddExplosionForce](https://docs.unity3d.com/6000.3/Documentation/ScriptReference/Rigidbody.AddExplosionForce.html)
+- [Unity 2022.3 Rigidbody API](https://docs.unity3d.com/2022.3/Documentation/ScriptReference/Rigidbody.html)
+

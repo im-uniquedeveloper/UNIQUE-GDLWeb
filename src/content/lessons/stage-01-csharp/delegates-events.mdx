@@ -1,0 +1,440 @@
+---
+topic: stage-01-csharp/delegates-events
+minutes: 55
+description: Store methods in delegate variables, use built-in delegate types, and communicate through events with deliberate subscription lifetimes.
+level: beginner
+---
+import Part from '../../../components/Part.astro';
+import Subtopic from '../../../components/Subtopic.astro';
+import Code from '../../../components/lesson/Code.astro';
+import Output from '../../../components/lesson/Output.astro';
+import Def from '../../../components/lesson/Def.astro';
+import Mistake from '../../../components/Mistake.astro';
+import Quiz from '../../../components/Quiz.astro';
+import Question from '../../../components/Question.astro';
+import Visual from '../../../components/lesson/DelegatesLambdasLinqVisual.astro';
+
+<Part topic="stage-01-csharp/delegates-events" n={1}>
+<Subtopic id="stage-01-csharp/delegates-events/delegates">
+
+<Def>A <strong>delegate</strong> is a type-safe callable object that can hold a reference to one or more methods with a compatible signature. It lets code pass behavior as a value.</Def>
+
+### Declare, assign, invoke
+
+The `delegate` declaration defines the method shape: return type plus parameter types. A method assigned to it must match that signature. Assigning `Jump` stores the method reference; `Jump()` runs the method immediately.
+
+<Visual kind="delegate" title="Delegate variable, method reference, then invocation" />
+
+<Code kind="program" title="Program.cs · a delegate refers to Jump">
+
+```csharp
+using System;
+
+public delegate void GameAction();
+
+public class Program
+{
+    public static void Jump()
+    {
+        Console.WriteLine("Player jumps");
+    }
+
+    public static void Main()
+    {
+        GameAction action = Jump; // store method reference
+        action();                 // invoke the referenced method
+    }
+}
+```
+
+</Code>
+
+<Output text="Player jumps" />
+
+`GameAction` returns `void` and accepts no parameters, so `Jump` matches. `action` can be null if it has not been assigned; `action?.Invoke()` invokes it only when a target exists. A delegate is not a raw memory pointer: C# checks that its target method matches the delegate type.
+
+### Parameters and return values
+
+Delegate signatures also describe inputs and outputs. The following methods have different signatures and therefore use different delegate types.
+
+<Visual kind="signature" title="Parameters and return type must match" />
+
+<Code kind="program" title="Program.cs · pass behavior with a parameter and return value">
+
+```csharp
+using System;
+
+public delegate void ScoreHandler(int score);
+public delegate int DamageFormula(int baseDamage, int bonus);
+
+class Program
+{
+    static void ShowScore(int score) => Console.WriteLine($"Score: {score}");
+    static int AddDamage(int baseDamage, int bonus) => baseDamage + bonus;
+
+    static void ReportScore(ScoreHandler handler, int score)
+    {
+        handler(score);
+    }
+
+    static void Main()
+    {
+        ScoreHandler show = ShowScore;
+        ReportScore(show, 100);
+
+        DamageFormula calculate = AddDamage;
+        Console.WriteLine(calculate(12, 3));
+    }
+}
+```
+
+</Code>
+
+<Output text="Score: 100" />
+<Output text="15" />
+
+`ReportScore` receives a delegate and calls it with the score. The formula delegate returns the calculation result. Methods can also return delegates, which is useful for selecting a callback, though a named method or a built-in delegate is often clearer for beginners.
+
+### Where delegates help in games
+
+- A gameplay system can accept a callback to run when an objective completes.
+- A damage routine can accept a calculation rule for a temporary modifier.
+- A player input action can select which behavior to invoke.
+- Callbacks let a caller request behavior without owning all of its implementation details.
+
+<Mistake n={1} title="A method group is not a method call">Use `Jump` when assigning a compatible method reference. `Jump()` executes now and tries to assign its result; it is not the same thing.</Mistake>
+
+</Subtopic>
+
+<Subtopic id="stage-01-csharp/delegates-events/builtin-delegates">
+
+`System.Action`, `System.Func`, and `System.Predicate<T>` are ready-made generic delegate types. They avoid declaring a new delegate type for common method shapes.
+
+### `Action`: inputs, no returned value
+
+<Def>`Action` represents a method that returns `void`. `Action` has no parameters; `Action<T>` has one parameter, and additional generic arguments describe additional parameters.</Def>
+
+<Visual kind="action" title="Action<T> passes an input to a void method" />
+
+<Code kind="program" title="Program.cs · Action updates a score display">
+
+```csharp
+using System;
+
+class Program
+{
+    static void ShowScore(int score) => Console.WriteLine($"Score: {score}");
+
+    static void Main()
+    {
+        Action greet = () => Console.WriteLine("Ready!");
+        Action<int> displayScore = ShowScore;
+        greet();
+        displayScore(100);
+    }
+}
+```
+
+</Code>
+
+<Output text="Ready!" />
+<Output text="Score: 100" />
+
+`Action<int>` takes one `int`; the final parameter type is not a return type because Action always returns `void`. A Unity UI or game system can use an Action callback to notify code that does not need a result.
+
+### `Func`: inputs and a returned value
+
+<Def>`Func` represents a method that returns a value. Its generic arguments list the input parameter types first; the final type argument is the return type.</Def>
+
+<Visual kind="func" title="Func<int, int, int>: two int inputs, one int result" />
+
+<Code kind="program" title="Program.cs · Func calculates damage">
+
+```csharp
+using System;
+
+class Program
+{
+    static int AddDamage(int baseDamage, int bonus) => baseDamage + bonus;
+
+    static void Main()
+    {
+        Func<int, int, int> calculateDamage = AddDamage;
+        int damage = calculateDamage(12, 3);
+        Console.WriteLine(damage);
+    }
+}
+```
+
+</Code>
+
+<Output text="15" />
+
+The first two `int` arguments are inputs. The last `int` is the returned value. `Func<int, int>` would accept one integer and return one integer, such as a health-adjustment calculation.
+
+### `Predicate<T>`: test one value
+
+<Def>`Predicate<T>` is a delegate that accepts one value of type `T` and returns `bool`. It describes a yes/no test.</Def>
+
+<Visual kind="predicate" title="Predicate<int> tests health and returns a Boolean" />
+
+<Code kind="program" title="Program.cs · test whether an enemy is alive">
+
+```csharp
+using System;
+
+class Program
+{
+    static void Main()
+    {
+        Predicate<int> isAlive = health => health > 0;
+        bool result = isAlive(100);
+        Console.WriteLine(result);
+    }
+}
+```
+
+</Code>
+
+<Output text="True" />
+
+Predicates are useful for asking whether an inventory item is usable or whether a player meets an eligibility rule. `Predicate<T>` and `Func<T, bool>` both describe a one-input Boolean function, but they are distinct delegate types.
+
+### Compare the common delegate shapes
+
+| Type | Parameters | Return value | Typical use |
+|---|---|---|---|
+| `Action` / `Action<T...>` | Zero or more | `void` | Notify, update, or run a callback |
+| `Func<T...>` | Zero or more inputs | Final generic type | Calculate and return a result |
+| `Predicate<T>` | One `T` | `bool` | Test a condition |
+
+</Subtopic>
+
+<Subtopic id="stage-01-csharp/delegates-events/multicast">
+
+<Def>A <strong>multicast delegate</strong> holds an invocation list: multiple compatible methods can be added to a delegate and called by one invocation.</Def>
+
+Use `+=` to add a handler and `-=` to remove one. Normal invocation calls handlers synchronously, in invocation-list order. Adding the same handler more than once adds repeated calls; removing it removes one matching occurrence.
+
+<Visual kind="multicast" title="One delegate invokes each handler in order" />
+
+<Code kind="program" title="Program.cs · notify several game systems">
+
+```csharp
+using System;
+
+class Program
+{
+    static void ShowUI() => Console.WriteLine("UI ready");
+    static void PlayMusic() => Console.WriteLine("Music started");
+    static void SpawnPlayer() => Console.WriteLine("Player spawned");
+
+    static void Main()
+    {
+        Action gameStarted = ShowUI;
+        gameStarted += PlayMusic;
+        gameStarted += SpawnPlayer;
+        gameStarted?.Invoke();
+    }
+}
+```
+
+</Code>
+
+<Output text="UI ready" />
+<Output text="Music started" />
+<Output text="Player spawned" />
+
+The invocation list is called in order: `ShowUI`, `PlayMusic`, then `SpawnPlayer`. Invocation is synchronous: the call returns after handlers finish. If a handler throws an unhandled exception, ordinary invocation stops at that point and later handlers are not called. If a multicast delegate returns a value, normal invocation returns the value from the last handler; it does not combine results.
+
+In games, a level-start notification might refresh UI, start music, and release a spawn system. C# events use a multicast delegate underneath but control how outside code interacts with the publisher.
+
+<Mistake n={2} title="Multicast does not mean asynchronous">Handlers run synchronously on the thread that invokes the delegate. Do not assume the other handlers run later or on separate threads.</Mistake>
+
+</Subtopic>
+</Part>
+
+<Part topic="stage-01-csharp/delegates-events" n={2}>
+<Subtopic id="stage-01-csharp/delegates-events/event-keyword">
+
+<Def>An <strong>event</strong> is a publisher-controlled notification based on a delegate type. Subscribers can add or remove handlers, while code outside the publisher cannot normally invoke or replace the event.</Def>
+
+### Publisher, subscribers, and handlers
+
+The publisher owns the event and raises it when something changes. Subscribers register handlers to receive the notification. This lets a UI respond to health changes without checking health on every frame.
+
+<Visual kind="publisher" title="PlayerHealth publishes a change to HealthUI" />
+
+### Declare and raise an event
+
+In `public event Action<int> OnHealthChanged;`, `event` restricts external access, `Action<int>` says handlers receive an integer and return nothing, and `OnHealthChanged` is the event name. `?.Invoke` raises the event only when subscribers exist. Only a member of the declaring type can raise or replace that event.
+
+<Code kind="unity" title="PlayerHealth.cs · publish health changes">
+
+```csharp
+using System;
+using UnityEngine;
+
+public class PlayerHealth : MonoBehaviour
+{
+    public event Action<int> OnHealthChanged;
+    [SerializeField] private int _health = 100;
+    public int Health => _health;
+
+    public void TakeDamage(int amount)
+    {
+        _health = Mathf.Max(0, _health - amount);
+        OnHealthChanged?.Invoke(_health);
+    }
+}
+```
+
+</Code>
+
+### Subscribe and update the UI
+
+Place the two scripts in `PlayerHealth.cs` and `HealthUI.cs`. Put `PlayerHealth` on the player GameObject, put `HealthUI` on an appropriate UI object, and assign the player component reference in the HealthUI Inspector field. `OnEnable` subscribes; `OnDisable` removes the handler so a disabled UI stops receiving changes.
+
+<Code kind="unity" title="HealthUI.cs · subscribe, receive, unsubscribe">
+
+```csharp
+using UnityEngine;
+using UnityEngine.UI;
+
+public class HealthUI : MonoBehaviour
+{
+    [SerializeField] private PlayerHealth _playerHealth;
+    [SerializeField] private Slider _healthSlider;
+
+    private void OnEnable()
+    {
+        if (_playerHealth != null)
+        {
+            _playerHealth.OnHealthChanged += UpdateHealthUI;
+            UpdateHealthUI(_playerHealth.Health);
+        }
+    }
+
+    private void OnDisable()
+    {
+        if (_playerHealth != null)
+            _playerHealth.OnHealthChanged -= UpdateHealthUI;
+    }
+
+    private void UpdateHealthUI(int health)
+    {
+        _healthSlider.value = health;
+    }
+}
+```
+
+</Code>
+
+In a production script, expose a read-only `Health` property on `PlayerHealth` for the initial UI refresh. For example, add `public int Health => _health;`. Set the slider’s `maxValue` to 100 in the Inspector. When damage changes health, the publisher sends the new value and the UI updates immediately.
+
+`+=` subscribes and `-=` unsubscribes. `OnHealthChanged?.Invoke(_health)` raises the notification. Unity’s `UnityEvent` is a separate Unity serialization/Inspector-friendly event system; this lesson’s examples use ordinary C# events.
+
+### Delegates and events: different control
+
+| Feature | Delegate variable | Event |
+|---|---|---|
+| Holds compatible handlers | Yes | Yes, through its delegate type |
+| External code can subscribe | Depends on exposed access | Yes, using `+=` |
+| External code can invoke/replace publisher’s notification | If the delegate field is exposed | No, only the declaring type raises it |
+| Useful role | Pass or store behavior | Publish state changes safely |
+
+<Mistake n={3} title="Do not expose the multicast delegate as a public field for events">A public delegate field lets other code overwrite or invoke it. Use `event` when the type should control when notifications are raised.</Mistake>
+
+</Subtopic>
+
+<Subtopic id="stage-01-csharp/delegates-events/leaks">
+
+<Def>An <strong>event subscription leak</strong> is an unintended retention or stale callback caused by a handler that remains subscribed longer than intended. A subscription is not automatically a leak; publisher and subscriber lifetimes determine whether it causes a problem.</Def>
+
+### Understand the reference relationship
+
+An event publisher stores its invocation list. A handler instance method refers to its target subscriber, so a long-lived publisher can keep a short-lived subscriber reachable until the handler is removed. Unsubscribing removes that reference from the publisher’s invocation list.
+
+<Visual kind="lifetime" title="Unsubscribe when the listener’s intended lifetime ends" />
+
+### Repeated or stale subscriptions
+
+Subscribing in a method called repeatedly without removing the previous handler can make one health change call the UI update multiple times. A subscriber that should only respond while enabled should pair `OnEnable` with `OnDisable`, provided the publisher reference is available in both methods.
+
+<Code kind="snippet" title="Risky pattern · repeated subscriptions">
+
+```csharp
+public void BeginListening()
+{
+    _playerHealth.OnHealthChanged += UpdateHealthUI;
+    // Calling BeginListening repeatedly adds the handler repeatedly.
+}
+```
+
+</Code>
+
+<Code kind="snippet" title="Paired lifetime · listen only while enabled">
+
+```csharp
+private void OnEnable()
+{
+    if (_playerHealth != null)
+        _playerHealth.OnHealthChanged += UpdateHealthUI;
+}
+
+private void OnDisable()
+{
+    if (_playerHealth != null)
+        _playerHealth.OnHealthChanged -= UpdateHealthUI;
+}
+```
+
+</Code>
+
+This pattern fits a listener that should stop receiving changes when disabled. Other designs may subscribe for the object’s whole lifetime and unsubscribe in `OnDestroy`. Whichever callbacks are used, initialize and retain a valid publisher reference before subscribing and use that same publisher when unsubscribing. A static event can outlive scene objects, so clear its subscriptions deliberately; with Domain Reload disabled in the Editor, static state may persist between Play Mode sessions.
+
+### Anonymous lambda unsubscription
+
+Each lambda expression creates a delegate instance. Writing a new lambda with the same text later does not reliably identify the originally added delegate to remove. Store the delegate instance or use a named method.
+
+<Code kind="snippet" title="Keep the handler instance to remove it">
+
+```csharp
+private Action<int> _healthHandler;
+
+private void OnEnable()
+{
+    _healthHandler = health => UpdateHealthUI(health);
+    _playerHealth.OnHealthChanged += _healthHandler;
+}
+
+private void OnDisable()
+{
+    if (_playerHealth != null && _healthHandler != null)
+        _playerHealth.OnHealthChanged -= _healthHandler;
+}
+```
+
+</Code>
+
+Prefer a named method where it makes lifecycle code easier to read. Removing a handler matters when the publisher can outlive the subscriber or when later callbacks would be incorrect. If both publisher and subscriber become unreachable together, the event relationship alone does not make a permanent leak.
+
+<Mistake n={4} title="OnDisable is a design choice, not a universal rule">Unsubscribe when the listener should stop receiving notifications. For some listeners that is `OnDisable`; others may intentionally listen until destruction or until a specific task completes.</Mistake>
+
+</Subtopic>
+</Part>
+
+## Review Questions
+
+<Quiz>
+<Question n={1} q="What does a delegate type define?" options={["A compatible method signature", "A Unity GameObject", "A collection of every method in a class"]} answer={0}>A delegate signature specifies the return type and parameter types of methods it can hold.</Question>
+<Question n={2} q="What is the difference between `Jump` and `Jump()` when assigning a callback?" options={["Jump refers to the method; Jump() calls it now", "They always mean the same thing", "Jump() declares a delegate"]} answer={0}>A method group can be assigned to a compatible delegate; parentheses invoke the method.</Question>
+<Question n={3} q="For `Func<int, string>`, what is the return type?" options={["string", "int", "void"]} answer={0}>Func lists input types first and its return type last.</Question>
+<Question n={4} q="What does `Predicate<int>` return?" options={["bool", "int", "void"]} answer={0}>A predicate tests one value and returns true or false.</Question>
+<Question n={5} q="In what order does an ordinary multicast delegate invoke handlers?" options={["In its invocation-list order, synchronously", "In parallel on worker threads", "Random order on a later frame"]} answer={0}>Multicast invocation is synchronous and follows the invocation list.</Question>
+<Question n={6} q="Who can normally invoke a public C# event?" options={["The type that declares the event", "Any subscriber", "Any script in the same scene"]} answer={0}>Outside code can subscribe or unsubscribe, but the publisher controls raising the event.</Question>
+<Question n={7} q="Why should a short-lived UI unsubscribe from a long-lived publisher?" options={["To stop stale callbacks and remove the publisher’s reference to its handler", "Every subscription is automatically a leak", "To force immediate garbage collection"]} answer={0}>The longer-lived publisher can retain a subscriber handler until it is removed.</Question>
+<Question n={8} q="When is `OnEnable`/`OnDisable` pairing appropriate?" options={["When the component should listen only while enabled", "For every event in every design", "Only for static events"]} answer={0}>Choose the unsubscription point to match the listener’s intended lifetime.</Question>
+<Question n={9} q="Why can a newly written lambda fail to unsubscribe the original anonymous handler?" options={["It is a different delegate instance", "Lambdas cannot be event handlers", "Events do not support `-=`"]} answer={0}>Store the original handler instance or use a named method to remove it.</Question>
+<Question n={10} q="What can happen if one multicast handler throws an unhandled exception?" options={["Later handlers in that ordinary invocation are not reached", "The event retries all handlers automatically", "The remaining handlers run asynchronously"]} answer={0}>Normal synchronous invocation stops when an unhandled exception interrupts it.</Question>
+</Quiz>

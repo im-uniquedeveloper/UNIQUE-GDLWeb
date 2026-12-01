@@ -1,0 +1,248 @@
+---
+topic: stage-01-csharp/iterators
+minutes: 40
+description: Understand enumerable sequences, enumerator state, yield-based iteration, and how Unity schedules coroutines.
+level: beginner
+---
+import Part from '../../../components/Part.astro';
+import Subtopic from '../../../components/Subtopic.astro';
+import Code from '../../../components/lesson/Code.astro';
+import Output from '../../../components/lesson/Output.astro';
+import Def from '../../../components/lesson/Def.astro';
+import Mistake from '../../../components/Mistake.astro';
+import Quiz from '../../../components/Quiz.astro';
+import Question from '../../../components/Question.astro';
+import Visual from '../../../components/lesson/ErrorsMemoryIteratorsVisual.astro';
+
+## Start here
+
+<Def><strong>Iteration</strong> is visiting items in a sequence one at a time. An <strong>iterator</strong> is a mechanism for producing or traversing those items in order.</Def>
+
+`foreach` is the familiar way to consume an enumerable sequence. In C#, `IEnumerable<T>` describes something that can provide an enumeration, while an `IEnumerator<T>` tracks one pass through it. Iterator methods use `yield return` to produce values on demand. Unity coroutines use related iterator machinery but Unity interprets yielded instructions to schedule continuation across frames.
+
+<Visual kind="enumerator" title="An enumeration requests one item at a time" />
+
+<Part topic="stage-01-csharp/iterators" n={1}>
+<Subtopic id="stage-01-csharp/iterators/ienumerator">
+
+### `IEnumerable<T>` — a sequence you can enumerate
+
+<Def><strong>`IEnumerable<T>`</strong> represents a sequence of values of type `T` that can provide an enumerator.</Def>
+
+Its key method is `GetEnumerator()`. A list can be enumerable, but an enumerable value does not promise indexing, a fixed count, or collection-changing methods. It may represent a list, a generated sequence, a file stream, or a deferred query. Prefer the generic interface for type-safe C#.
+
+<Code kind="program" title="Program.cs · consume an enumerable">
+
+```csharp
+using System;
+using System.Collections.Generic;
+
+IEnumerable<int> scores = new List<int> { 10, 20, 30 };
+
+foreach (int score in scores)
+{
+    Console.WriteLine(score);
+}
+```
+
+</Code>
+
+`IEnumerable<int>` describes values as integers even though the concrete object is a `List<int>`. `foreach` requests each score without needing to know how the sequence stores it.
+
+<Output text={`10\n20\n30`} />
+
+### `IEnumerator<T>` — state for one pass
+
+<Def><strong>`IEnumerator<T>`</strong> represents the current position and value while one enumeration is in progress.</Def>
+
+`GetEnumerator()` returns an enumerator. Before the first successful move, it is positioned before the first item. `MoveNext()` advances and returns `true` when an item exists; then `Current` reads that item. When no next item remains, `MoveNext()` returns `false`. Generic enumerators are disposable, so `using` ensures cleanup, including when a loop exits early.
+
+<Code kind="program" title="Program.cs · advance an enumerator directly">
+
+```csharp
+using System;
+using System.Collections.Generic;
+
+List<int> scores = new List<int> { 10, 20, 30 };
+using (IEnumerator<int> enumerator = scores.GetEnumerator())
+{
+    while (enumerator.MoveNext())
+    {
+        Console.WriteLine(enumerator.Current);
+    }
+}
+```
+
+</Code>
+
+The enumerator begins before `10`. Each successful `MoveNext()` establishes a current value; the last call returns false and exits the loop. `Reset()` exists on the interface but may not be supported. Enumerators do not generally move backward.
+
+<Visual kind="enumerator" title="MoveNext advances; Current is read only after a successful move" />
+
+### How `foreach` relates to the interfaces
+
+Conceptually, a `foreach` obtains an enumerator, advances it, reads `Current`, runs the body, then repeats. C# also supports pattern-based enumeration: a suitable public `GetEnumerator()`, `MoveNext()` and `Current` can enable `foreach` even if the type does not implement `IEnumerable<T>`.
+
+| Member | Role |
+|---|---|
+| `IEnumerable<T>` | Represents a sequence that can be enumerated |
+| `GetEnumerator()` | Obtains state for one traversal |
+| `IEnumerator<T>` | Tracks the traversal position |
+| `MoveNext()` | Advances and reports whether an item exists |
+| `Current` | Reads the current item after a successful advance |
+| `Reset()` | Attempts to reset when the enumerator supports it |
+
+In games, this lets a method expose inventory entries, scores, level data or enemies as a sequence. It connects to the earlier [Interfaces lesson](/learn/stage-01-csharp/interfaces/) and [LINQ lesson](/learn/stage-01-csharp/linq/), both of which use enumerable sequences.
+
+<Mistake>Do not assume an `IEnumerable<T>` has `.Length`, supports `[index]`, or can be modified. Those operations belong to particular collection types, not the enumerable contract.</Mistake>
+
+</Subtopic>
+</Part>
+
+<Part topic="stage-01-csharp/iterators" n={2}>
+<Subtopic id="stage-01-csharp/iterators/yield-return">
+
+### `yield return` — produce the next item
+
+<Def><strong>`yield return`</strong> provides the next value from an iterator method and suspends that method until the enumerator asks to continue.</Def>
+
+The method body does not normally run when the enumerable is created. It begins as enumeration requests values. After each `MoveNext()`, execution resumes after the previous `yield return`, preserving local state along the way.
+
+<Code kind="snippet" title="Produce a sequence one value at a time">
+
+```csharp
+using System.Collections.Generic;
+
+static IEnumerable<int> GetNumbers()
+{
+    yield return 10;
+    yield return 20;
+    yield return 30;
+}
+```
+
+</Code>
+
+<Code kind="snippet" title="Consume the generated sequence">
+
+```csharp
+foreach (int number in GetNumbers())
+{
+    Console.WriteLine(number);
+}
+```
+
+</Code>
+
+Each loop step requests one value and then writes it.
+
+<Output text={`10\n20\n30`} />
+
+### `return`, `yield return`, and `yield break`
+
+<Def><strong>`return`</strong> exits a normal method; <strong>`yield return`</strong> yields one iterator value and suspends; <strong>`yield break`</strong> ends an iterator sequence early.</Def>
+
+An iterator method does not return a final scalar result with `yield return`; its return type describes a sequence, usually `IEnumerable<T>` or `IEnumerator<T>`. The sequence also ends naturally when the method reaches its closing brace.
+
+<Code kind="snippet" title="Stop producing values at a condition">
+
+```csharp
+static IEnumerable<int> PositivePrefix(int[] values)
+{
+    foreach (int value in values)
+    {
+        if (value < 0)
+            yield break;
+
+        yield return value;
+    }
+}
+```
+
+</Code>
+
+The method yields non-negative items until it sees a negative item, then ends. This is deferred production: calling the method describes the sequence; enumeration performs the work. A caller that never enumerates does not run the iterator body, and each new enumeration can run it again.
+
+<Visual kind="yield-flow" title="Each MoveNext resumes the iterator from its last suspension point" />
+
+Lazy sequences can avoid building a complete result collection when a caller only needs some values. They are not automatically faster: iterator state and deferred re-execution have costs, and an iterator is not a stable indexed snapshot. Use a collection when callers need count, indexing or repeated access to fixed results.
+
+### Unity coroutines: iterator instructions scheduled by Unity
+
+<Def>A <strong>Unity coroutine</strong> is a `MonoBehaviour` routine that returns `IEnumerator` and yields instructions Unity uses to decide when to continue it.</Def>
+
+The shared C# syntax is the connection: `IEnumerator` and `yield` let the method pause. The scheduling is different from an ordinary enumerable. A normal iterator yields data to its consumer; Unity's coroutine scheduler interprets objects such as `null` and `WaitForSeconds` as instructions. `StartCoroutine()` begins execution immediately up to its first yield.
+
+<Code kind="unity" title="Countdown.cs · wait between messages">
+
+```csharp
+using System.Collections;
+using UnityEngine;
+
+public class Countdown : MonoBehaviour
+{
+    private void Start()
+    {
+        StartCoroutine(CountdownRoutine());
+    }
+
+    private IEnumerator CountdownRoutine()
+    {
+        Debug.Log("Starting");
+        yield return new WaitForSeconds(1f);
+
+        Debug.Log("One second later");
+        yield return new WaitForSeconds(1f);
+
+        Debug.Log("Finished");
+    }
+}
+```
+
+</Code>
+
+Create a GameObject, attach `Countdown.cs`, enter Play Mode, and observe the Console. The first message logs when the routine starts; later messages follow the waits. `WaitForSeconds` uses scaled time: pausing with `Time.timeScale = 0` pauses this wait. It resumes on a Unity scheduling opportunity after the duration, not at an exact wall-clock instant.
+
+<Visual kind="coroutine-timeline" title="Unity resumes a coroutine on later frame scheduling opportunities" />
+
+`yield return null` normally resumes on a later frame. A coroutine is not a separate thread: its synchronous code runs on Unity's main thread, so heavy work before a yield can still stall a frame. Ordinary C# iterators do not automatically wait for frames; Unity adds the frame scheduling behavior.
+
+### Coroutine lifetime and stopping
+
+Start coroutines from an enabled `MonoBehaviour` component. You can stop a routine with `StopCoroutine` or `StopAllCoroutines`; Unity also stops coroutines when their GameObject is disabled or destroyed. Disabling only the `MonoBehaviour` component does not by itself stop its coroutines. Keep the owner alive for the work's intended lifetime and stop routines explicitly when gameplay state changes.
+
+Common uses include a spawn delay, a countdown, a cooldown, a temporary effect, or a few sequential game actions. For a simple calculation with no wait, use an ordinary method instead.
+
+| | C# iterator | Unity coroutine |
+|---|---|---|
+| Main purpose | Produce sequence values | Schedule a routine across frames or waits |
+| Yielded item | A value of `T` | A Unity-recognized yield instruction or `null` |
+| Consumer | Usually `foreach` / enumerator | Unity coroutine scheduler |
+| Automatic threading | No | No |
+| Typical use | Generated numbers or custom sequence | Countdown, delayed spawn, cooldown |
+
+<Mistake>Do not use a coroutine to claim heavy work runs in parallel. Code between yields executes synchronously on the main thread. Use a suitable asynchronous or job-based approach when the problem truly requires off-main-thread work.</Mistake>
+
+</Subtopic>
+</Part>
+
+## Review Questions
+
+Use these after both sections. Coroutines and C# iterators share syntax, but their consumers interpret yielded values differently.
+
+<Quiz>
+  <Question n={1} q="What does IEnumerable<T> promise?" options={["Index access and a fixed Count", "A way to obtain an enumerator for a sequence", "That the sequence can be modified", "That each enumeration runs on a new thread"]} answer={1}>It represents an enumerable sequence; indexing, count and modification are not guaranteed by this interface.</Question>
+  <Question n={2} q="When is IEnumerator<T>.Current valid to read during normal enumeration?" options={["Before the first MoveNext call", "After MoveNext returns true", "Only after Reset", "After MoveNext returns false"]} answer={1}>MoveNext advances to an item and returns true; Current then represents that item.</Question>
+  <Question n={3} q="What does yield return do in a C# iterator?" options={["Returns a final scalar and ends the method", "Produces one sequence value and suspends until enumeration advances", "Starts a background thread", "Waits one Unity frame"]} answer={1}>In a regular iterator it yields a value. It does not itself imply a frame wait.</Question>
+  <Question n={4} q="What does yield break do?" options={["End the current iterator sequence", "Skip to the next element", "Reset the enumerator", "Wait until a coroutine completes"]} answer={0}>It finishes the iterator without producing further values.</Question>
+  <Question n={5} q="What happens if a C# iterator is called but its result is never enumerated?" options={["Its body runs fully at the call", "Its body generally does not begin producing values", "It automatically runs once per frame", "It causes an InvalidOperationException"]} answer={1}>Iterator execution is deferred until enumeration requests its first item.</Question>
+  <Question n={6} q="Which statement about Unity coroutines is correct?" options={["They run on a separate thread", "Their synchronous code runs on Unity's main thread between yields", "They always execute at exact wall-clock times", "They are identical to Task-based asynchronous code"]} answer={1}>Coroutines coordinate when main-thread code resumes; they do not make CPU-heavy code parallel.</Question>
+  <Question n={7} q="What time source does WaitForSeconds use?" options={["Scaled game time", "Unscaled wall-clock time", "GPU time", "It does not wait"]} answer={0}>WaitForSeconds is affected by Time.timeScale; resumption occurs at a later scheduler opportunity.</Question>
+</Quiz>
+
+## References
+
+- [Microsoft: Iterators](https://learn.microsoft.com/dotnet/csharp/fundamentals/building-software/iterators)
+- [Microsoft: `yield` statement](https://learn.microsoft.com/dotnet/csharp/language-reference/statements/yield)
+- [Microsoft: `foreach` and iteration statements](https://learn.microsoft.com/dotnet/csharp/language-reference/statements/iteration-statements)
+- [Unity 6.3: Write and run coroutines](https://docs.unity.com/en-us/engine/6000.3/manual/scripting/coroutines-section/coroutines)

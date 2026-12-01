@@ -1,0 +1,480 @@
+---
+topic: stage-02-dsa-core/recursion
+minutes: 40
+description: Write recursive methods with a base case, understand the call stack, and know when a loop is the better choice.
+level: beginner
+---
+import Callout from '../../../components/Callout.astro';
+import Subtopic from '../../../components/Subtopic.astro';
+import Part from '../../../components/Part.astro';
+import Mistake from '../../../components/Mistake.astro';
+import Exercise from '../../../components/Exercise.astro';
+import Quiz from '../../../components/Quiz.astro';
+import Question from '../../../components/Question.astro';
+import Concept from '../../../components/lesson/Concept.astro';
+import Def from '../../../components/lesson/Def.astro';
+import Points from '../../../components/lesson/Points.astro';
+import Why from '../../../components/lesson/Why.astro';
+import Code from '../../../components/lesson/Code.astro';
+import Output from '../../../components/lesson/Output.astro';
+import LineNotes from '../../../components/lesson/LineNotes.astro';
+import Breakdown from '../../../components/lesson/Breakdown.astro';
+import ChapterNav from '../../../components/lesson/ChapterNav.astro';
+import Cost from '../../../components/lesson/Cost.astro';
+
+<ChapterNav groups={[
+  { label: "Overview", ids: ["what-youll-learn"] },
+  { label: "Concepts", ids: ["learn-it-step-by-step"] },
+  { label: "C# Example", ids: ["complete-program"] },
+  { label: "Unity Example", ids: ["unity-usage"] },
+  { label: "Practice", ids: ["common-mistakes", "practice-exercises", "quick-check"] },
+  { label: "Recap", ids: ["recap", "cheat-sheet", "official-docs"] },
+]} />
+
+## What you'll learn
+
+- **The two parts:** every recursive method needs a base case and a recursive case.
+- **The call stack:** what actually happens while a recursive call is waiting.
+- **Depth:** why deep recursion throws `StackOverflowException`, and what counts as deep.
+- **Choosing:** when recursion is the clearer tool, and when a loop or an explicit stack wins.
+
+## Learn it step by step
+
+<Part topic="stage-02-dsa-core/recursion" n={1} level={3}>
+
+<Subtopic id="stage-02-dsa-core/recursion/base-case" flat level={4}>
+
+<Concept title="A method that calls itself">
+
+<Def>A recursive method solves a small piece of the problem, then calls itself with what is left.</Def>
+
+<Points>
+
+- The **base case** is the version small enough to answer outright, with no further call.
+- The **recursive case** makes the problem smaller and calls itself.
+- Without a base case the calls never stop, and the program crashes.
+
+</Points>
+
+<Code kind="snippet">
+
+```csharp
+static int Countdown(int n)
+{
+    if (n <= 0)          // base case
+    {
+        Console.WriteLine("Lift off");
+        return 0;
+    }
+
+    Console.WriteLine(n);
+    return Countdown(n - 1);   // recursive case
+}
+
+Countdown(3);
+```
+
+</Code>
+
+<Output text={`3
+2
+1
+Lift off`} />
+
+<Breakdown items={[
+  {
+    "t": "if (n <= 0)",
+    "k": "keyword",
+    "d": "The base case. Write it first, before the call that repeats."
+  },
+  {
+    "t": "Countdown(n - 1)",
+    "k": "variable",
+    "d": "The recursive case. `n - 1` is what makes the problem smaller each time."
+  },
+  {
+    "t": "<= rather than ==",
+    "k": "operator",
+    "d": "A `<=` test still stops if the value overshoots. `== 0` would miss a negative start."
+  }
+]} />
+
+</Concept>
+
+<Concept title="Trust the smaller call">
+
+<Def>Write the method as if the recursive call already works. If the base case is right and each call shrinks the problem, it does.</Def>
+
+<Points>
+
+- Ask: what is the answer for the smallest input?
+- Then ask: given the answer for a smaller input, how do I build this one?
+- Do not try to trace every level in your head — that is what makes recursion feel hard.
+
+</Points>
+
+<Code kind="snippet">
+
+```csharp
+static int Sum(int[] values, int index)
+{
+    if (index >= values.Length)
+    {
+        return 0;                                  // nothing left to add
+    }
+
+    return values[index] + Sum(values, index + 1); // this one, plus the rest
+}
+
+int[] numbers = { 4, 7, 2 };
+Console.WriteLine(Sum(numbers, 0));
+```
+
+</Code>
+
+<Output text="13" />
+
+<Why>Read the last line as a sentence: "the total is this item plus the total of everything after it". That sentence *is* the method. Tracing 4 + (7 + (2 + 0)) by hand confirms it, but you did not need to in order to write it.</Why>
+
+</Concept>
+
+<Concept title="Three ways it goes wrong">
+
+| Mistake | What happens |
+|---|---|
+| No base case | Calls forever, then `StackOverflowException` |
+| Base case never reached | Same crash: `Countdown(n)` instead of `Countdown(n - 1)` |
+| Base case returns the wrong value | No crash, just a silently wrong answer |
+
+<Points>
+
+- Write the base case first, and test it on its own.
+- Check that every recursive call moves **towards** the base case.
+- An empty input is usually the base case: an empty sum is `0`, an empty list has no items.
+
+</Points>
+
+</Concept>
+
+</Subtopic>
+</Part>
+
+<Part topic="stage-02-dsa-core/recursion" n={2} level={3}>
+
+<Subtopic id="stage-02-dsa-core/recursion/stack-depth" flat level={4}>
+
+<Concept title="What the call stack holds">
+
+<Def>Every call in progress occupies a frame on the call stack, holding its parameters, its locals and where to return to.</Def>
+
+<Points>
+
+- A recursive call does not replace the current call — it sits on top of it.
+- Nothing is freed until the call returns, so `Sum` on 1,000 items holds 1,000 frames at once.
+- The stack has a fixed size, around 1 MB on a normal thread.
+
+</Points>
+
+```text
+Sum(a, 0)  waiting for →
+  Sum(a, 1)  waiting for →
+    Sum(a, 2)  waiting for →
+      Sum(a, 3)  returns 0
+    returns 2 + 0
+  returns 7 + 2
+returns 4 + 9  = 13
+```
+
+<Cost time="O(n)" memory="O(n)" why="One stack frame per level, all alive until the deepest call returns." />
+
+<Why>This is the real difference from a loop. A loop reuses one frame whatever the count; recursion pays memory for depth. That memory is the stack, which is much smaller than the heap.</Why>
+
+</Concept>
+
+<Concept title="When the stack runs out">
+
+<Def>Too many frames throws `StackOverflowException`, and it cannot be caught — the process ends.</Def>
+
+<Points>
+
+- Thousands of levels deep is risky; tens of thousands will crash.
+- Depth proportional to **data size** is the danger: one level per list item, one per pixel.
+- Depth proportional to **tree height** is usually fine: a balanced tree of a million nodes is only about 20 deep.
+
+</Points>
+
+<Code kind="snippet">
+
+```csharp
+static int Depth(int n)
+{
+    return n <= 0 ? 0 : 1 + Depth(n - 1);
+}
+
+Console.WriteLine(Depth(1000));      // fine
+// Console.WriteLine(Depth(500000)); // StackOverflowException: the process dies
+```
+
+</Code>
+
+<Output text="1000" />
+
+<Callout type="unity">
+In Unity a stack overflow takes the whole Editor down with no error dialog, and in a build it is a silent crash. That is why a recursive method that walks player data or a generated level needs a depth limit or an iterative version.
+</Callout>
+
+</Concept>
+
+<Concept title="Recursion or a loop?">
+
+<Def>Any recursion can be rewritten as a loop with an explicit stack. The question is which reads better, and which is safe at your data size.</Def>
+
+| Situation | Prefer |
+|---|---|
+| Counting, summing, walking a list | A loop — no depth cost, simpler |
+| A tree or hierarchy of known shallow depth | Recursion — the code mirrors the structure |
+| A deep or unbounded structure | A loop with your own `Stack<T>` |
+| Depth grows with input size | A loop, or recursion with a hard limit |
+
+<Code kind="snippet">
+
+```csharp
+// The same sum, iteratively: one frame, any size.
+static int SumLoop(int[] values)
+{
+    int total = 0;
+
+    foreach (int v in values)
+    {
+        total += v;
+    }
+
+    return total;
+}
+
+Console.WriteLine(SumLoop(new[] { 4, 7, 2 }));
+```
+
+</Code>
+
+<Output text="13" />
+
+<Why>Summing a list recursively is a teaching exercise, not production code: the loop is shorter, faster and cannot overflow. Save recursion for the shapes it genuinely simplifies — trees, and anything that branches.</Why>
+
+</Concept>
+
+</Subtopic>
+</Part>
+
+## Complete program
+
+<Code kind="program" title="Recursion.cs">
+
+```csharp
+using System;
+
+class Program
+{
+    // Classic recursion: n! = n × (n-1)!
+    static long Factorial(int n)
+    {
+        if (n <= 1)
+        {
+            return 1;
+        }
+
+        return n * Factorial(n - 1);
+    }
+
+    // Recursion that branches: each call makes two more.
+    static int Fib(int n)
+    {
+        if (n < 2)
+        {
+            return n;
+        }
+
+        return Fib(n - 1) + Fib(n - 2);
+    }
+
+    // The same thing as a loop: O(n) instead of O(2^n).
+    static long FibLoop(int n)
+    {
+        long a = 0, b = 1;
+
+        for (int i = 0; i < n; i++)
+        {
+            (a, b) = (b, a + b);
+        }
+
+        return a;
+    }
+
+    static void Main()
+    {
+        Console.WriteLine(Factorial(5));
+        Console.WriteLine(Fib(10));
+        Console.WriteLine(FibLoop(10));
+        Console.WriteLine(FibLoop(50));
+    }
+}
+```
+
+</Code>
+
+<Output text={`120
+55
+55
+12586269025`} note="Fib(50) recursively would make billions of calls. The loop answers instantly." />
+
+## Unity usage
+
+A Transform hierarchy is a tree, and recursion is the natural way to walk it.
+
+<Code kind="unity" title="HierarchyTools.cs">
+
+```csharp
+using UnityEngine;
+
+public class HierarchyTools : MonoBehaviour
+{
+    [SerializeField] private int maxDepth = 32;
+
+    public int CountChildren(Transform root, int depth = 0)
+    {
+        if (depth >= maxDepth)
+        {
+            Debug.LogWarning($"Depth limit reached at {root.name}", root);
+            return 0;
+        }
+
+        int total = root.childCount;
+
+        foreach (Transform child in root)
+        {
+            total += CountChildren(child, depth + 1);
+        }
+
+        return total;
+    }
+
+    private void Start()
+    {
+        Debug.Log($"Descendants: {CountChildren(transform)}");
+    }
+}
+```
+
+</Code>
+
+<LineNotes items={[
+  {
+    "line": "7",
+    "code": "public int CountChildren(Transform root, int depth = 0)",
+    "note": "Passing the depth down is the cheapest way to bound a recursion over data you do not control."
+  },
+  {
+    "line": "9",
+    "code": "if (depth >= maxDepth)",
+    "note": "A guard, not a base case: it stops a pathological hierarchy from killing the Editor."
+  },
+  {
+    "line": "16",
+    "code": "foreach (Transform child in root)",
+    "note": "Transform enumerates its direct children, so no GetChild loop is needed."
+  },
+  {
+    "line": "18",
+    "code": "total += CountChildren(child, depth + 1);",
+    "note": "The real base case is implicit: an object with no children runs the loop zero times."
+  }
+]} />
+
+<Callout type="unity">
+`GetComponentsInChildren<T>()` already walks the hierarchy for you and is the right tool most of the time. Write the recursion yourself when you need the structure — depth, paths, or stopping early.
+</Callout>
+
+## Common mistakes
+
+<Mistake n={1} title="No base case, or an unreachable one">
+  <div slot="wrong">`return Walk(n);` instead of `return Walk(n - 1);`, so the argument never shrinks.</div>
+  <div slot="right">Write the base case first, then check that every recursive call moves towards it.</div>
+  The symptom is `StackOverflowException`, and in Unity that closes the Editor without an error dialog.
+</Mistake>
+
+<Mistake n={2} title="Recursing once per item of a big collection">
+  <div slot="wrong">A recursive sum or search over a list of 100,000 items.</div>
+  <div slot="right">Use a loop. Depth that grows with the data size will overflow the stack sooner or later.</div>
+</Mistake>
+
+<Mistake n={3} title="Branching recursion without caching">
+  <div slot="wrong">`Fib(n) = Fib(n-1) + Fib(n-2)` for anything above about 40.</div>
+  <div slot="right">Cache results in a dictionary, or write the loop. The naive version is `O(2ⁿ)`, so `Fib(50)` is billions of calls.</div>
+  Each call spawning two more is what turns a tidy definition into an unusable method.
+</Mistake>
+
+<Mistake n={4} title="Trying to catch StackOverflowException">
+  <div slot="wrong">Wrap the recursion in `try/catch` and hope to recover.</div>
+  <div slot="right">It cannot be caught in .NET; the process ends. Prevent it with a depth limit or an iterative version.</div>
+</Mistake>
+
+## Practice exercises
+
+<Exercise n={1} tier="warmup" title="Factorial, then the loop">
+  Write `Factorial(int n)` recursively, print 0 through 10, then write the loop version and confirm both agree.
+  <div slot="hints">`0!` is `1` — that is the base case.</div>
+  <div slot="solution">Both print 1, 1, 2, 6, 24, 120 and so on. The loop needs one frame; the recursion needs `n`. For factorial the loop is the better code, and `long` overflows above 20 either way.</div>
+</Exercise>
+
+<Exercise n={2} tier="apply" title="Find your stack limit">
+  Write a method that recurses one level deeper each call and prints the depth every 1,000 levels. Run it and see where it stops.
+  <div slot="hints">Run it from a console app, not the Unity Editor — this will crash the process.</div>
+  <div slot="solution">It typically reaches tens of thousands of levels before dying, depending on frame size and thread. The point is that the limit is real, finite, and much smaller than a collection size.</div>
+</Exercise>
+
+<Exercise n={3} tier="apply" title="Reverse a string two ways">
+  Write a recursive string reversal, and an iterative one using a `Stack<char>` from 2.5. Compare them on a 100,000-character string.
+  <div slot="hints">Recursive: the last character plus the reverse of the rest.</div>
+  <div slot="solution">The recursive version overflows, because its depth is the string's length. The stack-based loop handles it, because its stack lives on the heap — the same algorithm, moved off the call stack.</div>
+</Exercise>
+
+<Exercise n={4} tier="challenge" title="Cache Fibonacci">
+  Add a `Dictionary<int, long>` cache to the recursive `Fib`. Count the calls with and without it for `n = 30`.
+  <div slot="hints">Check the cache at the top; store the answer before returning.</div>
+  <div slot="solution">Uncached, `Fib(30)` makes well over a million calls. Cached, it makes about 30 — each value is computed once. The recursion is unchanged; remembering answers is what turns `O(2ⁿ)` into `O(n)`.</div>
+</Exercise>
+
+## Quick check
+
+<Quiz>
+  <Question n={1} q="What does every recursive method need?" options={['A base case that returns without recursing', 'A loop inside it', 'A static field']} answer={0}>Without one, the calls never stop.</Question>
+  <Question n={2} q="What happens to the current call when a method calls itself?" options={['It waits on the stack until the new call returns', 'It is replaced', 'It runs in parallel']} answer={0}>Every call in progress keeps its own frame, which is why depth costs memory.</Question>
+  <Question n={3} q="What is the memory cost of recursing n levels deep?" options={['O(n) stack frames', 'O(1)', 'O(log n)']} answer={0}>Nothing is freed until the deepest call returns.</Question>
+  <Question n={4} q="Can you catch a StackOverflowException in .NET?" options={['No; the process ends', 'Yes, with try/catch', 'Only in the Editor']} answer={0}>Prevent it with a depth limit or an iterative version instead.</Question>
+  <Question n={5} q="Which is the better fit for recursion?" options={['Walking a Transform hierarchy', 'Summing a list of 100,000 numbers', 'Counting to ten']} answer={0}>A tree is shallow and branching, which is exactly where recursion reads best.</Question>
+  <Question n={6} q="Why is naive recursive Fibonacci so slow?" options={['Each call makes two more, giving O(2ⁿ)', 'It allocates arrays', 'It uses long instead of int']} answer={0}>Caching results, or a loop, reduces it to O(n).</Question>
+</Quiz>
+
+## Recap
+
+- A recursive method has a **base case** that answers directly and a **recursive case** that shrinks the problem.
+- Write the base case first, and make sure every call moves towards it.
+- Each level in progress holds a stack frame, so depth costs `O(n)` memory and can overflow.
+- Use recursion for trees and branching shapes; use a loop when depth would grow with the data.
+
+## Cheat sheet
+
+| Task | Pattern |
+|---|---|
+| Base case first | `if (empty) return identity;` |
+| Shrink the problem | `return f(smaller);` |
+| Sum a sequence | `return head + Sum(rest);` |
+| Guard an unknown depth | pass `depth + 1`, bail at a limit |
+| Avoid repeated work | cache results in a `Dictionary` |
+| Go iterative | replace the call stack with your own `Stack<T>` |
+
+## Official docs
+
+- [Methods — C# programming guide](https://learn.microsoft.com/en-us/dotnet/csharp/programming-guide/classes-and-structs/methods)
+- [`StackOverflowException`](https://learn.microsoft.com/en-us/dotnet/api/system.stackoverflowexception)
+- [Unity — `Transform`](https://docs.unity.com/en-us/engine/6000.3/script-reference/unityengine/transform)

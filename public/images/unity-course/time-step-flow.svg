@@ -1,0 +1,24 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 900 300" role="img" aria-labelledby="title desc">
+  <title id="title">Rendered frames and fixed physics steps</title>
+  <desc id="desc">Two timelines show rendered Update frames at uneven intervals and fixed physics steps occurring zero, one, or multiple times between frames.</desc>
+  <rect width="900" height="300" rx="18" fill="#f3f8f6"/>
+  <g font-family="Arial, sans-serif" fill="#182b27">
+    <text x="32" y="42" font-size="19" font-weight="700">Rendered frames and physics steps use different clocks</text>
+    <text x="32" y="69" font-size="13" fill="#536a62">Illustrative timeline: fixed steps do not happen exactly once per rendered frame.</text>
+    <text x="38" y="128" font-size="15" font-weight="700">Update</text>
+    <text x="38" y="214" font-size="15" font-weight="700">Physics</text>
+    <path d="M120 124H850M120 210H850" stroke="#9baea7" stroke-width="2"/>
+    <g fill="#167b5b" stroke="#fff" stroke-width="3">
+      <circle cx="180" cy="124" r="10"/><circle cx="330" cy="124" r="10"/><circle cx="480" cy="124" r="10"/><circle cx="690" cy="124" r="10"/><circle cx="820" cy="124" r="10"/>
+    </g>
+    <g fill="#4184ce" stroke="#fff" stroke-width="3">
+      <rect x="250" y="200" width="20" height="20" rx="4"/><rect x="390" y="200" width="20" height="20" rx="4"/><rect x="430" y="200" width="20" height="20" rx="4"/><rect x="560" y="200" width="20" height="20" rx="4"/><rect x="600" y="200" width="20" height="20" rx="4"/><rect x="640" y="200" width="20" height="20" rx="4"/><rect x="760" y="200" width="20" height="20" rx="4"/>
+    </g>
+    <text x="150" y="158" font-size="12" fill="#536a62">frame</text><text x="300" y="158" font-size="12" fill="#536a62">frame</text><text x="450" y="158" font-size="12" fill="#536a62">frame</text><text x="660" y="158" font-size="12" fill="#536a62">frame</text>
+    <text x="122" y="250" font-size="12" fill="#536a62">Between frames: 0 fixed steps</text>
+    <text x="360" y="250" font-size="12" fill="#536a62">1 step</text>
+    <text x="550" y="250" font-size="12" fill="#536a62">several steps</text>
+    <text x="743" y="250" font-size="12" fill="#536a62">1 step</text>
+    <text x="32" y="280" font-size="12" fill="#536a62">Use Update for frame work; FixedUpdate for physics work. Multiply frame movement by Time.deltaTime.</text>
+  </g>
+</svg>

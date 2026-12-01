@@ -1,0 +1,118 @@
+---
+interface Props { kind: 'fsm' | 'animator' | 'blend' | 'tween' | 'camera-blend' | 'camera-bound'; title: string }
+const { kind, title } = Astro.props;
+---
+<section class="c11v" data-c11-visual={kind} aria-label={title}>
+  <div class="head"><span>Browser teaching model · not a live Unity preview</span><button type="button" data-reset>Reset</button></div>
+  {kind === 'fsm' && <>
+    <div class="flow"><span data-state="Idle">Idle</span><b>↔</b><span data-state="Move">Move</span><b>→</b><span data-state="Jump">Jump</span></div>
+    <label><input type="checkbox" data-grounded checked /> Grounded</label>
+    <div class="controls"><button type="button" data-go="Idle">Set Idle</button><button type="button" data-go="Move">Move</button><button type="button" data-go="Jump">Jump</button></div>
+    <p aria-live="polite" data-output>Current state: Idle.</p>
+  </>}
+  {kind === 'animator' && <>
+    <div class="flow"><span data-motion="Idle">Idle</span><b>↔</b><span data-motion="Walk">Walk</span><b>→</b><span data-motion="Attack">Attack</span></div>
+    <label>Speed parameter <input type="range" min="0" max="1" step="0.05" value="0" data-speed /><output data-speed-out>0.00</output></label>
+    <div class="controls"><button type="button" data-attack>Trigger Attack</button></div><p aria-live="polite" data-output>Animator parameter Speed is 0.00; the illustrative state is Idle.</p>
+  </>}
+  {kind === 'blend' && <>
+    <div class="flow"><span>Idle</span><b>←</b><span data-blend-state>Walk</span><b>→</b><span>Run</span></div>
+    <label>Speed parameter <input type="range" min="0" max="2" step="0.05" value="1" data-blend /><output data-blend-out>1.00</output></label>
+    <p aria-live="polite" data-output>Illustrative blend: Walk is strongest.</p>
+  </>}
+  {kind === 'tween' && <>
+    <div class="track"><span data-dot></span></div>
+    <label>Progress <input type="range" min="0" max="1" step="0.01" value="0.45" data-progress /><output data-progress-out>45%</output></label>
+    <label><input type="checkbox" data-ease /> Use smoothstep easing</label>
+    <p aria-live="polite" data-output>The marker is halfway between its start and end positions.</p>
+  </>}
+  {kind === 'camera-blend' && <>
+    <div class="flow"><span data-cam="Wide">Wide shot</span><b>⇄</b><span data-cam="Close">Close shot</span></div>
+    <div class="controls"><button type="button" data-select="Wide">Wide priority higher</button><button type="button" data-select="Close">Close priority higher</button></div>
+    <p aria-live="polite" data-output>Wide shot is selected in this simplified priority model.</p>
+  </>}
+  {kind === 'camera-bound' && <>
+    <div class="map"><div class="boundary"><span class="camera" data-camera>◉ Camera</span><span class="target">Player</span></div></div>
+    <label>Player position <input type="range" min="0" max="100" step="1" value="55" data-position /><output data-position-out>55</output></label>
+    <p aria-live="polite" data-output>The camera stays within the illustrative boundary.</p>
+  </>}
+</section>
+<script>
+  document.querySelectorAll<HTMLElement>('[data-c11-visual]').forEach((root) => {
+    const kind = root.dataset.c11Visual!;
+    const output = root.querySelector<HTMLElement>('[data-output]')!;
+    const reset = root.querySelector<HTMLButtonElement>('[data-reset]')!;
+    const paint = () => {
+      if (kind === 'fsm') {
+        const state = root.dataset.state || 'Idle';
+        const grounded = root.querySelector<HTMLInputElement>('[data-grounded]')!.checked;
+        root.querySelectorAll<HTMLElement>('[data-state]').forEach((el) => el.classList.toggle('active', el.dataset.state === state));
+        root.querySelector<HTMLButtonElement>('[data-go="Jump"]')!.disabled = !grounded || state === 'Jump';
+        root.querySelector<HTMLButtonElement>('[data-go="Move"]')!.disabled = state === 'Jump' || state === 'Move';
+        root.querySelector<HTMLButtonElement>('[data-go="Idle"]')!.disabled = state === 'Idle';
+        output.textContent = `Current state: ${state}. Jump is ${grounded ? 'allowed' : 'blocked'} by the grounded check.`;
+      }
+      if (kind === 'animator') {
+        const value = Number(root.querySelector<HTMLInputElement>('[data-speed]')!.value);
+        const state = root.dataset.attack === 'true' ? 'Attack' : value < .1 ? 'Idle' : 'Walk';
+        root.querySelector('[data-speed-out]')!.textContent = value.toFixed(2);
+        root.querySelectorAll<HTMLElement>('[data-motion]').forEach((el) => el.classList.toggle('active', el.dataset.motion === state));
+        output.textContent = `Animator parameter Speed is ${value.toFixed(2)}; the illustrative state is ${state}.`;
+      }
+      if (kind === 'blend') {
+        const value = Number(root.querySelector<HTMLInputElement>('[data-blend]')!.value);
+        const state = value < .15 ? 'Idle' : value < 1.45 ? 'Walk' : 'Run';
+        root.querySelector('[data-blend-out]')!.textContent = value.toFixed(2);
+        root.querySelector('[data-blend-state]')!.textContent = state;
+        output.textContent = `Illustrative blend: ${state} is strongest. Unity blends motions according to your configured thresholds.`;
+      }
+      if (kind === 'tween') {
+        const input = root.querySelector<HTMLInputElement>('[data-progress]')!;
+        const t = Number(input.value); const eased = root.querySelector<HTMLInputElement>('[data-ease]')!.checked ? t * t * (3 - 2 * t) : t;
+        root.querySelector<HTMLElement>('[data-dot]')!.style.left = `${eased * 100}%`;
+        root.querySelector('[data-progress-out]')!.textContent = `${Math.round(t * 100)}%`;
+        output.textContent = `Input progress ${Math.round(t * 100)}%; displayed position ${Math.round(eased * 100)}%${root.querySelector<HTMLInputElement>('[data-ease]')!.checked ? ' after smoothstep easing' : ' with linear interpolation'}.`;
+      }
+      if (kind === 'camera-blend') {
+        const active = root.dataset.camera || 'Wide';
+        root.querySelectorAll<HTMLElement>('[data-cam]').forEach((el) => el.classList.toggle('active', el.dataset.cam === active));
+        output.textContent = `${active} shot has the higher illustrative priority. Cinemachine Brain selects eligible cameras and applies a cut or configured blend.`;
+      }
+      if (kind === 'camera-bound') {
+        const pos = Number(root.querySelector<HTMLInputElement>('[data-position]')!.value);
+        const clamped = Math.min(82, Math.max(18, pos));
+        root.querySelector<HTMLElement>('[data-camera]')!.style.left = `${clamped}%`;
+        root.querySelector('[data-position-out]')!.textContent = String(pos);
+        output.textContent = pos === clamped ? 'Camera follows the target inside the example boundary.' : 'The target is near the edge; the confiner keeps the camera inside the example boundary.';
+      }
+    };
+    root.addEventListener('input', paint);
+    root.addEventListener('change', paint);
+    root.addEventListener('click', (event) => {
+      const target = (event.target as HTMLElement).closest<HTMLButtonElement>('button');
+      if (target?.dataset.go) {
+        const current = root.dataset.state || 'Idle';
+        const allowed: Record<string, string[]> = { Idle: ['Move', 'Jump'], Move: ['Idle', 'Jump'], Jump: ['Idle'] };
+        const grounded = root.querySelector<HTMLInputElement>('[data-grounded]')?.checked ?? false;
+        if (allowed[current]?.includes(target.dataset.go) && (target.dataset.go !== 'Jump' || grounded)) root.dataset.state = target.dataset.go;
+        paint();
+      }
+      if (target?.dataset.attack !== undefined) root.dataset.attack = 'true';
+      if (target?.dataset.select) root.dataset.camera = target.dataset.select;
+      if (target?.dataset.attack !== undefined || target?.dataset.select) paint();
+    });
+    reset.addEventListener('click', () => {
+      root.dataset.state = 'Idle'; root.dataset.attack = 'false'; root.dataset.camera = 'Wide';
+      const grounded = root.querySelector<HTMLInputElement>('[data-grounded]'); if (grounded) grounded.checked = true;
+      const defaults: Record<string, string> = { '[data-speed]': '0', '[data-blend]': '1', '[data-progress]': '0.45', '[data-position]': '55' };
+      Object.entries(defaults).forEach(([selector, value]) => { const el = root.querySelector<HTMLInputElement>(selector); if (el) el.value = value; });
+      const ease = root.querySelector<HTMLInputElement>('[data-ease]'); if (ease) ease.checked = false;
+      paint();
+    });
+    root.dataset.state = 'Idle'; root.dataset.camera = 'Wide'; paint();
+  });
+</script>
+<style>
+  .c11v{margin:1rem 0 1.35rem;padding:1rem;border:1px solid var(--border);border-radius:12px;background:var(--bg-elev);color:var(--text)}.head{display:flex;justify-content:space-between;align-items:center;gap:.5rem;color:var(--accent);font-size:.68rem;font-weight:750;letter-spacing:.05em;text-transform:uppercase}.c11v button{padding:.45rem .65rem;border:1px solid var(--border);border-radius:7px;background:var(--bg-soft);color:var(--text);font:600 .78rem var(--font-sans);cursor:pointer}.c11v button:focus-visible,.c11v input:focus-visible{outline:2px solid var(--accent);outline-offset:2px}.flow,.controls{display:flex;justify-content:center;align-items:center;flex-wrap:wrap;gap:.55rem;margin:1rem 0}.flow span{padding:.55rem .75rem;border:1px solid var(--border);border-radius:8px;background:var(--bg-soft);font-size:.84rem}.flow span.active{border-color:var(--accent);color:var(--accent);box-shadow:0 0 0 2px var(--accent-soft)}.flow b{color:var(--accent)}.c11v p{margin:.5rem 0 0;padding:.65rem .8rem;border-radius:8px;background:var(--bg-soft);color:var(--text-muted);font-size:.83rem;line-height:1.5}.c11v label{display:flex;align-items:center;gap:.65rem;margin:.75rem 0;font-size:.82rem}.c11v input[type=range]{flex:1;min-width:80px;accent-color:var(--accent)}.c11v output{min-width:3.2rem;color:var(--accent);font:600 .8rem var(--font-mono)}.track{position:relative;height:52px;margin:1rem .2rem;border:1px solid var(--border);border-radius:9px;background:linear-gradient(90deg,var(--bg-soft),var(--accent-soft))}.track:before,.track:after{position:absolute;top:50%;transform:translateY(-50%);font-size:.7rem;color:var(--text-muted)}.track:before{content:'START';left:.4rem}.track:after{content:'END';right:.4rem}.track [data-dot]{position:absolute;top:50%;left:45%;width:16px;height:16px;transform:translate(-50%,-50%);border:3px solid var(--bg-elev);border-radius:50%;background:var(--accent)}.map{padding:1rem}.boundary{position:relative;height:100px;border:2px dashed var(--accent);border-radius:16px;background:var(--bg-soft)}.camera,.target{position:absolute;top:36%;padding:.35rem .45rem;border-radius:6px;background:var(--accent-soft);font-size:.72rem;white-space:nowrap}.camera{left:55%;color:var(--accent);transform:translateX(-50%)}.target{left:80%;color:var(--text-muted)}@media(max-width:600px){.c11v{padding:.75rem}.flow{gap:.3rem}.flow span{padding:.45rem .5rem;font-size:.76rem}.map{padding:.5rem}}
+  @media(prefers-reduced-motion:reduce){.c11v *{scroll-behavior:auto!important;transition:none!important;animation:none!important}}
+</style>

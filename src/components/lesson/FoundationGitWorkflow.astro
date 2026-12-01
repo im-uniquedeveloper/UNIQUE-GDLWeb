@@ -1,0 +1,67 @@
+---
+const { mode } = Astro.props;
+const branch = mode === 'branch';
+const steps = branch
+  ? ['main → A', 'main → A · feature → A', 'main → A · feature → A → B', 'main and feature → A → B (fast-forward)']
+  : ['Commit A · staging empty · file edited', 'Commit A · edited file staged', 'Commit B includes the staged file · staging clear'];
+---
+<foundation-git-workflow data-steps={JSON.stringify(steps)}>
+  <strong>{branch ? 'Practice a fast-forward merge' : 'Follow an edit into history'}</strong>
+  <p>Simulation · The controls illustrate Git state in a practice repository.</p>
+  <p aria-live="polite" data-state>{steps[0]}</p>
+  <div class="controls">
+    {(branch ? ['git switch -c feature', 'Commit B on feature', 'Switch to main and merge feature'] : ['git add', 'git commit']).map((label, index) => (
+      <button type="button" data-next={index} disabled={index !== 0}>{label}</button>
+    ))}
+    <button type="button" data-reset>Reset</button>
+  </div>
+</foundation-git-workflow>
+<script>
+  class FoundationGitWorkflow extends HTMLElement {
+    connectedCallback() {
+      const steps: string[] = JSON.parse(this.dataset.steps ?? '[]');
+      const status = this.querySelector('[data-state]');
+      const controls = Array.from(this.querySelectorAll<HTMLButtonElement>('[data-next]'));
+      const render = (step: number) => {
+        if (status) status.textContent = steps[step];
+        controls.forEach((button, index) => {
+          button.disabled = index !== step;
+        });
+      };
+      controls.forEach((button, index) => {
+        button.onclick = () => {
+          render(index + 1);
+          (controls[index + 1] ?? this.querySelector<HTMLButtonElement>('[data-reset]'))?.focus();
+        };
+      });
+      const reset = this.querySelector<HTMLButtonElement>('[data-reset]');
+      if (reset) reset.onclick = () => {
+        render(0);
+        controls[0]?.focus();
+      };
+    }
+  }
+  if (!customElements.get('foundation-git-workflow')) {
+    customElements.define('foundation-git-workflow', FoundationGitWorkflow);
+  }
+</script>
+<style>
+  foundation-git-workflow {
+    display: block;
+    padding: 1rem;
+    margin-block: 1rem;
+    border: 1px solid currentColor;
+    border-radius: .65rem;
+  }
+  .controls { display: flex; flex-wrap: wrap; gap: .5rem; }
+  button {
+    font: inherit;
+    color: inherit;
+    background: transparent;
+    border: 1px solid currentColor;
+    border-radius: .35rem;
+    padding: .4rem .65rem;
+  }
+  button:disabled { opacity: .5; }
+  button:focus-visible { outline: 2px solid currentColor; outline-offset: 2px; }
+</style>

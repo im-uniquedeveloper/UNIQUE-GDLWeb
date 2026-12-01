@@ -1,0 +1,75 @@
+---
+interface Props { kind: 'pipeline' | 'architecture' | 'entry-points' | 'errors' }
+const { kind } = Astro.props;
+const labels = {
+  pipeline: 'Simplified standard .NET compilation and execution flow',
+  architecture: '.NET application, libraries, runtime, and operating system relationship',
+  'entry-points': 'Comparison of explicit Main method and C# top-level statements',
+  errors: 'Comparison of compile-time errors and runtime errors',
+};
+---
+
+<figure class:list={['program-run-visual', `is-${kind}`]} role="img" aria-label={labels[kind]}>
+  {kind === 'pipeline' && <div class="flow" aria-hidden="true">
+    <div class="node"><small>01 · Write</small><strong>C# source</strong><span>Program.cs</span></div><b class="arrow">→</b>
+    <div class="node"><small>02 · Build</small><strong>C# compiler</strong><span>Checks and translates</span></div><b class="arrow">→</b>
+    <div class="node"><small>03 · Output</small><strong>IL assembly</strong><span>Intermediate Language</span></div><b class="arrow">→</b>
+    <div class="node"><small>04 · Run</small><strong>.NET runtime</strong><span>Loads and executes</span></div><b class="arrow">→</b>
+    <div class="node result"><small>05 · Result</small><strong>Program runs</strong><span>Output or interaction</span></div>
+  </div>}
+
+  {kind === 'architecture' && <div class="stack" aria-hidden="true">
+    <div class="stack-top"><div class="node"><small>Your code</small><strong>C# application</strong></div><div class="node"><small>Reusable APIs</small><strong>.NET libraries</strong></div></div>
+    <div class="connector">Application uses libraries · runtime provides execution services</div>
+    <div class="node runtime"><small>Execution services</small><strong>.NET runtime (CLR)</strong><span>Loads code, manages execution and memory</span></div>
+    <div class="connector">Runtime interacts with the host</div>
+    <div class="node os"><small>Host platform</small><strong>Operating system</strong><span>Windows · macOS · Linux</span></div>
+  </div>}
+
+  {kind === 'entry-points' && <div class="compare" aria-hidden="true">
+    <section><small>Traditional form</small><strong>Explicit entry point</strong><code>class Program<br />{'{'}<br />&nbsp; static void Main()<br />&nbsp; {'{'}<br />&nbsp;&nbsp; Console.WriteLine("Hello");<br />&nbsp; {'}'}<br />{'}'}</code><span>You write Main().</span></section>
+    <div class="or">OR</div>
+    <section><small>Modern console template</small><strong>Top-level statements</strong><code>Console.WriteLine("Hello");</code><span>The compiler generates the entry point.</span></section>
+  </div>}
+
+  {kind === 'errors' && <div class="compare errors" aria-hidden="true">
+    <section><small>Before the program can run</small><strong>Compile-time error</strong><div class="error-flow"><span>Source code</span><b>→</b><span>Compiler finds a problem</span><b>→</b><em>Build stops</em></div><p>Fix the reported code or project issue, then build again.</p></section>
+    <section><small>After the program starts</small><strong>Runtime error</strong><div class="error-flow"><span>Source code</span><b>→</b><span>Build succeeds</span><b>→</b><em>Execution fails</em></div><p>Use the exception and stack trace to find what happened while running.</p></section>
+  </div>}
+</figure>
+
+<style>
+  .program-run-visual { margin: 18px 0 22px; padding: clamp(14px, 2.2vw, 22px); border: 1px solid var(--border); border-radius: 12px; background: var(--bg-soft); color: var(--text); }
+  .flow { display: flex; align-items: stretch; gap: 10px; }
+  .node { display: flex; flex: 1 1 0; min-width: 0; flex-direction: column; justify-content: center; gap: 5px; padding: 14px 12px; border: 1px solid color-mix(in srgb, var(--accent) 28%, var(--border)); border-radius: 9px; background: var(--bg-elev); }
+  .node small, .compare section > small { color: var(--accent); font-size: .69rem; font-weight: 750; letter-spacing: .04em; text-transform: uppercase; }
+  .node strong, .compare section > strong { font-size: .94rem; line-height: 1.3; }
+  .node span { color: var(--text-muted); font-size: .78rem; line-height: 1.4; }
+  .arrow { align-self: center; color: var(--accent); font-size: 1.2rem; }
+  .result { border-color: color-mix(in srgb, var(--ok, #35a985) 45%, var(--border)); }
+  .stack { max-width: 760px; margin-inline: auto; }
+  .stack-top { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 12px; }
+  .stack-top .node { text-align: center; }
+  .connector { padding: 8px 12px; color: var(--text-muted); text-align: center; font-size: .8rem; }
+  .runtime, .os { max-width: 560px; margin-inline: auto; text-align: center; }
+  .runtime { border-color: color-mix(in srgb, var(--accent) 55%, var(--border)); }
+  .compare { display: grid; grid-template-columns: minmax(0, 1fr) auto minmax(0, 1fr); align-items: center; gap: 14px; }
+  .compare section { min-width: 0; display: flex; flex-direction: column; gap: 9px; padding: 15px; border: 1px solid var(--border); border-radius: 9px; background: var(--bg-elev); }
+  .compare section > code { display: block; padding: 12px; border-radius: 7px; background: #15241f; color: #d9eee2; font: 12px/1.65 var(--font-mono); overflow-wrap: anywhere; }
+  .compare section > code code { padding: 0; background: none; color: inherit; }
+  .compare section > span, .compare section > p { margin: 0; color: var(--text-muted); font-size: .83rem; line-height: 1.5; }
+  .or { color: var(--text-faint); font-size: .7rem; font-weight: 750; }
+  .errors { grid-template-columns: repeat(2, minmax(0, 1fr)); align-items: stretch; }
+  .error-flow { display: flex; align-items: center; justify-content: space-between; flex-wrap: wrap; gap: 6px; }
+  .error-flow span, .error-flow em { padding: 7px 9px; border: 1px solid var(--border); border-radius: 6px; background: var(--bg-soft); font-size: .76rem; font-style: normal; }
+  .error-flow b { color: var(--accent); }
+  .error-flow em { border-color: color-mix(in srgb, #d96c57 42%, var(--border)); color: color-mix(in srgb, #d96c57 75%, var(--text)); }
+  @media (max-width: 760px) {
+    .flow { display: grid; grid-template-columns: minmax(0, 1fr); gap: 7px; }
+    .arrow { transform: rotate(90deg); line-height: 1; }
+    .node { padding: 12px; }
+    .compare { grid-template-columns: minmax(0, 1fr); }
+    .or { text-align: center; }
+    .errors { grid-template-columns: minmax(0, 1fr); }
+  }
+</style>

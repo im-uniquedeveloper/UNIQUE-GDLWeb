@@ -1,0 +1,345 @@
+---
+topic: stage-07-gameplay/architecture
+minutes: 40
+description: Organize gameplay code into focused components and choose simple, maintainable communication patterns.
+level: intermediate
+---
+
+import Part from '../../../components/Part.astro';
+import Subtopic from '../../../components/Subtopic.astro';
+import Def from '../../../components/lesson/Def.astro';
+import Points from '../../../components/lesson/Points.astro';
+import Mistake from '../../../components/Mistake.astro';
+import Exercise from '../../../components/Exercise.astro';
+import Quiz from '../../../components/Quiz.astro';
+import Question from '../../../components/Question.astro';
+import Code from '../../../components/lesson/Code.astro';
+import Chapter14Visual from '../../../components/lesson/Chapter14Visual.astro';
+
+<Part topic="stage-07-gameplay/architecture" n={1}>
+<Subtopic id="stage-07-gameplay/architecture/single-responsibility" flat>
+
+<Def>**Project architecture** is how scripts and systems are organized so a game stays understandable as it grows. A focused component has one clear job and a small, explainable set of dependencies.</Def>
+
+### Key points
+
+<Points>
+
+- Keep movement, health, combat, animation, and UI presentation in focused components when they have separate reasons to change.
+- A GameObject can combine several components to make one feature.
+- Reuse simple data assets for shared configuration; keep changing player or enemy state in runtime components.
+- Do not add extra layers or managers unless they make the project easier to understand.
+
+</Points>
+
+### Compare responsibilities
+
+`Health data ↔ Health component → Health bar UI`
+
+This is a conceptual separation, not a mandatory one-way runtime pipeline. A UI can read a known reference or observe a health-changed event.
+
+<Chapter14Visual kind="components" title="Explore focused player components" />
+
+### Before and after
+
+An overloaded script might read input, change health, apply damage, and update a label in the same class. A clearer split gives each behavior a small responsibility:
+
+~~~text
+PlayerMovement   → movement input and motion
+PlayerHealth     → health rules and damage
+PlayerCombat     → attack decisions
+PlayerAnimation  → animation presentation
+UIHealthDisplay  → show health changes
+~~~
+
+For example, keep health rules in the health component and let presentation react to a notification:
+
+<Code kind="unity" title="Focused component pattern">
+
+~~~csharp
+using System;
+using UnityEngine;
+
+public class ArenaHealth : MonoBehaviour
+{
+    [SerializeField, Min(1)] private int maximum = 100;
+    public int Current { get; private set; }
+    public event Action<int, int> Changed;
+
+    private void Awake()
+    {
+        Current = maximum;
+    }
+
+    public void TakeDamage(int amount)
+    {
+        if (amount <= 0) return;
+        Current = Mathf.Max(0, Current - amount);
+        Changed?.Invoke(Current, maximum);
+    }
+}
+~~~
+
+</Code>
+
+**Filename:** `ArenaHealth.cs`. Attach to the player or enemy root. A UI component can subscribe to `Changed` in `OnEnable` and unsubscribe from the same event in `OnDisable`; initialize its display from `Current` and the maximum so it does not wait for the next change.
+
+**Expected result:** health logic can be tested and changed without putting label formatting or input handling inside this component. This example does not include death, healing, or pooling reset behavior; reuse the complete `Health` system from [Gameplay Systems](../gameplay-systems/) when building the arena.
+
+<Mistake n={1} title="One manager owns every feature">
+  <div slot="wrong">Put movement, health, inventory, menus, audio, and scene loading into one PlayerManager.</div>
+  <div slot="right">Keep a manager small and coordinating. Let focused components own their specific rules and state.</div>
+</Mistake>
+
+<Exercise n={1} tier="apply" title="Split one overloaded behavior">
+  Choose a small script from the Enemy Arena. List its separate jobs, then move one responsibility into a focused component while keeping a clear reference or event connection.
+  <div slot="hints">A health component can own health values. A display component can own labels and bars. Avoid creating a new manager just to pass one value.</div>
+  <div slot="solution">The refactored scripts each have a clear job and communicate only for the data they need. The result should still work without duplicating state across both components.</div>
+</Exercise>
+
+<Quiz>
+  <Question n={1} q="Which responsibility belongs most naturally in a health component?" options={['Clamp current health and report health changes','Read menu navigation and load a scene','Choose the font and layout of every HUD label']} answer={0}>Health rules belong with the health state; menus, scene flow, and UI presentation have separate responsibilities.</Question>
+</Quiz>
+
+</Subtopic>
+
+<Subtopic id="stage-07-gameplay/architecture/data-logic-view" flat>
+
+### Separate shared data, runtime rules, and presentation
+
+**Data** describes values. **Gameplay logic** applies rules. **Presentation** shows results through UI, animation, or audio. They can communicate through references or events; the separation is for clarity, not a required architecture template.
+
+| Part | Arena example | Owns |
+|---|---|---|
+| Data | ScriptableObject item definition | Shared configuration such as item name or damage value |
+| Logic | Health or Inventory component | Changing runtime values and rules |
+| Presentation | HUD or inventory panel | How current values appear to the player |
+
+Chapter 10's ScriptableObjects and Chapter 13's health, score, and inventory examples already use these ideas. Avoid storing one player's changing quantity in a shared item-definition asset.
+
+<Exercise n={2} tier="warmup" title="Trace one value through the arena">
+  Pick health, score, or an item quantity. Identify its shared configuration (if any), the runtime component that owns changes, and the UI that displays it.
+  <div slot="solution">For health, the Health component owns current and maximum health; the HUD displays those values and may update when the component raises a change event.</div>
+</Exercise>
+
+</Subtopic>
+</Part>
+
+<Part topic="stage-07-gameplay/architecture" n={2}>
+<Subtopic id="stage-07-gameplay/architecture/dependencies" flat>
+
+<Def>A **dependency** is something a component needs to do its job. **Decoupling** means removing unnecessary dependencies, not removing all connections.</Def>
+
+### Choose a communication shape
+
+<Points>
+
+- Use an Inspector reference for a known, required relationship such as a door needing its key inventory.
+- Use an interface when a caller needs one capability from several possible component types.
+- Use an event when a publisher should announce a change without directly controlling every listener.
+- Keep dependency direction simple. Avoid circular references where A requires B and B also requires A to initialize.
+
+</Points>
+
+`Direct: Weapon → EnemyHealth`
+
+`Interface: Weapon → IPracticeDamageable → PracticeHealth`
+
+`Event: Health component → Changed event → HUD listener`
+
+<Chapter14Visual kind="dependencies" title="Compare references, interfaces, and events" />
+
+### Unity C# example: interface-based damage
+
+This small standalone example demonstrates a weapon targeting a capability rather than a specific health class. The earlier gameplay lesson uses `IDamageable`; this example uses its own interface name so it can be copied independently without changing the previous lesson.
+
+**Filename:** `IPracticeDamageable.cs` (the public interface can also live in a separate file).
+
+<Code kind="unity" title="IPracticeDamageable.cs">
+
+~~~csharp
+public interface IPracticeDamageable
+{
+    void TakePracticeDamage(int amount);
+}
+~~~
+
+</Code>
+
+**Filename:** `PracticeHealth.cs`. Attach this to a player or enemy object with a Collider on the same object or a child.
+
+<Code kind="unity" title="PracticeHealth.cs">
+
+~~~csharp
+using UnityEngine;
+
+public class PracticeHealth : MonoBehaviour, IPracticeDamageable
+{
+    [SerializeField, Min(1)] private int maximum = 50;
+    public int Current { get; private set; }
+
+    private void Awake()
+    {
+        Current = maximum;
+    }
+
+    public void TakePracticeDamage(int amount)
+    {
+        if (amount <= 0) return;
+        Current = Mathf.Max(0, Current - amount);
+        Debug.Log($"{name} health: {Current}/{maximum}", this);
+    }
+}
+~~~
+
+</Code>
+
+**Filename:** `PracticeDamageSource.cs`. Put it on an attack object with a trigger Collider. The player/target pair also needs the Rigidbody/Collider setup required for 3D trigger callbacks.
+
+<Code kind="unity" title="PracticeDamageSource.cs">
+
+~~~csharp
+using UnityEngine;
+
+public class PracticeDamageSource : MonoBehaviour
+{
+    [SerializeField, Min(1)] private int damage = 10;
+
+    private void OnTriggerEnter(Collider other)
+    {
+        MonoBehaviour[] behaviours =
+            other.GetComponentsInParent<MonoBehaviour>();
+
+        foreach (MonoBehaviour behaviour in behaviours)
+        {
+            if (behaviour is IPracticeDamageable target)
+            {
+                target.TakePracticeDamage(damage);
+                return;
+            }
+        }
+    }
+}
+~~~
+
+</Code>
+
+**Setup and expected result:** add `PracticeHealth` to two different target types. Add `PracticeDamageSource` to an attack trigger and connect the appropriate Rigidbody/Collider setup. When the trigger reaches either target, the source calls the shared interface method and the target logs its health. The source does not need separate `if` branches for each target class.
+
+**Event note:** to notify a HUD, a health component can expose `event Action<int> Changed;` and invoke it after changing health. The UI subscribes while enabled and unsubscribes when disabled. An interface is for calling a capability; an event is for announcing a change.
+
+<Mistake n={2} title="Assuming interfaces remove all coupling">
+  <div slot="wrong">Use interfaces everywhere because they are always better than direct references.</div>
+  <div slot="right">Choose the simplest clear connection. Interfaces help when multiple implementations share a capability; direct references are fine for a known required partner.</div>
+</Mistake>
+
+<Exercise n={3} tier="challenge" title="Damage two target types through one contract">
+  Add `PracticeHealth` to two different targets and make one attack trigger hit both. Keep the source calling only `IPracticeDamageable`.
+  <div slot="hints">Check that the target component is on the collider or one of its parents. The attack and target colliders must be configured to produce a trigger event.</div>
+  <div slot="solution">Both targets receive damage through the same interface contract. Their concrete types can differ as long as each implements `IPracticeDamageable`.</div>
+</Exercise>
+
+<Quiz>
+  <Question n={1} q="When is a direct Inspector reference often the clearest choice?" options={['When one known required component needs another','Whenever you need to remove all dependencies','Only when communicating across scenes']} answer={0}>A direct reference is simple and explicit for a known relationship. An interface or event is useful when it reduces unnecessary knowledge.</Question>
+</Quiz>
+
+</Subtopic>
+
+<Subtopic id="stage-07-gameplay/architecture/asmdef" flat>
+
+### Assembly Definitions — Optional / Later
+
+An **Assembly Definition** (`.asmdef`) tells Unity which scripts belong to a managed assembly and which assemblies they reference. Most small projects can use Unity's default assemblies; junior developers should recognize the asset and know where it is created.
+
+`Scripts in folder → .asmdef boundary + references → compiled assembly`
+
+Unity 6.3 Editor steps: in the Project window, select the folder containing the scripts, then choose **Assets → Create → Scripting → Assembly Definition**. Name the asset and inspect its settings. Unity includes scripts in that folder and eligible child folders until another assembly definition or reference changes the boundary. A new assembly may need explicit references to other custom assemblies or packages; a reference cycle is not a valid way to organize dependencies.
+
+Do not move an `.asmdef` just to tidy files. Its folder location can change which scripts compile together. Avoid changing platform filters, references, or engine-reference settings until you understand which scripts depend on them.
+
+Official Unity 6.3 references: [Introduction to assemblies](https://docs.unity.com/en-us/engine/6000.3/manual/programming-environment/script-compilation/assembly-definition-files/assembly-definitions-intro) · [Create Assembly Definition assets](https://docs.unity.com/en-us/engine/6000.3/manual/programming-environment/script-compilation/assembly-definition-files/assembly-definitions-creating) · [Inspector reference](https://docs.unity.com/en-us/engine/6000.3/manual/programming-environment/script-compilation/assembly-definition-files/class-assembly-definition-importer).
+
+<Mistake n={3} title="Adding assemblies before there is a reason">
+  <div slot="wrong">Create many `.asmdef` files before deciding which code needs separate compile boundaries or references.</div>
+  <div slot="right">Start with Unity's default setup. Add an assembly boundary when the project has a clear organization, platform, test, or compilation need, then check references.</div>
+</Mistake>
+
+<Exercise n={6} tier="challenge" title="Inspect an Assembly Definition">
+  In a disposable practice project, create one `.asmdef` in a small scripts folder. Inspect its name and references, then note which scripts are included. Do not reorganize the main Enemy Arena project for this exercise.
+  <div slot="hints">Unity recompiles scripts after creating the asset. Check the Console before continuing and remove the test asset only from the disposable project.</div>
+  <div slot="solution">The new assembly contains the scripts under its folder boundary. Any required custom assembly references must be configured; a beginner project may not benefit from keeping this asset.</div>
+</Exercise>
+
+<Quiz>
+  <Question n={1} q="What does an Assembly Definition primarily control?" options={['Which scripts compile into a managed assembly and its references','Which GameObjects appear in the Hierarchy','Which input actions are enabled']} answer={0}>An `.asmdef` creates a script compilation boundary; it is not a gameplay object or input configuration.</Question>
+</Quiz>
+
+</Subtopic>
+
+<Subtopic id="stage-07-gameplay/architecture/decoupling" flat>
+
+### Prevent dependency loops
+
+Prefer dependencies that point toward stable capabilities or data. A health component may publish `Changed`; the HUD listens. The health code does not need a direct reference to every possible HUD element. If the HUD requires health to exist, assign or find that reference deliberately and show a clear error when it is missing.
+
+Avoid a circle like `Player → UI → GameManager → Player` when a single event or a clearer owner would do. Events still need lifecycle care: unsubscribe from the same publisher in `OnDisable` or `OnDestroy` so inactive listeners are not called later.
+
+`Health state → event notification → one or more listeners`
+
+This flow connects to Observer, which is introduced in 7.14.3. It is not a promise that events make the systems fully independent; the event contract and subscription lifetime still matter.
+
+<Exercise n={4} tier="warmup" title="Break a circular dependency">
+  Sketch two scripts that each require a reference to the other. Redesign the notification so one system publishes an event and the other subscribes, or make one reference the clear owner.
+  <div slot="solution">The redesigned relationship has an explicit owner or a one-way notification. Both scripts no longer need each other just to initialize.</div>
+</Exercise>
+
+</Subtopic>
+</Part>
+
+<Part topic="stage-07-gameplay/architecture" n={3}>
+
+
+<Subtopic id="stage-07-gameplay/architecture/patterns" flat>
+
+<Def>A **design pattern** is a reusable approach to a common design problem. It is a tool to recognize and choose when it helps, not a rule that every game must follow.</Def>
+
+### A small pattern toolkit
+
+| Pattern | Unity example | Trade-off |
+|---|---|---|
+| Observer | Health event updates a HUD | Listeners must unsubscribe safely |
+| State | Idle/Move/Jump behavior | Separate state objects may be excessive for a tiny script |
+| Pool | Reuse projectiles | Retains memory and requires reset logic |
+| Singleton | One game-level manager | Global access hides dependencies and can duplicate across scenes |
+| Command *(Later)* | Store an action for replay or undo | Adds types and indirection |
+| Factory *(Later)* | Centralize which object to create | Not needed when a direct `Instantiate` is already clear |
+
+<Chapter14Visual kind="patterns" title="Recognize patterns used in Unity projects" />
+
+Use Observer, State, and Pool as review of Chapters 09, 11, and 13. Singleton is optional and should have a clear lifetime and duplicate policy. Command and Factory are Later topics; recognize the names before attempting a full implementation.
+
+<Exercise n={5} tier="apply" title="Find patterns in the Enemy Arena">
+  Identify one Observer, State, and Pool example in the Chapter 13 arena. For each, name the problem it solves and one trade-off.
+  <div slot="solution">Health events can notify the HUD (Observer); player modes can choose behavior (State); the projectile pool reuses projectiles (Pool). Their benefits depend on the project needs and reset/lifetime care.</div>
+</Exercise>
+
+<Quiz>
+  <Question n={1} q="What is the main trade-off of pooling?" options={['It can reuse objects but needs retained memory and reset logic','It removes the need for object state','It guarantees better performance in all scenes']} answer={0}>Pooling can help when objects are frequently created and destroyed, but it adds memory and reset responsibilities.</Question>
+</Quiz>
+
+</Subtopic>
+
+
+</Part>
+
+### Enemy Arena improvement module
+
+Add these focused changes to the existing Chapter 13 arena instead of rebuilding it:
+
+1. **Responsive action:** attach `BufferedJump2D` only if the prototype uses 2D physics. For a 3D arena, apply the same short-buffer rule to its existing jump/attack action and physics controller.
+2. **Impact feedback:** add one `HitStopEffect`, one Cinemachine 3 Impulse Source/Listener pair, and a small sprite flash to a significant hit.
+3. **Focused responsibilities:** keep movement, health, combat, HUD, and dialogue in their existing components. Do not move them into a new mega-manager.
+4. **Communication:** let damage use the existing Chapter 13 `IDamageable`; let the HUD respond to the health-change notification. Avoid duplicate subscriptions.
+5. **Check behavior:** compare buffer on/off, verify buffered input expires, test hit-stop restoration, and confirm reduced motion disables camera movement.
+
+**Completion checklist:** early input is either consumed within its window or discarded; damage feedback is brief and understandable; previous time scale is restored; one health component owns health; existing arena scripts remain focused; events are unsubscribed when listeners disable.

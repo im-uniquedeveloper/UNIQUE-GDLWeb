@@ -1,0 +1,49 @@
+---
+interface Props { kind: string; title: string; }
+const { kind, title } = Astro.props;
+const diagrams: Record<string, { label: string; nodes: string[]; arrows?: string[] }> = {
+  contract: { label: 'One capability, several implementations', nodes: ['IDamageable\nTakeDamage(damage)', 'Player\nTakeDamage(...)', 'Enemy\nTakeDamage(...)'], arrows: ['implements', 'implements'] },
+  capabilities: { label: 'Independent capabilities can be combined', nodes: ['Player', 'IDamageable', 'IMovable', 'IInteractable'], arrows: ['implements', 'implements', 'implements'] },
+  abstract: { label: 'Shared state and capabilities solve different needs', nodes: ['IDamageable\nContract', 'Character\nShared health + code', 'Player : Character\n+ IDamageable'], arrows: ['capability', 'inherits + implements'] },
+  comparable: { label: 'CompareTo defines the list’s natural sort order', nodes: ['Scores before\n80 · 15 · 42', 'List<PlayerScore>.Sort()', 'Scores after\n15 · 42 · 80'], arrows: ['sorts', 'orders'] },
+  enumerable: { label: 'foreach asks for the next item until the sequence ends', nodes: ['GetEnumerator()', 'MoveNext() → item 1', 'MoveNext() → item 2', 'End of sequence'], arrows: ['starts', 'next', 'finishes'] },
+  disposable: { label: 'Use resources inside a clear lifetime', nodes: ['Acquire\nStreamWriter', 'Use\nWrite data', 'Dispose\nusing handles cleanup'], arrows: ['open', 'close'] },
+  relationships: { label: 'Choose the relationship that matches the design', nodes: ['Player is a\nCharacter', 'Player has a\nHealth component'], arrows: ['IS-A', 'HAS-A'] },
+  components: { label: 'Educational Unity component model — not an Editor screenshot', nodes: ['Player GameObject', 'Health', 'Movement', 'Attack'], arrows: ['contains', 'contains', 'contains'] },
+  communication: { label: 'Components cooperate through focused responsibilities', nodes: ['PlayerAttack', 'Target Health', 'TakeDamage(20)'], arrows: ['finds component', 'calls'] },
+  hierarchy: { label: 'Composition can share behavior without multiplying subclasses', nodes: ['Enemy', 'FlyingEnemy', 'ArmoredEnemy', 'Enemy + Movement\n+ Attack + Armor'], arrows: ['deepens', 'deepens', 'compose'] },
+};
+const diagram = diagrams[kind] ?? diagrams.contract;
+---
+<figure class="ic-visual" aria-label={title}>
+  <figcaption><span class="ic-dot" aria-hidden="true"></span>{title}</figcaption>
+  <div class="ic-flow" role="img" aria-label={diagram.label}>
+    {diagram.nodes.map((node, index) => (
+      <>
+        <div class="ic-node"><span>{node.split('\n').map((line) => <span class="ic-line">{line}</span>)}</span></div>
+        {index < diagram.nodes.length - 1 && <div class="ic-link"><span>{diagram.arrows?.[index] ?? ''}</span><b aria-hidden="true">→</b></div>}
+      </>
+    ))}
+  </div>
+  <p>{diagram.label}</p>
+</figure>
+
+<style>
+  .ic-visual { margin: 18px 0 22px; padding: 16px; border: 1px solid var(--border); border-radius: 12px; background: var(--bg-soft); color: var(--text); }
+  .ic-visual figcaption { display:flex; align-items:center; gap:9px; margin-bottom:15px; font-size:13px; font-weight:700; }
+  .ic-dot { width:8px; height:8px; border-radius:50%; background:var(--accent); box-shadow:0 0 0 4px color-mix(in srgb, var(--accent) 14%, transparent); }
+  .ic-flow { display:flex; align-items:stretch; justify-content:center; gap:8px; }
+  .ic-node { display:flex; align-items:center; justify-content:center; flex:1 1 0; min-width:0; min-height:76px; padding:12px 10px; border:1px solid color-mix(in srgb, var(--accent) 36%, var(--border)); border-radius:9px; background:var(--bg-elev); text-align:center; font-size:13px; font-weight:650; line-height:1.4; }
+  .ic-line { display:block; }
+  .ic-link { display:flex; flex-direction:column; justify-content:center; align-items:center; flex:0 0 auto; color:var(--accent); }
+  .ic-link span { color:var(--text-muted); font:500 10px var(--font-sans); white-space:nowrap; }
+  .ic-link b { font-size:21px; line-height:1.1; }
+  .ic-visual > p { margin:12px 0 0; color:var(--text-muted); font-size:12px; line-height:1.5; }
+  @media(max-width:700px) {
+    .ic-visual { padding:13px; }
+    .ic-flow { flex-direction:column; align-items:stretch; }
+    .ic-node { flex:auto; min-height:54px; }
+    .ic-link { flex-direction:row; gap:7px; }
+    .ic-link b { transform:rotate(90deg); }
+  }
+</style>

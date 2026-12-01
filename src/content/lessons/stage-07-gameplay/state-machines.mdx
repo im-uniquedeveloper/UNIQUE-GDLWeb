@@ -1,0 +1,310 @@
+---
+topic: stage-07-gameplay/state-machines
+minutes: 30
+description: Represent gameplay modes with states, guarded transitions, and a clear link to animation.
+level: intermediate
+---
+
+import Part from '../../../components/Part.astro';
+import Subtopic from '../../../components/Subtopic.astro';
+import Def from '../../../components/lesson/Def.astro';
+import Points from '../../../components/lesson/Points.astro';
+import Mistake from '../../../components/Mistake.astro';
+import Exercise from '../../../components/Exercise.astro';
+import Quiz from '../../../components/Quiz.astro';
+import Question from '../../../components/Question.astro';
+import Code from '../../../components/lesson/Code.astro';
+import Chapter11Visual from '../../../components/lesson/Chapter11Visual.astro';
+
+<Part topic="stage-07-gameplay/state-machines" n={1}>
+<Subtopic id="stage-07-gameplay/state-machines/enum-switch" flat>
+
+<Def>A state machine names the current mode of a system and controls what it does in that mode. Transitions move it from one state to another.</Def>
+
+### Enum and switch
+
+An **enum-based state machine** is a good starting point when there are only a few states. Store one state and use `switch` to choose the behavior.
+
+```text
+Idle ──move input──▶ Moving ──no input──▶ Idle
+  └────jump allowed──▶ Jumping ──landed──▶ Idle
+```
+
+**Filename:** `PlayerModeController.cs`. Attach it to a Player GameObject. This example logs state changes; add movement or animation later.
+
+<Code kind="unity" title="PlayerModeController.cs">
+
+```csharp
+using UnityEngine;
+
+public class PlayerModeController : MonoBehaviour
+{
+    private enum Mode { Idle, Moving, Jumping }
+    private Mode current = Mode.Idle;
+
+    private void Update()
+    {
+        switch (current)
+        {
+            case Mode.Idle:
+                if (Input.GetKeyDown(KeyCode.Space)) ChangeTo(Mode.Jumping);
+                else if (Input.GetAxisRaw("Horizontal") != 0f) ChangeTo(Mode.Moving);
+                break;
+            case Mode.Moving:
+                if (Input.GetKeyDown(KeyCode.Space)) ChangeTo(Mode.Jumping);
+                else if (Input.GetAxisRaw("Horizontal") == 0f) ChangeTo(Mode.Idle);
+                break;
+            case Mode.Jumping:
+                if (Input.GetKeyUp(KeyCode.Space)) ChangeTo(Mode.Idle);
+                break;
+        }
+    }
+
+    private void ChangeTo(Mode next)
+    {
+        if (current == next) return;
+        current = next;
+        Debug.Log($"Player mode: {current}");
+    }
+}
+```
+
+</Code>
+
+This sample uses the legacy Input Manager for brevity. In a project configured for the Input System only, read actions from that package instead.
+
+### Class-based states
+
+When each state has more behavior, separate classes can provide `Enter()`, `Tick()`, and `Exit()` methods. A small interface communicates the contract; the state machine owns transitions. Start with an enum if separate classes would add more structure than the problem needs.
+
+```csharp
+public interface IPlayerState
+{
+    void Enter();
+    void Tick();
+    void Exit();
+}
+```
+
+<Points>
+
+- **Enter** runs once after entering a state.
+- **Tick** runs while the state is current.
+- **Exit** runs once before leaving it.
+- Plain C# state objects are created with `new`; they are not GameObject components.
+
+</Points>
+
+<Mistake n={1} title="Letting every state change itself" >
+  <div slot="wrong">Several scripts independently overwrite the current state, so one system can undo another system's decision.</div>
+  <div slot="right">Give transitions one clear owner and make state changes pass through a small method.</div>
+</Mistake>
+
+</Subtopic>
+<Subtopic id="stage-07-gameplay/state-machines/class-states" flat>
+
+### When to use classes
+
+Keep one enum and `switch` for a small behavior. Use separate state classes when state-specific logic grows, needs focused testing, or has clear entry and exit work. Classes are an organization choice, not a requirement for every character.
+
+```text
+StateMachine ──current──▶ State
+       │                   ├── Enter()
+       │                   ├── Tick()
+       └── change ─────────└── Exit()
+```
+
+The interface above is the contract. A concrete `IdleState` or `MoveState` implements it and receives the context it needs. Keep shared data such as the player's Transform in a small context object if several state classes need it; avoid building a framework before the game calls for one.
+
+**Filename:** `ClassStateExample.cs`. Attach to an empty Player object and press or release a horizontal movement key to see state entry logs.
+
+<Code kind="unity" title="ClassStateExample.cs">
+
+```csharp
+using UnityEngine;
+
+public class ClassStateExample : MonoBehaviour
+{
+    private IState current;
+    private IState idle;
+    private IState moving;
+
+    private interface IState { void Enter(); void Tick(); void Exit(); }
+
+    private void Awake()
+    {
+        idle = new IdleState(this);
+        moving = new MovingState(this);
+        ChangeState(idle);
+    }
+
+    private void Update() => current.Tick();
+
+    private void ChangeState(IState next)
+    {
+        current?.Exit();
+        current = next;
+        current.Enter();
+    }
+
+    private sealed class IdleState : IState
+    {
+        private readonly ClassStateExample owner;
+        public IdleState(ClassStateExample owner) => this.owner = owner;
+        public void Enter() => Debug.Log("Enter Idle");
+        public void Tick() { if (Input.GetAxisRaw("Horizontal") != 0f) owner.ChangeState(owner.moving); }
+        public void Exit() => Debug.Log("Exit Idle");
+    }
+
+    private sealed class MovingState : IState
+    {
+        private readonly ClassStateExample owner;
+        public MovingState(ClassStateExample owner) => this.owner = owner;
+        public void Enter() => Debug.Log("Enter Moving");
+        public void Tick() { if (Input.GetAxisRaw("Horizontal") == 0f) owner.ChangeState(owner.idle); }
+        public void Exit() => Debug.Log("Exit Moving");
+    }
+}
+```
+
+</Code>
+
+This example uses the legacy Input Manager to keep focus on the state pattern. Use an Input System action for a project configured to use only the Input System.
+
+<Exercise n={1} tier="warmup" title="Choose a state representation">
+  Add a new `Stunned` state to the enum example. Decide which input or timer returns the player to Idle, and log both transitions.
+  <div slot="hints">A state label does not make the timer or movement behavior automatic.</div>
+  <div slot="solution">Add `Stunned`, transition into it from the appropriate event, then explicitly transition out when the stun condition ends.</div>
+</Exercise>
+
+</Subtopic>
+</Part>
+
+<Part topic="stage-07-gameplay/state-machines" n={2}>
+<Subtopic id="stage-07-gameplay/state-machines/transitions" flat>
+
+<Def>A guard condition is a rule that must be true before a transition is allowed. For example, a player can enter Jumping only while grounded.</Def>
+
+### Guard a transition
+
+```text
+Move input ──has input?──▶ Moving
+Jump input ──grounded?────▶ Jumping
+                         └─no──▶ stay in current state
+```
+
+Check the condition at the transition point. Do not let a jump request bypass grounded state, cooldowns, or other gameplay rules.
+
+**C# pattern:**
+
+```csharp
+if (jumpPressed && isGrounded)
+{
+    ChangeTo(PlayerState.Jumping);
+}
+```
+
+Use `CharacterController.isGrounded`, a collision check, or an appropriate physics query for the actual project. The snippet shows a rule; it is not a complete ground detector.
+
+<Chapter11Visual kind="fsm" title="Try guarded player state transitions" />
+
+<Points>
+
+- A transition has a source, a destination, and a condition.
+- Blocked transitions should leave the current state unchanged.
+- Reset a one-frame input request after it has been handled.
+- Keep physics facts, such as grounded state, supplied by the movement system.
+
+</Points>
+
+<Mistake n={2} title="Treating a button press as proof of a valid action">
+  <div slot="wrong">Enter Jumping whenever the jump button is pressed, even while airborne.</div>
+  <div slot="right">Treat input as a request and check the guard conditions before changing state.</div>
+</Mistake>
+
+<Exercise n={2} tier="warmup" title="Test a guarded jump">
+  Use the browser model to select Idle, Move, and Jump. Then write down a rule that should block Jump while airborne and a signal that returns Jumping to Idle.
+  <div slot="hints">Use the `grounded` flag for entry and a landing event for exit.</div>
+  <div slot="solution">Allow Jump only when grounded; leave Jumping when a landing is detected. The visual model illustrates states, not a Unity physics simulation.</div>
+</Exercise>
+
+<Quiz>
+  <Question n={1} q="What does a guard condition do?" options={['Allows a transition only when a rule is true','Automatically plays an animation','Creates a new GameObject']} answer={0}>A guard decides whether a requested state transition is valid.</Question>
+  <Question n={2} q="Should a jump input always enter the Jumping state?" options={['Yes, every press must jump','Only when the game rules allow it, such as while grounded','Only if an Animator exists']} answer={1}>Input is a request; gameplay conditions decide whether it can happen.</Question>
+</Quiz>
+
+</Subtopic>
+</Part>
+
+<Part topic="stage-07-gameplay/state-machines" n={3}>
+<Subtopic id="stage-07-gameplay/state-machines/player-fsm" flat>
+
+### Player behavior and animation
+
+A player gameplay state machine decides what actions are valid. An Animator Controller decides which clips play and how its animation states transition. The two systems can communicate through parameters, but they are separate systems.
+
+```text
+Input → Gameplay State → Animator parameter → Animator state / clip
+         Idle / Move / Jump / Attack    Speed, Grounded    Idle, Walk, Jump
+```
+
+For example, the gameplay controller can accept Jump only while grounded and Attack only when its cooldown is ready. Once a valid action starts, it can set Animator parameters or a Trigger so the corresponding clip plays. Do not put every gameplay condition inside Animator transitions.
+
+</Subtopic>
+<Subtopic id="stage-07-gameplay/state-machines/animator-relation" flat>
+
+### Send a gameplay value to the Animator
+
+**Filename:** `PlayerAnimationBridge.cs`. Attach it beside the `Animator` on the animated character root. Assign the Animator in the Inspector, or leave it empty to use the same GameObject's component.
+
+<Code kind="unity" title="PlayerAnimationBridge.cs">
+
+```csharp
+using UnityEngine;
+
+public class PlayerAnimationBridge : MonoBehaviour
+{
+    [SerializeField] private Animator animator;
+    private static readonly int SpeedId = Animator.StringToHash("Speed");
+    private static readonly int GroundedId = Animator.StringToHash("Grounded");
+
+    private void Awake()
+    {
+        if (animator == null) animator = GetComponent<Animator>();
+    }
+
+    public void SetMovement(float speed, bool grounded)
+    {
+        if (animator == null) return;
+        animator.SetFloat(SpeedId, speed);
+        animator.SetBool(GroundedId, grounded);
+    }
+}
+```
+
+</Code>
+
+Create matching `Speed` (Float) and `Grounded` (Bool) parameters in the Animator. Call `SetMovement` from the controller that already knows the player's movement and grounded state. `StringToHash` creates IDs for parameter access; the names still must match the Animator parameters exactly.
+
+<Points>
+
+- Gameplay states own rules such as whether an attack is allowed.
+- Animator states own clip playback and animation transitions.
+- Send compact values across the boundary; avoid duplicating every gameplay rule in Animator transitions.
+- This bridge does not move the character or detect the ground.
+
+</Points>
+
+<Exercise n={3} tier="warmup" title="Connect Idle and Move">
+  Make an Animator with Idle and Walk states, add a `Speed` float, and create transitions at a chosen threshold. Call `SetMovement` with zero while idle and a positive value while moving.
+  <div slot="hints">Use the same parameter spelling and type in the script and Animator.</div>
+  <div slot="solution">At zero speed the Idle condition is true; above your configured threshold the Walk transition can run. The Animator does not decide whether the character's movement is valid.</div>
+</Exercise>
+
+<Quiz>
+  <Question n={1} q="What is the difference between gameplay and Animator states?" options={['Gameplay states govern game rules; Animator states select and blend animation','They are always the same state machine','Animator states control physics automatically']} answer={0}>They can coordinate through parameters while retaining different responsibilities.</Question>
+  <Question n={2} q="What must match when using an Animator parameter ID?" options={['The parameter name and type configured in the Animator','The GameObject name','The animation clip filename only']} answer={0}>The script's parameter ID is made from a name that must correspond to the Controller parameter.</Question>
+</Quiz>
+
+</Subtopic>
+</Part>

@@ -262,7 +262,7 @@ public class ExampleComponent : MonoBehaviour
   <div slot="solution">The `new` version produces an object with no GameObject behind it — Unity warns that MonoBehaviours must be added with AddComponent, and none of its callbacks ever run. The AddComponent version returns a real component attached to the object, and `Awake` runs immediately.</div>
 </Exercise>
 
-<Exercise n={4} tier="stretch" title="Split a class in two">
+<Exercise n={4} tier="challenge" title="Split a class in two">
   Take a single MonoBehaviour that both stores an inventory list and draws it, and separate the data into a plain C# class the component owns. Keep the component as the only part that touches Unity.
   <div slot="hints">The plain class needs no `using UnityEngine;` at all. That is a good test of whether the split is clean.</div>
   <div slot="solution">The plain class is constructed with `new` in `Awake` and holds the items and the rules for adding or removing them. The MonoBehaviour keeps the Unity-facing work. The data class can then be tested or reused without a scene.</div>

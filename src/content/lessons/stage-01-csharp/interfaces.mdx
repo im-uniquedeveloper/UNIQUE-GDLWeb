@@ -1,0 +1,490 @@
+---
+topic: stage-01-csharp/interfaces
+minutes: 45
+description: Define capabilities with interfaces, compare contracts with abstract base classes, and use common .NET interfaces.
+level: beginner
+---
+import Part from '../../../components/Part.astro';
+import Subtopic from '../../../components/Subtopic.astro';
+import Code from '../../../components/lesson/Code.astro';
+import Output from '../../../components/lesson/Output.astro';
+import Def from '../../../components/lesson/Def.astro';
+import Mistake from '../../../components/Mistake.astro';
+import Quiz from '../../../components/Quiz.astro';
+import Question from '../../../components/Question.astro';
+import Visual from '../../../components/lesson/InterfacesCompositionVisual.astro';
+
+<Part topic="stage-01-csharp/interfaces" n={1}>
+<Subtopic id="stage-01-csharp/interfaces/implementing">
+
+<Def><strong>Interface:</strong> a named contract that describes operations or properties a type promises to provide. The interface says what a capable object can do; the implementing class supplies the behavior.</Def>
+
+### Why use an interface?
+
+- Let unrelated types participate in the same gameplay system.
+- Call a shared capability without depending on a concrete class.
+- Implement several capabilities on one class; a class still has only one direct base class.
+- Use interface references for polymorphism: the call reaches the object’s implementation.
+
+### Define a contract
+
+`interface` declares the contract. Members without bodies are requirements. The `I` prefix is a widely used naming convention, not a compiler rule. Interface properties declare accessors that implementing types must supply; they do not create stored fields.
+
+<Code kind="snippet" title="IDamageable.cs · a small contract">
+
+```csharp
+public interface IDamageable
+{
+    void TakeDamage(int damage);
+    int Health { get; }
+}
+```
+
+</Code>
+
+The method has a name, parameter and return type but no body. `Health` promises a getter. A class that implements this interface must make both members available through the contract.
+
+### Implement the contract in different classes
+
+<Visual kind="contract" title="Interface contract and two implementations" />
+
+<Code kind="program" title="Program.cs · interface-based damage">
+
+```csharp
+using System;
+
+public interface IDamageable
+{
+    void TakeDamage(int damage);
+}
+
+public class Player : IDamageable
+{
+    public void TakeDamage(int damage) =>
+        Console.WriteLine($"Player took {damage} damage");
+}
+
+public class Enemy : IDamageable
+{
+    public void TakeDamage(int damage) =>
+        Console.WriteLine($"Enemy took {damage} damage");
+}
+
+class Program
+{
+    static void Main()
+    {
+        IDamageable player = new Player();
+        IDamageable enemy = new Enemy();
+        player.TakeDamage(10);
+        enemy.TakeDamage(10);
+    }
+}
+```
+
+</Code>
+
+<Output text="Player took 10 damage" />
+<Output text="Enemy took 10 damage" />
+
+Both variables are declared as `IDamageable`, so the caller relies on the capability. Each object still runs its own implementation. `new` is appropriate here because `Player` and `Enemy` are ordinary C# classes, not Unity components.
+
+The same contract can be implemented by attachable Unity components. These small scripts each go in a matching file and can be placed on separate GameObjects:
+
+<Code kind="unity" title="PlayerDamageable.cs · player implementation">
+
+```csharp
+using UnityEngine;
+
+public class PlayerDamageable : MonoBehaviour, IDamageable
+{
+    [SerializeField] private int health = 100;
+
+    public void TakeDamage(int damage)
+    {
+        health = Mathf.Max(0, health - damage);
+        Debug.Log($"Player health: {health}");
+    }
+}
+```
+
+</Code>
+
+<Code kind="unity" title="EnemyDamageable.cs · enemy implementation">
+
+```csharp
+using UnityEngine;
+
+public class EnemyDamageable : MonoBehaviour, IDamageable
+{
+    [SerializeField] private int health = 60;
+
+    public void TakeDamage(int damage)
+    {
+        health = Mathf.Max(0, health - damage);
+        Debug.Log($"Enemy health: {health}");
+    }
+}
+```
+
+</Code>
+
+Add either component to its corresponding GameObject. A weapon or damage system can call `TakeDamage` through an `IDamageable` reference, without needing to know whether the target is a player or enemy.
+
+### One class, multiple capabilities
+
+A class can implement multiple interfaces by listing them after the base class, if any, separated by commas. This supports combinations such as `IDamageable`, `IAttackable`, `IMovable` and `IInteractable` without inventing a different base class for every combination.
+
+<Visual kind="capabilities" title="One type can promise several independent capabilities" />
+
+<Code kind="snippet" title="Combining a base class with interface contracts">
+
+```csharp
+public class Character { }
+public interface IDamageable { void TakeDamage(int amount); }
+public interface IMovable { void Move(float distance); }
+
+public class Player : Character, IDamageable, IMovable
+{
+    public void TakeDamage(int amount) { /* update health */ }
+    public void Move(float distance) { /* move player */ }
+}
+```
+
+</Code>
+
+The base class appears first, followed by the implemented interfaces. An interface is not a `Component` and cannot be attached to a GameObject by itself. Attach a `MonoBehaviour` class that implements the interface.
+
+### Unity example: interact with a capability
+
+Put `Door` and `TreasureChest` scripts on their own GameObjects and have each implement `IInteractable`. A caller can discover MonoBehaviours on a target, then use the interface for behavior without hard-coding a `Door` dependency:
+
+<Code kind="unity" title="IInteractable.cs · shared interaction contract">
+
+```csharp
+public interface IInteractable
+{
+    void Interact();
+}
+```
+
+</Code>
+
+<Code kind="unity" title="PlayerInteractor.cs · find an implementing component">
+
+```csharp
+using UnityEngine;
+
+public class PlayerInteractor : MonoBehaviour
+{
+    public void TryInteract(GameObject target)
+    {
+        MonoBehaviour[] components = target.GetComponents<MonoBehaviour>();
+        foreach (MonoBehaviour component in components)
+        {
+            if (component is IInteractable interactable)
+            {
+                interactable.Interact();
+                return;
+            }
+        }
+    }
+}
+```
+
+</Code>
+
+Attach `PlayerInteractor` to the player. Add a `Door` or `TreasureChest` component implementing `IInteractable` to the target object, then call `TryInteract(target)` when the player presses the interact button. This sample searches components on that target GameObject only. It does not create components with `new`.
+
+Here are two separate components that can be attached to different targets:
+
+<Code kind="unity" title="Door.cs · implement interaction">
+
+```csharp
+using UnityEngine;
+
+public class Door : MonoBehaviour, IInteractable
+{
+    public void Interact()
+    {
+        Debug.Log("Door opened");
+    }
+}
+```
+
+</Code>
+
+<Code kind="unity" title="TreasureChest.cs · same contract, different behavior">
+
+```csharp
+using UnityEngine;
+
+public class TreasureChest : MonoBehaviour, IInteractable
+{
+    public void Interact()
+    {
+        Debug.Log("Chest collected");
+        gameObject.SetActive(false);
+    }
+}
+```
+
+</Code>
+
+Similarly, `IAttackable` can be implemented by separate weapon components. Attach only the component that matches the weapon to its GameObject:
+
+<Code kind="unity" title="IAttackable.cs · weapon capability">
+
+```csharp
+public interface IAttackable
+{
+    void Attack();
+}
+```
+
+</Code>
+
+<Code kind="unity" title="SwordAttack.cs · close-range implementation">
+
+```csharp
+using UnityEngine;
+
+public class SwordAttack : MonoBehaviour, IAttackable
+{
+    public void Attack()
+    {
+        Debug.Log("Sword swing");
+    }
+}
+```
+
+</Code>
+
+<Code kind="unity" title="BowAttack.cs · ranged implementation">
+
+```csharp
+using UnityEngine;
+
+public class BowAttack : MonoBehaviour, IAttackable
+{
+    public void Attack()
+    {
+        Debug.Log("Arrow fired");
+    }
+}
+```
+
+</Code>
+
+Use the same pattern for separate player and enemy scripts implementing `IDamageable`: each component owns its health rules, while callers depend on the shared contract. These are illustrative Unity scripts and have not been executed in the Unity Editor.
+
+<Mistake n={1} title="An interface is a contract, not an attached component">The example looks through the target's attached MonoBehaviours, then checks which scripts implement the capability. This makes the component boundary explicit; for a known component, a concrete <code>TryGetComponent&lt;T&gt;()</code> lookup is simpler.</Mistake>
+
+</Subtopic>
+</Part>
+
+<Part topic="stage-01-csharp/interfaces" n={2}>
+<Subtopic id="stage-01-csharp/interfaces/vs-abstract">
+
+### Interface: a capability contract
+
+An interface is useful when types need to offer the same capability but do not share one natural family. A `Door`, `Chest` and `Enemy` might all implement `IInteractable` or `IDamageable` even though they are not all the same kind of object.
+
+### Abstract class: a shared base for related types
+
+An abstract class defines a base type that cannot be instantiated directly. It can hold instance fields, constructors, protected members, implemented methods and abstract members that concrete derived classes must implement. Use it when related types share state or meaningful default behavior.
+
+<Visual kind="abstract" title="A base class can supply shared state while interfaces describe capabilities" />
+
+### Compare after understanding each tool
+
+| Feature | Interface | Abstract class |
+|---|---|---|
+| Main role | Describe a capability or contract | Share a base identity, state and behavior |
+| Instance fields and constructor | No instance fields or instance constructors | Can contain both |
+| Implementation | Basic members are requirements; modern C# also has default interface members | Can include implemented and abstract members |
+| Type relationship | A class or struct can implement several interfaces | A class can have only one direct base class |
+| Direct construction | Cannot instantiate the interface | Cannot instantiate an abstract class |
+| Typical game use | Damageable, interactable, collectible | Related enemies sharing health or setup |
+
+### Use them together
+
+A related enemy family can share health and setup through `Enemy`, while individual components also promise capabilities such as `IDamageable` or `IAttackable`. C# permits one base class plus multiple implemented interfaces.
+
+<Code kind="snippet" title="Boss.cs · inherit shared behavior and add capabilities">
+
+```csharp
+public abstract class Enemy
+{
+    protected int health = 100;
+    public abstract void Attack();
+}
+
+public interface IDamageable
+{
+    void TakeDamage(int amount);
+}
+
+public interface IAttackable
+{
+    void Attack();
+}
+
+public class Boss : Enemy, IDamageable, IAttackable
+{
+    public override void Attack() { /* boss attack */ }
+    public void TakeDamage(int amount) => health -= amount;
+}
+```
+
+</Code>
+
+### Default interface members and Unity compatibility
+
+Modern C# permits some interface members to provide default implementations. This is an advanced language/runtime feature, not a reason to assume every Unity target supports the same behavior. Unity's current compiler reference documents C# 9; the everyday examples here use ordinary contract members and work without default interface implementations. Check the active Unity version, scripting backend and target platform before relying on runtime-dependent language features.
+
+<Mistake n={2} title="An interface is not simply an abstract class without fields">Use an interface for a capability that can cross unrelated type families. Use an abstract class when types share a base identity, state, constructors or protected implementation. They can be combined.</Mistake>
+
+</Subtopic>
+</Part>
+
+<Part topic="stage-01-csharp/interfaces" n={3}>
+<Subtopic id="stage-01-csharp/interfaces/common-interfaces">
+
+### `IComparable<T>`: define a natural ordering
+
+`IComparable<T>` asks an object to compare itself with another object of the same type through `CompareTo`. A negative result means this object sorts first, zero means equal ordering, and a positive result means it sorts after. `List<T>.Sort()` can use this rule.
+
+<Code kind="program" title="Program.cs · sort player scores">
+
+```csharp
+#nullable enable
+using System;
+using System.Collections.Generic;
+
+public class PlayerScore : IComparable<PlayerScore>
+{
+    public int Score { get; set; }
+
+    public int CompareTo(PlayerScore? other)
+    {
+        if (other == null) return 1;
+        return Score.CompareTo(other.Score);
+    }
+}
+
+class Program
+{
+    static void Main()
+    {
+        var scores = new List<PlayerScore>
+        {
+            new PlayerScore { Score = 80 },
+            new PlayerScore { Score = 15 },
+            new PlayerScore { Score = 42 }
+        };
+        scores.Sort();
+        foreach (PlayerScore score in scores)
+            Console.WriteLine(score.Score);
+    }
+}
+```
+
+</Code>
+
+<Output text="15" />
+<Output text="42" />
+<Output text="80" />
+<Visual kind="comparable" title="Sorting applies each score's CompareTo ordering" />
+
+`CompareTo` delegates to `int.CompareTo`, avoiding subtraction-based comparisons that can overflow. This natural order is useful for leaderboards, prices, priorities and inventory sort keys. For a different order, use a comparer instead of changing the type's natural meaning.
+
+### `IEnumerable<T>`: describe a sequence you can iterate
+
+`IEnumerable<T>` represents values that can be visited in sequence. `foreach` obtains an `IEnumerator<T>`, asks for the next item, and stops when none remain. `IEnumerable<T>` does not promise indexing, mutation or even a cheap fixed count; a `List<T>` is a concrete collection that provides those additional features.
+
+<Code kind="program" title="Program.cs · yield a short inventory sequence">
+
+```csharp
+using System;
+using System.Collections.Generic;
+
+class Program
+{
+    static IEnumerable<string> StartingLoot()
+    {
+        yield return "Key";
+        yield return "Potion";
+    }
+
+    static void Main()
+    {
+        foreach (string item in StartingLoot())
+            Console.WriteLine(item);
+    }
+}
+```
+
+</Code>
+
+<Output text="Key" />
+<Output text="Potion" />
+<Visual kind="enumerable" title="Enumeration requests values in sequence" />
+
+An iterator using `yield return` produces values as iteration requests them. This can defer work until enumeration and may execute again for a later enumeration. A Unity coroutine also commonly returns `IEnumerator`, but it is scheduled by Unity over frames; ordinary `IEnumerable<T>` iteration is not a coroutine.
+
+### `IDisposable`: release owned resources predictably
+
+`IDisposable` exposes `Dispose()` for cleanup when a consumer is done with a resource-owning object. Garbage collection later reclaims managed object memory; it does not provide a predictable time to close a file, stream or other external resource. `using` guarantees disposal when its block exits, including when an exception leaves the block.
+
+<Code kind="program" title="Program.cs · dispose a stream after writing">
+
+```csharp
+using System;
+using System.IO;
+
+class Program
+{
+    static void Main()
+    {
+        using (var writer = new StreamWriter("save-demo.txt"))
+        {
+            writer.WriteLine("High score: 900");
+        }
+        Console.WriteLine("Save file closed");
+    }
+}
+```
+
+</Code>
+
+<Output text="Save file closed" />
+<Visual kind="disposable" title="Acquire, use and dispose a resource" />
+
+The example creates `save-demo.txt` in the program's working directory. The equivalent cleanup pattern is `try { use the resource; } finally { resource.Dispose(); }`. In Unity, file and stream APIs can be disposable. Native containers such as `NativeArray<T>` have an explicit `Dispose()` lifecycle that must be followed according to their allocator and job usage. `Dispose()` is not the same as `UnityEngine.Object.Destroy()`: the latter removes a Unity object/component according to Unity's object lifecycle. Disposing an ordinary object does not automatically free every managed object or destroy a GameObject.
+
+### Quick comparison
+
+| Interface | Main purpose | Key member | Common use |
+|---|---|---|---|
+| `IComparable<T>` | Define natural ordering | `CompareTo(T)` | Sorting custom scores or items |
+| `IEnumerable<T>` | Expose a sequence for iteration | `GetEnumerator()` | Enumerating collections or yielded values |
+| `IDisposable` | Deterministic resource cleanup | `Dispose()` | Closing streams and releasing owned resources |
+
+<Mistake n={3} title="Do not use Dispose as a general delete operation">`Dispose()` means that a type's cleanup contract has run. It does not necessarily destroy its managed wrapper, force garbage collection, or remove a Unity GameObject. Use the lifecycle API that owns the resource.</Mistake>
+
+</Subtopic>
+</Part>
+
+## Review Questions
+
+<Quiz>
+<Question n={1} q="What does an interface define?" options={["A contract of members a type promises to provide", "A GameObject component with stored fields", "A class that can be instantiated directly"]} answer={0}>An interface describes required capabilities; a class or struct supplies the implementation.</Question>
+<Question n={2} q="Can a C# class implement more than one interface?" options={["Yes, list them after the class name", "No, only one interface is allowed", "Only if the interfaces have no methods"]} answer={0}>A class can implement multiple interfaces while inheriting from at most one direct base class.</Question>
+<Question n={3} q="When should a shared abstract base class be considered?" options={["When related types need shared state or implementation", "Whenever any two types have one method with the same name", "To let an interface be attached in the Inspector"]} answer={0}>Abstract classes can own state, constructors and shared implementation.</Question>
+<Question n={4} q="What does a negative `CompareTo` result mean?" options={["This object sorts before the object being compared", "The objects are identical", "The compared object must be null"]} answer={0}>Negative, zero and positive results mean before, equal ordering and after.</Question>
+<Question n={5} q="Does `IEnumerable<T>` guarantee list indexing and editing?" options={["No; it describes iteration", "Yes; every enumerable is a List<T>", "Only when used in Unity"]} answer={0}>A sequence can be iterable without supporting indexing, mutation or a fixed count.</Question>
+<Question n={6} q="What does a `using` block do for an `IDisposable` resource?" options={["Calls Dispose when the block exits", "Destroys all managed objects immediately", "Calls UnityEngine.Object.Destroy"]} answer={0}>The compiler ensures `Dispose()` is called when control leaves the block.</Question>
+<Question n={7} q="Can an interface itself be attached to a Unity GameObject?" options={["No; attach a component class that implements it", "Yes; interfaces are MonoBehaviours", "Only by constructing it with new"]} answer={0}>Unity attaches component classes; an interface can describe a capability those components implement.</Question>
+<Question n={8} q="What is a useful Unity design for a door and chest that both respond to interaction?" options={["Let both components implement IInteractable", "Make every object inherit from Door", "Store the behavior in a string"]} answer={0}>A shared capability lets the caller interact without depending on a particular object class.</Question>
+</Quiz>

@@ -1,0 +1,286 @@
+---
+title: Object Pooling
+topic: stage-07-gameplay/pooling
+minutes: 28
+description: Reuse frequently spawned objects with Unity's pool API, lifecycle callbacks, and reliable reset behavior.
+---
+
+import Subtopic from '../../../components/Subtopic.astro';
+import Part from '../../../components/Part.astro';
+import Def from '../../../components/lesson/Def.astro';
+import Code from '../../../components/lesson/Code.astro';
+import Exercise from '../../../components/Exercise.astro';
+import Mistake from '../../../components/Mistake.astro';
+import Quiz from '../../../components/Quiz.astro';
+import Question from '../../../components/Question.astro';
+import Chapter13Visual from '../../../components/lesson/Chapter13Visual.astro';
+
+<Part topic="stage-07-gameplay/pooling" n={1}>
+<Subtopic id="stage-07-gameplay/pooling/why-pool" flat>
+
+<Def>Object pooling keeps reusable objects available so gameplay can reuse them instead of repeatedly creating and destroying them.</Def>
+
+### Key points
+
+- Frequent creation and destruction can add CPU work and garbage-collection pressure, depending on what the object does.
+- A pool trades some retained memory and lifecycle code for reuse; it is most useful for frequently repeated objects such as projectiles, impacts, or temporary enemies.
+- Pooling is not automatically faster or smaller. Profile the real game and avoid pooling objects that are rarely created.
+- A pool's **inactive maximum** limits how many released objects it retains. It does not cap how many objects can be active at once.
+
+### Pool flow
+
+`Available → Get (reuse) → Active → Release (reset) → Available`
+
+If the pool is empty, `Get()` invokes its factory to create an item. A teaching simulation below illustrates that behavior; its counts are not Unity measurements.
+
+<Chapter13Visual kind="pool" title="Get, reuse, release and track a small pool" />
+
+### Unity API example
+
+`ObjectPool<T>` is in `UnityEngine.Pool`. The factory makes an item when needed. The callbacks activate it on `Get`, clean and deactivate it on `Release`, and destroy excess returned objects when the retained pool is full.
+
+**Filename:** `ProjectilePool.cs`. Attach to a scene manager object. Assign an active projectile prefab with `PooledProjectile` and `Rigidbody`, plus a spawn point. The manager creates objects as needed and retains up to `maxRetained` inactive projectiles.
+
+<Code kind="unity" title="ProjectilePool.cs">
+
+~~~csharp
+using UnityEngine;
+using UnityEngine.Pool;
+
+public class ProjectilePool : MonoBehaviour
+{
+    [SerializeField] private PooledProjectile prefab;
+    [SerializeField] private Transform spawnPoint;
+    [SerializeField, Min(1)] private int defaultCapacity = 8;
+    [SerializeField, Min(1)] private int maxRetained = 32;
+    [SerializeField, Min(0.1f)] private float speed = 12f;
+    [SerializeField, Min(0.1f)] private float lifetime = 3f;
+
+    private ObjectPool<PooledProjectile> pool;
+
+    private void Awake()
+    {
+        if (prefab == null || spawnPoint == null)
+        {
+            Debug.LogError("Assign a projectile prefab and spawn point.", this);
+            enabled = false;
+            return;
+        }
+
+        pool = new ObjectPool<PooledProjectile>(
+            CreateItem, OnGet, OnRelease, OnDestroyItem,
+            collectionCheck: true,
+            defaultCapacity: defaultCapacity,
+            maxSize: maxRetained);
+    }
+
+    public void Fire()
+    {
+        if (pool == null) return;
+        PooledProjectile projectile = pool.Get();
+        projectile.Launch(spawnPoint.position, spawnPoint.rotation, speed, lifetime);
+    }
+
+    public void Return(PooledProjectile projectile)
+    {
+        if (projectile == null || !projectile.TryMarkReleased()) return;
+        pool.Release(projectile);
+    }
+
+    private PooledProjectile CreateItem()
+    {
+        PooledProjectile item = Instantiate(prefab, transform);
+        item.SetPool(this);
+        item.gameObject.SetActive(false);
+        return item;
+    }
+
+    private static void OnGet(PooledProjectile item)
+    {
+        item.PrepareForUse();
+        item.gameObject.SetActive(true);
+    }
+
+    private static void OnRelease(PooledProjectile item)
+    {
+        item.ResetForPool();
+        item.gameObject.SetActive(false);
+    }
+
+    private void OnDestroyItem(PooledProjectile item)
+    {
+        if (item != null) Destroy(item.gameObject);
+    }
+
+    private void OnDestroy()
+    {
+        pool?.Clear();
+    }
+}
+~~~
+
+</Code>
+
+**Setup and expected result:** create `PooledProjectile.cs` as described in 7.10.2, add a Collider with **Is Trigger** enabled, then assign the prefab and a spawn-point Transform. The projectile Rigidbody must be non-kinematic; the enemy has a Collider and `Health`. Wire a test Button or weapon action to `Fire()`. A shot damages a Health target once and returns after a hit or its lifetime; repeated shots reuse available instances.
+
+<Exercise n={1} tier="apply" title="Pool a projectile prefab">
+  Make a small projectile prefab with a non-kinematic Rigidbody, trigger Collider, and PooledProjectile. Fire it several times and observe that instances are reused after a hit or their lifetime ends.
+  <div slot="hints">The prefab, script, and spawn point must all be assigned. Use the manager's Fire method from a temporary Button or an existing weapon action. Ensure the enemy has a Health component.</div>
+  <div slot="solution">Projectiles launch from the assigned point, damage Health targets, return after a hit or timer, and can be launched again. The pool can create more active projectiles than its inactive retention limit.</div>
+</Exercise>
+
+<Mistake n={1} title="Treating pool size as an active-object cap">
+  <div slot="wrong">Assume `maxSize` prevents new objects from being created whenever many projectiles are already active.</div>
+  <div slot="right">`maxSize` limits retained inactive objects on release. Add a separate gameplay rule if active projectiles need a limit.</div>
+</Mistake>
+
+<Quiz>
+  <Question n={1} q="What happens when ObjectPool.Get is called while no inactive item is available?" options={['The configured factory creates an item','The pool always returns null','Unity blocks the call until an item is released']} answer={0}>The create callback supplies an object when the pool is empty.</Question>
+</Quiz>
+
+</Subtopic>
+
+<Subtopic id="stage-07-gameplay/pooling/object-pool" flat>
+
+### `ObjectPool<T>` lifecycle
+
+The `UnityEngine.Pool.ObjectPool<T>` constructor accepts a factory and optional actions for get, release, and destruction. `Get()` returns a pooled item or creates one; `Release()` returns it. Collection checks can catch double releases in supported safety-check contexts, but code should still own its release flow.
+
+`defaultCapacity` reserves storage for the pool's backing collection; it does not pre-create that many GameObjects. Creating an item only happens when `Get()` needs one.
+
+The example in 7.10.1 uses a component pool. A component type makes the pool callbacks safer than passing unrelated GameObjects around because the reusable object's reset and launch behavior live together.
+
+Unity 6.3 references: [Pooling and reusing objects](https://docs.unity.com/en-us/engine/6000.3/manual/analysis/performance-memory/managed-memory/optimizing-code-managed-memory/reusable-code) · [`ObjectPool<T>` API](https://docs.unity.com/en-us/engine/6000.3/script-reference/unityengine/pool/objectpool1) · [`IObjectPool<T>` API](https://docs.unity.com/en-us/engine/6000.3/script-reference/unityengine/pool/iobjectpool1).
+
+<Exercise n={2} tier="warmup" title="Trace the pool callbacks">
+  In `ProjectilePool`, label which method runs when an object is first requested, taken from the pool, released, and discarded because inactive retention is full.
+  <div slot="solution">`CreateItem` is the factory; `OnGet` prepares and activates; `OnRelease` resets and deactivates; `OnDestroyItem` destroys excess returned objects.</div>
+</Exercise>
+
+</Subtopic>
+</Part>
+
+<Part topic="stage-07-gameplay/pooling" n={2}>
+<Subtopic id="stage-07-gameplay/pooling/reset-state" flat>
+
+<Def>A pool reset restores an object to a known reusable state before it is returned or activated again.</Def>
+
+### Reset checklist
+
+- Reset position and rotation at the next launch.
+- Stop old coroutines and clear timers or temporary status.
+- Clear Rigidbody linear and angular velocity before reuse.
+- Reset health, targets, hit flags, and temporary visuals when those belong to the pooled object.
+- Avoid retaining references to the last player, enemy, or target.
+
+<Chapter13Visual kind="reset" title="Compare stale projectile state with a reset" />
+
+**Filename:** `PooledProjectile.cs`. Put it on the projectile prefab beside its Rigidbody. `ProjectilePool` calls the setup methods during pool callbacks. The Rigidbody must be non-kinematic for the launch velocity assignment to move it through physics.
+
+<Code kind="unity" title="PooledProjectile.cs">
+
+~~~csharp
+using System.Collections;
+using UnityEngine;
+
+[RequireComponent(typeof(Rigidbody))]
+public class PooledProjectile : MonoBehaviour
+{
+    [SerializeField] private ProjectilePool owner;
+    [SerializeField, Min(1)] private int damage = 20;
+    private Rigidbody body;
+    private Coroutine lifetimeRoutine;
+    private bool isInPool = true;
+
+    private void Awake()
+    {
+        body = GetComponent<Rigidbody>();
+    }
+
+    public void SetPool(ProjectilePool pool) => owner = pool;
+
+    public void PrepareForUse()
+    {
+        isInPool = false;
+        StopLifetime();
+        ResetMotion();
+    }
+
+    public bool TryMarkReleased()
+    {
+        if (isInPool) return false;
+        isInPool = true;
+        return true;
+    }
+
+    public void Launch(Vector3 position, Quaternion rotation, float speed, float lifetime)
+    {
+        transform.SetPositionAndRotation(position, rotation);
+        ResetMotion();
+        body.linearVelocity = transform.forward * speed;
+        lifetimeRoutine = StartCoroutine(ReturnAfter(lifetime));
+    }
+
+    public void ResetForPool()
+    {
+        StopLifetime();
+        ResetMotion();
+    }
+
+    private void OnTriggerEnter(Collider other)
+    {
+        Health target = other.GetComponentInParent<Health>();
+        if (target == null) return;
+        target.TakeDamage(damage);
+        if (owner != null) owner.Return(this);
+        else gameObject.SetActive(false);
+    }
+
+    private IEnumerator ReturnAfter(float seconds)
+    {
+        yield return new WaitForSeconds(seconds);
+        lifetimeRoutine = null;
+        if (owner != null) owner.Return(this);
+        else gameObject.SetActive(false);
+    }
+
+    private void StopLifetime()
+    {
+        if (lifetimeRoutine == null) return;
+        StopCoroutine(lifetimeRoutine);
+        lifetimeRoutine = null;
+    }
+
+    private void ResetMotion()
+    {
+        if (body == null) return;
+        body.linearVelocity = Vector3.zero;
+        body.angularVelocity = Vector3.zero;
+    }
+}
+~~~
+
+</Code>
+
+**Expected result:** every launch sets a fresh pose and velocity; expiry releases the item, clears motion, and deactivates it. If a pooled object has other scripts or child effects, reset those fields too. The scripts are examples and have not been compiled in Unity as part of this website build.
+
+Unity 6.3 references: [Rigidbody.linearVelocity](https://docs.unity.com/en-us/engine/6000.3/script-reference/unityengine/rigidbody/linearvelocity) · [Trigger events](https://docs.unity.com/en-us/engine/6000.3/manual/physics-section/physics-overview/collision-section/collider-interactions/ontrigger).
+
+<Exercise n={3} tier="challenge" title="Reuse a projectile without stale motion">
+  Launch, release, and launch the same projectile again. Add a temporary timer or hit flag to the script and reset it in `ResetForPool`.
+  <div slot="hints">Stop any active coroutine before starting a new lifetime timer. Reset both velocity properties for a Rigidbody projectile.</div>
+  <div slot="solution">The reused object starts at the new spawn pose with fresh motion and lifetime; the old shot's timer and state do not continue.</div>
+</Exercise>
+
+<Mistake n={2} title="Disabling without resetting">
+  <div slot="wrong">The projectile is inactive, so assume its velocity, timer, and target references disappeared.</div>
+  <div slot="right">Deactivation does not clear component fields or Rigidbody state. Reset reusable state explicitly in pool callbacks.</div>
+</Mistake>
+
+<Quiz>
+  <Question n={1} q="Which callback is the natural place to clear state when a pooled projectile is returned?" options={['The release callback','The factory only','A scene load callback']} answer={0}>The release callback can reset and deactivate the item every time it returns.</Question>
+</Quiz>
+
+</Subtopic>
+</Part>
+

@@ -226,6 +226,30 @@
         { "title": "Organize the Hierarchy", "intro": "Use Empty GameObjects and parent-child structure to keep a scene clear.", "subtopics": ["scene-organization"] }
       ]
     },
+    "stage-07-gameplay/game-state": {
+      "progressMode": "parts",
+      "parts": [
+        { "title": "Game States & Transitions", "intro": "Name the game's current mode and move between valid states.", "subtopics": ["states"] },
+        { "title": "Pause, Resume & Time Scale", "intro": "Pause scaled gameplay while keeping pause UI responsive.", "subtopics": ["pausing"] },
+        { "title": "GameManager & Singleton Basics", "intro": "Coordinate game-level flow without putting every responsibility in one class.", "subtopics": ["game-manager", "singletons"] }
+      ]
+    },
+    "stage-07-gameplay/scene-management": {
+      "progressMode": "parts",
+      "parts": [
+        { "title": "Scene Loading & Loading Screens", "intro": "Load included scenes synchronously or asynchronously and show progress responsibly.", "subtopics": ["load-scene", "loading-screens"] },
+        { "title": "Additive Scenes & Bootstrap", "intro": "Keep multiple scenes loaded, choose the active scene, and manage persistent objects.", "subtopics": ["bootstrap"] },
+        { "title": "Scene Data & Events", "intro": "Carry small amounts of game data and respond safely when a scene loads.", "subtopics": ["passing-data", "scene-loaded"] }
+      ]
+    },
+    "stage-07-gameplay/scriptable-objects": {
+      "progressMode": "parts",
+      "parts": [
+        { "title": "Creating ScriptableObjects & Data Assets", "intro": "Define reusable project data and create it as an asset.", "subtopics": ["create-asset-menu", "data-containers"] },
+        { "title": "Shared Data vs Runtime State", "intro": "Separate shared configuration from values that change for one runtime object.", "subtopics": ["shared-vs-runtime", "persistence"] },
+        { "title": "Event Channels & Runtime Sets (Later)", "intro": "Preview optional ScriptableObject patterns for decoupled communication and tracking.", "subtopics": ["event-channels"] }
+      ]
+    },
     "stage-03-engine/prefabs": {
       "progressMode": "parts",
       "parts": [
@@ -346,6 +370,151 @@
         { "title": "Instantiate & Parenting", "intro": "Create prefab instances at a chosen world pose and attach them to a parent.", "subtopics": ["instantiate"] },
         { "title": "Destroy vs SetActive", "intro": "Compare scheduled removal with temporary deactivation and reactivation.", "subtopics": ["destroy", "set-active"] },
         { "title": "Persistence Across Scenes", "intro": "Preserve a root manager across scene loads and avoid duplicate instances.", "subtopics": ["dont-destroy"] }
+      ]
+    },
+    "stage-04-scripting/transform-movement": {
+      "progressMode": "parts",
+      "parts": [
+        { "title": "Position, Movement & Rotation", "intro": "Change an object's position and orientation through its Transform.", "subtopics": ["translate-rotate"] },
+        { "title": "Direction Vectors & Vector3 Values", "intro": "Use local direction vectors and understand why Transform position components are not assigned individually.", "subtopics": ["directions", "position-struct"] }
+      ]
+    },
+    "stage-04-scripting/time": {
+      "progressMode": "parts",
+      "parts": [
+        { "title": "Delta Time & Physics Timing", "intro": "Use frame delta time for rendered-frame movement and fixed delta time for physics steps.", "subtopics": ["delta-time", "fixed-delta"] },
+        { "title": "Time Scale, Timers & Cooldowns", "intro": "Control scaled and unscaled time, then use time values for timers and cooldowns.", "subtopics": ["time-scale", "timers"] },
+        { "title": "Frame Rate & VSync", "intro": "Understand how target frame rate and vertical synchronization affect frame presentation.", "subtopics": ["frame-rate"] }
+      ]
+    },
+    "stage-04-scripting/input-system": {
+      "progressMode": "parts",
+      "parts": [
+        { "title": "Input System Setup & Configuration", "intro": "Install or enable the Input System and choose how the project handles old and new input APIs.", "subtopics": ["install", "active-handling"] },
+        { "title": "Input Actions, Maps & Bindings", "intro": "Create action assets and maps, bind controls, and share project-wide actions.", "subtopics": ["actions", "project-wide"] },
+        { "title": "Reading Input, PlayerInput & Action Maps", "intro": "Read action values and callbacks, use PlayerInput or generated wrappers, and switch maps for gameplay and UI.", "subtopics": ["reading", "player-input", "generated-class", "enable-maps"] },
+        { "title": "Control Schemes & Legacy Input", "intro": "Compare keyboard, mouse, gamepad, and touch schemes, and recognize older Input API examples.", "subtopics": ["control-schemes", "legacy-input"] },
+        { "title": "Interactive Rebinding (Later)", "intro": "Explore runtime rebinding after the core Input System workflow is familiar.", "subtopics": ["rebinding"] }
+      ]
+    },
+    "stage-04-scripting/coroutines": {
+      "progressMode": "parts",
+      "parts": [
+        { "title": "Coroutine Basics & Yield Instructions", "intro": "Start iterator-based routines and choose a yield instruction for frames, waits, or physics steps.", "subtopics": ["start-stop", "yields"] },
+        { "title": "Coroutine Lifecycle & Stopping", "intro": "Understand how component state, GameObject deactivation, and destruction affect running coroutines.", "subtopics": ["lifetime"] },
+        { "title": "Wait Instructions & Performance", "intro": "Compare scaled and unscaled waits, cache suitable wait objects, and avoid common coroutine mistakes.", "subtopics": ["cache-wait"] }
+      ]
+    },
+    "stage-04-scripting/communication": {
+      "progressMode": "parts",
+      "parts": [
+        { "title": "Direct References & C# Events", "intro": "Choose direct references for known relationships and events for code-to-code notifications.", "subtopics": ["direct", "csharp-events"] },
+        { "title": "UnityEvents & Event Subscriptions", "intro": "Wire responses in the Inspector and subscribe or unsubscribe with the object's enabled lifecycle.", "subtopics": ["unity-event", "subscribe-pattern"] },
+        { "title": "Communication Practices & Legacy APIs", "intro": "Compare communication patterns and recognize why message-by-name APIs are usually avoided in new designs.", "subtopics": ["send-message"] }
+      ]
+    },
+    "stage-04-scripting/debugging-unity": {
+      "progressMode": "parts",
+      "parts": [
+        { "title": "Logs, Assertions & Console", "intro": "Write useful logs, check assumptions, and use Console filters, collapse, stack traces, and Error Pause to inspect problems.", "subtopics": ["debug-log", "assert-break", "console"] },
+        { "title": "IDE Breakpoints & Pause", "intro": "Use IDE breakpoints and Play Mode pause to inspect execution when a problem occurs.", "subtopics": ["ide-breakpoints"] },
+        { "title": "Frame Stepping, Gizmos & Inspector", "intro": "Inspect behavior frame by frame, visualize positions, and examine component values in Debug mode.", "subtopics": ["draw-gizmos", "inspector-debug", "step-frames"] },
+        { "title": "Common Unity Errors & Troubleshooting", "intro": "Use a repeatable workflow to find missing scripts, references, layer mistakes, and callbacks that do not fire.", "subtopics": ["common-errors"] }
+      ]
+    },
+    "stage-04-scripting/async": {
+      "progressMode": "parts",
+      "parts": [
+        { "title": "Awaitable APIs & Threading (Later)", "intro": "Explore Unity 6 Awaitable operations and understand when work resumes on background or main threads.", "subtopics": ["awaitable"] },
+        { "title": "Cancellation, Pitfalls & Compatibility (Later)", "intro": "Handle cancellation and pooled Awaitable constraints, avoid async void pitfalls, and compare Unity 6 with 2022.3.", "subtopics": ["cancellation", "pitfalls", "use-coroutines-2022"] }
+      ]
+    },
+    "stage-07-gameplay/state-machines": {
+      "progressMode": "parts",
+      "parts": [
+        { "title": "Enum-Based & Class-Based State Machines", "intro": "Compare a compact enum and switch with separate state classes using Enter, Tick, and Exit.", "subtopics": ["enum-switch", "class-states"] },
+        { "title": "State Transitions & Conditions", "intro": "Use guard conditions to allow valid player-state changes and block invalid ones.", "subtopics": ["transitions"] },
+        { "title": "Player States & Animator Integration", "intro": "Connect player gameplay decisions to Animator parameters without confusing the two state systems.", "subtopics": ["player-fsm", "animator-relation"] }
+      ]
+    },
+    "stage-07-gameplay/animation-code": {
+      "progressMode": "parts",
+      "parts": [
+        { "title": "Animator Parameters & Transitions", "intro": "Drive Animator transitions with typed parameters, cached IDs, and deliberate transition settings.", "subtopics": ["parameters", "string-to-hash", "transition-settings"] },
+        { "title": "Blend Trees & Animation Events", "intro": "Blend related motions with parameters and call a compatible method at a chosen clip time.", "subtopics": ["blend-trees", "animation-events"] },
+        { "title": "Tweening & Animation in Code", "intro": "Interpolate a value over time for simple object or UI motion, and choose when an Animator is a better fit.", "subtopics": ["tweening"] }
+      ]
+    },
+    "stage-07-gameplay/cameras": {
+      "progressMode": "parts",
+      "parts": [
+        { "title": "Scripted Camera Follow & Smoothing", "intro": "Follow a target after its movement and tune damping for a stable camera.", "subtopics": ["scripted-follow"] },
+        { "title": "Cinemachine 3 Setup & Camera Blending", "intro": "Set up Cinemachine 3 targets and let the Brain choose and blend between shots.", "subtopics": ["cinemachine-3", "follow-look-at", "blending"] },
+        { "title": "Camera Shake & Confiner", "intro": "Add event-driven Impulse shake and keep a camera within a 2D shape or 3D volume.", "subtopics": ["impulse", "confiner"] }
+      ]
+    },
+    "stage-07-gameplay/ugui": {
+      "progressMode": "parts",
+      "parts": [
+        { "title": "Canvas, RectTransform & Scaling", "intro": "Choose a Canvas render mode, anchor UI rectangles, and scale layouts for different screens.", "subtopics": ["canvas-modes", "rect-transform", "canvas-scaler"] },
+        { "title": "UI Components & TextMeshPro", "intro": "Choose common uGUI controls and display crisp text with the TextMeshPro components available to the project.", "subtopics": ["controls", "tmp"] },
+        { "title": "Layouts, Events & Input", "intro": "Arrange controls automatically and connect pointer or device input to UI responses.", "subtopics": ["layout-groups", "event-system", "on-click"] },
+        { "title": "HUD, Menus & World-Space UI", "intro": "Organize gameplay information and menus, then place a Canvas in the 3D scene when appropriate.", "subtopics": ["screens", "world-ui"] },
+        { "title": "Navigation & Canvas Optimization", "intro": "Set keyboard and gamepad focus, and separate UI that changes at different rates when it helps.", "subtopics": ["gamepad-nav", "canvas-split"] }
+      ]
+    },
+    "stage-07-gameplay/audio-systems": {
+      "progressMode": "parts",
+      "parts": [
+        { "title": "AudioManager & AudioSources", "intro": "Route music and effects through a small, focused audio helper.", "subtopics": ["audio-manager"] },
+        { "title": "Audio Variation & Playback", "intro": "Use one-shots, loops, and small randomized variations without uncontrolled playback.", "subtopics": ["one-shots", "variation"] },
+        { "title": "Audio Mixer & Saved Settings", "intro": "Control exposed mixer volumes from sliders and store the player's preference.", "subtopics": ["volume-settings"] }
+      ]
+    },
+    "stage-07-gameplay/save-load": {
+      "progressMode": "parts",
+      "parts": [
+        { "title": "PlayerPrefs & Save Data Basics", "intro": "Persist small preferences and identify when game progress needs a file-based save.", "subtopics": ["player-prefs"] },
+        { "title": "JSON Serialization & File Storage", "intro": "Convert a serializable data object to JSON and read or write it under persistentDataPath.", "subtopics": ["json-utility", "newtonsoft", "persistent-path"] },
+        { "title": "Save Slots, Versioning & Error Handling", "intro": "Separate save files by slot and handle missing, old, or damaged data safely.", "subtopics": ["robust-saves"] }
+      ]
+    },
+    "stage-07-gameplay/pooling": {
+      "progressMode": "parts",
+      "parts": [
+        { "title": "Pooling Basics & ObjectPool API", "intro": "Reuse objects when repeated creation and destruction are a measured concern.", "subtopics": ["why-pool", "object-pool"] },
+        { "title": "Pool Callbacks & Object Reset", "intro": "Return pooled objects in a clean, reusable state and prevent stale behavior.", "subtopics": ["reset-state"] }
+      ]
+    },
+    "stage-07-gameplay/spawning": {
+      "progressMode": "parts",
+      "parts": [
+        { "title": "Spawn Points, Areas & Random Selection", "intro": "Choose safe locations for spawned objects using fixed points or a region.", "subtopics": ["spawn-points"] },
+        { "title": "Wave Spawning, Timers & Weighted Spawns", "intro": "Schedule waves and choose enemy types using validated relative weights.", "subtopics": ["waves", "weighted-spawn"] }
+      ]
+    },
+    "stage-07-gameplay/gameplay-systems": {
+      "progressMode": "parts",
+      "parts": [
+        { "title": "Health, Damage & Death", "intro": "Track health, accept damage, and trigger death once when health reaches zero.", "subtopics": ["health"] },
+        { "title": "Pickups, Score, Timers & Cooldowns", "intro": "Collect items, update score, and gate actions with elapsed-time cooldowns.", "subtopics": ["pickups", "cooldowns"] },
+        { "title": "Inventory & ScriptableObject Items", "intro": "Separate reusable item definitions from each player's runtime quantities.", "subtopics": ["inventory"] },
+        { "title": "Dialogue & Interaction Systems", "intro": "Detect a nearby interactable and show a small data-driven conversation.", "subtopics": ["dialogue", "interaction"] }
+      ]
+    },
+    "stage-07-gameplay/game-feel": {
+      "progressMode": "parts",
+      "parts": [
+        { "title": "Input Buffering & Responsive Controls", "intro": "Remember a recent action briefly, then execute it only when its gameplay conditions are valid.", "subtopics": ["input-buffer"] },
+        { "title": "Hit-Stop, Screen Shake & Visual Feedback", "intro": "Make impacts readable with brief, controlled feedback that respects player comfort.", "subtopics": ["hit-stop"] }
+      ]
+    },
+    "stage-07-gameplay/architecture": {
+      "progressMode": "parts",
+      "parts": [
+        { "title": "Component Design & Separation of Concerns", "intro": "Give components focused responsibilities and keep data, game rules, and presentation understandable.", "subtopics": ["single-responsibility", "data-logic-view"] },
+        { "title": "Dependencies, Interfaces & Assembly Definitions", "intro": "Choose clear communication and recognize optional compile-time boundaries and their references.", "subtopics": ["dependencies", "asmdef", "decoupling"] },
+        { "title": "Design Patterns (Optional / Later)", "intro": "Recognize a few practical patterns from gameplay systems without overengineering small projects.", "subtopics": ["patterns"] }
       ]
     }
   }

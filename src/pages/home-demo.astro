@@ -1,0 +1,890 @@
+---
+// Home page redesign DEMO — a preview route at /home-demo.
+// The live homepage (src/pages/index.astro) is untouched. All styling lives in
+// src/styles/home-demo.css, scoped behind the `gdl-demo` body class, so this
+// page cannot affect any other route.
+//
+// Course data, roadmap data, every URL and the progress-tracking attributes are
+// the same ones the live homepage uses; only the presentation differs.
+import { getCollection } from 'astro:content';
+import BaseLayout from '../layouts/BaseLayout.astro';
+import DrawerNav from '../components/DrawerNav.astro';
+import CourseIcon from '../components/home/CourseIcon.astro';
+import HomeSearch from '../components/home/HomeSearch.astro';
+import { stages, totals, roadmap, stageUrl, stageName, displayTitle, trackKey } from '../lib/roadmap';
+import { allCourses, resolveCourse } from '../lib/courses';
+import '../styles/home-demo.css';
+import '../styles/home-demo-scene.css';
+
+const lessonIds = new Set((await getCollection('lessons')).map((l) => l.data.topic));
+const courseList = allCourses.map((def) => resolveCourse(def, lessonIds));
+
+// The same one-line copy the live CourseCard uses, so the demo compares like for like.
+const card: Record<string, { tag: string; short: string }> = {
+  fundamentals: { tag: 'Start here', short: 'Set up your tools, then learn C# step by step with small console programs.' },
+  dsa: { tag: 'Think like a programmer', short: 'Choose the right collection, measure its cost, and use pathfinding for enemy AI.' },
+  math: { tag: 'Your math toolkit', short: 'Vectors, angles, interpolation and quaternions for movement and aiming.' },
+  physics: { tag: 'Game physics', short: 'Rigidbodies, colliders, forces and raycasts, and when to use each.' },
+  unity: { tag: 'Build in the editor', short: 'The Editor, scripting, gameplay systems, and the 2D and 3D tracks.' },
+  career: { tag: 'Get job-ready', short: 'Testing, profiling and shipping, your portfolio and interviews, plus electives.' },
+};
+const trackLabel: Record<string, string> = { shared: 'Foundation', '2d': '2D track', '3d': '3D track', electives: 'Optional' };
+
+// Decorative background text. A handful only, each visible for a short window
+// inside a long staggered cycle, so roughly two are on screen at a time rather
+// than a wall of code. The whole ambient layer is aria-hidden.
+// Floating Unity labels for the hero gutters. Each string is short enough to
+// render whole at the gutter's measured width, which is what stops them being
+// clipped or faded out mid-word.
+const codeLabels = [
+  { t: 'PlayerController.cs', side: 'left', i: 0 },
+  { t: 'transform.position', side: 'right', i: 1 },
+  { t: 'Vector3.forward', side: 'left', i: 2 },
+  { t: 'rb.linearVelocity', side: 'right', i: 3 },
+  { t: 'Vector2.right', side: 'left', i: 4 },
+  { t: 'Rigidbody2D', side: 'right', i: 5 },
+  { t: 'SpriteRenderer', side: 'left', i: 6 },
+  { t: 'MeshRenderer', side: 'right', i: 7 },
+];
+
+// ---------------------------------------------------------------- snake map
+// The roadmap renders as a serpentine grid: a row of milestones left-to-right,
+// then the next row right-to-left, and so on. Row/column are NOT fixed here —
+// the column count changes with the breakpoint, so the page script derives
+// them from a slot index at runtime. All this file decides is the curriculum
+// shape, which comes from the data:
+//   SPINE    the sequential thread, one slot each
+//   BRANCH   a stage that hangs off a spine slot instead of taking its own,
+//            which is how 9B (parallel with 9A) and Electives (optional,
+//            off Stage 7) stay honest instead of being inlined as steps
+const SPINE = [
+  'stage-00-setup', 'stage-01-csharp', 'stage-02-dsa-core', 'stage-03-engine',
+  'stage-04-scripting', 'stage-05-maths', 'stage-06-physics', 'stage-07-gameplay',
+  'stage-08-ai', 'stage-09a-2d', 'stage-09b-3d', 'stage-10-professional',
+  'stage-11-portfolio',
+];
+const BRANCH_OF: Record<string, string> = {
+  electives: 'stage-07-gameplay',     // optional, hangs under Stage 7
+};
+
+const mapNodes = [...stages]
+  .sort((a, b) => a.order - b.order)
+  .map((s) => {
+    const branchOf = BRANCH_OF[s.id];
+    const note = s.id === 'stage-09a-2d' || s.id === 'stage-09b-3d'
+      ? 'Can be taken in either order with the other specialisation track.'
+      : s.id === 'electives' ? 'Optional branch, not required for most entry-level roles.' : '';
+    return { s, slot: branchOf ? -1 : SPINE.indexOf(s.id), branchOf, note };
+  });
+
+// First sentence of the stage's own summary, so the copy stays the roadmap's.
+const shortSummary = (text: string) => {
+  const first = (text ?? '').split(/(?<=\.)\s/)[0] ?? '';
+  return first.length > 120 ? `${first.slice(0, 117).trimEnd()}…` : first;
+};
+
+// One small line icon per stage, keyed by the real stage id.
+const stageIcon: Record<string, string[]> = {
+  'stage-00-setup': ['M12 2.6 20 7.2v9.6L12 21.4 4 16.8V7.2z', 'M12 12v9.4', 'm12 12 8-4.8', 'M12 12 4 7.2'],
+  'stage-01-csharp': ['m8 7-5 5 5 5', 'm16 7 5 5-5 5', 'm13.5 4-3 16'],
+  'stage-02-dsa-core': ['M12 2a1.6 1.6 0 1 0 0 3.2A1.6 1.6 0 0 0 12 2Z', 'M12 5.2v3.3', 'M7 8.5h10', 'M7 8.5v3', 'M17 8.5v3', 'M12 8.5v9', 'M5.4 11.5h3.2v3.2H5.4z', 'M15.4 11.5h3.2v3.2h-3.2z', 'M10.4 17.5h3.2v3.2h-3.2z'],
+  'stage-03-engine': ['m12 3 9 5-9 5-9-5z', 'm3 13 9 5 9-5', 'M3 17.5 12 22l9-4.5'],
+  'stage-04-scripting': ['M14 2.5H7a2 2 0 0 0-2 2v15a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2V7.5z', 'M14 2.5v5h5', 'm10 12.5-1.6 2 1.6 2', 'm14 12.5 1.6 2-1.6 2'],
+  'stage-05-maths': ['M4 20 20 4', 'M4 20h5', 'M4 20v-5', 'M20 4h-5', 'M20 4v5'],
+  'stage-06-physics': ['M4 4v11a4 4 0 0 0 4 4h12', 'M8 10.5a2.4 2.4 0 1 0 0-4.8 2.4 2.4 0 0 0 0 4.8Z', 'M17.6 19a2.4 2.4 0 1 0 0-4.8 2.4 2.4 0 0 0 0 4.8Z'],
+  'stage-07-gameplay': ['M6.5 6.5h11a3.5 3.5 0 0 1 3.4 2.7l.9 4.4A3.4 3.4 0 0 1 18.5 18c-1.3 0-1.9-.7-2.6-1.5H8.1C7.4 17.3 6.8 18 5.5 18a3.4 3.4 0 0 1-3.3-4.4l.9-4.4A3.5 3.5 0 0 1 6.5 6.5Z', 'M7 11h3', 'M8.5 9.5v3', 'M15.5 10.5h.01', 'M17.5 12.5h.01'],
+  'stage-08-ai': ['M12 4.2a3 3 0 0 0-3 3', 'M12 4.2a3 3 0 0 1 3 3', 'M9 7.2a3 3 0 0 0-1.8 5.4', 'M15 7.2a3 3 0 0 1 1.8 5.4', 'M7.2 12.6A3.4 3.4 0 0 0 9.6 18.6', 'M16.8 12.6a3.4 3.4 0 0 1-2.4 6', 'M12 4.2v14.4', 'M9.6 18.6h4.8'],
+  'stage-09a-2d': ['M3.5 5.5h17v13h-17z', 'M3.5 10h17', 'M8 10v8.5', 'M13 5.5V10'],
+  'stage-09b-3d': ['m12 2.8 8 4.6v9.2l-8 4.6-8-4.6V7.4z', 'M12 12v9.2', 'm12 12 8-4.6', 'M12 12 4 7.4'],
+  'stage-10-professional': ['M12 20a8 8 0 1 1 8-8', 'm12 12 4.4-3', 'M4.6 15.6h2', 'M17.4 15.6h2', 'M11.4 5h1.2'],
+  'stage-11-portfolio': ['M3.5 7.5h17v12h-17z', 'M9 7.5V6a2 2 0 0 1 2-2h2a2 2 0 0 1 2 2v1.5', 'M3.5 12.5h17'],
+  electives: ['m12 3.5 2.6 5.3 5.9.9-4.3 4.1 1 5.8-5.2-2.7-5.2 2.7 1-5.8L3.5 9.7l5.9-.9z'],
+};
+---
+
+<BaseLayout title="Home" active="home" bodyClass="gdl-demo gdl-v4">
+  {/* Decorative scene. One fixed, clipped layer, aria-hidden and behind all
+      content. No grid: the base is a blue-teal gradient with slow-moving
+      aurora layers over it.
+        .v-sky    drifting gradient fields (carries the scroll parallax)
+        .v-depth  wrapper the mouse parallax translates
+        .v-play   mini 2D platformer, centred in the left side space
+        .v-scene  wireframe cube + transform gizmo, centred on the right
+        .v-frag   code fragments that fade in, drift and fade out
+      Everything is placed against --v-gut, the measured space beside the
+      hero card, so nothing is ever forced over the content. */}
+  <div class="ambient" aria-hidden="true">
+    <div class="v-sky"></div>
+
+    {/* Decorative scene, restored to the earlier composition: the mini 2D
+        platformer on the left, the wireframe GameObject with its transform
+        gizmo on the right, and floating Unity C# labels down both gutters.
+        Sizes and strings are chosen to fit the measured gutter, which is
+        what the earlier version got wrong. */}
+    <div class="v-depth">
+      {/* mini 2D platformer */}
+      <div class="v-play">
+        <span class="v-plat p1"></span>
+        <span class="v-plat p2"></span>
+        <span class="v-plat p3"></span>
+        <span class="v-hop"><span class="v-fall"><span class="v-cube"></span></span></span>
+      </div>
+
+      {/* wireframe GameObject: collider box, 3D cube, X/Y/Z gizmo */}
+      <div class="v-scene">
+        <span class="v-collider"></span>
+        <span class="v-cube3d">
+          <i class="f f1"></i><i class="f f2"></i><i class="f f3"></i>
+          <i class="f f4"></i><i class="f f5"></i><i class="f f6"></i>
+        </span>
+        <svg class="v-axes" viewBox="0 0 120 120" aria-hidden="true">
+          <path d="M60 60 H102" class="ax ax-x" /><path d="M60 60 V18" class="ax ax-y" />
+          <path d="M60 60 L26 90" class="ax ax-z" />
+          <circle cx="60" cy="60" r="2.8" class="ax-o" />
+          <text x="104" y="63" class="ax-l">X</text>
+          <text x="56" y="15" class="ax-l">Y</text>
+          <text x="16" y="99" class="ax-l">Z</text>
+        </svg>
+      </div>
+
+      {/* floating Unity C# labels. Every string fits the gutter whole, so
+          none is masked or cut off the way they were before. */}
+      {codeLabels.map((f) => (
+        <span class:list={['v-frag', f.side]} style={`--i:${f.i}`}>{f.t}</span>
+      ))}
+    </div>
+  </div>
+
+  <!-- The same mobile drawer the live homepage uses, so the header menu button works. -->
+  <aside class="sidebar home-drawer" id="sidebar" aria-label="Site navigation">
+    <DrawerNav />
+  </aside>
+
+  <main id="main" class="demo-main">
+    <!-- ========================================================= hero ==== -->
+    <section class="d-hero" aria-labelledby="d-hero-title">
+      <div class="d-hero-copy">
+        <span class="d-eyebrow" data-enter style="--d: 0ms">
+          <span class="pulse" aria-hidden="true"></span>
+          {roadmap.target} · Beginner to junior
+        </span>
+
+        <h1 id="d-hero-title" data-enter style="--d: 70ms">
+          Learn <span class="grad">Unity Game Development</span>, Step by Step
+        </h1>
+
+        <p class="d-lede" data-enter style="--d: 140ms">
+          Learn C#, algorithms, maths and physics, then build real 2D and 3D games in Unity —
+          from your first variable to a job-ready portfolio.
+        </p>
+
+        <div class="d-cta" data-enter style="--d: 210ms">
+          <a class="d-btn primary" href="/learn/stage-00-setup/">
+            Start Learning
+            <svg class="arrow" width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.3" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12h14M13 6l6 6-6 6"/></svg>
+          </a>
+          <a class="d-btn ghost" href="#d-roadmap">
+            <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="6" cy="6" r="2.5"/><circle cx="18" cy="18" r="2.5"/><path d="M8.5 6H15a3 3 0 0 1 0 6H9a3 3 0 0 0 0 6h6.5"/></svg>
+            Explore Roadmap
+          </a>
+        </div>
+
+        <div class="d-search" data-enter style="--d: 280ms">
+          <HomeSearch />
+        </div>
+      </div>
+
+      {/* The art column is no longer aria-hidden, because the code panel is now
+          an interactive toggle and a focusable element must never sit inside a
+          hidden subtree. Instead the decorative content inside it is hidden and
+          the panel carries its own label and pressed state. */}
+      <div class="d-art" data-enter style="--d: 180ms">
+        {/* Not a button any more: there is nothing to activate. It is a
+            focusable illustration — hovering or focusing it straightens the
+            3D tilt, and the effect is pure CSS, so it needs no script. */}
+        <div class="d-code" tabindex="0" role="img"
+          aria-label="Illustration of a Unity PlayerController script, shown tilted in 3D. It straightens while hovered or focused.">
+          <div class="d-code-bar" aria-hidden="true">
+            <span class="d-dots"><i></i><i></i><i></i></span>
+            {/* The hint label is gone; with only the dots left beside it,
+                space-between parks the filename in the top-right corner. The
+                tilt interaction itself is untouched. */}
+            <span class="d-file">PlayerController.cs</span>
+          </div>
+          <pre aria-hidden="true"><code><span class="k">using</span> UnityEngine;
+
+<span class="k">public class</span> <span class="t">PlayerController</span> : <span class="t">MonoBehaviour</span>
+&#123;
+    [<span class="t">SerializeField</span>] <span class="k">float</span> _speed = <span class="n">5f</span>;
+    <span class="k">bool</span> _readyToLearn = <span class="k">true</span>;
+
+    <span class="k">void</span> <span class="f">Update</span>()
+    &#123;
+        <span class="c">// One concept at a time.</span>
+        <span class="k">var</span> step = _speed * <span class="t">Time</span>.deltaTime;
+        transform.<span class="f">Translate</span>(<span class="t">Vector3</span>.forward * step);
+    &#125;
+&#125;</code></pre>
+          <div class="d-code-foot" aria-hidden="true"><span class="d-live"></span>Your next stage starts here.</div>
+        </div>
+
+        <span class="d-chip one">
+          <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="m8 12 3 3 5-6"/></svg>
+          Understanding &gt; copying
+        </span>
+        <span class="d-chip two">
+          <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 2.8 20 7.4v9.2l-8 4.6-8-4.6V7.4z"/></svg>
+          Unity 6.3 LTS
+        </span>
+      </div>
+    </section>
+
+    <!-- ======================================================== stats ==== -->
+    <ul class="d-stats" data-reveal aria-label="Roadmap size">
+      <li class="d-stat">
+        <span class="ico" aria-hidden="true"><svg width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M4 19V9M10 19V5M16 19v-7M22 19H2"/></svg></span>
+        <span><b>{totals.stages} stages</b><span>From setup to job readiness</span></span>
+      </li>
+      <li class="d-stat">
+        <span class="ico" aria-hidden="true"><svg width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="m12 3 9 5-9 5-9-5z"/><path d="m3 13 9 5 9-5"/></svg></span>
+        <span><b>{totals.topics} topics</b><span>Each one a focused lesson</span></span>
+      </li>
+      <li class="d-stat">
+        <span class="ico" aria-hidden="true"><svg width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M9 6h11M9 12h11M9 18h11"/><path d="m3 6 1 1 2-2M3 12l1 1 2-2M3 18l1 1 2-2"/></svg></span>
+        <span><b>{totals.subtopics} subtopics</b><span>Tick them off as you go</span></span>
+      </li>
+    </ul>
+
+    <!-- ====================================================== courses ==== -->
+    <section class="d-section" id="d-courses" aria-labelledby="d-courses-title">
+      <div class="d-head" data-reveal>
+        <p class="d-kicker">Build your foundation</p>
+        <h2 id="d-courses-title">Choose your learning path</h2>
+        <p>Six courses built from the roadmap. Open one to see its chapters and topics.</p>
+      </div>
+
+      <div class="d-grid" data-spotlight>
+        {courseList.map((course, i) => {
+          const meta = card[course.key] ?? { tag: '', short: course.description };
+          return (
+            <a class="d-card" href={course.url} data-course={course.key} data-reveal style={`--d: ${i * 60}ms`}>
+              <span class="d-card-top">
+                <span class="d-card-ico" aria-hidden="true"><CourseIcon name={course.key} size={21} /></span>
+                {meta.tag && <span class:list={['d-tag', { warm: i === 0 }]}>{meta.tag}</span>}
+              </span>
+              <h3>{course.title}</h3>
+              <p>{meta.short}</p>
+              <span class="d-meta">
+                <span>{course.chapters.length} chapters</span>
+                <span>{course.topicCount} topics</span>
+                <span>{course.lessonsReady > 0
+                  ? `${course.lessonsReady} ${course.lessonsReady === 1 ? 'lesson' : 'lessons'} ready`
+                  : 'Lessons coming soon'}</span>
+              </span>
+              {/* The data-progress-* contract below is untouched, so site.ts
+                  fills the bar exactly as it does on the live homepage. The
+                  percentage chip is presentation only: it mirrors the width
+                  site.ts has already written, it never computes anything. */}
+              {course.subtopicIds.length > 0 && (
+                <span class="cc-progress" data-progress-units={course.progressGroups.map((g) => g.subtopicIds.join(',')).join('|')} data-progress-unit-label="learning sections">
+                  <span class="v-prog-head">
+                    <span class="v-prog-label">Progress</span>
+                    <span class="v-pct" data-pct aria-hidden="true">0%</span>
+                  </span>
+                  <span class="bar"><span data-progress-bar></span></span>
+                  <span class="cc-progress-text" data-progress-text>0 of {course.subtopicCount} learning sections understood</span>
+                </span>
+              )}
+              <span class="d-card-cta">
+                View course
+                <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12h14M13 6l6 6-6 6"/></svg>
+              </span>
+            </a>
+          );
+        })}
+      </div>
+    </section>
+
+    <!-- ====================================================== roadmap ==== -->
+    <section class="d-section" id="d-roadmap" aria-labelledby="d-roadmap-title">
+      <div class="d-head" data-reveal>
+        <p class="d-kicker">Beginner → junior developer</p>
+        <h2 id="d-roadmap-title">The complete roadmap</h2>
+      </div>
+
+      {/* Carousel. The scroll container is a labelled, focusable region so the
+          keyboard can scroll it natively; the <ul> inside keeps its list
+          semantics, which a role="region" on the list itself would have
+          destroyed. The native scrollbar is hidden in favour of the indicator
+          below, and the arrows are real buttons. */}
+      <div class="v-map" data-reveal>
+        {/* Serpentine grid. Row and column are written by the page script from
+            each cell's slot index and the current column count, so the snake
+            reflows at every breakpoint instead of relying on baked-in
+            coordinates. The SVG is a sibling in the same positioned box, so
+            wires are measured in the cells' own coordinate space. */}
+        <div class="v-snake" id="v-snake">
+          <svg class="v-wires" aria-hidden="true" focusable="false"></svg>
+          <ol class="v-nodes">
+            {mapNodes.map((n) => (
+              <li class="v-node-cell" data-slot={n.slot} data-branch-of={n.branchOf}>
+                <a class="v-node" href={stageUrl(n.s)} data-node={n.s.id}
+                  data-prereq={n.s.prerequisites.join(',')}
+                  style={`--track: var(--track-${trackKey(n.s)})`}>
+                  <span class="v-node-ico" aria-hidden="true">
+                    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round">
+                      {stageIcon[n.s.id]?.map((d) => <path d={d} />)}
+                    </svg>
+                  </span>
+                  <span class="v-node-body">
+                    <span class="v-node-num" aria-hidden="true">{n.s.label === 'Electives' ? 'E' : `Stage ${n.s.label}`}</span>
+                    <strong>{displayTitle(n.s)}</strong>
+                    {/* The track label only earns its place where it says
+                        something: "Foundation" repeated on 11 of 14 cards was
+                        noise, while 2D / 3D / Optional mark the real branches. */}
+                    <span class="v-node-foot">{n.s.topics.length} topics{trackKey(n.s) !== 'shared' ? ` · ${trackLabel[trackKey(n.s)]}` : ''}</span>
+                  </span>
+                  <span class="sr-only">{stageName(n.s)}{n.note ? `. ${n.note}` : ''}</span>
+                </a>
+
+                {/* Touch has no hover, so the phone layout gets a real button
+                    instead. Hidden where hovering is possible. */}
+                <button type="button" class="v-peek-toggle" aria-expanded="false">
+                  <span>{n.s.topics.length} main topics</span>
+                  <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.3" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m6 9 6 6 6-6"/></svg>
+                </button>
+
+                {/* Main topic titles only — straight from s.topics[].title.
+                    No subtopics, lessons, objectives or progress. */}
+                <div class="v-peek" role="group" aria-label={`${stageName(n.s)} main topics`}>
+                  <p class="v-peek-head">
+                    <span>{displayTitle(n.s)}</span>
+                    <em>{n.s.topics.length} main topics</em>
+                  </p>
+                  <ul class="v-peek-list">
+                    {n.s.topics.map((t, i) => (
+                      <li style={`--i:${i}`}><span class="n">{t.num}</span>{t.title}</li>
+                    ))}
+                  </ul>
+                  <a class="v-peek-cta" href={stageUrl(n.s)}>
+                    Explore stage
+                    <span class="sr-only"> {stageName(n.s)}</span>
+                    <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12h14M13 6l6 6-6 6"/></svg>
+                  </a>
+                </div>
+              </li>
+            ))}
+          </ol>
+        </div>
+      </div>
+    </section>
+
+  </main>
+
+  <footer class="d-footer">
+    <div class="d-footer-in">
+      <span>Unique <em>GDL</em> · Unity Game Development Learning</span>
+      <span>Build understanding. Then build games.</span>
+      <span>Targets {roadmap.target}</span>
+    </div>
+  </footer>
+</BaseLayout>
+
+<script>
+  // Two small behaviours, both opt out under prefers-reduced-motion and both
+  // no-ops when the API is missing. No dependencies.
+  const reduced = matchMedia('(prefers-reduced-motion: reduce)').matches;
+
+  // 1. Section reveal on scroll. The hiding class is added by JS, so content is
+  //    never hidden from a visitor without scripting.
+  if (!reduced && 'IntersectionObserver' in window) {
+    document.body.classList.add('js-reveal');
+    const io = new IntersectionObserver((entries) => {
+      for (const e of entries) {
+        if (!e.isIntersecting) continue;
+        e.target.classList.add('is-in');
+        io.unobserve(e.target);
+      }
+    }, { rootMargin: '0px 0px -12% 0px', threshold: 0.08 });
+    document.querySelectorAll('[data-reveal]').forEach((el) => io.observe(el));
+  }
+
+  // 2. The hero code panel's tilt is now hover/focus driven and lives entirely
+  //    in CSS — see home-demo-scene.css. No script needed, so the old click
+  //    toggle has been removed rather than left dormant.
+
+  // 3. Pointer spotlight on the course cards. One delegated listener per grid;
+  //    it writes two custom properties, reads only the card's own rect, and
+  //    does nothing on touch or under reduced motion.
+  if (!reduced) {
+    document.querySelectorAll<HTMLElement>('[data-spotlight]').forEach((grid) => {
+      grid.addEventListener('pointermove', (ev) => {
+        if (ev.pointerType !== 'mouse') return;
+        const cardEl = (ev.target as Element).closest<HTMLElement>('.d-card');
+        if (!cardEl) return;
+        const r = cardEl.getBoundingClientRect();
+        cardEl.style.setProperty('--mx', `${ev.clientX - r.left}px`);
+        cardEl.style.setProperty('--my', `${ev.clientY - r.top}px`);
+      }, { passive: true });
+    });
+  }
+
+  // 3b. Mirror each progress bar's width into a percentage chip. Presentation
+  //     only — site.ts owns the calculation and writes bar.style.width; this
+  //     just reads that back. A MutationObserver keeps it in sync when the
+  //     learner ticks something off, so nothing has to be recomputed here.
+  document.querySelectorAll<HTMLElement>('.cc-progress').forEach((group) => {
+    const bar = group.querySelector<HTMLElement>('[data-progress-bar]');
+    const chip = group.querySelector<HTMLElement>('[data-pct]');
+    if (!bar || !chip) return;
+    const sync = () => {
+      const pct = Math.round(parseFloat(bar.style.width) || 0);
+      chip.textContent = `${pct}%`;
+      group.classList.toggle('is-started', pct > 0);
+    };
+    new MutationObserver(sync).observe(bar, { attributes: true, attributeFilter: ['style'] });
+    sync();
+  });
+
+  // 3c. Roadmap snake. Three jobs: lay the milestones out serpentine for the
+  //     current column count, draw the connectors from their real measured
+  //     positions, and place each topic preview where it actually fits on
+  //     screen. No carousel, no autoplay, no timers.
+  const snake = document.querySelector<HTMLElement>('#v-snake');
+  if (snake) {
+    const svg = snake.querySelector<SVGSVGElement>('.v-wires');
+    const cells = [...snake.querySelectorAll<HTMLElement>('.v-node-cell')];
+    const byStage = new Map<string, HTMLElement>();
+    for (const c of cells) {
+      const id = c.querySelector<HTMLElement>('.v-node')?.dataset.node;
+      if (id) byStage.set(id, c);
+    }
+    const spine = cells.filter((c) => !c.dataset.branchOf)
+      .sort((a, b) => Number(a.dataset.slot) - Number(b.dataset.slot));
+    const SVG_NS = 'http://www.w3.org/2000/svg';
+
+    // --- layout -----------------------------------------------------------
+    // Serpentine: even rows run left to right, odd rows right to left, so the
+    // path reads as one continuous line that turns at the end of each row.
+    const layout = () => {
+      const cols = Math.max(1, parseInt(getComputedStyle(snake).getPropertyValue('--cols'), 10) || 5);
+      const stacked = getComputedStyle(snake).getPropertyValue('--stacked').trim() === '1';
+      if (stacked) {
+        // Phone timeline: CSS owns the flow, so clear anything we wrote.
+        for (const cell of cells) {
+          cell.style.removeProperty('top');
+          cell.style.removeProperty('height');
+          cell.style.removeProperty('--col');
+        }
+        snake.style.removeProperty('height');
+        return;
+      }
+
+      const rowOf = new Map<HTMLElement, number>();
+      spine.forEach((cell, i) => {
+        const row = Math.floor(i / cols);
+        const within = i % cols;
+        cell.style.setProperty('--col', String(row % 2 === 0 ? within : cols - 1 - within));
+        rowOf.set(cell, row);
+      });
+      const branches: Array<[HTMLElement, HTMLElement]> = [];
+      for (const cell of cells) {
+        const anchor = cell.dataset.branchOf ? byStage.get(cell.dataset.branchOf) : undefined;
+        if (!anchor) continue;
+        cell.style.setProperty('--col', anchor.style.getPropertyValue('--col'));
+        rowOf.set(cell, rowOf.get(anchor) ?? 0);
+        branches.push([cell, anchor]);
+      }
+
+      // Measure rather than assume: titles wrap to two or three lines
+      // depending on the stage and the breakpoint, so a fixed row pitch
+      // either overlaps the branch rows or leaves the rest half empty.
+      const rows = Math.ceil(spine.length / cols);
+      const GAP_ROW = 28;
+      const GAP_SUB = 12;
+      const mainH: number[] = [];
+      const subH: number[] = [];
+      for (let r = 0; r < rows; r += 1) { mainH[r] = 0; subH[r] = 0; }
+      for (const cell of cells) {
+        const r = rowOf.get(cell) ?? 0;
+        const h = cell.querySelector<HTMLElement>('.v-node')?.offsetHeight ?? 0;
+        const isBranch = Boolean(cell.dataset.branchOf);
+        if (isBranch) subH[r] = Math.max(subH[r], h);
+        else mainH[r] = Math.max(mainH[r], h);
+      }
+      const top: number[] = [];
+      let y = 0;
+      for (let r = 0; r < rows; r += 1) {
+        top[r] = y;
+        y += mainH[r] + (subH[r] ? GAP_SUB + subH[r] : 0) + GAP_ROW;
+      }
+      for (const cell of cells) {
+        const r = rowOf.get(cell) ?? 0;
+        const isBranch = Boolean(cell.dataset.branchOf);
+        cell.style.top = `${top[r] + (isBranch ? mainH[r] + GAP_SUB : 0)}px`;
+        // Uniform height per row => identical vertical centres => genuinely
+        // horizontal connectors instead of near-horizontal diagonals. This is
+        // the root cause of the "crooked lines": cards with two-line and
+        // three-line titles had different centres.
+        cell.style.height = `${isBranch ? subH[r] : mainH[r]}px`;
+      }
+      snake.style.height = `${Math.max(0, y - GAP_ROW)}px`;
+    };
+
+    // --- connectors -------------------------------------------------------
+    // Geometry comes from the cells' real rendered boxes. Three cases:
+    //   same row      a straight horizontal between facing edges
+    //   same column   a vertical U-turn, bowed aside if a card is in the way
+    //   otherwise     an elbow that leaves the bottom and enters the top
+    // The bow matters: 9A and 9B share a column, so a naive 9A->10 vertical
+    // ran straight through the 9B card.
+    type Box = { cx: number; cy: number; w: number; h: number;
+                 top: number; bottom: number; left: number; right: number };
+    const geom = (cell: HTMLElement, base: DOMRect): Box => {
+      const r = cell.getBoundingClientRect();
+      return {
+        cx: r.left + r.width / 2 - base.left,
+        cy: r.top + r.height / 2 - base.top,
+        w: r.width, h: r.height,
+        top: r.top - base.top, bottom: r.bottom - base.top,
+        left: r.left - base.left, right: r.right - base.left,
+      };
+    };
+    const r1 = (v: number) => Math.round(v * 10) / 10;
+
+    const segmentFor = (a: Box, b: Box, boxes: Box[]) => {
+      // 1. Same row: straight line, edge to facing edge.
+      if (Math.abs(a.cy - b.cy) < 4) {
+        const dir = b.cx > a.cx ? 1 : -1;
+        const x1 = r1(a.cx + dir * a.w / 2);
+        const x2 = r1(b.cx - dir * b.w / 2);
+        return { d: `M${x1} ${r1(a.cy)} L${x2} ${r1(b.cy)}`,
+                 sx: x1, sy: r1(a.cy), ex: x2, ey: r1(b.cy) };
+      }
+      // 2. Same column: vertical. Bow around anything sitting between them.
+      if (Math.abs(a.cx - b.cx) < 4) {
+        const down = b.cy > a.cy;
+        const y1 = r1(down ? a.bottom : a.top);
+        const y2 = r1(down ? b.top : b.bottom);
+        const lo = Math.min(y1, y2);
+        const hi = Math.max(y1, y2);
+        const blocked = boxes.some((o) => o !== a && o !== b
+          && o.left < a.cx - 2 && o.right > a.cx + 2
+          && o.bottom > lo + 2 && o.top < hi - 2);
+        if (!blocked) {
+          return { d: `M${r1(a.cx)} ${y1} L${r1(b.cx)} ${y2}`,
+                   sx: r1(a.cx), sy: y1, ex: r1(b.cx), ey: y2 };
+        }
+        // Leave sideways, run past the blocker, come back in. Whichever side
+        // has more room inside the container wins.
+        const width = snake.offsetWidth;
+        const dir = a.left > width - a.right ? -1 : 1;
+        const lane = r1(dir < 0 ? Math.max(9, a.left - 24) : Math.min(width - 9, a.right + 24));
+        const ax = r1(a.cx + dir * a.w / 2);
+        const bx = r1(b.cx + dir * b.w / 2);
+        const ay = r1(a.cy);
+        const by = r1(b.cy);
+        const rad = Math.max(2, Math.min(16, Math.abs(lane - ax), Math.abs(by - ay) / 2));
+        const vy1 = r1(ay + (down ? rad : -rad));
+        const vy2 = r1(by - (down ? rad : -rad));
+        // Out, along, back in — square corners softened. No bulging curve.
+        return {
+          d: `M${ax} ${ay} L${r1(lane - dir * rad)} ${ay} Q ${lane} ${ay} ${lane} ${vy1}`
+            + ` L${lane} ${vy2} Q ${lane} ${by} ${r1(lane - dir * rad)} ${by} L${bx} ${by}`,
+          sx: ax, sy: ay, ex: bx, ey: by,
+        };
+      }
+      // 3. Elbow. Normally out of the bottom and into the top — but if
+      //    something sits directly above the target (9A sits above 9B), that
+      //    approach would cross it, so come in from the facing side instead
+      //    with a rounded quarter-turn.
+      const y1 = r1(a.bottom);
+      const y2 = r1(b.top);
+      const capped = boxes.some((o) => o !== a && o !== b
+        && o.left < b.cx - 2 && o.right > b.cx + 2
+        && o.bottom > y1 + 2 && o.top < y2 - 2);
+      if (capped) {
+        const dir = a.cx > b.cx ? 1 : -1;        // which side of b we arrive on
+        const bx = r1(b.cx + dir * b.w / 2);
+        const cy = r1(b.cy);
+        const rad = Math.min(22, Math.abs(cy - y1) / 2, Math.abs(bx - a.cx) / 2);
+        const turnY = r1(cy - rad);
+        const turnX = r1(a.cx + dir * rad);
+        return {
+          d: `M${r1(a.cx)} ${y1} L${r1(a.cx)} ${turnY} Q ${r1(a.cx)} ${cy} ${turnX} ${cy} L${bx} ${cy}`,
+          sx: r1(a.cx), sy: y1, ex: bx, ey: cy,
+        };
+      }
+      const bend = Math.max(20, (y2 - y1) * 0.55);
+      return {
+        d: `M${r1(a.cx)} ${y1} C ${r1(a.cx)} ${r1(y1 + bend)}, ${r1(b.cx)} ${r1(y2 - bend)}, ${r1(b.cx)} ${y2}`,
+        sx: r1(a.cx), sy: y1, ex: r1(b.cx), ey: y2,
+      };
+    };
+
+    // The visual navigation order — one unbroken chain, which is what the
+    // connectors and the pulse follow. Presentation only: the curriculum rule
+    // that 9A and 9B may be taken in either order is untouched in the data
+    // and still announced per node in sr-only text.
+    const MAIN_ROUTE = ['stage-00-setup', 'stage-01-csharp', 'stage-02-dsa-core',
+      'stage-03-engine', 'stage-04-scripting', 'stage-05-maths', 'stage-06-physics',
+      'stage-07-gameplay', 'stage-08-ai', 'stage-09a-2d', 'stage-09b-3d',
+      'stage-10-professional', 'stage-11-portfolio'];
+    // Side branch, drawn dotted. The pulse never touches it.
+    const SIDE_EDGES: Array<[string, string]> = [['stage-07-gameplay', 'electives']];
+
+    let runnerCycle = 0;
+    const drawWires = () => {
+      if (!svg) return;
+      const w = snake.offsetWidth;
+      const h = snake.offsetHeight;
+      svg.setAttribute('viewBox', '0 0 ' + w + ' ' + h);
+      svg.setAttribute('width', String(w));
+      svg.setAttribute('height', String(h));
+      while (svg.firstChild) svg.removeChild(svg.firstChild);
+      const base = snake.getBoundingClientRect();
+      const boxes = cells.map((c) => geom(c, base));
+      const boxOf = new Map<string, Box>();
+      cells.forEach((c, i) => {
+        const id = c.querySelector<HTMLElement>('.v-node')?.dataset.node;
+        if (id) boxOf.set(id, boxes[i]);
+      });
+
+      // A soft halo for the travelling pulse.
+      const defs = document.createElementNS(SVG_NS, 'defs');
+      defs.innerHTML = '<filter id="v-glow" x="-220%" y="-220%" width="540%" height="540%">'
+        + '<feGaussianBlur stdDeviation="3.4" result="b" />'
+        + '<feMerge><feMergeNode in="b" /><feMergeNode in="b" /><feMergeNode in="SourceGraphic" /></feMerge>'
+        + '</filter>'
+        + '<radialGradient id="v-pulse-fill">'
+        + '<stop offset="0%" stop-color="var(--v-run-core)" stop-opacity="1" />'
+        + '<stop offset="38%" stop-color="var(--v-run)" stop-opacity=".9" />'
+        + '<stop offset="100%" stop-color="var(--v-run)" stop-opacity="0" />'
+        + '</radialGradient>';
+      svg.appendChild(defs);
+
+      // Connectors: the chain, then the dotted side branch.
+      const edges: Array<[string, string, boolean]> = [];
+      for (let i = 0; i < MAIN_ROUTE.length - 1; i += 1) {
+        edges.push([MAIN_ROUTE[i], MAIN_ROUTE[i + 1], false]);
+      }
+      for (const [ea, eb] of SIDE_EDGES) edges.push([ea, eb, true]);
+
+      const mainSegments: Array<{ d: string; sx: number; sy: number; ex: number; ey: number }> = [];
+      for (const [fromId, toId, optional] of edges) {
+        const from = boxOf.get(fromId);
+        const to = boxOf.get(toId);
+        if (!from || !to) continue;
+        const seg = segmentFor(from, to, boxes);
+        if (!optional) mainSegments.push(seg);
+        const path = document.createElementNS(SVG_NS, 'path');
+        path.setAttribute('d', seg.d);
+        path.setAttribute('class', 'wire' + (optional ? ' is-optional' : ''));
+        path.dataset.a = fromId;
+        path.dataset.b = toId;
+        const node = byStage.get(toId)?.querySelector<HTMLElement>('.v-node');
+        if (node) path.style.setProperty('--track', getComputedStyle(node).getPropertyValue('--track'));
+        svg.appendChild(path);
+      }
+
+      // --- the single travelling highlight ---------------------------------
+      // A short lit SEGMENT OF THE LINE ITSELF, not a dot riding on top.
+      //
+      // Getting "exactly one" out of a stroke dash needs the arithmetic to be
+      // right. With `dasharray: d, L` the pattern period is L + d, which is
+      // LONGER than the path, so near the wrap a second dash enters before
+      // the first has left — that was the original duplicate bug. Using
+      // `dasharray: d, L + d` makes the period L + 2d, and sweeping the
+      // offset from 0 to -(L + d) keeps exactly one dash on the path for the
+      // whole cycle: it starts at Stage 0, travels forward, and has fully
+      // left the end as the cycle restarts.
+      const routeD = mainSegments.map((seg, i) => (i === 0
+        ? seg.d
+        : 'L' + seg.sx + ' ' + seg.sy + ' ' + seg.d.replace(/^M[-\d.]+ [-\d.]+\s*/, ''))).join(' ');
+      if (routeD && !reduced) {
+        const probe = document.createElementNS(SVG_NS, 'path') as SVGPathElement;
+        probe.setAttribute('d', routeD);
+        probe.setAttribute('class', 'route-track');
+        svg.appendChild(probe);
+        const total = probe.getTotalLength();
+        const DASH = 96;                       // length of the lit segment
+        const dur = (Math.max(11, total / 165)).toFixed(2) + 's';
+        // Two layers on identical geometry and identical timing: a wide
+        // blurred halo and a crisp core. Round caps give the soft ends.
+        for (const kind of ['halo', 'core'] as const) {
+          const lit = document.createElementNS(SVG_NS, 'path') as SVGPathElement;
+          lit.setAttribute('d', routeD);
+          lit.setAttribute('class', 'streak is-' + kind);
+          if (kind === 'halo') lit.setAttribute('filter', 'url(#v-glow)');
+          lit.style.strokeDasharray = DASH + ' ' + (total + DASH);
+          lit.style.setProperty('--from', '0px');
+          lit.style.setProperty('--to', '-' + (total + DASH) + 'px');
+          lit.style.animationDuration = dur;
+          svg.appendChild(lit);
+        }
+      }
+    };
+
+    // --- preview placement ------------------------------------------------
+    // Opening is CSS (:hover / :focus-within on the cell, which contains the
+    // panel, so the pointer never leaves on its way across). JS only decides
+    // WHERE it goes, from the space actually available in the viewport, and
+    // clamps it so it can never be cut off at a screen edge.
+    const placePeek = (cell: HTMLElement) => {
+      const peek = cell.querySelector<HTMLElement>('.v-peek');
+      const node = cell.querySelector<HTMLElement>('.v-node');
+      if (!peek || !node) return;
+      peek.style.removeProperty('--peek-shift');
+      const n = node.getBoundingClientRect();
+      // The panel is display:none until the open rule matches, and the order
+      // of that against pointerenter is not guaranteed, so measure it off
+      // screen if it currently has no box.
+      let ph = peek.offsetHeight;
+      let pw = peek.offsetWidth;
+      if (!ph) {
+        peek.style.display = 'block';
+        peek.style.visibility = 'hidden';
+        ph = peek.offsetHeight;
+        pw = peek.offsetWidth;
+        peek.style.removeProperty('display');
+        peek.style.removeProperty('visibility');
+      }
+      const margin = 12;
+      const below = window.innerHeight - n.bottom;
+      cell.dataset.vpos = (below >= ph + margin || below >= n.top) ? 'down' : 'up';
+      // Horizontal: prefer left-aligned, flip when that would overflow, then
+      // nudge by whatever is still outside the viewport.
+      let left = n.left;
+      if (left + pw + margin > window.innerWidth) left = n.right - pw;
+      cell.dataset.hpos = left < n.left ? 'end' : 'start';
+      let shift = 0;
+      if (left < margin) shift = margin - left;
+      else if (left + pw + margin > window.innerWidth) shift = window.innerWidth - margin - pw - left;
+      if (shift) peek.style.setProperty('--peek-shift', Math.round(shift) + 'px');
+    };
+
+    // Light up the connectors that touch this milestone.
+    const heat = (cell: HTMLElement, on: boolean) => {
+      const id = cell.querySelector<HTMLElement>('.v-node')?.dataset.node;
+      if (!id || !svg) return;
+      for (const path of svg.querySelectorAll<SVGPathElement>('.wire')) {
+        if (path.dataset.a !== id && path.dataset.b !== id) continue;
+        if (on) path.dataset.hot = '';
+        else delete path.dataset.hot;
+      }
+    };
+
+    for (const cell of cells) {
+      cell.addEventListener('pointerenter', () => { placePeek(cell); heat(cell, true); });
+      cell.addEventListener('pointerleave', () => heat(cell, false));
+      cell.addEventListener('focusin', () => heat(cell, true));
+      cell.addEventListener('focusout', () => heat(cell, false));
+      cell.addEventListener('focusin', () => placePeek(cell));
+      cell.addEventListener('pointerleave', () => cell.removeAttribute('data-dismissed'));
+      cell.addEventListener('focusout', (ev) => {
+        if (!cell.contains(ev.relatedTarget as Node)) cell.removeAttribute('data-dismissed');
+      });
+      // Touch: a real button, because there is no hover to rely on.
+      const toggle = cell.querySelector<HTMLButtonElement>('.v-peek-toggle');
+      toggle?.addEventListener('click', () => {
+        const open = cell.classList.toggle('is-open');
+        toggle.setAttribute('aria-expanded', String(open));
+        if (open) placePeek(cell);
+      });
+    }
+
+    // On `document`, not on the snake: with a hover-opened panel nothing
+    // inside the snake has focus, so the keydown fires on <body> and would
+    // never reach a listener bound to the container — events bubble up.
+    document.addEventListener('keydown', (ev) => {
+      if (ev.key !== 'Escape') return;
+      const focused = (document.activeElement as HTMLElement | null)?.closest<HTMLElement>('.v-node-cell');
+      if (focused) {
+        focused.setAttribute('data-dismissed', '');
+        (document.activeElement as HTMLElement).blur();
+      }
+      for (const open of snake.querySelectorAll<HTMLElement>('.v-node-cell:hover')) {
+        open.setAttribute('data-dismissed', '');
+      }
+      for (const open of snake.querySelectorAll<HTMLElement>('.v-node-cell.is-open')) {
+        open.classList.remove('is-open');
+        open.querySelector('.v-peek-toggle')?.setAttribute('aria-expanded', 'false');
+      }
+    });
+
+    // Rebuilding the SVG recreates the pulse, which restarts it. A
+    // ResizeObserver fires on any observed change, including ones that leave
+    // the geometry identical, so compare a signature first and skip the
+    // redraw when nothing actually moved.
+    let signature = '';
+    const refresh = () => {
+      layout();
+      const sig = cells.map((c) => {
+        const r = c.getBoundingClientRect();
+        return Math.round(r.left) + ',' + Math.round(r.top) + ',' + Math.round(r.width) + ',' + Math.round(r.height);
+      }).join('|') + '@' + Math.round(snake.offsetWidth);
+      if (sig === signature) return;
+      signature = sig;
+      drawWires();
+    };
+    refresh();
+    if ('ResizeObserver' in window) new ResizeObserver(refresh).observe(snake);
+    else window.addEventListener('resize', refresh, { passive: true });
+    document.fonts?.ready.then(refresh).catch(() => {});
+  }
+
+  // 3d. Decorative scenes idle while the tab is in the background. One
+  //     class toggle, no polling.
+  const markAway = () => document.body.classList.toggle('is-away', document.hidden);
+  document.addEventListener('visibilitychange', markAway);
+  markAway();
+
+  // 4. Sky parallax. One rAF-coalesced scroll listener writing one custom
+  //    property. The gradient fields are oversized by 35% on every side, so
+  //    the offset is simply clamped rather than wrapped — there is no repeating
+  //    period to wrap against now that the grid is gone.
+  if (!reduced) {
+    const sky = document.querySelector<HTMLElement>('.v-sky');
+    if (sky) {
+      let queued = false;
+      const apply = () => {
+        queued = false;
+        const y = Math.min(window.scrollY * 0.07, 90);
+        sky.style.setProperty('--d-par', `${-y}px`);
+      };
+      window.addEventListener('scroll', () => {
+        if (queued) return;
+        queued = true;
+        requestAnimationFrame(apply);
+      }, { passive: true });
+      apply();
+    }
+  }
+
+  // 5. Mouse depth on the decorative scene. One rAF-coalesced listener writing
+  //    two unitless properties on a single wrapper, so the whole scene moves
+  //    as one composited layer. Mouse only, and skipped under reduced motion
+  //    or below the width where the scene is hidden anyway.
+  if (!reduced && matchMedia('(min-width: 900px)').matches) {
+    const scene = document.querySelector<HTMLElement>('.v-depth');
+    if (scene) {
+      let pending = false;
+      let px = 0;
+      let py = 0;
+      const push = () => {
+        pending = false;
+        scene.style.setProperty('--vx', px.toFixed(3));
+        scene.style.setProperty('--vy', py.toFixed(3));
+      };
+      window.addEventListener('pointermove', (ev) => {
+        if (ev.pointerType !== 'mouse') return;
+        // -1..1 from the viewport centre, so the scene leans by a few pixels.
+        px = (ev.clientX / window.innerWidth) * 2 - 1;
+        py = (ev.clientY / window.innerHeight) * 2 - 1;
+        if (pending) return;
+        pending = true;
+        requestAnimationFrame(push);
+      }, { passive: true });
+    }
+  }
+</script>

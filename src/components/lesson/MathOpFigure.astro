@@ -1,0 +1,146 @@
+---
+// Static diagrams for Topics 5.3-5.5, modelled on VectorFigure.astro (Topic 5.2).
+// Each kind has a visible caption and a text description for screen readers.
+//   <MathOpFigure kind="dot" />   kind: dot | cross | project | reflect
+//
+// These are deliberately static: the lessons already carry an interactive
+// MathVectorLab, and a fixed picture is what a learner scans back to while
+// reading. Every viewBox is 420 wide and the stylesheet caps the SVG at that
+// same 420px, so the drawing is never scaled up past the size it was drawn at.
+interface Props { kind: 'dot' | 'cross' | 'project' | 'reflect' }
+const { kind } = Astro.props;
+
+const info = {
+  dot: {
+    box: '0 0 420 175',
+    caption: 'The sign of the dot product tells you which side of the reference direction the other vector falls on, before you work out the angle itself.',
+    alt: 'Three pairs of arrows. In the first the two arrows point broadly the same way and the dot product is positive. In the second they are at a right angle and it is zero. In the third they point broadly opposite ways and it is negative.',
+  },
+  cross: {
+    box: '0 0 420 210',
+    caption: 'The cross product is perpendicular to both edges. Swapping the input order keeps the same axis and reverses the direction, which is why triangle winding order decides which way a surface faces.',
+    alt: 'A triangle with corner O at the left. Edge A runs to corner P and edge B runs to corner Q. A solid arrow labelled A cross B points straight up out of the triangle, and a dashed arrow labelled B cross A points straight down.',
+  },
+  project: {
+    box: '0 0 420 215',
+    caption: 'A movement splits into the part that slides along the surface and the part that pushes into it. Keeping only the first is what lets a character travel across a slope instead of into it.',
+    alt: 'A sloped surface with a vector v starting on it. A green arrow along the slope shows the part of v that travels across the surface, and a dashed red arrow shows the remaining part pushing into it.',
+  },
+  reflect: {
+    box: '0 0 420 190',
+    caption: 'A reflection mirrors the incoming direction about the surface normal, so the angle leaving matches the angle arriving.',
+    alt: 'An arrow arrives at a flat surface from the upper left. A dashed normal stands straight up from the contact point, and the reflected arrow leaves to the upper right at the same angle.',
+  },
+}[kind];
+---
+<figure class="mof-figure">
+  <svg viewBox={info.box} role="img" aria-label={info.alt}>
+    <defs>
+      <marker id={`mof-a-${kind}`} viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path d="M0 0L10 5L0 10z" class="tip-a" /></marker>
+      <marker id={`mof-b-${kind}`} viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path d="M0 0L10 5L0 10z" class="tip-b" /></marker>
+      <marker id={`mof-ok-${kind}`} viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path d="M0 0L10 5L0 10z" class="tip-ok" /></marker>
+      <marker id={`mof-bad-${kind}`} viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path d="M0 0L10 5L0 10z" class="tip-bad" /></marker>
+      <marker id={`mof-warn-${kind}`} viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path d="M0 0L10 5L0 10z" class="tip-warn" /></marker>
+    </defs>
+
+    {kind === 'dot' && (
+      <>
+        <line x1={50} y1={110} x2={105} y2={110} class="line-a" marker-end={`url(#mof-a-${kind})`} />
+        <line x1={50} y1={110} x2={91} y2={71} class="line-b" marker-end={`url(#mof-b-${kind})`} />
+        <text x={78} y={140} text-anchor="middle" class="lbl">θ &lt; 90°</text>
+        <text x={78} y={160} text-anchor="middle" class="lbl-sub">positive</text>
+
+        <line x1={180} y1={110} x2={235} y2={110} class="line-a" marker-end={`url(#mof-a-${kind})`} />
+        <line x1={180} y1={110} x2={180} y2={55} class="line-b" marker-end={`url(#mof-b-${kind})`} />
+        <text x={208} y={140} text-anchor="middle" class="lbl">θ = 90°</text>
+        <text x={208} y={160} text-anchor="middle" class="lbl-sub">zero</text>
+
+        <line x1={310} y1={110} x2={365} y2={110} class="line-a" marker-end={`url(#mof-a-${kind})`} />
+        <line x1={310} y1={110} x2={269} y2={71} class="line-b" marker-end={`url(#mof-b-${kind})`} />
+        <text x={338} y={140} text-anchor="middle" class="lbl">θ &gt; 90°</text>
+        <text x={338} y={160} text-anchor="middle" class="lbl-sub">negative</text>
+
+        <text x={112} y={114} class="lbl-sub">A</text>
+        <text x={94} y={64} class="lbl-sub">B</text>
+      </>
+    )}
+
+    {kind === 'cross' && (
+      <>
+        <polygon points="150,120 300,138 225,88" class="face" />
+        <line x1={150} y1={120} x2={300} y2={138} class="line-a" marker-end={`url(#mof-a-${kind})`} />
+        <line x1={150} y1={120} x2={225} y2={88} class="line-b" marker-end={`url(#mof-b-${kind})`} />
+        <line x1={150} y1={120} x2={150} y2={38} class="line-ok" marker-end={`url(#mof-ok-${kind})`} />
+        <line x1={150} y1={120} x2={150} y2={186} class="line-dash" marker-end={`url(#mof-bad-${kind})`} />
+        <circle cx={150} cy={120} r="4.5" class="dot" />
+        <text x={144} y={136} text-anchor="end" class="lbl">O</text>
+        <text x={308} y={143} class="lbl">P</text>
+        <text x={231} y={84} class="lbl">Q</text>
+        <text x={235} y={148} text-anchor="middle" class="lbl-sub">A</text>
+        <text x={180} y={98} text-anchor="middle" class="lbl-sub">B</text>
+        <text x={160} y={44} class="lbl">A × B</text>
+        <text x={160} y={182} class="lbl">B × A</text>
+      </>
+    )}
+
+    {kind === 'project' && (
+      <>
+        <line x1={60} y1={160} x2={370} y2={88} class="surface" />
+        <line x1={140} y1={141} x2={260} y2={171} class="line-a" marker-end={`url(#mof-a-${kind})`} />
+        <line x1={140} y1={141} x2={247} y2={116} class="line-ok" marker-end={`url(#mof-ok-${kind})`} />
+        <line x1={140} y1={141} x2={153} y2={196} class="line-dash" marker-end={`url(#mof-bad-${kind})`} />
+        <line x1={247} y1={116} x2={260} y2={171} class="hint" />
+        <circle cx={140} cy={141} r="4.5" class="dot" />
+        <text x={266} y={176} class="lbl">v</text>
+        <text x={150} y={96} class="lbl-sub">along the surface</text>
+        <text x={162} y={202} class="lbl-sub">into the surface</text>
+        <text x={62} y={180} class="lbl-sub">surface</text>
+      </>
+    )}
+
+    {kind === 'reflect' && (
+      <>
+        <line x1={60} y1={150} x2={360} y2={150} class="surface" />
+        <line x1={210} y1={150} x2={210} y2={56} class="line-dash-warn" marker-end={`url(#mof-warn-${kind})`} />
+        <line x1={120} y1={70} x2={210} y2={150} class="line-a" marker-end={`url(#mof-a-${kind})`} />
+        <line x1={210} y1={150} x2={300} y2={70} class="line-ok" marker-end={`url(#mof-ok-${kind})`} />
+        <path d="M 210 120 A 30 30 0 0 0 187 128" class="arc" />
+        <path d="M 233 128 A 30 30 0 0 0 210 120" class="arc" />
+        <circle cx={210} cy={150} r="4.5" class="dot" />
+        <text x={116} y={60} text-anchor="middle" class="lbl">incoming</text>
+        <text x={304} y={60} text-anchor="middle" class="lbl">reflected</text>
+        <text x={218} y={52} class="lbl-sub">normal</text>
+        <text x={180} y={118} text-anchor="end" class="lbl-sub">θ</text>
+        <text x={240} y={118} class="lbl-sub">θ</text>
+      </>
+    )}
+  </svg>
+  <figcaption>{info.caption}</figcaption>
+</figure>
+
+<style>
+  .mof-figure { margin: 4px auto 16px; max-width: var(--measure); padding: 12px 14px; border: 1px solid var(--border); border-radius: 8px; background: var(--bg-elev); }
+  /* 420px is the authored viewBox width; a larger cap would upscale the drawing. */
+  .mof-figure svg { display: block; width: 100%; max-width: 420px; height: auto; margin: 0 auto; }
+  .mof-figure figcaption { margin-top: 8px; font-size: 13px; line-height: 1.5; color: var(--text-muted); }
+
+  .line-a { stroke: var(--accent); stroke-width: 3; }
+  .line-b { stroke: var(--info); stroke-width: 3; }
+  .line-ok { stroke: var(--ok); stroke-width: 3; }
+  .line-dash { stroke: var(--bad); stroke-width: 2.5; stroke-dasharray: 5 3; }
+  .line-dash-warn { stroke: var(--warn); stroke-width: 2.5; stroke-dasharray: 5 3; }
+  .surface { stroke: var(--border-strong); stroke-width: 4; stroke-linecap: round; }
+  .hint { stroke: var(--border-strong); stroke-width: 1.4; stroke-dasharray: 3 3; }
+  .arc { fill: none; stroke: var(--text-muted); stroke-width: 1.4; }
+  .face { fill: color-mix(in srgb, var(--accent) 12%, transparent); stroke: none; }
+
+  .tip-a { fill: var(--accent); }
+  .tip-b { fill: var(--info); }
+  .tip-ok { fill: var(--ok); }
+  .tip-bad { fill: var(--bad); }
+  .tip-warn { fill: var(--warn); }
+  .dot { fill: var(--text); }
+
+  .lbl { fill: var(--text); font: 600 13px var(--font-sans); }
+  .lbl-sub { fill: var(--text-muted); font: 500 12px var(--font-sans); }
+</style>

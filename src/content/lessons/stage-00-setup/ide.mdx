@@ -1,0 +1,149 @@
+---
+topic: stage-00-setup/ide
+minutes: 30
+description: Configure a C# editor and inspect a running Unity script.
+level: beginner
+---
+import Code from '../../../components/lesson/Code.astro';
+import Subtopic from '../../../components/Subtopic.astro';
+import Workflow from '../../../components/lesson/FoundationWorkflow.astro';
+import Quiz from '../../../components/Quiz.astro';
+import Question from '../../../components/Question.astro';
+
+<Subtopic id="stage-00-setup/ide/choose-ide" flat level={2} endCompletion={false}>
+
+<div class="ide-pair">
+<div class="ide-copy">
+
+An **integrated development environment (IDE)** combines code editing with tools for completion, error checking, navigation, and debugging. Choose an editor that supports your workflow and Unity version; no option is best for everyone.
+
+</div>
+
+<figure class="ide-reference">
+  <img src="https://learn.microsoft.com/en-us/visualstudio/gamedev/unity/media/vs/intellisense-example.png" alt="Visual Studio suggesting a Unity API message while the developer types C# code" loading="lazy" decoding="async" />
+  <figcaption>Unity C# completion in Visual Studio. Official Microsoft Learn screenshot; editor appearance can vary by version. <a href="https://learn.microsoft.com/en-us/visualstudio/gamedev/unity/get-started/using-visual-studio-tools-for-unity">Source</a>.</figcaption>
+</figure>
+</div>
+
+<div class="ide-option-grid" aria-label="Compare Unity code editors">
+  <section><h3>Visual Studio</h3><p>Unity workload and integration in the Windows installer.</p><p><strong>Good fit:</strong> a guided Windows setup.</p></section>
+  <section><h3>VS Code</h3><p>Microsoft’s Unity extension with its C# dependencies.</p><p><strong>Good fit:</strong> a lightweight, cross-platform editor.</p></section>
+  <section><h3>JetBrains Rider</h3><p>Unity integration and the Unity Editor package.</p><p><strong>Good fit:</strong> a full IDE; check current licensing terms.</p></section>
+</div>
+
+**Try it:** Install one supported editor. Verify completion and debugging separately; opening a script alone does not prove integration works.
+
+Official setup guides: [Visual Studio](https://learn.microsoft.com/en-us/visualstudio/gamedev/unity/get-started/using-visual-studio-tools-for-unity) · [VS Code](https://code.visualstudio.com/docs/other/unity) · [Rider](https://www.jetbrains.com/help/rider/Features_Unity.html).
+
+</Subtopic>
+
+<Subtopic id="stage-00-setup/ide/external-editor" flat level={2} endCompletion={false}>
+
+<div class="ide-pair">
+<div class="ide-copy">
+
+Unity’s **External Script Editor** setting chooses which application opens a C# file from the Project window.
+
+1. Open **Edit → Preferences** on Windows, or **Unity → Settings/Preferences** on macOS.
+2. Select **External Tools**, then choose the installed editor.
+3. Double-click a C# script in the Unity Project window.
+4. Confirm the script opens in the chosen editor with Unity types recognized.
+
+**If the editor is missing:** verify the editor installation and Unity integration. If Unity types are unresolved, fix Console compile errors and regenerate project files if the integration provides that option.
+
+</div>
+
+<figure class="ide-reference">
+  <img src="https://code.visualstudio.com/assets/docs/other/unity/unity-externaltools.png" alt="Unity Preferences External Tools page with Visual Studio Code selected as the external script editor" loading="lazy" decoding="async" />
+  <figcaption>External editor selection in Unity Preferences. Official VS Code Unity guide screenshot; labels can differ slightly between Unity releases. <a href="https://code.visualstudio.com/docs/other/unity">Source</a>.</figcaption>
+</figure>
+</div>
+
+<Workflow caption="Verify Unity and the IDE are connected" steps={["Select editor", "Open a script", "Check Unity types"]} />
+
+**Expected:** Unity opens the intended editor, and the IDE recognizes types such as `MonoBehaviour` and `Transform`. See the [Unity Preferences reference](https://docs.unity3d.com/6000.3/Documentation/Manual/Preferences.html).
+
+</Subtopic>
+
+<Subtopic id="stage-00-setup/ide/intellisense" flat level={2} endCompletion={false}>
+
+<div class="ide-pair">
+<div class="ide-copy">
+
+**Code completion** suggests valid members as you type. Navigation finds declarations and callers. A symbol rename updates code references within its supported project scope.
+
+```csharp
+int DoubleScore(int score) => score * 2;
+int NextScore() => DoubleScore(3);
+```
+
+1. Use **Go to Definition** on `DoubleScore`.
+2. Use **Find All References** to inspect its callers.
+3. Rename it to `TripleScore`, then change the multiplier to `3`.
+4. Format the document and check the result; `NextScore()` should now return `9`.
+
+Shortcuts vary by editor and keymap. Use command search or a context menu. Review the diff: rename tools may not update strings or serialized references.
+
+</div>
+
+<figure class="ide-reference">
+  <img src="https://code.visualstudio.com/assets/docs/other/unity/peekreferences.png" alt="VS Code showing Unity C# code navigation and references" loading="lazy" decoding="async" />
+  <figcaption>Code navigation in the official VS Code Unity guide. The screenshot illustrates editor tooling; layout may differ by extension version. <a href="https://code.visualstudio.com/docs/other/unity">Source</a>.</figcaption>
+</figure>
+</div>
+
+**Expected:** the rename updates the declaration and call; formatting changes presentation, not behavior. If Unity types are all unresolved, revisit editor integration and Console errors.
+
+</Subtopic>
+
+<Subtopic id="stage-00-setup/ide/attach-debugger" flat level={2} endCompletion={false}>
+
+<div class="ide-pair">
+<div class="ide-copy">
+
+A **debugger** pauses execution at a breakpoint so you can inspect live values. Console logs record messages while the game continues running.
+
+</div>
+
+<figure class="ide-reference">
+  <img src="https://learn.microsoft.com/en-us/visualstudio/gamedev/unity/media/vs/vstu-debugging-attach-unity-debugger.png" alt="Visual Studio dialog for selecting a running Unity Editor to attach the debugger" loading="lazy" decoding="async" />
+  <figcaption>Attach Visual Studio to a running Unity instance. Official Microsoft Learn screenshot; the exact UI depends on Visual Studio tooling version. <a href="https://learn.microsoft.com/en-us/visualstudio/gamedev/unity/get-started/using-visual-studio-tools-for-unity">Source</a>.</figcaption>
+</figure>
+</div>
+
+<Code kind="unity" title="SetupDebugProbe.cs" lang="C#">
+
+```csharp
+using UnityEngine;
+
+public class SetupDebugProbe : MonoBehaviour
+{
+    private void Start()
+    {
+        int score = 3;
+        Debug.Log(score);
+    }
+}
+```
+
+</Code>
+
+**Try it in Visual Studio on Windows**
+
+1. Save the script as **SetupDebugProbe.cs**, attach it to an active GameObject, and wait for compilation.
+2. Open it from Unity and add a breakpoint to the `Debug.Log` line.
+3. Choose **Debug → Attach Unity Debugger**, select this project’s Editor, then enter Play Mode.
+4. Inspect **Locals**: `score` should be `3`. Continue; the Unity Console should also show `3`.
+
+**If the breakpoint is missed:** confirm the component is active, the correct Editor instance is selected, and there are no compile errors. Attach before pressing Play because `Start` runs when the active component first starts. See [Microsoft’s debugger walkthrough](https://learn.microsoft.com/en-us/visualstudio/gamedev/unity/get-started/using-visual-studio-tools-for-unity).
+
+</Subtopic>
+
+## Review Questions
+
+<Quiz>
+  <Question n={1} q="Does syntax coloring prove Unity integration works?" options={["Yes; colors confirm the project is configured", "No; verify completion and debugging separately", "Only after the first build"]} answer={1}>An editor can open a file while completion and debugging are misconfigured.</Question>
+  <Question n={2} q="Where do you change the script editor Unity launches?" options={["External Tools in Unity Preferences", "The Game view toolbar", "The Project Settings Quality page"]} answer={0}>Choose the installed editor under External Tools in Unity Preferences.</Question>
+  <Question n={3} q="Which tool shows callers before you change a method?" options={["Find All References", "Format Document", "Unity Console"]} answer={0}>Find All References lists locations that call or reference a symbol.</Question>
+  <Question n={4} q="What should Locals show at the breakpoint in SetupDebugProbe?" options={["score = 0", "score = 3", "No score variable"]} answer={1}>Execution pauses on the log line after `score` is assigned 3, so Locals should show that value.</Question>
+</Quiz>

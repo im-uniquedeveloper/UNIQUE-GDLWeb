@@ -1,0 +1,187 @@
+---
+topic: stage-06-physics/simulation
+minutes: 40
+description: Understand fixed physics steps, smooth Rigidbody rendering, collision detection trade-offs, and sleeping bodies.
+level: beginner
+---
+import Subtopic from '../../../components/Subtopic.astro';
+import Mistake from '../../../components/Mistake.astro';
+import Exercise from '../../../components/Exercise.astro';
+import Quiz from '../../../components/Quiz.astro';
+import Question from '../../../components/Question.astro';
+import Concept from '../../../components/lesson/Concept.astro';
+import Def from '../../../components/lesson/Def.astro';
+import Points from '../../../components/lesson/Points.astro';
+import Code from '../../../components/lesson/Code.astro';
+import ChapterNav from '../../../components/lesson/ChapterNav.astro';
+import PhysicsChapterLab from '../../../components/lesson/PhysicsChapterLab.astro';
+
+<ChapterNav groups={[{label:"Overview",ids:["overview"]},{label:"Physics timing",ids:["fixed-timestep","interpolation"]},{label:"Collision detection",ids:["ccd"]},{label:"Sleeping bodies",ids:["sleeping"]},{label:"Practice",ids:["practice","quick-check","official-docs"]}]} />
+
+## Overview
+
+Unity 6.3 LTS · Rendering and physics use different schedules. These settings trade simulation stability, visual smoothness, and CPU work.
+
+<Subtopic id="stage-06-physics/simulation/fixed-timestep" flat level={4}>
+
+### Fixed timestep
+
+<Concept title="Physics clock and render clock">
+<Def>The fixed timestep is the in-game time interval Unity uses to schedule fixed updates and automatic physics simulation.</Def>
+<Points>
+
+- FixedUpdate follows the physics clock; Update follows rendered frames.
+- A rendered frame can contain zero, one, or multiple fixed updates as Unity catches up.
+- Time.fixedDeltaTime is the step interval in scaled game time.
+- Smaller steps can improve temporal resolution but require more simulation work; measure before changing project defaults.
+
+</Points>
+</Concept>
+
+<PhysicsChapterLab mode="timestep" title="Render frames and fixed steps" />
+
+A common default is 0.02 seconds (50 steps per game-time second). Frame rate does not define the physics timestep. Long frames can require catch-up steps; Maximum Allowed Timestep limits catch-up work in one frame.
+
+**Editor practice:** Open **Edit → Project Settings → Time** and inspect **Fixed Timestep** and **Maximum Allowed Timestep**. Leave them unchanged. Compare Update and FixedUpdate logs in Play Mode.
+
+<Mistake title="Expecting one FixedUpdate for every Update">At 120 FPS with a 0.02-second physics step, some rendered frames have no fixed step. At low render rates, Unity can run multiple steps to catch up.</Mistake>
+
+</Subtopic>
+
+<Subtopic id="stage-06-physics/simulation/interpolation" flat level={4}>
+
+### Rigidbody interpolation
+
+<Concept title="Smooth the displayed pose">
+<Def>Interpolation estimates a Rigidbody’s visible pose between discrete physics updates to reduce apparent jitter.</Def>
+<Points>
+
+- None displays unsmoothed physics poses.
+- Interpolate blends using previous physics states; it is smooth but slightly behind.
+- Extrapolate predicts forward from current motion; corrections can show when collisions change motion.
+- Interpolation changes presentation, not physics timing or collision accuracy.
+
+</Points>
+</Concept>
+
+<PhysicsChapterLab mode="interpolation" title="Compare visible physics poses" />
+
+**Editor practice:** Select a Rigidbody followed by a camera and compare **Interpolation: None** and **Interpolate** while it moves through physics. Interpolation can smooth render frames between steps, with a small visual lag.
+
+<Mistake title="Moving an interpolated body through its Transform">When interpolation is enabled, physics controls the displayed Transform. Use Rigidbody movement APIs; direct edits can be ignored or require synchronization.</Mistake>
+
+</Subtopic>
+
+<Subtopic id="stage-06-physics/simulation/ccd" flat level={4}>
+
+### Collision detection modes and tunneling
+
+<Concept title="Detect fast contacts">
+<Def>Tunneling occurs when a fast body passes through a collider between discrete physics samples without a detected contact.</Def>
+<Points>
+
+- Start with Discrete for most bodies.
+- Continuous Speculative can help fast objects against static or dynamic colliders.
+- Continuous uses sweep-based CCD against static geometry; Continuous Dynamic also covers specially configured dynamic bodies.
+- CCD can cost more CPU and does not guarantee every contact is detected.
+
+</Points>
+</Concept>
+
+| 3D Rigidbody mode | General use |
+|---|---|
+| Discrete | Default for most objects |
+| Continuous Speculative | Try when fast objects tunnel |
+| Continuous | Fast body against static geometry |
+| Continuous Dynamic | Critical fast interactions with marked dynamic bodies; costly |
+
+2D uses its own CollisionDetectionMode2D options and constraints. Do not copy 3D assumptions into a 2D project.
+
+<PhysicsChapterLab mode="ccd" title="Discrete and continuous detection illustration" />
+
+**Editor exercise:** Create a fast small Rigidbody projectile and a thin static wall. Test Discrete, then a suitable Continuous mode; repeat with a thicker wall and lower speed. Results depend on speed, shapes, timestep, solver settings, and mode.
+
+<Mistake title="Setting Continuous on every Rigidbody">Use more costly modes selectively. Profile, and first consider projectile size, speed, collider thickness, and timestep.</Mistake>
+
+</Subtopic>
+
+<Subtopic id="stage-06-physics/simulation/sleeping" flat level={4}>
+
+### Sleeping bodies
+
+<Concept title="Pause work for settled bodies">
+<Def>A sleeping Rigidbody is at rest and temporarily excluded from active simulation until an interaction wakes it.</Def>
+<Points>
+
+- Sleeping reduces physics work for settled props.
+- A body can sleep after its motion stays below configured thresholds.
+- A collision or force can wake it automatically.
+- IsSleeping, Sleep, and WakeUp inspect or request this state; do not wake bodies every frame.
+
+</Points>
+</Concept>
+
+<PhysicsChapterLab mode="sleeping" title="A body settles, sleeps, and wakes" />
+
+<Code kind="unity" title="SleepStatusLogger.cs">
+
+```csharp
+using UnityEngine;
+
+[RequireComponent(typeof(Rigidbody))]
+public class SleepStatusLogger : MonoBehaviour
+{
+    private Rigidbody body;
+    private bool lastSleepingState;
+
+    private void Awake()
+    {
+        body = GetComponent<Rigidbody>();
+        lastSleepingState = body.IsSleeping();
+    }
+
+    private void FixedUpdate()
+    {
+        bool sleeping = body.IsSleeping();
+        if (sleeping == lastSleepingState) return;
+
+        Debug.Log(sleeping ? "Body is sleeping" : "Body woke up", this);
+        lastSleepingState = sleeping;
+    }
+}
+```
+
+</Code>
+
+**Editor setup:** Attach to a dynamic Rigidbody with a Collider. Drop it onto a floor and wait to settle, then bump or apply force. **Expected:** when its sleep state changes, the script logs. Timing depends on contacts, motion, and sleep thresholds.
+
+<Exercise n={1} tier="apply" title="Observe sleep and wake">
+Drop three crates, wait for them to settle, then nudge one. Compare how many remain asleep.
+<div slot="hints">Use dynamic Rigidbodies, colliders, and a static floor. Avoid applying tiny forces continuously.</div>
+<div slot="solution">The bumped crate wakes. Other settled crates may remain asleep until contact transfers the interaction.</div>
+</Exercise>
+
+<Mistake title="Manually sleeping a body that is interacting">Unity may wake it again when it contacts an awake body or receives force. Let the engine handle normal sleep behavior unless you have a specific reason to control it.</Mistake>
+
+</Subtopic>
+
+## Practice
+
+## Quick check
+
+<Quiz>
+<Question n={1} q="Can a rendered frame contain zero or multiple fixed physics updates?" options={["No, exactly one","Yes","Only at 30 FPS"]} answer={1}>Fixed steps and rendered frames use different schedules.</Question>
+<Question n={2} q="Which interpolation setting blends previous physics poses?" options={["None","Interpolate","Extrapolate"]} answer={1}>Interpolate smooths between physics states and can lag slightly.</Question>
+<Question n={3} q="What is a sensible first collision-detection mode for most bodies?" options={["Continuous Dynamic everywhere","Discrete, then profile and adjust if needed","Disable colliders"]} answer={1}>Discrete is a practical default. Use CCD selectively when tests show tunneling.</Question>
+<Question n={4} q="What commonly wakes a sleeping Rigidbody?" options={["A collision or force","A lower render resolution","Reading IsSleeping"]} answer={0}>Interactions such as collisions and forces wake bodies.</Question>
+</Quiz>
+
+## Official Unity references
+
+- [Unity 6.3 Time.fixedDeltaTime](https://docs.unity3d.com/6000.3/Documentation/ScriptReference/Time-fixedDeltaTime.html)
+- [Unity 6.3 Rigidbody interpolation](https://docs.unity3d.com/6000.3/Documentation/ScriptReference/Rigidbody-interpolation.html)
+- [Unity 6.3 collision detection modes](https://docs.unity3d.com/6000.3/Documentation/Manual/physics-optimization-cpu-rigidbody-collision-modes.html)
+- [Unity 6.3 Rigidbody.IsSleeping](https://docs.unity3d.com/6000.3/Documentation/ScriptReference/Rigidbody.IsSleeping.html)
+- [Unity 6.3 Rigidbody.Sleep](https://docs.unity3d.com/6000.3/Documentation/ScriptReference/Rigidbody.Sleep.html)
+- [Unity 6.3 Rigidbody.WakeUp](https://docs.unity3d.com/6000.3/Documentation/ScriptReference/Rigidbody.WakeUp.html)
+

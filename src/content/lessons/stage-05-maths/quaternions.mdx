@@ -1,0 +1,283 @@
+---
+topic: stage-05-maths/quaternions
+minutes: 55
+description: Build, aim, interpolate, combine, and understand 3D rotations with Unity quaternions.
+level: beginner
+---
+
+import Subtopic from '../../../components/Subtopic.astro';
+import Def from '../../../components/lesson/Def.astro';
+import Points from '../../../components/lesson/Points.astro';
+import Formula from '../../../components/lesson/Formula.astro';
+import Exercise from '../../../components/Exercise.astro';
+import Quiz from '../../../components/Quiz.astro';
+import Question from '../../../components/Question.astro';
+import Mistake from '../../../components/Mistake.astro';
+import QuaternionChapterLab from '../../../components/lesson/QuaternionChapterLab.astro';
+
+<Subtopic id="stage-05-maths/quaternions/identity-euler">
+
+<Def>A rotation describes an object’s orientation in 3D. Unity stores Transform orientation as a quaternion, while the Inspector commonly lets you edit it as Euler angles.</Def>
+
+<Points>
+
+- `Quaternion.identity` is the no-rotation orientation.
+- `Quaternion.Euler(x, y, z)` builds a rotation from degree angles; Unity applies its Euler sequence Z, then X, then Y.
+- Quaternion values have four components, but those components are not X/Y/Z degree angles.
+- Unity converts the stored orientation for display; Euler values can have multiple equivalent representations.
+
+</Points>
+
+<Formula expr="identity = (0, 0, 0, 1)     ·     Quaternion.Euler(x°, y°, z°) → orientation" symbols={[
+  { s: 'x, y, z', d: 'Euler angles in degrees passed to Unity’s constructor' }, { s: 'orientation', d: 'the resulting 3D rotation' }
+]} />
+
+**Worked example:** `Quaternion.Euler(0, 90, 0)` turns local forward (+Z) toward +X. `Quaternion.identity * Vector3.forward` leaves the vector pointing +Z.
+
+<QuaternionChapterLab kind="euler" title="Adjust a 3D orientation" />
+
+Unity references: [Quaternion](https://docs.unity.com/en-us/engine/6000.3/script-reference/unityengine/quaternion), [Quaternion.Euler](https://docs.unity.com/en-us/engine/6000.3/script-reference/unityengine/quaternion/euler), and the [rotation and orientation manual](https://docs.unity.com/en-us/engine/6000.3/manual/working-with-gameobjects/gameobject-fundamentals/rotation-orientation/quaternion-and-euler-rotations-in-unity).
+
+```csharp
+transform.rotation = Quaternion.identity;
+transform.rotation = Quaternion.Euler(0f, 90f, 0f);
+```
+
+Use `identity` as a neutral starting orientation. Use `Euler` when the desired rotation is naturally described by axis angles; avoid reading Euler angles, changing one, then repeatedly writing them back as a general rotation algorithm.
+
+**Common mistake:** A quaternion’s `x`, `y`, `z`, and `w` fields do not mean Euler degrees. Use Unity’s constructors and rotation methods rather than treating them as such.
+
+<Mistake n={1} title="Accumulating a turn onto eulerAngles">
+<div slot="wrong">
+
+```csharp
+transform.eulerAngles +=
+    new Vector3(0f, turn, 0f);
+```
+
+</div>
+<div slot="right">
+
+```csharp
+transform.rotation *=
+    Quaternion.Euler(
+        0f, turn, 0f);
+```
+
+</div>
+`eulerAngles` is rebuilt from the rotation every time you read it, and one orientation can come back as more than one valid triple. Adding onto that readback feeds the ambiguity back in each frame, so the object drifts and can lose an axis entirely near the poles. Composing quaternions applies the turn without ever converting to angles. `transform.Rotate(0f, turnThisFrame, 0f)` does the same thing in one call.
+</Mistake>
+
+<Exercise n={1} tier="warmup" title="Compare neutral and quarter turn">
+Predict local forward after identity and after a 90° Y Euler rotation. Check the browser cube axes.
+  <div slot="solution">Identity leaves forward at +Z. A +90° Y rotation turns local +Z toward +X under Unity’s rotation convention.</div>
+</Exercise>
+
+<Quiz><Question n={1} q="What does Quaternion.identity represent?" options={['No rotation','A 90° rotation around every axis','The Euler angles (1, 1, 1)']} answer={0}>Identity is the neutral rotation: applying it does not change orientation.</Question></Quiz>
+
+</Subtopic>
+
+<Subtopic id="stage-05-maths/quaternions/look-rotation">
+
+<Def>`Quaternion.LookRotation` creates an orientation that points an object’s local +Z axis along a chosen world-space forward direction.</Def>
+
+<Points>
+
+- `forward` points where the object should face; `upwards` helps define its roll/orientation.
+- A target direction is `target.position - transform.position`.
+- A zero forward vector has no direction; Unity logs an error and returns identity.
+- If up is zero or collinear with forward, Unity uses a fallback orientation. Supply a suitable up vector for predictable control.
+
+</Points>
+
+<Formula expr="forward = targetPosition − objectPosition     ·     rotation = LookRotation(forward, up)" symbols={[
+  { s: 'forward', d: 'world-space direction the object should face' }, { s: 'up', d: 'world-space orientation reference, usually Vector3.up' }
+]} />
+
+**Worked example:** object `(0,0,0)`, target `(3,0,4)` gives forward `(3,0,4)`, length `5`. The normalized direction is `(0.6, 0, 0.8)`; LookRotation aligns local +Z with it.
+
+<QuaternionChapterLab kind="look" title="Point the object toward a target" />
+
+Unity API: [Quaternion.LookRotation](https://docs.unity.com/en-us/engine/6000.3/script-reference/unityengine/quaternion/lookrotation). The lab is a simplified 2D target direction shown on a 3D CSS cube; it does not emulate Unity’s full up-vector solution.
+
+```csharp
+Vector3 forward = target.position - transform.position;
+if (forward.sqrMagnitude > 0.0001f)
+{
+    transform.rotation = Quaternion.LookRotation(forward, Vector3.up);
+}
+```
+
+This example expects a `Transform` reference assigned in the Inspector. The guard preserves the previous rotation when target and object positions coincide.
+
+**Common mistake:** Calling LookRotation with `target.position` alone aims from the world origin. Subtract the object position to get a direction.
+
+<Exercise n={2} tier="apply" title="Aim from a different position">
+An object is at `(2, 1, 0)` and a target at `(5, 1, 4)`. Calculate the direction before calling LookRotation. What should happen if both positions match?
+  <div slot="solution">Direction is `(3, 0, 4)`. If positions match, direction is zero, so skip the rotation update rather than asking for a direction that does not exist.</div>
+</Exercise>
+
+<Quiz><Question n={1} q="Why should code check the direction before calling LookRotation?" options={['A zero forward vector has no meaningful orientation and Unity logs an error','LookRotation only accepts normalized vectors','It requires a screen-space point']} answer={0}>The reference documents an error and identity result when forward is zero.</Question></Quiz>
+
+</Subtopic>
+
+<Subtopic id="stage-05-maths/quaternions/slerp-rotate">
+
+<Def>`Slerp` interpolates between two orientations by a normalized progress value. `RotateTowards` changes the current orientation by at most a specified number of degrees.</Def>
+
+<Points>
+
+- `Quaternion.Slerp(from, to, t)` uses `t` from 0 to 1; Unity clamps this value.
+- `Quaternion.RotateTowards(from, to, maxDegreesDelta)` uses a maximum angular step and will not overshoot the target.
+- For constant angular speed, pass `degreesPerSecond * Time.deltaTime` as the RotateTowards step.
+- Slerp’s `t` is not degrees per second; increase it over time if you want a timed transition.
+
+</Points>
+
+<Formula expr="Slerp: t ∈ [0,1]     ·     RotateTowards: step = angularSpeed × Δt (degrees)" symbols={[
+  { s: 't', d: 'fractional progress between two rotations' }, { s: 'step', d: 'maximum angle allowed for one call' }, { s: 'Δt', d: 'elapsed time since the previous update' }
+]} />
+
+**Worked example:** for a 120° target difference, `Slerp(..., 0.35)` represents 35% interpolation progress, approximately 42° in this simple same-axis example. At 90°/second for `0.2 s`, RotateTowards takes at most `18°` that call.
+
+<QuaternionChapterLab kind="slerp" title="Compare progress with an angular step" />
+
+Unity APIs: [Quaternion.Slerp](https://docs.unity.com/en-us/engine/6000.3/script-reference/unityengine/quaternion/slerp) and [Quaternion.RotateTowards](https://docs.unity.com/en-us/engine/6000.3/script-reference/unityengine/quaternion/rotatetowards).
+
+```csharp
+float step = degreesPerSecond * Time.deltaTime;
+transform.rotation = Quaternion.RotateTowards(
+    transform.rotation, target.rotation, step);
+```
+
+Use Slerp for a transition parameter you control; use RotateTowards for a maximum angular speed. The two lab results are shown for a single axis so the numerical comparison is easy to read.
+
+**Common mistake:** Passing `speed * Time.deltaTime` as Slerp’s `t` does not give the same constant-degree step as RotateTowards. The parameter units differ.
+
+<Exercise n={3} tier="apply" title="Choose the correct parameter">
+For a turret that may rotate at most 45° per second, what step should be passed when a frame lasts 0.02 seconds? Which API fits?
+  <div slot="solution">The maximum step is 45 × 0.02 = 0.9°. `Quaternion.RotateTowards` fits this degrees-per-second requirement.</div>
+</Exercise>
+
+<Quiz><Question n={1} q="What does RotateTowards’s third argument measure?" options={['Maximum angular change in degrees for the call','Normalized progress from 0 to 1','Seconds to reach the target']} answer={0}>It is a maximum angular step; multiply a degrees-per-second speed by delta time for frame-independent speed.</Question></Quiz>
+
+</Subtopic>
+
+<Subtopic id="stage-05-maths/quaternions/angle-axis">
+
+<Def>Axis-angle describes a rotation using an axis direction and an angle. `Quaternion.AngleAxis` creates that orientation in degrees.</Def>
+
+<Points>
+
+- The axis is a direction around which to rotate; angle is measured in degrees.
+- Changing the axis changes the rotation plane and final orientation.
+- Axis magnitude is not applied by Unity; its direction defines the axis.
+- A zero axis does not define a useful rotation, so validate it before use.
+
+</Points>
+
+<Formula expr="q = AngleAxis(θ, axis)" symbols={[
+  { s: 'θ', d: 'rotation amount in degrees' }, { s: 'axis', d: 'direction of the rotation axis' }
+]} />
+
+**Worked example:** `AngleAxis(90, Vector3.up)` rotates local forward around world up by a quarter turn. In a hinge example, use the hinge’s axis as the axis direction and the door’s opening angle as θ.
+
+<QuaternionChapterLab kind="axis" title="Change the axis and angle" />
+
+Unity reference: [Quaternion.AngleAxis](https://docs.unity.com/en-us/engine/6000.3/script-reference/unityengine/quaternion/angleaxis). The browser cube displays an illustrative 3D orientation; the readouts expose axis values so a zero vector is not silently presented as a meaningful hinge.
+
+```csharp
+Vector3 hingeAxis = transform.up;
+Quaternion openRotation = Quaternion.AngleAxis(90f, hingeAxis);
+```
+
+This constructs an orientation. Apply it to a Transform or combine it with another rotation as required by the intended local/world frame.
+
+**Common mistake:** `AngleAxis` does not mean “rotate by x, y, and z Euler values.” It rotates around one axis direction by one angle.
+
+<Exercise n={4} tier="apply" title="Choose a hinge axis">
+For a door hinged along its vertical edge, which local direction might represent its hinge axis? Predict how changing the angle from 0° to 90° changes its orientation.
+  <div slot="solution">If the door’s local up follows the hinge, `transform.up` is a reasonable axis. Zero angle is unchanged; 90° turns around that axis. The exact swing direction depends on axis direction and sign.</div>
+</Exercise>
+
+<Quiz><Question n={1} q="What does the axis argument to AngleAxis control?" options={['The direction around which the angle rotates','The rotation amount in degrees','The world position of the object']} answer={0}>The angle is the amount; the axis supplies its direction.</Question></Quiz>
+
+</Subtopic>
+
+<Subtopic id="stage-05-maths/quaternions/combining">
+
+<Def>Quaternion multiplication composes rotations. Changing multiplication order generally changes the final orientation because 3D rotations are not commutative.</Def>
+
+<Points>
+
+- `qA * qB` combines two rotations into one quaternion.
+- When applying the product to a vector, the rightmost rotation acts first: `(qA * qB) * v` applies `qB`, then `qA`.
+- `qX * qY` and `qY * qX` generally differ; special cases such as rotations around the same axis can commute.
+- Decide whether each rotation is defined in local or world space; multiplication order expresses that choice.
+
+</Points>
+
+<Formula expr="qWorld = qParent × qLocal     ·     (qA × qB)v = qA(qBv)" symbols={[
+  { s: 'qA, qB', d: 'rotation quaternions' }, { s: 'v', d: 'a direction or position vector being rotated' }, { s: '×', d: 'quaternion composition; order matters' }
+]} />
+
+**Worked example:** rotate forward +Z by 90° around X and 90° around Y. Apply X then Y with `qY * qX`; reverse the order with `qX * qY`. The resulting direction vectors differ because the first rotation changes the frame seen by the second.
+
+<QuaternionChapterLab kind="compose" title="Compare X-then-Y and Y-then-X" />
+
+Unity reference: [Quaternion operator *](https://docs.unity.com/en-us/engine/6000.3/script-reference/unityengine/quaternion/op-multiply). Unity’s example confirms right-to-left application to vectors: `rotX * rotY * v` applies `rotY` first, then `rotX`.
+
+```csharp
+Quaternion aroundX = Quaternion.AngleAxis(60f, Vector3.right);
+Quaternion aroundY = Quaternion.AngleAxis(45f, Vector3.up);
+Quaternion xThenY = aroundY * aroundX; // apply X first, then Y
+```
+
+Multiplying by the parent orientation on the left converts a local orientation into world orientation. Keep a small test direction and verify the intended order when composing several rotations.
+
+**Common mistake:** Reading `qA * qB` in the same order as “do A, then B.” For a vector, the rightmost factor acts first.
+
+<Exercise n={5} tier="apply" title="Write a rotation sequence">
+You want to apply a local X rotation first and a world Y rotation second to a vector. Write the product in the correct order and compare with the lab.
+  <div slot="solution">`qY * qX` applied to the vector gives X first, then Y. Reversing the factors gives a different sequence.</div>
+</Exercise>
+
+<Quiz><Question n={1} q="When applying (qA * qB) to a vector, which rotation acts first?" options={['qB, the rightmost factor','qA, the leftmost factor','They always act simultaneously and commute']} answer={0}>Quaternion products apply to vectors right to left; order can change the result.</Question></Quiz>
+
+</Subtopic>
+
+<Subtopic id="stage-05-maths/quaternions/gimbal">
+
+<Def>Gimbal lock is a loss of one independent rotation axis in an Euler-angle representation when two axes align. Unity stores orientations as quaternions to avoid representing every rotation as three sequential Euler turns.</Def>
+
+<Points>
+
+- Euler angles describe three sequential axis rotations; Unity’s documented Euler order is Z, then X, then Y.
+- At certain orientations, two Euler axes can align, so two controls produce the same effective rotation direction.
+- Quaternions represent orientation with four values and avoid this Euler representation singularity when used directly.
+- Quaternions do not remove every rotation issue; converting back to Euler angles, choosing paths, and frame/order mistakes still need care.
+
+</Points>
+
+<Formula expr="Euler angles (x,y,z) are an editing parameterization; quaternion q stores the resulting orientation" symbols={[
+  { s: 'x, y, z', d: 'sequential Euler rotation angles, in degrees in Unity' }, { s: 'q', d: 'four-component quaternion representing orientation, not three degree values' }
+]} />
+
+**Worked example:** In the conceptual Unity Z-X-Y sequence, set X near 90°. The first and third effective axes can align, so changing them may produce indistinguishable turns in that orientation. This illustrates the loss of one independent control axis.
+
+<QuaternionChapterLab kind="gimbal" title="Explore an Euler gimbal model" />
+
+Unity’s [rotation and orientation manual](https://docs.unity.com/en-us/engine/6000.3/manual/working-with-gameobjects/gameobject-fundamentals/rotation-orientation/quaternion-and-euler-rotations-in-unity) explains Unity’s Z-X-Y Euler sequence and quaternion storage. The CSS rings are a simplified teaching visualization, not an exact Unity editor gizmo.
+
+For scripted rotations, prefer `Quaternion` operations such as `AngleAxis`, `Slerp`, or `RotateTowards` where they express the intent. Use Euler values for convenient entry or display when appropriate, and avoid repeatedly converting a quaternion to Euler angles to drive a multi-axis rotation.
+
+**Common mistake:** Quaternions do not mean that Euler angles are forbidden. The problem is treating Euler components as a universal, smooth internal state through singular orientations.
+
+<Exercise n={6} tier="apply" title="Inspect axis alignment">
+Move the X slider toward 90°. Describe what changes in the gimbal illustration. Why is this only a conceptual view of Unity’s Euler rotation behavior?
+  <div slot="solution">Two effective axes align near the singular orientation. The lab uses CSS rings to illustrate the idea; it is not Unity’s exact axis visualization or engine rendering.</div>
+</Exercise>
+
+<Quiz><Question n={1} q="What is the main advantage of Unity storing orientation as a quaternion?" options={['It avoids the Euler-angle gimbal-lock representation when used directly','It makes all rotation paths identical','It means rotation values are stored as three degrees']} answer={0}>Quaternion representation avoids that Euler singularity when you do not convert the rotation back into Euler values for calculations.</Question></Quiz>
+
+</Subtopic>

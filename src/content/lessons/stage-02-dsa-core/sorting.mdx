@@ -1,0 +1,653 @@
+---
+topic: stage-02-dsa-core/sorting
+minutes: 50
+description: Understand how the common sorts work, sort with comparers and IComparable, and know when stability matters.
+level: beginner
+---
+import Callout from '../../../components/Callout.astro';
+import Subtopic from '../../../components/Subtopic.astro';
+import Part from '../../../components/Part.astro';
+import Mistake from '../../../components/Mistake.astro';
+import Exercise from '../../../components/Exercise.astro';
+import Quiz from '../../../components/Quiz.astro';
+import Question from '../../../components/Question.astro';
+import Concept from '../../../components/lesson/Concept.astro';
+import Def from '../../../components/lesson/Def.astro';
+import Points from '../../../components/lesson/Points.astro';
+import Why from '../../../components/lesson/Why.astro';
+import Code from '../../../components/lesson/Code.astro';
+import Output from '../../../components/lesson/Output.astro';
+import LineNotes from '../../../components/lesson/LineNotes.astro';
+import Breakdown from '../../../components/lesson/Breakdown.astro';
+import ChapterNav from '../../../components/lesson/ChapterNav.astro';
+import Cost from '../../../components/lesson/Cost.astro';
+
+<ChapterNav groups={[
+  { label: "Overview", ids: ["what-youll-learn"] },
+  { label: "Concepts", ids: ["learn-it-step-by-step"] },
+  { label: "C# Example", ids: ["complete-program"] },
+  { label: "Unity Example", ids: ["unity-usage"] },
+  { label: "Practice", ids: ["common-mistakes", "practice-exercises", "quick-check"] },
+  { label: "Recap", ids: ["recap", "cheat-sheet", "official-docs"] },
+]} />
+
+## What you'll learn
+
+- **The algorithms:** how insertion, merge and quick sort work, and what each costs.
+- **The API:** `Sort` with a lambda, a `Comparison<T>`, or `IComparable<T>` on your own type.
+- **Stability:** when equal items keep their original order, and when that matters.
+- **Game uses:** leaderboards, draw order and target priority.
+
+## Learn it step by step
+
+<Part topic="stage-02-dsa-core/sorting" n={1} level={3}>
+
+<Subtopic id="stage-02-dsa-core/sorting/sort-concepts" flat level={4}>
+
+<Concept title="Insertion sort">
+
+<Def>Insertion sort takes one item at a time and slides it back until it sits in the right place.</Def>
+
+<Points>
+
+- It is how most people sort a hand of cards.
+- On nearly sorted data it is very fast: each item barely moves.
+- On random data it is `O(n²)`, so it only suits small or almost-sorted collections.
+
+</Points>
+
+<Code kind="snippet">
+
+```csharp
+static void InsertionSort(int[] a)
+{
+    for (int i = 1; i < a.Length; i++)
+    {
+        int value = a[i];
+        int j = i - 1;
+
+        while (j >= 0 && a[j] > value)
+        {
+            a[j + 1] = a[j];
+            j--;
+        }
+
+        a[j + 1] = value;
+    }
+}
+
+int[] numbers = { 5, 2, 9, 1 };
+InsertionSort(numbers);
+Console.WriteLine(string.Join(", ", numbers));
+```
+
+</Code>
+
+<Output text="1, 2, 5, 9" />
+
+<Cost time="O(n²) worst, O(n) nearly sorted" memory="O(1)" why="Each item may shuffle past every earlier one, but nothing extra is allocated." />
+
+</Concept>
+
+<Concept title="Merge sort">
+
+<Def>Merge sort splits the collection in half, sorts each half, then merges the two sorted halves into one.</Def>
+
+<Points>
+
+- Splitting is `log n` levels deep; merging each level touches every item.
+- That gives `O(n log n)` every time — no bad cases.
+- It needs a temporary array, so it costs `O(n)` extra memory.
+
+</Points>
+
+```text
+[5, 2, 9, 1]
+  split  →  [5, 2]      [9, 1]
+  split  →  [5] [2]     [9] [1]
+  merge  →  [2, 5]      [1, 9]
+  merge  →  [1, 2, 5, 9]
+```
+
+<Cost time="O(n log n)" memory="O(n)" why="log n levels of merging, each touching every item, using a scratch array." />
+
+<Why>Merging two already-sorted lists is cheap: compare the two fronts, take the smaller, repeat. All the work is in getting to halves small enough to be sorted already.</Why>
+
+</Concept>
+
+<Concept title="Quick sort">
+
+<Def>Quick sort picks a pivot, moves smaller items left and larger items right, then sorts each side.</Def>
+
+<Points>
+
+- A good pivot halves the data each time: `O(n log n)` on average.
+- A bad pivot — like always the first item of sorted data — gives `O(n²)`.
+- It sorts in place, so it needs no scratch array, which makes it fast in practice.
+
+</Points>
+
+| Sort | Average | Worst | Extra memory | Stable |
+|---|---|---|---|---|
+| Insertion | `O(n²)` | `O(n²)` | `O(1)` | Yes |
+| Merge | `O(n log n)` | `O(n log n)` | `O(n)` | Yes |
+| Quick | `O(n log n)` | `O(n²)` | `O(log n)` | No |
+
+<Callout type="later">
+You will almost never write these. `List.Sort` uses an introsort — quick sort that switches to heap sort if it goes badly, and to insertion sort on small chunks — so you get the average case without the worst case. Knowing the trade-offs is what matters here.
+</Callout>
+
+</Concept>
+
+</Subtopic>
+</Part>
+
+<Part topic="stage-02-dsa-core/sorting" n={2} level={3}>
+
+<Subtopic id="stage-02-dsa-core/sorting/sort-api" flat level={4}>
+
+<Concept title="Sorting in one line">
+
+<Def>`List.Sort` and `Array.Sort` sort in place, using the type's natural order unless you give them another rule.</Def>
+
+<Points>
+
+- Numbers and strings already know how to compare themselves.
+- `Sort()` changes the collection. `OrderBy` returns a new sequence and leaves the original alone.
+- Sorting is `O(n log n)`.
+
+</Points>
+
+<Code kind="snippet">
+
+```csharp
+List<int> scores = new List<int> { 42, 17, 93, 8 };
+scores.Sort();
+Console.WriteLine(string.Join(", ", scores));
+
+scores.Sort((a, b) => b.CompareTo(a));   // descending
+Console.WriteLine(string.Join(", ", scores));
+```
+
+</Code>
+
+<Output text={`8, 17, 42, 93
+93, 42, 17, 8`} />
+
+<Breakdown items={[
+  {
+    "t": "(a, b) => a.CompareTo(b)",
+    "k": "operator",
+    "d": "A Comparison<T>: negative if a comes first, 0 if equal, positive if b comes first."
+  },
+  {
+    "t": "b.CompareTo(a)",
+    "k": "variable",
+    "d": "Swapping the operands reverses the order. This is the whole trick for descending."
+  }
+]} />
+
+</Concept>
+
+<Concept title="Sorting your own type">
+
+<Def>Implement `IComparable<T>` to give a type a natural order, or pass a comparison for a one-off rule.</Def>
+
+<Code kind="snippet">
+
+```csharp
+class Player : IComparable<Player>
+{
+    public string Name;
+    public int Score;
+
+    // Natural order: highest score first.
+    public int CompareTo(Player other)
+    {
+        return other.Score.CompareTo(Score);
+    }
+}
+
+List<Player> board = new List<Player>
+{
+    new Player { Name = "Ada", Score = 120 },
+    new Player { Name = "Alan", Score = 300 },
+    new Player { Name = "Grace", Score = 210 },
+};
+
+board.Sort();
+
+foreach (Player p in board)
+{
+    Console.WriteLine($"{p.Name}: {p.Score}");
+}
+```
+
+</Code>
+
+<Output text={`Alan: 300
+Grace: 210
+Ada: 120`} />
+
+<Points>
+
+- `CompareTo` returns negative, zero or positive — not a `bool`.
+- Implement it when the type has one obvious order, such as a leaderboard entry.
+- For anything else, pass a lambda at the call site instead of changing the type.
+
+</Points>
+
+</Concept>
+
+<Concept title="Sorting by two things">
+
+<Def>To break ties, compare the first key, and only if it is equal compare the second.</Def>
+
+<Code kind="snippet">
+
+```csharp
+List<Player> board = new List<Player>
+{
+    new Player { Name = "Zoe", Score = 200 },
+    new Player { Name = "Ada", Score = 200 },
+    new Player { Name = "Alan", Score = 300 },
+};
+
+board.Sort((a, b) =>
+{
+    int byScore = b.Score.CompareTo(a.Score);
+    return byScore != 0 ? byScore : string.Compare(a.Name, b.Name, StringComparison.Ordinal);
+});
+
+foreach (Player p in board)
+{
+    Console.WriteLine($"{p.Name}: {p.Score}");
+}
+```
+
+</Code>
+
+<Output text={`Alan: 300
+Ada: 200
+Zoe: 200`} />
+
+<Callout type="later">
+LINQ says the same thing more plainly: `board.OrderByDescending(p => p.Score).ThenBy(p => p.Name)`. It allocates a new sequence, so prefer `Sort` in code that runs every frame.
+</Callout>
+
+</Concept>
+
+</Subtopic>
+</Part>
+
+<Part topic="stage-02-dsa-core/sorting" n={3} level={3}>
+
+<Subtopic id="stage-02-dsa-core/sorting/stability" flat level={4}>
+
+<Concept title="What stability means">
+
+<Def>A stable sort keeps equal items in the order they already had. An unstable sort may reorder them.</Def>
+
+<Points>
+
+- It only matters for items the comparison calls **equal**.
+- `List.Sort` and `Array.Sort` are **not** stable.
+- LINQ's `OrderBy` **is** stable.
+
+</Points>
+
+<Code kind="snippet">
+
+```csharp
+// Both have score 200, with Zoe added first.
+List<Player> board = new List<Player>
+{
+    new Player { Name = "Zoe", Score = 200 },
+    new Player { Name = "Ada", Score = 200 },
+};
+
+List<Player> stable = board.OrderByDescending(p => p.Score).ToList();
+
+foreach (Player p in stable)
+{
+    Console.WriteLine(p.Name);
+}
+```
+
+</Code>
+
+<Output text={`Zoe
+Ada`} note="OrderBy guarantees this. List.Sort would be free to return either order." />
+
+<Why>With an unstable sort, two players on the same score can swap places every time the board refreshes, even though nothing about them changed. The fix is to make the comparison total — add a tie-breaker — rather than to hope.</Why>
+
+</Concept>
+
+<Concept title="Keep the comparison consistent">
+
+<Def>A comparison must be consistent: if `a` beats `b` and `b` beats `c`, then `a` must beat `c`.</Def>
+
+<Points>
+
+- An inconsistent comparison can throw `InvalidOperationException` from inside `Sort`.
+- Never compare against anything that changes mid-sort, such as `Time.time` or a random number.
+- Never return `1` or `-1` for a pair "both ways" — that is what an inconsistent comparison means.
+
+</Points>
+
+| Need | Choose |
+|---|---|
+| Equal items must keep their order | `OrderBy` / `ThenBy` |
+| In-place, no allocation | `List.Sort` with a tie-breaker |
+| One obvious order for the type | `IComparable<T>` |
+| A different order per call site | A lambda at the call site |
+
+</Concept>
+
+</Subtopic>
+</Part>
+
+<Part topic="stage-02-dsa-core/sorting" n={4} level={3}>
+
+<Subtopic id="stage-02-dsa-core/sorting/sort-uses" flat level={4}>
+
+<Concept title="Leaderboards">
+
+<Def>A leaderboard is a sort by score, with a tie-breaker so the order is stable between refreshes.</Def>
+
+<Points>
+
+- Sort descending by score, then ascending by name or by time achieved.
+- Sort when the data changes, not every frame.
+- For "top 10 of 10,000", sorting everything is wasteful — but it is simple, and correct.
+
+</Points>
+
+</Concept>
+
+<Concept title="Draw order">
+
+<Def>2D games sort renderers so that things lower on the screen are drawn in front.</Def>
+
+<Points>
+
+- Sorting by `y` descending gives the usual top-down look.
+- Unity does this for you with Sorting Layers and a Transparency Sort Axis — see 3.8.
+- You only sort manually when you are drawing something Unity does not manage.
+
+</Points>
+
+</Concept>
+
+<Concept title="Target priority">
+
+<Def>Sort candidates by a score you compute, then take the first — or just take the best in one pass.</Def>
+
+<Code kind="snippet">
+
+```csharp
+// Priority: lowest health first, nearest as the tie-breaker.
+List<(string Name, int Health, float Distance)> targets = new()
+{
+    ("Brute", 80, 4f),
+    ("Scout", 20, 12f),
+    ("Mage",  20, 6f),
+};
+
+targets.Sort((a, b) =>
+{
+    int byHealth = a.Health.CompareTo(b.Health);
+    return byHealth != 0 ? byHealth : a.Distance.CompareTo(b.Distance);
+});
+
+Console.WriteLine(targets[0].Name);
+```
+
+</Code>
+
+<Output text="Mage" note="Mage and Scout both have 20 health, so the nearer one wins." />
+
+<Why>If you only need the single best candidate, do not sort at all: one pass that remembers the best is `O(n)`, against `O(n log n)` for a sort. Sort when you need the whole order, not just the winner.</Why>
+
+</Concept>
+
+</Subtopic>
+</Part>
+
+## Complete program
+
+<Code kind="program" title="Leaderboard.cs">
+
+```csharp
+using System;
+using System.Collections.Generic;
+
+class Entry : IComparable<Entry>
+{
+    public string Name;
+    public int Score;
+
+    // Natural order: highest score first, then name A to Z.
+    public int CompareTo(Entry other)
+    {
+        int byScore = other.Score.CompareTo(Score);
+        return byScore != 0
+            ? byScore
+            : string.Compare(Name, other.Name, StringComparison.Ordinal);
+    }
+
+    public override string ToString() => $"{Name}: {Score}";
+}
+
+class Program
+{
+    static void Main()
+    {
+        List<Entry> board = new List<Entry>
+        {
+            new Entry { Name = "Zoe",   Score = 200 },
+            new Entry { Name = "Alan",  Score = 300 },
+            new Entry { Name = "Ada",   Score = 200 },
+            new Entry { Name = "Grace", Score = 450 },
+        };
+
+        board.Sort();
+        Console.WriteLine("Leaderboard:");
+        foreach (Entry e in board)
+        {
+            Console.WriteLine($"  {e}");
+        }
+
+        // A different order for the same data, decided at the call site.
+        board.Sort((a, b) => string.Compare(a.Name, b.Name, StringComparison.Ordinal));
+        Console.WriteLine("By name:");
+        foreach (Entry e in board)
+        {
+            Console.WriteLine($"  {e}");
+        }
+    }
+}
+```
+
+</Code>
+
+<Output text={`Leaderboard:
+  Grace: 450
+  Alan: 300
+  Ada: 200
+  Zoe: 200
+By name:
+  Ada: 200
+  Alan: 300
+  Grace: 450
+  Zoe: 200`} />
+
+## Unity usage
+
+A targeting component sorts candidates by threat, and only when the set changes.
+
+<Code kind="unity" title="ThreatSorter.cs">
+
+```csharp
+using System.Collections.Generic;
+using UnityEngine;
+
+public class ThreatSorter : MonoBehaviour
+{
+    [SerializeField] private List<Enemy> candidates = new List<Enemy>();
+
+    private bool dirty = true;
+
+    public void Add(Enemy enemy)
+    {
+        candidates.Add(enemy);
+        dirty = true;
+    }
+
+    public Enemy Best()
+    {
+        if (dirty)
+        {
+            candidates.Sort(CompareThreat);
+            dirty = false;
+        }
+
+        return candidates.Count > 0 ? candidates[0] : null;
+    }
+
+    private int CompareThreat(Enemy a, Enemy b)
+    {
+        int byHealth = a.Health.CompareTo(b.Health);
+        if (byHealth != 0)
+        {
+            return byHealth;
+        }
+
+        float aSqr = (a.transform.position - transform.position).sqrMagnitude;
+        float bSqr = (b.transform.position - transform.position).sqrMagnitude;
+        return aSqr.CompareTo(bSqr);
+    }
+}
+```
+
+</Code>
+
+<LineNotes items={[
+  {
+    "line": "10",
+    "code": "private bool dirty = true;",
+    "note": "Sort when the list changes, not every frame. Sorting an unchanged list is pure waste."
+  },
+  {
+    "line": "22",
+    "code": "candidates.Sort(CompareThreat);",
+    "note": "A named method reads better than a long lambda, and can be unit tested."
+  },
+  {
+    "line": "33",
+    "code": "int byHealth = a.Health.CompareTo(b.Health);",
+    "note": "The primary key. Returning 0 here passes the decision to the tie-breaker."
+  },
+  {
+    "line": "39",
+    "code": "return aSqr.CompareTo(bSqr);",
+    "note": "Squared distance as the tie-breaker, so no square roots during the sort."
+  }
+]} />
+
+<Callout type="unity">
+Sorting allocates nothing with `List.Sort`, but comparing does run per pair — keep the comparison cheap. Anything expensive, such as a raycast, belongs outside the sort.
+</Callout>
+
+## Common mistakes
+
+<Mistake n={1} title="Sorting every frame">
+  <div slot="wrong">Call `list.Sort(...)` in `Update` on a list that rarely changes.</div>
+  <div slot="right">Sort when the data changes, and keep a flag. `O(n log n)` per frame adds up fast.</div>
+</Mistake>
+
+<Mistake n={2} title="Returning a bool from a comparison">
+  <div slot="wrong">`list.Sort((a, b) => a.Score > b.Score);` — this does not compile, and the `? 1 : -1` version that does is worse.</div>
+  <div slot="right">Return negative, zero or positive, normally via `CompareTo`. Collapsing equality into `-1` makes the comparison inconsistent, and `Sort` can throw.</div>
+</Mistake>
+
+<Mistake n={3} title="Expecting List.Sort to be stable">
+  <div slot="wrong">Assume two equal entries keep their original order after `List.Sort`.</div>
+  <div slot="right">Add a tie-breaker so no two items compare equal, or use `OrderBy`, which is stable.</div>
+  Without one, a leaderboard can shuffle its tied rows every refresh for no visible reason.
+</Mistake>
+
+<Mistake n={4} title="Sorting to find one item">
+  <div slot="wrong">Sort the whole list to take `list[0]`.</div>
+  <div slot="right">One pass that remembers the best is `O(n)`; sorting is `O(n log n)`. Sort only when you need the whole order.</div>
+</Mistake>
+
+<Mistake n={5} title="Comparing against something that changes">
+  <div slot="wrong">Use `Random.value` or `Time.time` inside a comparison.</div>
+  <div slot="right">Compute the key once per item before sorting, then compare those fixed values.</div>
+  A comparison that answers differently for the same pair can make `Sort` throw `InvalidOperationException: IComparer.Compare() method returns inconsistent results`.
+</Mistake>
+
+## Practice exercises
+
+<Exercise n={1} tier="warmup" title="Sort both ways">
+  Sort a `List<int>` ascending with `Sort()`, then descending with a lambda. Print both.
+  <div slot="hints">Descending is `(a, b) => b.CompareTo(a)`.</div>
+  <div slot="solution">Swapping the operands flips the order. Note that `Sort` changed the original list both times — there is no copy.</div>
+</Exercise>
+
+<Exercise n={2} tier="apply" title="Build the leaderboard">
+  Make a `Player` type with `Name` and `Score`, implement `IComparable<Player>` for highest score first, and sort a list of five. Add two players with the same score and give the comparison a name tie-breaker.
+  <div slot="hints">`CompareTo` returns an int; use `other.Score.CompareTo(Score)` for descending.</div>
+  <div slot="solution">Without the tie-breaker the two equal scores may appear in either order. With it, the result is the same every run — which is what a leaderboard needs.</div>
+</Exercise>
+
+<Exercise n={3} tier="apply" title="See instability">
+  Sort ten items where several compare equal, using `List.Sort` and then `OrderBy`. Run both several times and compare the order of the tied items.
+  <div slot="hints">Give each item an index so you can see where it started.</div>
+  <div slot="solution">`OrderBy` keeps the original order of tied items every time. `List.Sort` is free to reorder them, and with enough items it will. Nothing is broken — it is the definition of an unstable sort.</div>
+</Exercise>
+
+<Exercise n={4} tier="challenge" title="Write insertion sort, then measure it">
+  Implement insertion sort, then time it against `List.Sort` on 1,000 random ints and on 1,000 nearly sorted ints.
+  <div slot="hints">Build "nearly sorted" by sorting first and swapping a handful of neighbours.</div>
+  <div slot="solution">On random data insertion sort is far slower — `O(n²)` against `O(n log n)`. On nearly sorted data it is competitive, because each item barely moves. That is exactly why the built-in sort uses insertion sort for small or nearly-ordered chunks.</div>
+</Exercise>
+
+## Quick check
+
+<Quiz>
+  <Question n={1} q="What is merge sort's cost in the worst case?" options={['O(n log n)', 'O(n²)', 'O(n)']} answer={0}>Merge sort has no bad case, but it needs O(n) extra memory.</Question>
+  <Question n={2} q="When is insertion sort a good choice?" options={['On small or nearly sorted data', 'On large random data', 'When memory is unlimited']} answer={0}>Each item barely moves when the data is almost in order.</Question>
+  <Question n={3} q="What must a Comparison<T> return?" options={['A negative number, zero, or a positive number', 'true or false', 'The larger item']} answer={0}>Zero means equal, and that is what lets a tie-breaker take over.</Question>
+  <Question n={4} q="Which of these is a stable sort?" options={['LINQ OrderBy', 'List.Sort', 'Array.Sort']} answer={0}>OrderBy guarantees equal items keep their original order.</Question>
+  <Question n={5} q="Your leaderboard reshuffles tied players on every refresh. What fixes it?" options={['Add a tie-breaker so no two entries compare equal', 'Sort twice', 'Use a HashSet']} answer={0}>An unstable sort may reorder items the comparison calls equal.</Question>
+  <Question n={6} q="You need only the single highest-scoring player. What is best?" options={['One pass that remembers the best, O(n)', 'Sort then take index 0', 'Binary search']} answer={0}>Sorting does far more work than the question requires.</Question>
+</Quiz>
+
+## Recap
+
+- **Insertion** is `O(n²)` but excellent on nearly sorted data; **merge** is always `O(n log n)` with extra memory; **quick** is `O(n log n)` on average, in place, with an `O(n²)` worst case.
+- `List.Sort` and `Array.Sort` sort in place with a comparison that returns negative, zero or positive.
+- Implement `IComparable<T>` for a type's one natural order; pass a lambda for a one-off rule.
+- `List.Sort` is **not** stable. Add a tie-breaker, or use `OrderBy`, when equal items must keep their order.
+- Sort when the data changes — and if you only need the best item, one pass beats sorting.
+
+## Cheat sheet
+
+| Task | Code |
+|---|---|
+| Ascending | `list.Sort()` |
+| Descending | `list.Sort((a, b) => b.CompareTo(a))` |
+| By a field | `list.Sort((a, b) => a.Score.CompareTo(b.Score))` |
+| Two keys | compare the first; if `0`, compare the second |
+| Natural order for a type | `class T : IComparable<T>` with `CompareTo` |
+| Stable, non-destructive | `list.OrderBy(x => x.Key).ThenBy(x => x.Name)` |
+| Reverse an order | `list.Reverse()` |
+
+## Official docs
+
+- [`List<T>.Sort`](https://learn.microsoft.com/en-us/dotnet/api/system.collections.generic.list-1.sort)
+- [`IComparable<T>`](https://learn.microsoft.com/en-us/dotnet/api/system.icomparable-1)
+- [`Comparison<T>` delegate](https://learn.microsoft.com/en-us/dotnet/api/system.comparison-1)
+- [`Enumerable.OrderBy`](https://learn.microsoft.com/en-us/dotnet/api/system.linq.enumerable.orderby)

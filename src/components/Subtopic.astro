@@ -13,8 +13,11 @@ interface Props {
       Default 3. Lessons whose parts are h3 (because an MDX "## " section wraps
       them) pass 4; lessons with no <Part> at all pass 2. */
   level?: 2 | 3 | 4;
+  /** Hide completion controls for an optional roadmap section. */
+  trackProgress?: boolean;
+  endCompletion?: boolean;
 }
-const { id, flat = false, level = 3 } = Astro.props;
+const { id, flat = false, level = 3, trackProgress = true, endCompletion = true } = Astro.props;
 const found = findSubtopic(id);
 if (!found) throw new Error(`Subtopic "${id}" is not in roadmap.json`);
 const { sub } = found;
@@ -26,22 +29,22 @@ const markLabel = `Mark as understood: ${sub.num} ${sub.title}`;
     <Heading><a href={`#${sub.slug}`}><span class="n">{sub.num}</span>{sub.title}</a></Heading>
     {sub.priority === 'later' && <Badge kind="later" />}
     {sub.markers.map((m) => <Badge kind={m} />)}
-    <label class="mark-done">
+    {trackProgress && <label class="mark-done">
       <input type="checkbox" data-progress-id={sub.id} aria-label={markLabel} />
       Mark as understood
-    </label>
+    </label>}
   </div>
   {sub.versionNote && <p class="version-note"><strong>Version note:</strong> {sub.versionNote}</p>}
   <div class="prose-inner">
     <slot />
   </div>
-  {flat && (
+  {flat && endCompletion && (
     <div class="subtopic-end">
       <span>Finished {sub.num}?</span>
-      <label class="mark-done">
+      {trackProgress && <label class="mark-done">
         <input type="checkbox" data-progress-id={sub.id} aria-label={markLabel} />
         Mark as understood
-      </label>
+      </label>}
     </div>
   )}
 </section>

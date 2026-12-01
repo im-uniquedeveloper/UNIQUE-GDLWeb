@@ -291,7 +291,7 @@ Save as `SpeedSettings.cs` and add it to a Cube. In the Inspector, enter a negat
   <div slot="solution">It logs on every keystroke in the field, again on recompile, and again on entering Play Mode. That is why heavy work does not belong here, and why `OnValidate` cannot stand in for `Awake`.</div>
 </Exercise>
 
-<Exercise n={4} tier="stretch" title="Tidy one component's Inspector">
+<Exercise n={4} tier="challenge" title="Tidy one component's Inspector">
   Take a component with six or more fields and group them with `[Header]`, add `[Tooltip]` to the two least obvious ones, put `[Range]` on a value with sensible bounds, and hide a debug field with `[HideInInspector]`. Then add `[RequireComponent]` for a component it depends on.
   <div slot="hints">A hidden field is still serialized — `[HideInInspector]` only affects display.</div>
   <div slot="solution">The Inspector reads as grouped sections with a slider and hover help, and adding the script now pulls in its required component automatically. None of these attributes changed which fields are serialized, apart from making the layout clearer.</div>

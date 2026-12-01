@@ -1,0 +1,138 @@
+---
+topic: stage-05-maths/project-reflect
+minutes: 30
+description: Project movement onto a slope and reflect a direction from a surface normal.
+level: beginner
+---
+
+import Subtopic from '../../../components/Subtopic.astro';
+import Def from '../../../components/lesson/Def.astro';
+import Points from '../../../components/lesson/Points.astro';
+import Formula from '../../../components/lesson/Formula.astro';
+import Exercise from '../../../components/Exercise.astro';
+import Quiz from '../../../components/Quiz.astro';
+import Question from '../../../components/Question.astro';
+import Mistake from '../../../components/Mistake.astro';
+import Code from '../../../components/lesson/Code.astro';
+import MathOpFigure from '../../../components/lesson/MathOpFigure.astro';
+import MathVectorLab from '../../../components/lesson/MathVectorLab.astro';
+
+<Subtopic id="stage-05-maths/project-reflect/project-on-plane">
+
+<Def>Project a movement vector onto a plane to keep only its component parallel to that surface.</Def>
+
+<Points>
+
+- The plane normal points perpendicular to the surface.
+- Subtract the movement's normal component to leave its tangent component.
+- The formula below assumes a unit-length normal.
+- Plane projection alone does not handle gravity, collision response, or grounding.
+
+</Points>
+
+<Formula expr="Vplane = V − (V · N̂)N̂" symbols={[
+  { s: 'V', d: 'the original movement vector' },
+  { s: 'N̂', d: 'unit surface normal' },
+  { s: '(V · N̂)N̂', d: 'the component pointing through or away from the plane' },
+]} />
+
+**Worked example:** slope angle 30° gives unit normal `N̂ = (−0.5, 0.866)`. For horizontal movement `V = (1, 0)`, the normal component is `−0.5N̂ = (0.25, −0.433)`. Subtracting it gives `Vplane ≈ (0.75, 0.433)`, which lies along the slope.
+
+<MathOpFigure kind="project" />
+
+<MathVectorLab kind="slope" title="Project movement onto a slope" />
+
+Unity's [`Vector3.ProjectOnPlane`](https://docs.unity.com/en-us/engine/6000.3/script-reference/unityengine/vector3/projectonplane) returns the component parallel to the plane. The API accepts a non-normalized `planeNormal`; the compact equation above uses a unit normal to make the geometry and arithmetic clear.
+
+<Code kind="unity" title="SurfaceResponse.cs">
+
+```csharp
+using UnityEngine;
+
+public class SurfaceResponse : MonoBehaviour
+{
+    /// The part of a desired move that slides along a surface.
+    public Vector3 AlongSurface(Vector3 desired, Vector3 surfaceNormal)
+    {
+        return Vector3.ProjectOnPlane(desired, surfaceNormal);
+    }
+
+    /// The bounce of an incoming direction off that same surface.
+    public Vector3 Bounce(Vector3 incoming, Vector3 surfaceNormal)
+    {
+        return Vector3.Reflect(incoming, surfaceNormal.normalized);
+    }
+}
+```
+
+</Code>
+
+`Vector3.Reflect` expects a unit-length normal. A collision normal from a raycast hit already is one, but a normal you build yourself from a cross product is not, so normalise before passing it in.
+
+<Mistake n={1} title="Projecting onto the normal when you wanted the surface">
+<div slot="wrong">
+
+```csharp
+Vector3.Project(v, n)
+```
+
+</div>
+<div slot="right">
+
+```csharp
+Vector3.ProjectOnPlane(v, n)
+```
+
+</div>
+`Project` keeps the part of the vector that points along the normal — straight into or out of the surface. `ProjectOnPlane` removes that part and keeps what is left, which is the movement that actually slides along the surface. Using the first where you meant the second leaves the character pressing into the slope instead of travelling across it.
+</Mistake>
+
+<Exercise n={1} tier="apply" title="Compare horizontal input on two slopes">
+Set the input angle to 0°, then compare slope angles 0° and 30°. Check that the projected result is perpendicular to the normal and parallel to the slope.
+  <div slot="hints">A vector parallel to the plane has a dot product of zero with its normal.</div>
+  <div slot="solution">On a flat plane the horizontal vector remains `(3, 0)`. On a 30° slope it becomes approximately `(2.25, 1.30)` for length 3, and its dot product with the normal is approximately zero.</div>
+</Exercise>
+
+<Quiz>
+  <Question n={1} q="What does projecting a vector onto a plane remove?" options={['Its component along the plane normal','Its component along the surface tangent','Its entire magnitude']} answer={0}>Removing the normal component leaves the vector parallel to the plane.</Question>
+</Quiz>
+
+</Subtopic>
+
+<Subtopic id="stage-05-maths/project-reflect/reflect">
+
+<Def>Vector reflection mirrors an incoming vector across a surface using the surface's normal direction.</Def>
+
+<Points>
+
+- The normal is perpendicular to the surface and should be unit length for the formula.
+- Reflection reverses the component that points into the surface while preserving the tangent component.
+- Ideal reflection keeps the incoming vector's magnitude.
+- A bounce factor or other energy loss is an additional gameplay/physics choice.
+
+</Points>
+
+<Formula expr="R = V − 2(V · N̂)N̂" symbols={[
+  { s: 'V', d: 'incoming direction or velocity' },
+  { s: 'N̂', d: 'unit surface normal' },
+  { s: 'R', d: 'reflected vector with the same length as V' },
+]} />
+
+**Worked example:** for incoming `V = (1, −1)` and an upward normal `N̂ = (0, 1)`, the dot product is `−1`. Then `R = (1, −1) − 2(−1)(0, 1) = (1, 1)`: the vertical component reverses while the horizontal component stays the same.
+
+<MathOpFigure kind="reflect" />
+
+<MathVectorLab kind="reflect" title="Reflect a direction from a surface" />
+
+Unity's [`Vector3.Reflect`](https://docs.unity.com/en-us/engine/6000.3/script-reference/unityengine/vector3/reflect) calculates a reflected vector. It does not move an object or apply Rigidbody collision physics. The diagram's optional speed-retention control applies an extra scale after reflection; it is not part of the reflection formula.
+
+<Exercise n={2} tier="apply" title="Separate reflection from bounce energy loss">
+Use 100% speed retention, then reduce it to 50%. Compare the reflected direction and vector length.
+  <div slot="solution">The direction remains reflected across the normal, while the optional retained speed scales the output magnitude. Unity's ideal `Vector3.Reflect` returns the same magnitude as its incoming vector.</div>
+</Exercise>
+
+<Quiz>
+  <Question n={1} q="Does Vector3.Reflect apply a Rigidbody bounce automatically?" options={['No; it calculates a reflected vector only','Yes; it changes velocity and resolves collisions','Only when the normal is Vector3.up']} answer={0}>The result is a vector. Applying it to movement or physics is a separate step.</Question>
+</Quiz>
+
+</Subtopic>

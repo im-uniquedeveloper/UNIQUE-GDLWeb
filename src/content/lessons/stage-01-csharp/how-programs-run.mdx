@@ -1,0 +1,248 @@
+---
+topic: stage-01-csharp/how-programs-run
+minutes: 25
+description: Follow C# from source code to execution, compare console entry points, and learn to distinguish build errors from runtime failures.
+level: beginner
+---
+import Subtopic from '../../../components/Subtopic.astro';
+import Code from '../../../components/lesson/Code.astro';
+import Output from '../../../components/lesson/Output.astro';
+import Def from '../../../components/lesson/Def.astro';
+import Points from '../../../components/lesson/Points.astro';
+import Exercise from '../../../components/Exercise.astro';
+import Mistake from '../../../components/Mistake.astro';
+import Quiz from '../../../components/Quiz.astro';
+import Question from '../../../components/Question.astro';
+import ProgramVisual from '../../../components/lesson/CSharpProgramRunVisual.astro';
+
+<Subtopic id="stage-01-csharp/how-programs-run/dotnet-compiler" flat level={2} endCompletion={false}>
+
+<Def>
+
+**.NET** is a development platform with runtimes and libraries. A **C# compiler** checks C# source and translates valid code into an assembly containing Intermediate Language (IL).
+
+</Def>
+
+<Points title="The main pieces">
+
+- **Compiler (Roslyn):** reports source errors and produces an assembly.
+- **IL:** an intermediate instruction format stored in the assembly; it is not the original C# text or processor-native code.
+- **Common Language Runtime (CLR):** loads the assembly and provides execution services, including memory management and exception handling. A runtime can compile IL to native instructions as the program runs.
+- **Libraries:** reusable APIs for common tasks such as text, collections, and file access.
+
+</Points>
+
+<ProgramVisual kind="pipeline" />
+
+This is a **simplified standard .NET workflow**. The SDK coordinates steps such as restore and build; `dotnet run` builds when needed and then launches the program. The runtime executes the compiled application.
+
+<ProgramVisual kind="architecture" />
+
+The application calls library APIs. The runtime supplies the execution environment, and the operating system provides the host services. These parts work together; the diagram is a conceptual relationship, not a strict call order for every operation.
+
+### How this relates to Unity
+
+Unity also compiles C# scripts into managed assemblies, but its player backend is not simply the standard .NET CoreCLR workflow above. Unity commonly uses **Mono** to execute managed IL, or **IL2CPP**, which converts IL to C++ and compiles that code to native code for the target platform. The selected backend and platform determine the player build path. In the Editor, scripts are compiled and run through Unity's Editor scripting environment.
+
+<Code kind="program" title="Program.cs">
+
+```csharp
+Console.WriteLine("The game logic starts here.");
+```
+
+</Code>
+
+In a .NET console project, run `dotnet run` from the project folder. The SDK builds the source and starts the program.
+
+<Output text="The game logic starts here." />
+
+**Unity difference:** A Unity script usually declares a class such as `PlayerController : MonoBehaviour`. Unity compiles and calls its lifecycle methods; learners do not add a console `Main()` method to each script.
+
+<Exercise n={1} tier="warmup" title="Trace one line of C#">
+
+Run the short console program. Point to the source file, the compiler's output assembly, and the runtime step. Then find one Unity script and explain why it does not contain the console application's entry point.
+
+**Success check:** You can describe the standard .NET flow and name Mono or IL2CPP as Unity player backends.
+
+</Exercise>
+
+<Mistake n={1} title="Treating every .NET app as the same runtime pipeline">
+  <div slot="wrong">“Unity always runs C# on the standard .NET CLR.”</div>
+  <div slot="right">Separate the general .NET model from Unity's scripting backends. Mono and IL2CPP have different execution/build paths.</div>
+</Mistake>
+
+<p class="official-reference"><strong>References:</strong> <a href="https://learn.microsoft.com/dotnet/core/introduction">.NET overview</a> · <a href="https://docs.unity3d.com/6000.3/Documentation/Manual/scripting-backends.html">Unity 6.3 scripting backends</a></p>
+
+</Subtopic>
+
+<Subtopic id="stage-01-csharp/how-programs-run/console-apps" flat level={2} endCompletion={false}>
+
+<Def>
+
+A **console application** is a program that reads and writes text through a terminal. Its entry point is the code that begins execution.
+
+</Def>
+
+In a traditional console program, the runtime starts the selected `static Main` method. Newer C# projects can use **top-level statements**; the compiler generates the entry point for you.
+
+<ProgramVisual kind="entry-points" />
+
+Both forms below print the same line. A project uses one entry-point style, not both at once.
+
+<Code kind="program" title="Program.cs · top-level statements">
+
+```csharp
+Console.WriteLine("Ready to play.");
+```
+
+</Code>
+
+<Output text="Ready to play." />
+
+<figure class="unity-shot">
+  <img src="https://learn.microsoft.com/en-us/dotnet/core/tutorials/media/create-console-app/run-program-class.png" alt="Terminal window showing output from a .NET console application" loading="lazy" decoding="async" />
+  <figcaption>Example console output from the official Microsoft Learn tutorial; its text differs from the sample above. Microsoft Learn documentation image, attributed to Microsoft under <a href="https://creativecommons.org/licenses/by/4.0/">CC BY 4.0</a>. <a href="https://learn.microsoft.com/en-us/dotnet/core/tutorials/create-console-app">Source</a>.</figcaption>
+</figure>
+
+<Code kind="program" title="Program.cs · explicit Main">
+
+```csharp
+using System;
+
+internal class Program
+{
+    private static void Main(string[] args)
+    {
+        Console.WriteLine("Ready to play.");
+    }
+}
+```
+
+</Code>
+
+`Main` may accept command-line arguments and may return an exit code. The simple `void Main(string[] args)` form is enough to recognize the entry point here.
+
+### Console app and Unity script
+
+| Console app | Unity script |
+| --- | --- |
+| Starts at `Main()` or the generated entry point. | Unity calls methods such as `Awake`, `Start`, and `Update` at the appropriate lifecycle time. |
+| Often writes text to the terminal. | Commonly uses `Debug.Log()` and responds to scene events. |
+| Runs as a standalone .NET process. | Runs inside the Unity Editor or a built Unity player. |
+
+<Code kind="unity" title="Example Unity component">
+
+```csharp
+using UnityEngine;
+
+public class StartMessage : MonoBehaviour
+{
+    private void Start()
+    {
+        Debug.Log("Ready to play.");
+    }
+}
+```
+
+</Code>
+
+Attach this component to an active GameObject. When the scene starts, Unity calls `Start`; check the Console for the message. There is no `Main()` in this component because Unity owns the application entry point.
+
+<Exercise n={2} tier="warmup" title="Spot the entry point">
+
+In the explicit example, identify the method that begins execution. In the top-level example, identify the line that runs first. In the Unity example, identify the lifecycle method called by Unity.
+
+**Success check:** You can explain that top-level statements still compile to a generated entry point.
+
+</Exercise>
+
+<Mistake n={2} title="Adding Main to a Unity component">
+  <div slot="wrong">Writing a `Main()` method and expecting Unity to call it as a scene event.</div>
+  <div slot="right">Use Unity lifecycle methods and events for scene behavior. `Main()` belongs to a standalone executable's entry-point model.</div>
+</Mistake>
+
+<p class="official-reference"><strong>References:</strong> <a href="https://learn.microsoft.com/dotnet/csharp/fundamentals/program-structure/top-level-statements">Top-level statements</a> · <a href="https://learn.microsoft.com/dotnet/csharp/programming-guide/main-and-command-args/">Main and command-line arguments</a> · <a href="https://docs.unity3d.com/6000.3/Documentation/Manual/ExecutionOrder.html">Unity event function execution order</a></p>
+
+</Subtopic>
+
+<Subtopic id="stage-01-csharp/how-programs-run/error-kinds" flat level={2} endCompletion={false}>
+
+<Def>
+
+A **compile-time error** prevents source code from building successfully. A **runtime error** occurs after a program has started executing.
+
+</Def>
+
+<ProgramVisual kind="errors" />
+
+### Compile-time error
+
+The compiler cannot resolve `socre` because the declared variable is named `score`. The build fails, so this program does not run.
+
+<figure class="unity-shot">
+  <img src="https://learn.microsoft.com/en-us/visualstudio/ide/media/vs_ide_gs_debug_bad_build_error_list.png?view=visualstudio" alt="Visual Studio showing build errors in the Error List and code editor" loading="lazy" decoding="async" />
+  <figcaption>Visual Studio's Error List helps locate build problems; the errors shown are examples, not the CS0103 sample above. Microsoft Learn documentation image, attributed to Microsoft under <a href="https://creativecommons.org/licenses/by/4.0/">CC BY 4.0</a>. <a href="https://learn.microsoft.com/en-us/visualstudio/ide/find-and-fix-code-errors">Source</a>.</figcaption>
+</figure>
+
+<Code kind="snippet" title="CompileError.cs · intentional error">
+
+```csharp
+int score = 10;
+Console.WriteLine(socre); // CS0103: name does not exist in this context
+```
+
+</Code>
+
+Fix the spelling to `score`, then build again. IDE diagnostics often show the error before you run the program.
+
+### Runtime error
+
+This complete program compiles, but asks for an array item at index `1` when the only valid index is `0`.
+
+<Code kind="program" title="RuntimeError.cs · compiles, then fails">
+
+```csharp
+int[] scores = { 10 };
+Console.WriteLine(scores[1]);
+```
+
+</Code>
+
+<Output title="Runtime result" text="Unhandled exception. System.IndexOutOfRangeException: Index was outside the bounds of the array." note="The exact stack-trace formatting varies by .NET version and environment." />
+
+Use the exception type, message, and stack trace to locate the failing line. Then check assumptions such as array length or input values, correct the cause, and run the test again.
+
+<Points title="A reliable first response">
+
+- **Build fails:** read the first relevant compiler error; check its file, line, spelling, types, and missing punctuation.
+- **Program starts then fails:** read the exception and stack trace; inspect the values and conditions at the reported line.
+- Fix the cause and repeat the same steps so you can confirm the result.
+
+</Points>
+
+<Exercise n={3} tier="warmup" title="Repair both errors">
+
+Correct `socre` in the first example. In the second, change the index to `0` or add another array element before reading index `1`.
+
+**Expected result:** The first program builds, and the second prints `10` without throwing an exception.
+
+</Exercise>
+
+<Mistake n={3} title="Confusing a warning with a failed build">
+  <div slot="wrong">Assuming every yellow warning means the program did not compile.</div>
+  <div slot="right">A warning points to a potential issue and may still allow a successful build. Check the build result and error list separately.</div>
+</Mistake>
+
+<p class="official-reference"><strong>References:</strong> <a href="https://learn.microsoft.com/dotnet/csharp/language-reference/compiler-messages/">C# compiler messages</a> · <a href="https://learn.microsoft.com/dotnet/api/system.indexoutofrangeexception">IndexOutOfRangeException</a></p>
+
+</Subtopic>
+
+## Review Questions
+
+<Quiz>
+  <Question n={1} q="What does the C# compiler normally produce for a .NET application before the runtime executes it?" options={["An assembly containing Intermediate Language", "A Unity scene", "A Git commit"]} answer={0}>The compiler translates source code into an assembly containing IL; the runtime then loads and executes it.</Question>
+  <Question n={2} q="Which statement about Unity scripting backends is accurate?" options={["Every Unity player uses the standard .NET CoreCLR pipeline", "Mono executes managed IL, while IL2CPP converts IL to C++ and builds native code", "IL2CPP is a C# editor"]} answer={1}>Unity's Mono and IL2CPP backends use different execution/build paths from the simplified standard .NET flow.</Question>
+  <Question n={3} q="What happens to a console program that uses top-level statements?" options={["The compiler generates its entry point", "It has no entry point", "Unity calls Start instead"]} answer={0}>Top-level statements are compiled into a generated entry point.</Question>
+  <Question n={4} q="When does a runtime error occur?" options={["Before source is checked", "After the program starts executing", "Only while typing in an IDE"]} answer={1}>Runtime errors happen during execution, after a successful build.</Question>
+  <Question n={5} q="An array contains one item at index 0. What is the likely result of reading index 1?" options={["A compile-time spelling error", "An IndexOutOfRangeException at runtime", "The array grows automatically"]} answer={1}>The code can compile, but index 1 is outside this array's valid range, so execution throws an exception.</Question>
+</Quiz>

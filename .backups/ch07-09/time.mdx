@@ -1,0 +1,259 @@
+---
+topic: stage-04-scripting/time
+minutes: 28
+description: Use frame time, fixed physics time, scaled timers, and frame-rate settings with the right clock for each job.
+level: beginner
+---
+
+import Part from '../../../components/Part.astro';
+import Subtopic from '../../../components/Subtopic.astro';
+import Def from '../../../components/lesson/Def.astro';
+import Points from '../../../components/lesson/Points.astro';
+import Code from '../../../components/lesson/Code.astro';
+import Mistake from '../../../components/Mistake.astro';
+
+<Part topic="stage-04-scripting/time" n={1}>
+<Subtopic id="stage-04-scripting/time/delta-time" flat>
+
+<Def>`Time.deltaTime` is the scaled time in seconds since the previous rendered frame. Multiplying a per-second movement rate by it makes frame-based movement consistent across different frame rates.</Def>
+
+<Points title="Key points">
+
+- Without delta time, adding the same amount every frame moves farther on faster devices.
+- `speed * Time.deltaTime` means units per second.
+- Use `Update` for ordinary frame-based movement.
+
+</Points>
+
+<div class="flow-visual" role="img" aria-label="Frame-based movement multiplies a speed per second by elapsed seconds per frame to produce distance for this frame."><span>Speed per second</span><b>×</b><span>Seconds this frame</span><b>=</b><span>Distance this frame</span></div>
+
+<Code kind="unity" title="FrameMover.cs">
+
+```csharp
+using UnityEngine;
+
+public class FrameMover : MonoBehaviour
+{
+    [SerializeField] private float speed = 5f;
+
+    private void Update()
+    {
+        transform.position += Vector3.right * speed * Time.deltaTime;
+    }
+}
+```
+
+</Code>
+
+### Try it in Unity
+
+Attach the script to a Cube and press Play. Compare the motion after a few seconds on machines with different frame rates.
+
+**Expected result:** The Cube travels about five world units per game-time second, subject to frame scheduling and pauses.
+
+<Mistake n={1} title="Multiplying physics motion by the wrong clock">
+  <div slot="wrong">Apply a Rigidbody force in `Update` and scale it with a rendered-frame delta.</div>
+  <div slot="right">Use the physics callback and fixed-step timing for Rigidbody work; see the next section.</div>
+</Mistake>
+
+</Subtopic>
+
+<Subtopic id="stage-04-scripting/time/fixed-delta" flat>
+
+<Def>`Time.fixedDeltaTime` is the in-game time interval between fixed-rate updates. Unity uses this timestep for `FixedUpdate` and physics processing.</Def>
+
+<figure class="unity-shot">
+  <img src="/images/unity-course/time-step-flow.svg" alt="Educational timeline contrasting rendered Update frames with fixed physics steps, including gaps and multiple steps between frames." loading="lazy" />
+  <figcaption>Teaching diagram: a rendered frame can contain zero, one, or multiple fixed steps.</figcaption>
+</figure>
+
+<Points title="Key points">
+
+- `FixedUpdate` is not guaranteed to run exactly once per rendered frame.
+- Use it for Rigidbody forces and other fixed-step work.
+- `Time.fixedDeltaTime` is expressed in scaled game time; `timeScale` affects how often fixed updates occur in real time.
+
+</Points>
+
+<Code kind="unity" title="PushBody.cs">
+
+```csharp
+using UnityEngine;
+
+public class PushBody : MonoBehaviour
+{
+    [SerializeField] private Rigidbody body;
+
+    private void FixedUpdate()
+    {
+        body.AddForce(Vector3.right, ForceMode.Acceleration);
+    }
+}
+```
+
+</Code>
+
+### Try it in Unity
+
+1. Add a Rigidbody to a Cube and attach `PushBody.cs`.
+2. Assign the Rigidbody to **Body** if Unity does not fill the field.
+3. Press Play and observe the Cube.
+
+**Expected result:** The Rigidbody accelerates to the right through physics simulation. This is intentionally a continuous force example, not a constant-speed controller.
+
+<Mistake n={2} title="Treating FixedUpdate like a rendered frame">
+  <div slot="wrong">Read a one-frame button press only in FixedUpdate and assume it cannot be missed.</div>
+  <div slot="right">Read frame input in `Update`, store the request, and consume it in `FixedUpdate` when physics must react.</div>
+</Mistake>
+
+</Subtopic>
+</Part>
+
+<Part topic="stage-04-scripting/time" n={2}>
+<Subtopic id="stage-04-scripting/time/time-scale" flat>
+
+<Def>`Time.timeScale` changes how quickly scaled game time advances. `Time.unscaledDeltaTime` keeps measuring real elapsed time even when scaled game time is slowed or paused.</Def>
+
+<figure class="unity-shot">
+  <img src="/images/unity-course/time-scale-clock.svg" alt="Comparison of scaled game-time values and unscaled real-time values, with examples for gameplay and pause-menu UI." loading="lazy" />
+  <figcaption>Use scaled time for gameplay and unscaled time for UI that should continue during a pause.</figcaption>
+</figure>
+
+<Points title="Key points">
+
+- `timeScale = 1` is normal speed; `0.5` slows scaled time; `0` pauses scaled-time progression.
+- Fixed updates and `WaitForSeconds` waits stop when `timeScale` is zero.
+- Use `unscaledDeltaTime` for UI animation or clocks that must keep moving during pause.
+- Restore the previous time scale when resuming; do not leave a global pause behind.
+
+</Points>
+
+<Code kind="unity" title="PauseClock.cs">
+
+```csharp
+using UnityEngine;
+
+public class PauseClock : MonoBehaviour
+{
+    private void Update()
+    {
+        if (Input.GetKeyDown(KeyCode.P))
+            Time.timeScale = Time.timeScale == 0f ? 1f : 0f;
+    }
+}
+```
+
+</Code>
+
+This minimal example uses the legacy keyboard API to keep the time concept small. With the Input System-only backend, replace it with an Input Action (lesson 4.9). A production pause menu should restore the prior scale rather than always assuming it was `1`.
+
+### Try it in Unity
+
+Attach `PauseClock.cs` to an active object, press Play, and tap **P**.
+
+**Expected result:** Scaled gameplay motion and physics pause at zero and resume at one. UI that uses unscaled time can continue.
+
+<Mistake n={3} title="Pausing only the visible object">
+  <div slot="wrong">Disable one moving script and assume every gameplay system is paused.</div>
+  <div slot="right">Use a coordinated pause state or `Time.timeScale` for scaled-time gameplay, while deciding separately which UI should use unscaled time.</div>
+</Mistake>
+
+</Subtopic>
+
+<Subtopic id="stage-04-scripting/time/timers" flat>
+
+<Def>`Time.time` is the time since the start of the current play session, measured in scaled game time. Compare it with a saved timestamp to implement a cooldown.</Def>
+
+<Points title="Key points">
+
+- Save an end time: `nextAllowedTime = Time.time + cooldown`.
+- The action is ready when `Time.time >= nextAllowedTime`.
+- A `Time.time` timer slows with `timeScale`; use an unscaled clock for real-time cooldowns.
+
+</Points>
+
+<Code kind="unity" title="Cooldown.cs">
+
+```csharp
+using UnityEngine;
+
+public class Cooldown : MonoBehaviour
+{
+    [SerializeField] private float seconds = 2f;
+    private float nextAllowedTime;
+
+    private void Update()
+    {
+        if (Input.GetKeyDown(KeyCode.Space) && Time.time >= nextAllowedTime)
+        {
+            Debug.Log("Action ready");
+            nextAllowedTime = Time.time + seconds;
+        }
+    }
+}
+```
+
+</Code>
+
+### Try it in Unity
+
+Attach the script, press Play, and tap Space several times quickly.
+
+**Expected result:** The Console prints once, then ignores presses until two scaled seconds pass. The sample again uses legacy input for brevity.
+
+<Mistake n={4} title="Resetting a timer every frame">
+  <div slot="wrong">Set `nextAllowedTime = Time.time + seconds` unconditionally inside `Update`.</div>
+  <div slot="right">Set the next allowed time only when the action succeeds; otherwise the deadline keeps moving away.</div>
+</Mistake>
+
+</Subtopic>
+</Part>
+
+<Part topic="stage-04-scripting/time" n={3}>
+<Subtopic id="stage-04-scripting/time/frame-rate" flat>
+
+<Def>`Application.targetFrameRate` asks Unity to aim for a frame rate. Vertical synchronization (VSync) coordinates frame presentation with the display refresh and can override the target on desktop and Web platforms.</Def>
+
+<Points title="Key points">
+
+- A target is a request, not a guarantee; device load and platform rules affect the result.
+- On desktop and Web, a nonzero `QualitySettings.vSyncCount` means `targetFrameRate` is ignored.
+- Mobile platforms use `targetFrameRate` and ignore `vSyncCount`.
+- In the Editor, `targetFrameRate` affects the Game view, not other Editor windows.
+
+</Points>
+
+<div class="flow-visual" role="img" aria-label="On desktop and Web, VSync enabled selects synchronized frame pacing; with VSync off, target frame rate can set a requested cap. On mobile, target frame rate is used instead."><span>Platform</span><b>→</b><span>VSync / target rules</span><b>→</b><span>Requested frame pacing</span></div>
+
+<Code kind="unity" title="FrameCap.cs">
+
+```csharp
+using UnityEngine;
+
+public class FrameCap : MonoBehaviour
+{
+    private void Start()
+    {
+        QualitySettings.vSyncCount = 0;
+        Application.targetFrameRate = 60;
+    }
+}
+```
+
+</Code>
+
+### Try it in Unity
+
+Run a test build or Game view, set VSync off in the active Quality settings, then compare a moderate target such as `60` with `-1`.
+
+**Expected result:** Unity attempts the selected target when platform rules allow. The actual rate can be lower, and frame pacing is not guaranteed.
+
+<Mistake n={5} title="Expecting targetFrameRate to guarantee performance">
+  <div slot="wrong">Set 120 and assume every device will render 120 frames each second.</div>
+  <div slot="right">Treat it as a requested cap or target. Profile the actual project on its target hardware and account for VSync and platform behavior.</div>
+</Mistake>
+
+</Subtopic>
+</Part>
+
+<p class="official-refs">Unity 6.3 references: <a href="https://docs.unity3d.com/6000.3/Documentation/ScriptReference/Time-deltaTime.html" target="_blank" rel="noopener">Time.deltaTime</a> · <a href="https://docs.unity3d.com/6000.3/Documentation/ScriptReference/Time-fixedDeltaTime.html" target="_blank" rel="noopener">Time.fixedDeltaTime</a> · <a href="https://docs.unity3d.com/6000.3/Documentation/ScriptReference/Time-timeScale.html" target="_blank" rel="noopener">Time.timeScale</a> · <a href="https://docs.unity3d.com/6000.3/Documentation/ScriptReference/Time-time.html" target="_blank" rel="noopener">Time.time</a> · <a href="https://docs.unity3d.com/6000.3/Documentation/ScriptReference/Application-targetFrameRate.html" target="_blank" rel="noopener">Application.targetFrameRate</a>.</p>

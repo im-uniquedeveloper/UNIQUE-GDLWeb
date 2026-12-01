@@ -1,0 +1,440 @@
+---
+topic: stage-01-csharp/linq
+minutes: 45
+description: Filter and transform collections with LINQ, understand deferred execution, and choose deliberately for frame-sensitive Unity code.
+level: beginner
+---
+import Part from '../../../components/Part.astro';
+import Subtopic from '../../../components/Subtopic.astro';
+import Code from '../../../components/lesson/Code.astro';
+import Output from '../../../components/lesson/Output.astro';
+import Def from '../../../components/lesson/Def.astro';
+import Mistake from '../../../components/Mistake.astro';
+import Quiz from '../../../components/Quiz.astro';
+import Question from '../../../components/Question.astro';
+import Visual from '../../../components/lesson/DelegatesLambdasLinqVisual.astro';
+
+<Part topic="stage-01-csharp/linq" n={1}>
+<Subtopic id="stage-01-csharp/linq/operators">
+
+<Def><strong>LINQ</strong> (Language Integrated Query) provides standard operators for selecting, filtering, ordering, and inspecting data sequences. Method syntax commonly uses lambdas to describe what each operation should do.</Def>
+
+### Start with a typed collection
+
+The examples use scores to keep each operation visible. Unity projects often query collections of enemies, inventory items, or saved records in the same way.
+
+<Code kind="snippet" title="Shared source collection">
+
+```csharp
+using System.Collections.Generic;
+using System.Linq;
+
+List<int> scores = new List<int> { 10, 25, 40, 5 };
+```
+
+</Code>
+
+### `Where`: keep matching elements
+
+<Def>`Where` filters a sequence by a Boolean condition. It keeps original elements for which the predicate returns `true`.</Def>
+
+<Visual kind="where" title="Where keeps scores of 20 or higher" />
+
+<Code kind="snippet" title="Filter scores">
+
+```csharp
+IEnumerable<int> passing = scores.Where(score => score >= 20);
+```
+
+</Code>
+
+The result sequence contains `25` and `40` when enumerated. `Where` does not modify the source list.
+
+### `Select`: project each item into a result
+
+<Def>`Select` transforms each source element into a value chosen by a selector function. It does not change the original object or collection.</Def>
+
+<Visual kind="select" title="Select projects enemy objects to health values" />
+
+<Code kind="snippet" title="Project scores to text labels">
+
+```csharp
+IEnumerable<string> labels = scores.Select(score => $"Score: {score}");
+```
+
+</Code>
+
+Each score becomes a string such as `Score: 25`. In a game HUD, a selector could project inventory objects to display names.
+
+### `OrderBy`: sort by a key
+
+<Def>`OrderBy` produces elements ordered by a key selector, such as an enemy’s health or an item’s price. The source sequence is not rearranged in place.</Def>
+
+<Visual kind="order" title="OrderBy sorts values by the selected key" />
+
+<Code kind="snippet" title="Order scores from low to high">
+
+```csharp
+IEnumerable<int> ordered = scores.OrderBy(score => score);
+```
+
+</Code>
+
+The evaluated sequence is `5`, `10`, `25`, `40`. `OrderBy` is deferred, but it generally needs to buffer and sort the source when evaluated; deferred does not guarantee one-item-at-a-time processing.
+
+### `First`: retrieve the first matching element
+
+<Def>`First` returns the first element, optionally the first element matching a predicate. It throws `InvalidOperationException` if no element matches.</Def>
+
+<Visual kind="first" title="First stops after locating the first match" />
+
+<Code kind="snippet" title="Find the first high score">
+
+```csharp
+int firstHighScore = scores.First(score => score >= 20);
+```
+
+</Code>
+
+This returns `25`, the first score in source order that is at least 20. `FirstOrDefault` returns the type’s default value instead when there is no match (`0` for `int`, `null` for a reference type). A default value can also be a legitimate result, so use a separate check when you need to distinguish “not found.”
+
+### `Any`: check whether a match exists
+
+<Def>`Any` returns `true` when a sequence has at least one element, or when at least one element satisfies a predicate. It can stop once it finds a match.</Def>
+
+<Visual kind="any" title="Any answers a yes/no collection question" />
+
+<Code kind="snippet" title="Check whether a score reaches the threshold">
+
+```csharp
+bool hasHighScore = scores.Any(score => score >= 20);
+```
+
+</Code>
+
+For an empty sequence, `Any()` returns `false`. A Unity game might ask whether any enemy is still alive before allowing a level to end.
+
+### `Count`: count elements
+
+<Def>`Count()` returns the number of elements. `Count(predicate)` returns the number that satisfy a condition.</Def>
+
+<Visual kind="count" title="Count evaluates and returns the number of matches" />
+
+<Code kind="snippet" title="Count scores at or above the threshold">
+
+```csharp
+int highScoreCount = scores.Count(score => score >= 20);
+```
+
+</Code>
+
+This result is `2`. Counting a predicate requires examining the sequence unless a source can provide the count directly; repeated counting can repeat work.
+
+### `ToList`: materialize query results now
+
+<Def>`ToList()` enumerates the source immediately and creates a new `List<T>` containing the results at that time.</Def>
+
+<Visual kind="tolist" title="ToList evaluates now and stores a result list" />
+
+<Code kind="snippet" title="Materialize the filtered scores">
+
+```csharp
+List<int> highScores = scores
+    .Where(score => score >= 20)
+    .ToList();
+```
+
+</Code>
+
+The result list contains `25` and `40`; it is a separate collection. `ToList` is useful if you need a stable snapshot or list operations, but it creates result storage. Method chaining reads left to right: filter, then materialize.
+
+### Put a query together
+
+<Visual kind="query" title="A query pipeline filters, sorts, then projects" />
+
+<Code kind="program" title="Program.cs · compose the core query operators">
+
+```csharp
+using System;
+using System.Collections.Generic;
+using System.Linq;
+
+class Program
+{
+    static void Main()
+    {
+        List<int> scores = new List<int> { 10, 25, 40, 5 };
+
+        List<string> labels = scores
+            .Where(score => score >= 20)
+            .OrderBy(score => score)
+            .Select(score => $"Score: {score}")
+            .ToList();
+
+        foreach (string label in labels)
+            Console.WriteLine(label);
+
+        Console.WriteLine($"Any high scores: {scores.Any(score => score >= 20)}");
+        Console.WriteLine($"Count: {scores.Count(score => score >= 20)}");
+        Console.WriteLine($"First: {scores.First(score => score >= 20)}");
+    }
+}
+```
+
+</Code>
+
+<Output text="Score: 25" />
+<Output text="Score: 40" />
+<Output text="Any high scores: True" />
+<Output text="Count: 2" />
+<Output text="First: 25" />
+
+The query is a readable description of collection work. `First`, `Any`, `Count`, enumeration in `foreach`, and `ToList` are terminal actions that cause the relevant sequence to be evaluated.
+
+<Mistake n={1} title="Do not assume First always has a result">Use `First` only when a match is guaranteed. If it is optional, use `FirstOrDefault` and explicitly handle the no-match value.</Mistake>
+
+</Subtopic>
+</Part>
+
+<Part topic="stage-01-csharp/linq" n={2}>
+<Subtopic id="stage-01-csharp/linq/deferred">
+
+<Def><strong>Deferred execution</strong> means a query describes work now but evaluates that work later, when the sequence is enumerated or a terminal operation requests results.</Def>
+
+### Query definition versus evaluation
+
+The source below is changed after the query is defined but before it is enumerated. Because `Where` is deferred, enumeration sees the updated source and includes 40.
+
+<Visual kind="deferred" title="Deferred query reads the source when enumeration begins" />
+
+<Code kind="program" title="Program.cs · modify the source before enumeration">
+
+```csharp
+using System;
+using System.Collections.Generic;
+using System.Linq;
+
+class Program
+{
+    static void Main()
+    {
+        List<int> scores = new List<int> { 10, 20, 30 };
+        IEnumerable<int> query = scores.Where(score => score >= 20);
+
+        scores.Add(40); // before enumeration begins
+
+        foreach (int score in query)
+            Console.WriteLine(score);
+    }
+}
+```
+
+</Code>
+
+<Output text="20" />
+<Output text="30" />
+<Output text="40" />
+
+The list changed before enumeration started, so the deferred query reads all four current source values. This is different from changing a `List<T>` while its enumerator is already active: that can invalidate the enumerator and throw `InvalidOperationException`.
+
+### Immediate execution with `ToList()`
+
+<Visual kind="immediate" title="Materialize now to keep a separate result list" />
+
+<Code kind="program" title="Program.cs · snapshot with ToList">
+
+```csharp
+using System;
+using System.Collections.Generic;
+using System.Linq;
+
+class Program
+{
+    static void Main()
+    {
+        List<int> scores = new List<int> { 10, 20 };
+        List<int> snapshot = scores.Where(score => score >= 10).ToList();
+
+        scores.Add(30);
+
+        foreach (int score in snapshot)
+            Console.WriteLine(score);
+    }
+}
+```
+
+</Code>
+
+<Output text="10" />
+<Output text="20" />
+
+`ToList` evaluated immediately. The new `30` was added to the source list after the snapshot was created, so it is not in `snapshot`.
+
+### Re-enumeration and buffering
+
+Enumerating the same deferred query more than once may repeat filtering or other work. Some operators can stream results as the source is read; others need more data first. In particular, `OrderBy` generally buffers the source to sort it when evaluation happens. Deferred execution is not asynchronous and does not mean every query operation avoids storage.
+
+<Mistake n={2} title="Deferred does not mean frozen or asynchronous">A deferred query is not a saved result and it does not run on a background thread. The source and the operator determine what is observed and how evaluation proceeds.</Mistake>
+
+</Subtopic>
+</Part>
+
+<Part topic="stage-01-csharp/linq" n={3}>
+<Subtopic id="stage-01-csharp/linq/per-frame">
+
+<Def><strong>Per-frame code</strong> is work Unity may run on every rendered frame, such as an enabled component’s `Update()` method. Repeating a query every frame can add up, so measure the actual workload before optimizing.</Def>
+
+### Frame time is shared by all work
+
+Approximate total frame budgets are 33.33 ms at 30 FPS, 16.67 ms at 60 FPS, and 8.33 ms at 120 FPS. Physics, rendering, scripts, and other tasks share that time. These are timing targets, not performance measurements for a particular query.
+
+| Frame rate | Approximate budget per frame |
+|---|---:|
+| 30 FPS | 33.33 ms |
+| 60 FPS | 16.67 ms |
+| 120 FPS | 8.33 ms |
+
+### Repeated query and materialization
+
+This code filters the collection and constructs a result list every time `Update` runs. That may be unnecessary when the only goal is to process each living enemy immediately.
+
+<Visual kind="frame" title="Repeated per-frame work contributes to the frame total" />
+
+<Code kind="unity" title="EnemyUpdater.cs · LINQ creates a list on each Update">
+
+```csharp
+using System.Linq;
+using UnityEngine;
+
+public class EnemyUpdater : MonoBehaviour
+{
+    [SerializeField] private Enemy[] _enemies;
+
+    private void Update()
+    {
+        var aliveEnemies = _enemies
+            .Where(enemy => enemy != null && enemy.IsAlive)
+            .ToList();
+
+        ProcessEnemies(aliveEnemies);
+    }
+
+    private void ProcessEnemies(System.Collections.Generic.List<Enemy> enemies)
+    {
+        foreach (Enemy enemy in enemies)
+            enemy.UpdateTargeting();
+    }
+}
+```
+
+</Code>
+
+Potential cost depends on collection size, frequency, query operators, runtime/backend, and whether the chain allocates or buffers. This snippet is an illustration, not a benchmark. LINQ is not categorically slow, and loops are not automatically faster in every workload.
+
+Enumeration and delegate calls also contribute work. A lambda that captures surrounding state can require a closure object in some cases, while compiler/runtime optimizations vary; measure allocations rather than assuming one allocation pattern. Repeated temporary lists can increase managed allocation and later garbage-collection work. Sorting adds its own work when evaluated, so avoid repeating an order operation when the order has not changed.
+
+### Direct loop when results are not needed
+
+If each matching enemy can be processed immediately, a loop can avoid building a temporary result list. Keep the collection unchanged during enumeration; if processing must add or remove entries, plan that change for a safe point or use a separate result collection.
+
+These examples assume `Enemy` is a component type in your project with `IsAlive` and `UpdateTargeting()` members.
+
+<Code kind="unity" title="EnemyUpdater.cs · process matches directly">
+
+```csharp
+using UnityEngine;
+
+public class EnemyUpdater : MonoBehaviour
+{
+    [SerializeField] private Enemy[] _enemies;
+
+    private void Update()
+    {
+        for (int i = 0; i < _enemies.Length; i++)
+        {
+            Enemy enemy = _enemies[i];
+
+            if (enemy != null && enemy.IsAlive)
+                enemy.UpdateTargeting();
+        }
+    }
+}
+```
+
+</Code>
+
+### Reuse a result list when you need one
+
+If later code genuinely needs a filtered list, keep a reusable list and refill it. Clearing avoids creating a new list each call, but capacity may still grow when more items are added; profile before choosing this pattern.
+
+<Visual kind="reuse" title="Clear and refill reusable result storage" />
+
+<Code kind="unity" title="EnemyCollector.cs · reuse a result list">
+
+```csharp
+using System.Collections.Generic;
+using UnityEngine;
+
+public class EnemyCollector : MonoBehaviour
+{
+    [SerializeField] private List<Enemy> _enemies = new List<Enemy>();
+    private readonly List<Enemy> _aliveResults = new List<Enemy>();
+
+    private void Update()
+    {
+        _aliveResults.Clear();
+
+        for (int i = 0; i < _enemies.Count; i++)
+        {
+            Enemy enemy = _enemies[i];
+            if (enemy != null && enemy.IsAlive)
+                _aliveResults.Add(enemy);
+        }
+
+        ProcessEnemies(_aliveResults);
+    }
+
+    private void ProcessEnemies(List<Enemy> enemies)
+    {
+        // Consume the current results before the next Clear().
+    }
+}
+```
+
+</Code>
+
+`_aliveResults` is reused, so code that needs it must consume or copy its contents before the next `Clear()`. `readonly` prevents replacing the list reference; it does not prevent changing the list contents.
+
+### Consider change-driven updates
+
+If data changes only when an enemy spawns or dies, update an alive-enemy collection at those events rather than rediscovering the same state every frame. The same idea applies to refreshing an inventory display when an item changes or updating a leaderboard when a score changes.
+
+<Visual kind="event" title="Notify systems when the collection’s data changes" />
+
+### When LINQ is a good fit
+
+- Menu, inventory, save/load, and level-initialization operations that run occasionally.
+- Queries where the concise pipeline makes intent clearer.
+- Work outside a measured performance-critical path.
+
+For frequently executed code, profile first. Compare equivalent work with a repeatable scene and settings in Unity Profiler, observing CPU time and managed allocations on the target build. Results depend on Unity version, scripting backend, collection size, hardware, and test conditions. No runtime measurements were collected for these examples, so all performance visuals here are conceptual.
+
+<Mistake n={3} title="Do not ban LINQ without measuring">Choose a loop when it makes a hot path clearer or avoids work you do not need. Keep LINQ where it improves clarity and the measured cost is acceptable.</Mistake>
+
+</Subtopic>
+</Part>
+
+## Review Questions
+
+<Quiz>
+<Question n={1} q="What does `Where` do?" options={["Keeps elements that satisfy a condition", "Transforms each element to a new type", "Sorts the source in place"]} answer={0}>Where filters using a predicate and does not modify the source collection.</Question>
+<Question n={2} q="What does `Select` do?" options={["Projects each item into a result value", "Counts elements", "Returns the first match"]} answer={0}>Select applies a selector to each element when evaluated.</Question>
+<Question n={3} q="What happens if `First(predicate)` finds no match?" options={["It throws InvalidOperationException", "It always returns null", "It returns false"]} answer={0}>Use FirstOrDefault when absence is expected and handle its default value.</Question>
+<Question n={4} q="What does `Any(predicate)` return?" options={["Whether at least one item matches", "The number of matches", "A new List<T>"]} answer={0}>Any answers a Boolean question and can stop after a matching element is found.</Question>
+<Question n={5} q="When does `ToList()` execute a deferred query?" options={["Immediately when ToList is called", "Only at the next rendered frame", "It never executes the query"]} answer={0}>ToList enumerates now and stores the result in a new list.</Question>
+<Question n={6} q="What does deferred execution mean?" options={["The query runs when it is enumerated or materialized", "The query runs asynchronously", "The query stores a frozen snapshot when declared"]} answer={0}>Deferred queries describe work; source state before evaluation can affect results.</Question>
+<Question n={7} q="Why can repeated enumeration repeat work?" options={["A deferred query may run its operators each time it is enumerated", "LINQ caches every result automatically", "The source list is copied when the query is declared"]} answer={0}>A deferred query is generally not a cached result list.</Question>
+<Question n={8} q="Why may `OrderBy` need buffering when evaluated?" options={["It needs data to sort the sequence", "It always runs in another thread", "It changes the source list in place"]} answer={0}>Sorting generally requires collecting data to produce ordered output.</Question>
+<Question n={9} q="Why might `Where(...).ToList()` in `Update()` be worth measuring?" options={["It repeats filtering and creates a result collection each frame", "LINQ is always slower than loops", "Update runs only once per scene"]} answer={0}>Frequency and temporary results can contribute work and allocations, but measure the actual case.</Question>
+<Question n={10} q="What is a reasonable first step before optimizing a LINQ query?" options={["Profile equivalent work under repeatable conditions", "Assume LINQ is always too slow", "Invent a target CPU time"]} answer={0}>Use Unity Profiler on the real target and report measured conditions and results.</Question>
+</Quiz>

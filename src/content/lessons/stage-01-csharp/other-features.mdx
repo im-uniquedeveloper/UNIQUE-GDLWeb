@@ -1,0 +1,543 @@
+---
+topic: stage-01-csharp/other-features
+minutes: 45
+description: Use tuples, extension methods and custom equality to make everyday C# code clearer and dictionary lookups reliable.
+level: beginner
+---
+import Part from '../../../components/Part.astro';
+import Subtopic from '../../../components/Subtopic.astro';
+import Code from '../../../components/lesson/Code.astro';
+import Output from '../../../components/lesson/Output.astro';
+import Def from '../../../components/lesson/Def.astro';
+import Mistake from '../../../components/Mistake.astro';
+import Quiz from '../../../components/Quiz.astro';
+import Question from '../../../components/Question.astro';
+import Visual from '../../../components/lesson/LanguageFeaturesVisual.astro';
+
+## Start here
+
+This lesson covers three small tools that solve different problems: tuples group temporary values, extension methods make useful helpers easier to call, and equality rules let custom keys behave correctly in dictionaries.
+
+<Visual kind="tuple-choice" title="Pick a lightweight tuple or a named data type based on how the data will be used" />
+
+<Part topic="stage-01-csharp/other-features" n={1}>
+<Subtopic id="stage-01-csharp/other-features/tuples">
+
+## 1.26.1 — Tuples and Deconstruction
+
+### Tuple definition
+
+<Def>A <strong>tuple</strong> is a lightweight value that groups an ordered set of values, which can have different types, without declaring a separate named type.</Def>
+
+Tuples are useful for a short-lived result such as a pair of coordinates or health and shield values. Each tuple has a fixed number and order of elements.
+
+### Declare and access a tuple
+
+<Code kind="snippet" title="Tuple values · Item1 and Item2">
+
+```csharp
+(int, string) player = (100, "Player");
+
+Console.WriteLine(player.Item1);
+Console.WriteLine(player.Item2);
+```
+
+</Code>
+
+`int` and `string` declare the element types. The values on the right match those positions. Without names, C# exposes the default element names `Item1`, `Item2`, and so on.
+
+<Output>100<br />Player</Output>
+
+### Named tuple elements
+
+<Def>Named tuple elements attach readable names to tuple positions, so code describes what each value means.</Def>
+
+<Code kind="snippet" title="Named tuple · access by meaning">
+
+```csharp
+(string Name, int Health) player = ("Hero", 100);
+
+Console.WriteLine(player.Name);
+Console.WriteLine(player.Health);
+```
+
+</Code>
+
+Here `Name` belongs to the first element and `Health` to the second. Names improve source readability; tuple order and element types still define the underlying tuple shape.
+
+<Output>Hero<br />100</Output>
+
+<Visual kind="tuple-values" title="A named tuple groups a player name and health value" />
+
+The compiler represents C# tuple syntax with `System.ValueTuple` types. A tuple is a value type. Tuple member names are primarily compile-time names, not a separate custom domain type.
+
+### Return related values from a method
+
+<Def>A method can return one tuple value whose elements contain several related results.</Def>
+
+<Code kind="snippet" title="Return health and shield together">
+
+```csharp
+public static (int Health, int Shield) GetStats()
+{
+    return (100, 50);
+}
+
+var stats = GetStats();
+Console.WriteLine($"HP {stats.Health}, Shield {stats.Shield}");
+```
+
+</Code>
+
+The return type names the two elements. `return` constructs a matching tuple; the caller can retain it as one value and read each named element.
+
+<Output>HP 100, Shield 50</Output>
+
+This can suit a brief result such as `(damage, wasCritical)` or `(itemName, quantity)`. If the values form an important reusable concept, give that concept a named class or struct instead.
+
+### Deconstruction definition
+
+<Def><strong>Deconstruction</strong> takes values from a tuple (or another supported deconstructable type) and assigns them to separate variables in one expression.</Def>
+
+**Infer the types with `var`:**
+
+<Code kind="snippet" title="Implicitly typed deconstruction">
+
+```csharp
+var (name, health) = ("Hero", 100);
+```
+
+</Code>
+
+The compiler infers `string` for `name` and `int` for `health` from the tuple elements.
+
+**Declare the types explicitly:**
+
+<Code kind="snippet" title="Explicitly typed deconstruction">
+
+```csharp
+(string name, int health) = ("Hero", 100);
+```
+
+</Code>
+
+This form makes the types visible where the variables are created.
+
+**Discard an unused element:**
+
+<Code kind="snippet" title="Ignore the name and keep health">
+
+```csharp
+var (_, health) = ("Hero", 100);
+Console.WriteLine(health);
+```
+
+</Code>
+
+The discard `_` says that the first value is not needed. The remaining variable receives `100`.
+
+**Assign to existing variables:**
+
+<Code kind="snippet" title="Deconstruct into variables already declared">
+
+```csharp
+string name;
+int health;
+(name, health) = ("Hero", 100);
+```
+
+</Code>
+
+This is assignment, not a new declaration. Keep the order and types aligned with the tuple.
+
+<Visual kind="deconstruct" title="Tuple values become separate variables" />
+
+### Tuples, classes, and structs
+
+| Choose | Useful when | Unity note |
+|---|---|---|
+| Tuple | A temporary method result or a small local grouping | Convenient in code; not a replacement for Inspector-facing serialized data models |
+| Class | A named concept with identity, behavior, or shared references | Can participate in Unity serialization when it follows Unity's supported rules |
+| Struct | A small value-like concept with value-copy behavior | Unity types such as `Vector3` are structs; custom serialized structs must follow Unity's rules |
+
+Tuples can return health and shield from a calculation, but `PlayerStats` communicates a stable domain concept better when reused across APIs or stored in assets. Unity's built-in Inspector serialization is based on supported fields and types, so use a serializable class or struct for data learners need to author in the Inspector.
+
+<Mistake>Do not use a tuple as a universal replacement for classes or structs. Unnamed positions such as `Item2` quickly lose meaning, and tuples do not provide a place for domain-specific behavior.</Mistake>
+
+</Subtopic>
+</Part>
+
+<Part topic="stage-01-csharp/other-features" n={2}>
+<Subtopic id="stage-01-csharp/other-features/extension-methods">
+
+## 1.26.2 — Extension Methods
+
+### Definition and purpose
+
+<Def>An <strong>extension method</strong> is a static method that C# lets you call using instance-method syntax on a value of its first parameter's type.</Def>
+
+It adds a convenient call form without editing, subclassing, or changing the original type. The compiler resolves an extension method only when its static class and namespace are in scope and no applicable instance method takes precedence.
+
+### Read the declaration
+
+<Code kind="snippet" title="StringExtensions.cs · extension method anatomy">
+
+```csharp
+namespace GameHelpers
+{
+    public static class StringExtensions
+    {
+        public static bool IsLongName(
+            this string text)
+        {
+            return text != null && text.Length > 10;
+        }
+    }
+}
+```
+
+</Code>
+
+- The containing class and method are `static`.
+- `this string text` marks the first parameter as the extended receiver.
+- `bool` is the method's return type.
+- `GameHelpers` is the namespace callers must import (or otherwise bring into scope).
+- The method uses only accessible members of `string`; it cannot reach into private state.
+
+### Call it like an instance method
+
+<Code kind="snippet" title="Call the extension method">
+
+```csharp
+using GameHelpers;
+
+string playerName = "UniqueDeveloper";
+bool result = playerName.IsLongName();
+Console.WriteLine(result);
+```
+
+</Code>
+
+The compiler treats `playerName.IsLongName()` as a call to the static method with `playerName` passed as its first argument.
+
+<Output>True</Output>
+
+The two equivalent call forms are:
+
+<Code kind="snippet" title="Extension syntax and its equivalent static call">
+
+```csharp
+playerName.IsLongName();
+StringExtensions.IsLongName(playerName);
+```
+
+</Code>
+
+The second spelling makes the static call explicit. Extension syntax is convenience, not a new instance member.
+
+<Visual kind="extension-call" title="Instance-style syntax resolves to a static call" />
+
+### A reusable Unity helper
+
+<Code kind="unity" title="TransformExtensions.cs · reset local transform values">
+
+```csharp
+using UnityEngine;
+
+public static class TransformExtensions
+{
+    public static void ResetLocalTransform(
+        this Transform target)
+    {
+        if (target == null) return;
+
+        target.localPosition = Vector3.zero;
+        target.localRotation = Quaternion.identity;
+        target.localScale = Vector3.one;
+    }
+}
+```
+
+</Code>
+
+Call it from a script that can see the extension class:
+
+<Code kind="snippet" title="Call the helper on this GameObject's Transform">
+
+```csharp
+transform.ResetLocalTransform();
+```
+
+</Code>
+
+`transform` is the receiver passed as `target`. Local position and rotation are relative to its parent; local scale is relative to the parent hierarchy. This helper does not reset world position or rotation. Since it operates on any supplied `Transform`, the same method can be reused on different GameObjects.
+
+<Visual kind="transform-extension" title="One extension helper resets local Transform properties" />
+
+Other small helpers can extend value types and collections too. These are short teaching snippets; put each method in a static class and import its namespace where you call it.
+
+<Code kind="unity" title="VectorExtensions.cs · calculate a raised point">
+
+```csharp
+using UnityEngine;
+
+public static class VectorExtensions
+{
+    public static Vector3 RaisedBy(this Vector3 point, float height)
+    {
+        return point + Vector3.up * height;
+    }
+}
+
+// Example call: Vector3 roof = transform.position.RaisedBy(2f);
+```
+
+</Code>
+
+This returns a new position two world units above the supplied point. It does not move the Transform by itself.
+
+<Code kind="snippet" title="FloatExtensions.cs · validate a value range">
+
+```csharp
+public static class FloatExtensions
+{
+    public static bool IsInRange(this float value, float min, float max)
+    {
+        return value >= min && value <= max;
+    }
+}
+
+// Example call: bool validSpeed = speed.IsInRange(0f, 12f);
+```
+
+</Code>
+
+<Code kind="snippet" title="CollectionExtensions.cs · check for items">
+
+```csharp
+using System.Collections.Generic;
+
+public static class CollectionExtensions
+{
+    public static bool HasItems<T>(this ICollection<T> items)
+    {
+        return items != null && items.Count > 0;
+    }
+}
+
+// Example call: if (inventory.HasItems()) { ... }
+```
+
+</Code>
+
+These examples show convenience helpers. For a GameObject operation, the `ResetLocalTransform` example above demonstrates a reusable method operating on the supplied component. Do not make simple one-off operations into extensions without a readability benefit.
+
+<Code kind="unity" title="GameObjectExtensions.cs · reusable activation helper">
+
+```csharp
+using UnityEngine;
+
+public static class GameObjectExtensions
+{
+    public static void SetVisible(this GameObject target, bool visible)
+    {
+        if (target != null) target.SetActive(visible);
+    }
+}
+
+// Example call: pickup.SetVisible(false);
+```
+
+</Code>
+
+This helper gives a game-specific name to toggling a pickup GameObject. It still calls Unity's `SetActive`; it does not change how `GameObject` is implemented.
+
+### Limits and common mistakes
+
+- An extension method cannot add fields or access private members of the extended type.
+- It cannot override a real instance method. An applicable real instance method is considered before an extension method.
+- The extension class must be static, and its namespace must be imported or fully qualified.
+- An extension call on a null reference may pass `null` to the static method; check the receiver before dereferencing it. A direct static call can also pass null.
+- Avoid broad, surprising extension names. Use a focused helper namespace so it is clear which methods are available.
+
+LINQ methods such as `Where`, `Select`, and `OrderBy` are commonly provided as extension methods over sequence interfaces. Their fluent syntax is the same call pattern introduced here; see the existing LINQ lesson for filtering and projection.
+
+<Mistake>Extension methods are not magically added to a type's implementation. A matching extension method can also be shadowed by an instance method with the same applicable name and signature.</Mistake>
+
+</Subtopic>
+</Part>
+
+<Part topic="stage-01-csharp/other-features" n={3}>
+<Subtopic id="stage-01-csharp/other-features/equality">
+
+## 1.26.3 — Equals and GetHashCode for Custom Dictionary Keys
+
+### Equality: identity or data?
+
+<Def><strong>Equality</strong> is the rule a type uses to decide whether two values should count as the same for a particular operation.</Def>
+
+Reference equality asks whether two variables refer to the same object. Value or logical equality asks whether their relevant data matches. A type controls the meaning of `Equals`; the `==` operator may follow its own overload or default behavior.
+
+For example, two references to one `Player` object have the same identity. Two separate `GridPosition(2, 3)` values can be logically equal because both coordinates match, even though they are separate value instances.
+
+<Visual kind="equality" title="Shared identity is different from equal coordinate data" />
+
+### `Equals()` definition
+
+<Def><code>Equals()</code> compares this value with another value according to the equality rules of its type.</Def>
+
+Built-in numeric and string types provide value-oriented equality. For a custom class, default `object.Equals` normally means reference identity unless the type supplies another implementation. A custom key should define only the fields that make its identity meaningful.
+
+`IEquatable<T>` provides a strongly typed `Equals(T other)` method. Overriding `Equals(object)` keeps the general object-based equality contract aligned with the typed comparison.
+
+### `GetHashCode()` definition and rules
+
+<Def><code>GetHashCode()</code> returns an integer hash used by hash-based collections to narrow where they search for a value.</Def>
+
+Hash codes can collide: two unequal keys may return the same integer. A collection still checks equality to distinguish them.
+
+Keep these rules in mind:
+
+- If `a.Equals(b)` is true, `a.GetHashCode()` and `b.GetHashCode()` must be equal.
+- Equal hash codes do not prove equality.
+- A hash code is not a unique ID or a persistent value to save as an identifier.
+- Fields used for equality and hashing should remain stable while the value is a dictionary key.
+
+`GetHashCode()` is not a guaranteed memory address. Its numeric result is an implementation detail for in-process hash collections.
+
+### How dictionary lookup works
+
+<Def>A dictionary key identifies the entry whose associated value the program wants to retrieve.</Def>
+
+`Dictionary<TKey, TValue>` uses an equality comparer. Hashing helps narrow candidate entries; equality confirms the logical key. The diagram is a teaching model, not a promise about a particular runtime's internal bucket layout.
+
+<Visual kind="dictionary-lookup" title="A hash narrows candidates; equality confirms the key" />
+
+### Complete grid-coordinate key example
+
+<Code kind="program" title="Program.cs · value equality for dictionary coordinates">
+
+```csharp
+using System;
+using System.Collections.Generic;
+
+public readonly struct GridPosition : IEquatable<GridPosition>
+{
+    public int X { get; }
+    public int Y { get; }
+
+    public GridPosition(int x, int y)
+    {
+        X = x;
+        Y = y;
+    }
+
+    public bool Equals(GridPosition other)
+    {
+        return X == other.X && Y == other.Y;
+    }
+
+    public override bool Equals(object obj)
+    {
+        return obj is GridPosition other && Equals(other);
+    }
+
+    public override int GetHashCode()
+    {
+        unchecked
+        {
+            return (X * 397) ^ Y;
+        }
+    }
+}
+
+public static class Program
+{
+    public static void Main()
+    {
+        Dictionary<GridPosition, string> tiles =
+            new Dictionary<GridPosition, string>();
+
+        tiles[new GridPosition(2, 3)] = "Grass";
+        Console.WriteLine(tiles[new GridPosition(2, 3)]);
+    }
+}
+```
+
+</Code>
+
+`GridPosition` is immutable, so its coordinate-based equality stays stable. `IEquatable<GridPosition>` supplies a typed comparison. `Equals(object)` handles an object-typed comparison, and `GetHashCode()` uses the same `X` and `Y` fields that `Equals` compares. The sample formula combines the two integers; it is not collision-free or a universal best hash algorithm.
+
+The lookup constructs a new coordinate value. Its hash leads the dictionary to candidate entries, and equality matches both coordinates to retrieve the text.
+
+<Output>Grass</Output>
+
+Unity's `Vector2Int` and `Vector3Int` are often suitable coordinate keys already. Make a custom immutable key only when the built-in types do not express the data or equality rule you need.
+
+### Mutable key mistake
+
+If a reference-type key changes a field that contributes to equality or its hash after insertion, a lookup using its new state may search a different location than where it was inserted. Prefer immutable keys. If data must change, remove the old key and insert a new key value.
+
+<Code kind="snippet" title="Mutable key shape and an immutable-key alternative">
+
+```csharp
+using System;
+using System.Collections.Generic;
+
+var key = new MutableCell(2, 3);
+var unsafeTiles = new Dictionary<MutableCell, string>();
+unsafeTiles[key] = "Grass";
+key.X = 8; // Changes the hash after insertion.
+Console.WriteLine(unsafeTiles.TryGetValue(key, out string value));
+
+// Safer design: use immutable coordinate data such as GridPosition above.
+var safeTiles = new Dictionary<GridPosition, string>();
+safeTiles[new GridPosition(2, 3)] = "Grass";
+Console.WriteLine(safeTiles.TryGetValue(new GridPosition(2, 3), out string safeValue));
+
+// Incorrect dictionary-key design: hash/equality depend on mutable fields.
+public sealed class MutableCell : IEquatable<MutableCell>
+{
+    public int X { get; set; }
+    public int Y { get; set; }
+
+    public MutableCell(int x, int y) { X = x; Y = y; }
+    public bool Equals(MutableCell other) =>
+        other != null && X == other.X && Y == other.Y;
+    public override bool Equals(object obj) =>
+        obj is MutableCell other && Equals(other);
+    public override int GetHashCode()
+    {
+        unchecked { return (X * 397) ^ Y; }
+    }
+}
+```
+
+</Code>
+
+The mutable-key lookup can fail because the dictionary stored the entry using the earlier hash. The immutable-key lookup remains stable. The output for the two `TryGetValue` calls is `False`, then `True` for this example and hash formula.
+
+<Visual kind="mutable-key" title="Mutating equality-relevant key data can disrupt later lookup" />
+
+<Mistake>Never use `GetHashCode()` as a saved tile ID, network identifier, or proof that two objects are equal. It is only one part of an equality contract for hash collections.</Mistake>
+
+</Subtopic>
+</Part>
+
+## Review Questions
+
+Use these after all three sections. They give feedback and do not change objective completion records.
+
+<Quiz>
+  <Question n={1} q="When is a tuple usually a good fit?" options={["A stable, serialized game save model used throughout a project", "A small temporary result containing a few related values", "A replacement for every class", "A way to add methods to a Unity type"]} answer={1}>Tuples are lightweight and useful for temporary groups or method results. Give reusable domain data a named class or struct.</Question>
+  <Question n={2} q="What does a discard do in `var (_, health) = stats;`?" options={["Deletes the first tuple value", "Ignores the first value because the caller does not need it", "Moves the second value into the first slot", "Converts the tuple to a string"]} answer={1}>The underscore is a discard target; the corresponding element is intentionally unused.</Question>
+  <Question n={3} q="An extension method declared with `this Transform target` is actually what?" options={["An instance field added to Transform", "A static method called with the receiver as its first argument", "An override of Transform", "A Unity event"]} answer={1}>Extension syntax is compiler-supported instance-style syntax for a static method.</Question>
+  <Question n={4} q="What must be true when two custom keys compare equal?" options={["Their hash codes must be equal", "Their hash codes must be unique", "They must be the same reference", "Their fields must be mutable"]} answer={0}>Equal objects must have equal hash codes. Equal hash codes alone do not prove that the objects are equal.</Question>
+  <Question n={5} q="Why is an immutable grid-coordinate struct useful as a dictionary key?" options={["It makes every hash unique", "Its equality-relevant values remain stable after insertion", "It removes the need for Equals", "It stores a permanent memory address"]} answer={1}>A key that cannot change its equality-relevant state remains findable under the same equality and hash rules.</Question>
+</Quiz>
+
+## References
+
+- [Microsoft: Tuple types and deconstruction](https://learn.microsoft.com/dotnet/csharp/language-reference/builtin-types/value-tuples)
+- [Microsoft: Extension methods](https://learn.microsoft.com/dotnet/csharp/programming-guide/classes-and-structs/extension-methods)
+- [Microsoft: Object.GetHashCode guidance](https://learn.microsoft.com/dotnet/api/system.object.gethashcode)

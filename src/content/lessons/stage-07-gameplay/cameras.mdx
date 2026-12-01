@@ -1,0 +1,209 @@
+---
+topic: stage-07-gameplay/cameras
+minutes: 34
+description: Follow a player with a small script, then compose shots with Cinemachine 3.
+level: intermediate
+---
+
+import Part from '../../../components/Part.astro';
+import Subtopic from '../../../components/Subtopic.astro';
+import Def from '../../../components/lesson/Def.astro';
+import Points from '../../../components/lesson/Points.astro';
+import Mistake from '../../../components/Mistake.astro';
+import Exercise from '../../../components/Exercise.astro';
+import Quiz from '../../../components/Quiz.astro';
+import Question from '../../../components/Question.astro';
+import Code from '../../../components/lesson/Code.astro';
+import Chapter11Visual from '../../../components/lesson/Chapter11Visual.astro';
+
+<Part topic="stage-07-gameplay/cameras" n={1}>
+<Subtopic id="stage-07-gameplay/cameras/scripted-follow" flat>
+
+<Def>A follow camera updates its position from a target's position. Smoothing eases the camera's response so target movement feels less abrupt.</Def>
+
+### Follow after the target moves
+
+~~~text
+Player moves → LateUpdate → camera eases toward player + offset
+~~~
+
+**Filename:** <code>SimpleFollowCamera.cs</code>. Attach to the Main Camera. Drag the Player Transform into <code>Target</code>, choose an offset, and test in Play Mode. Keep camera work in <code>LateUpdate</code> so it follows after ordinary <code>Update</code> movement.
+
+<Code kind="unity" title="SimpleFollowCamera.cs">
+
+~~~csharp
+using UnityEngine;
+
+public class SimpleFollowCamera : MonoBehaviour
+{
+    [SerializeField] private Transform target;
+    [SerializeField] private Vector3 offset = new Vector3(0f, 4f, -7f);
+    [SerializeField, Min(0.01f)] private float smoothTime = 0.2f;
+    private Vector3 velocity;
+
+    private void LateUpdate()
+    {
+        if (target == null) return;
+        Vector3 destination = target.position + offset;
+        transform.position = Vector3.SmoothDamp(
+            transform.position, destination, ref velocity, smoothTime);
+        transform.LookAt(target);
+    }
+}
+~~~
+
+</Code>
+
+This simple offset stays in world space; it does not rotate around behind the player's facing direction. <code>SmoothDamp</code> uses and updates a velocity value to ease toward the destination. Tune <code>smoothTime</code> in the Inspector rather than multiplying it by delta time. See the [Unity 6.3 Vector3.SmoothDamp API](https://docs.unity3d.com/6000.3/Documentation/ScriptReference/Vector3.SmoothDamp.html).
+
+<Points>
+
+- Assign the intended target; otherwise the script safely does nothing.
+- Place the camera at a useful offset before Play Mode.
+- A camera follow script does not handle walls, framing rules, or camera swaps.
+- Use a camera rig or Cinemachine when the behavior needs more controls.
+
+</Points>
+
+<Mistake n={1} title="Putting follow logic in Update">
+  <div slot="wrong">Update the camera before a character moves later in the same frame, causing visible lag or jitter.</div>
+  <div slot="right">For a basic follow script, update after movement in LateUpdate. If using physics-driven targets, tune update modes consistently.</div>
+</Mistake>
+
+<Exercise n={1} tier="warmup" title="Tune a follow camera">
+  Assign a moving target, test two offsets, and compare a small and larger Smooth Time value.
+  <div slot="hints">Large Smooth Time gives a slower response; it does not change the target's speed.</div>
+  <div slot="solution">The camera eases to the same target offset. Higher smoothing time makes the follow feel more delayed.</div>
+</Exercise>
+
+<Quiz>
+  <Question n={1} q="Why does a basic camera follow script commonly use LateUpdate?" options={['It runs after ordinary Update movement','It runs only when the camera is visible','It runs exactly once for every physics step']} answer={0}>LateUpdate is useful when the camera should respond after targets move in Update.</Question>
+</Quiz>
+
+</Subtopic>
+</Part>
+
+<Part topic="stage-07-gameplay/cameras" n={2}>
+<Subtopic id="stage-07-gameplay/cameras/cinemachine-3" flat>
+
+<Def>Cinemachine is a Unity package for composing and switching camera behavior. Cinemachine Cameras control the scene's Unity Camera; they do not render a separate image.</Def>
+
+### Cinemachine 3 setup
+
+~~~text
+Player Transform ──Tracking Target──▶ Cinemachine Camera
+                                           │
+Main Camera + Cinemachine Brain ◀─────────┘
+~~~
+
+1. Install Cinemachine from Package Manager.
+2. Use **GameObject → Cinemachine → Targeted Cameras → Follow Camera**.
+3. Assign the character as the Cinemachine Camera's **Tracking Target**.
+4. Confirm the Main Camera has **Cinemachine Brain**.
+5. Adjust follow offset, damping, and composition on the Cinemachine Camera.
+
+The Follow behavior controls position; a Rotation Composer or another Aim behavior controls orientation. The one-click Follow Camera setup creates both. Official setup: [Follow and frame a character](https://docs.unity.cn/Packages/com.unity.cinemachine@3.1/manual/setup-follow-camera.html).
+
+<Mistake n={2} title="Confusing a Cinemachine Camera with the rendering camera">
+  <div slot="wrong">Delete the scene's Unity Camera after adding a Cinemachine Camera.</div>
+  <div slot="right">Keep a Unity Camera with a Cinemachine Brain. The Cinemachine Camera supplies a camera state for the Brain to apply.</div>
+</Mistake>
+
+</Subtopic>
+<Subtopic id="stage-07-gameplay/cameras/follow-look-at" flat>
+
+### Follow and Look At are different jobs
+
+**Tracking Target** is the object that camera behaviors follow and frame. The Follow component positions the Cinemachine Camera relative to that target; the Aim component controls where it looks. In a simple character setup, one target can serve both purposes. A separate Look At target is useful when framing a different subject.
+
+The Cinemachine 3 namespace is <code>Unity.Cinemachine</code>. Unity 2022.3 projects may still use Cinemachine 2 names such as <code>CinemachineVirtualCamera</code> and the <code>Cinemachine</code> namespace; do not copy those names into a Cinemachine 3 script without adapting it. See the official [Cinemachine 3 package reference](https://docs.unity.cn/Packages/com.unity.cinemachine@3.1/manual/Reference.html).
+
+</Subtopic>
+<Subtopic id="stage-07-gameplay/cameras/blending" flat>
+
+### Camera priority and blending
+
+The Brain on the Unity Camera monitors eligible Cinemachine Cameras and selects a live shot. A priority change can make another camera take over. The Brain can cut immediately or blend camera position, rotation, and other settings over time; a blend is not a screen fade.
+
+<Chapter11Visual kind="camera-blend" title="Switch the higher-priority camera in a simplified model" />
+
+Try **GameObject → Cinemachine → Targeted Cameras → Follow Camera** twice, then move one camera to a different framing. Select the Unity Camera and set a default blend on Cinemachine Brain. In Play Mode, change active status or priority to observe the transition. Official references: [Cinemachine Brain](https://docs.unity.cn/Packages/com.unity.cinemachine@3.1/manual/CinemachineBrain.html) and [Cinemachine blending](https://docs.unity.cn/Packages/com.unity.cinemachine@3.1/manual/CinemachineBlending.html).
+
+<Points>
+
+- Higher eligible priority influences which camera becomes live; priority is not the same as depth or rendering order.
+- The Brain's Default Blend applies when a more specific custom blend does not match.
+- Use an instant cut or a short blend when the gameplay needs immediate framing.
+- The demo illustrates selection only; it does not render or calculate a real Cinemachine blend.
+
+</Points>
+
+<Exercise n={2} tier="warmup" title="Create a second shot">
+  Create two Cinemachine Cameras with distinct framing, set different priorities, and use the Brain's Default Blend. Test a camera change in Play Mode.
+  <div slot="hints">Keep the Unity Camera and its Brain enabled.</div>
+  <div slot="solution">The higher eligible camera becomes live and the Brain applies the configured transition. A zero-duration Cut changes immediately.</div>
+</Exercise>
+
+<Quiz>
+  <Question n={1} q="What does Cinemachine Brain do?" options={['Chooses a live Cinemachine Camera and applies its state to the Unity Camera','Creates a new rendered camera image','Automatically adds a follow target']} answer={0}>The Brain connects the Cinemachine camera state to the scene's Unity Camera and manages transitions.</Question>
+  <Question n={2} q="What does a camera blend interpolate?" options={['Camera state such as position and rotation','The UI Canvas alpha only','Player Animator parameters']} answer={0}>A Cinemachine blend moves camera state between shots; it is not a dissolve.</Question>
+</Quiz>
+
+</Subtopic>
+</Part>
+
+<Part topic="stage-07-gameplay/cameras" n={3}>
+<Subtopic id="stage-07-gameplay/cameras/impulse" flat>
+
+<Def>An Impulse Source emits a brief camera-shake signal when an event occurs. An Impulse Listener receives the signal and applies a response.</Def>
+
+### Signal to shake
+
+~~~text
+Collision / explosion → Cinemachine Impulse Source
+                                  ↓ signal
+Main Camera Brain + Impulse Listener → camera response
+~~~
+
+In Cinemachine 3, add **Cinemachine Impulse Source** to the event object and configure its signal. Add an **Impulse Listener** extension to the camera behavior that should react. Match the channels and tune the reaction so small events do not overwhelm the view. For collision-driven effects, the package also offers a Collision Impulse Source. See [Impulse sources](https://docs.unity.cn/Packages/com.unity.cinemachine@3.1/manual/CinemachineImpulseSourceOverview.html).
+
+<Points>
+
+- Sources emit; listeners react.
+- Signals can be filtered by channel.
+- Camera shake should support feedback without making the game hard to read.
+- A browser diagram cannot reproduce Cinemachine's signal propagation or noise profile.
+
+</Points>
+
+<Mistake n={3} title="Adding only the source">
+  <div slot="wrong">Add an Impulse Source and expect the camera to shake with no listener.</div>
+  <div slot="right">Configure both a source and a compatible listener, then verify channel and distance settings.</div>
+</Mistake>
+
+</Subtopic>
+<Subtopic id="stage-07-gameplay/cameras/confiner" flat>
+
+<Def>A Confiner keeps a Cinemachine Camera inside a defined boundary. Choose a 2D shape for a 2D level or a 3D collider volume for a 3D space.</Def>
+
+### Keep the view inside the level
+
+<Chapter11Visual kind="camera-bound" title="Move a target and observe a simplified camera boundary" />
+
+Use **Cinemachine Confiner 2D** with an appropriate Collider2D shape, or **Cinemachine Confiner 3D** with a Collider bounding volume. Confiner 2D considers the camera's view size and aspect ratio when keeping screen edges inside a shape; it is more than clamping the camera's center point. Some boundary or lens changes require invalidating its cached geometry, so follow the package manual for the exact change. See [Confiner 2D](https://docs.unity.cn/Packages/com.unity.cinemachine@3.1/manual/CinemachineConfiner2D.html) and [Confiner 3D API](https://docs.unity.cn/Packages/com.unity.cinemachine@3.1/api/Unity.Cinemachine.CinemachineConfiner3D.html).
+
+The demo shows only the idea of a bounded view; Unity's Confiner handles camera geometry, lens, and collider shape.
+
+<Exercise n={3} tier="warmup" title="Confine a 2D camera">
+  Create a polygon or composite Collider2D around a small test room, add Cinemachine Confiner 2D to the camera behavior, assign the boundary, and move the target near each edge.
+  <div slot="hints">Test with the intended camera projection and aspect ratio. Inspect the Confiner manual when the shape changes.</div>
+  <div slot="solution">The camera is constrained so its view remains within the configured shape as far as the boundary allows. Small regions may not fit the entire view.</div>
+</Exercise>
+
+<Quiz>
+  <Question n={1} q="What pair is needed for a Cinemachine Impulse response?" options={['Impulse Source and a compatible Listener','Two Unity Cameras only','A Confiner and a Collider only']} answer={0}>A source emits the signal and a listener applies a response.</Question>
+  <Question n={2} q="Why can Confiner 2D need more than clamping the camera position?" options={['It considers the camera view size and aspect ratio against the boundary','It changes a character Transform','It adds a screen fade']} answer={0}>The visible camera window must fit inside the boundary, not just its center point.</Question>
+</Quiz>
+
+</Subtopic>
+</Part>

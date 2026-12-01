@@ -1,0 +1,272 @@
+---
+topic: stage-01-csharp/debugging-csharp
+minutes: 50
+description: Read failures and use breakpoints, variable inspection, call stacks and focused logs to find bugs.
+level: beginner
+---
+import Subtopic from '../../../components/Subtopic.astro';
+import Code from '../../../components/lesson/Code.astro';
+import Output from '../../../components/lesson/Output.astro';
+import Def from '../../../components/lesson/Def.astro';
+import Exercise from '../../../components/Exercise.astro';
+import Mistake from '../../../components/Mistake.astro';
+import Quiz from '../../../components/Quiz.astro';
+import Question from '../../../components/Question.astro';
+import Visual from '../../../components/lesson/CollectionsDebugVisual.astro';
+
+<Subtopic id="stage-01-csharp/debugging-csharp/reading-errors" flat level={2} endCompletion={false}>
+
+<Def>**Debugging** is the process of finding why a program behaves incorrectly, then making and checking a focused fix. A message or stack trace is evidence that helps narrow the cause.</Def>
+
+<Visual kind="errors" title="Three different kinds of problems" />
+
+| Kind | When it appears | First clue |
+|---|---|---|
+| Compiler error | Before a program can build. | Error code, file and line, such as a missing semicolon or unknown name. |
+| Runtime exception | While a built program runs. | Exception type and stack trace showing active calls and source locations when symbols are available. |
+| Logic error | Program runs but behavior or result is wrong. | Compare actual values and execution path with what you expected. |
+
+### Read an error in a useful order
+
+1. Read the exception or compiler error **type/code** first.
+2. Find the **file and line**; check nearby expressions and inputs.
+3. Read the **stack trace** from the top: identify the failing operation and the calls that led there.
+4. Make one small fix, rebuild/run, and verify the behavior again.
+
+Compiler messages vary by compiler version and context. The examples below describe the issue rather than presenting invented build output.
+
+<Code kind="snippet" title="Compile-time example · misspelled variable">
+
+```csharp
+int score = 100;
+Console.WriteLine(scroe); // compiler cannot find this name
+```
+
+</Code>
+
+The cause is a spelling mismatch. Correct it to `score`. Another common compile-time problem is assigning text to an integer without parsing it. For input, use `int.TryParse` so invalid text can be handled:
+
+Other compile-time causes include a syntax error such as `int health = 100` without its semicolon, or a type mismatch such as `int level = "3";`. Compiler wording and line/column details depend on the compiler; the important clue is the invalid syntax, unknown identifier, or incompatible type.
+
+<Code kind="program" title="Program.cs · check text before using it">
+
+```csharp
+string text = "7";
+if (int.TryParse(text, out int level))
+    Console.WriteLine($"Level: {level}");
+else
+    Console.WriteLine("Enter a whole number");
+```
+
+</Code>
+
+<Output text="Level: 7" />
+
+Common exceptions include `NullReferenceException` (using a null reference), `IndexOutOfRangeException` (an invalid array index), and `ArgumentOutOfRangeException` (a method received an index or value outside its allowed range). Check the value and the contract at the point it failed; do not hide an exception without addressing its cause.
+
+<Code kind="program" title="Program.cs · validate before indexing">
+
+```csharp
+int[] scores = { 12, 8 };
+int index = 3;
+
+if (index >= 0 && index < scores.Length)
+    Console.WriteLine(scores[index]);
+else
+    Console.WriteLine("No score at that index");
+```
+
+</Code>
+
+<Output text="No score at that index" />
+
+### Common runtime exceptions: cause and correction
+
+| Exception | Incorrect operation | Safer check |
+|---|---|---|
+| `NullReferenceException` | Read a member from a variable whose value is `null`, such as `nickname.Length`. | Check for null before using the member. |
+| `IndexOutOfRangeException` | Read `scores[index]` when `index < 0` or `index >= scores.Length`. | Check the array bounds before indexing, as in the example above. |
+| `ArgumentOutOfRangeException` | Pass an invalid index to a list or a method with a range requirement, such as `inventory[-1]`. | Validate against the collection's current `Count` or the method's documented range. |
+
+Example null check:
+
+<Code kind="program" title="Program.cs · check a reference before reading it">
+
+```csharp
+string? nickname = null;
+if (nickname is null)
+    Console.WriteLine("No nickname set");
+else
+    Console.WriteLine(nickname.Length);
+
+var inventory = new System.Collections.Generic.List<string> { "Key" };
+int itemIndex = -1;
+if (itemIndex >= 0 && itemIndex < inventory.Count)
+    Console.WriteLine(inventory[itemIndex]);
+else
+    Console.WriteLine("Invalid inventory index");
+```
+
+</Code>
+
+<Output text={`No nickname set\nInvalid inventory index`} />
+
+The error messages shown in this lesson are described by their cause, not copied from a particular run. Actual exception details can include runtime-specific text, file paths, line numbers, and stack frames. Microsoft documents `NullReferenceException` for null member access, `IndexOutOfRangeException` for invalid array indexes, and `ArgumentOutOfRangeException` for invalid method arguments.
+
+<Exercise n={1} tier="warmup" title="Classify a bug">For each case, identify compiler error, runtime exception, or logic error: a missing `;`, indexing past an array's last element, and using `>` where the game rule requires `>=`.</Exercise>
+<Mistake n={1} title="Fixing only the highlighted line"><div slot="wrong">Change the line named in a message without checking the input or earlier call that produced the bad value.</div><div slot="right">Treat the location as a starting clue. Follow relevant values and the stack trace to find the cause, then reproduce and retest.</div></Mistake>
+
+</Subtopic>
+
+<Subtopic id="stage-01-csharp/debugging-csharp/breakpoints" flat level={2} endCompletion={false}>
+
+<Def>A **breakpoint** pauses a running program before the marked statement executes. While paused, you can inspect values and move through the code one debugger step at a time.</Def>
+
+<Visual kind="stepping" title="Pause, inspect, and move through the call" />
+
+In Visual Studio for Windows, click the editor margin beside a line or press **F9** to toggle a breakpoint. Start debugging with **F5**. When paused, **F5** continues, **F10** steps over a call, **F11** steps into a called method, **Shift+F11** steps out of the current method, and **Shift+F5** stops debugging. Other IDEs may use different shortcuts and menu names.
+
+<figure class="debug-screenshot">
+  <img src="https://learn.microsoft.com/en-us/visualstudio/get-started/csharp/media/vs-2022/get-started-set-breakpoint.png?view=visualstudio" alt="Official Visual Studio 2022 screenshot showing a breakpoint set in C# code" loading="lazy" />
+  <figcaption>Visual Studio 2022 breakpoint screenshot from <a href="https://learn.microsoft.com/en-us/visualstudio/get-started/csharp/tutorial-debugger?view=visualstudio">Microsoft Learn</a>. A breakpoint pauses before its line runs.</figcaption>
+</figure>
+
+<Code kind="program" title="Program.cs · follow one call into another">
+
+```csharp
+static int AddBonus(int score)
+{
+    int bonus = 5; // place a breakpoint here
+    return score + bonus;
+}
+
+static void ShowScore(int baseScore)
+{
+    int finalScore = AddBonus(baseScore); // Step Into to enter AddBonus
+    Console.WriteLine($"Score: {finalScore}");
+}
+
+ShowScore(10);
+```
+
+</Code>
+
+<Output text="Score: 15" />
+
+At the marked line, `bonus` has not been assigned yet if execution stopped before that statement. **Step Over** runs a method call as one step. **Step Into** enters the called method when source and debugging symbols are available. **Step Out** runs until the current method returns. Continue runs until another breakpoint or the program ends.
+
+<Exercise n={2} tier="warmup" title="Trace the bonus">Run the example under a debugger. Pause on the `return`, inspect `score` and `bonus`, step out to `ShowScore`, then continue to the output.</Exercise>
+<Mistake n={2} title="Expecting Step Into to enter framework internals"><div slot="wrong">Assume every method call can be stepped into, including optimized framework code without loaded symbols.</div><div slot="right">Step behavior depends on source and symbols. If the call is framework or external code, Step Into may step over it or show a source/symbol prompt.</div></Mistake>
+
+</Subtopic>
+
+<Subtopic id="stage-01-csharp/debugging-csharp/watch-stack" flat level={2} endCompletion={false}>
+
+<Def>**Locals** lists variables in the current method. **Watch** evaluates expressions you choose. The **Call Stack** lists the active chain of method calls.</Def>
+
+<Visual kind="stack" title="The paused method and its callers" />
+
+<figure class="debug-screenshot">
+  <img src="https://learn.microsoft.com/en-us/visualstudio/debugger/media/visualstudio/debug-tour-watch-window.png?view=visualstudio" alt="Official Visual Studio screenshot showing the Watch window with a watched variable or expression" loading="lazy" />
+  <figcaption>Watch window screenshot from <a href="https://learn.microsoft.com/en-us/visualstudio/debugger/autos-and-locals-windows?view=visualstudio">Microsoft Learn</a>. Watch keeps the expression you selected visible while stepping.</figcaption>
+</figure>
+
+<figure class="debug-screenshot">
+  <img src="https://learn.microsoft.com/en-us/visualstudio/ide/media/vs_ide_gs_debug_autos_and_call_stack.png?view=visualstudio" alt="Official Visual Studio debugger screenshot showing variable inspection and the Call Stack" loading="lazy" />
+  <figcaption>Autos/Locals and Call Stack example from <a href="https://learn.microsoft.com/en-us/visualstudio/ide/find-and-fix-code-errors?view=visualstudio">Microsoft Learn</a>. This is a separate documented screenshot; pane arrangement can vary by IDE layout.</figcaption>
+</figure>
+
+<Code kind="program" title="Program.cs · inspect values across calls">
+
+```csharp
+static int ApplyBonus(int score, int bonus)
+{
+    int total = score + bonus; // inspect score, bonus, total
+    return total;
+}
+
+static int FinishRound(int score)
+{
+    int bonus = 5;
+    return ApplyBonus(score, bonus);
+}
+
+static void Main()
+{
+    int startingScore = 10;
+    int result = FinishRound(startingScore);
+    Console.WriteLine(result);
+}
+
+Main();
+```
+
+</Code>
+
+<Output text="15" />
+
+Pause inside `ApplyBonus`. Locals shows its current parameters and local variables. Add `score + bonus` to Watch to monitor that expression. The Call Stack shows `ApplyBonus` called by `FinishRound`, which was called by `Main`. Select another stack frame to inspect that caller's context; the current execution point remains paused where it was.
+
+If an exception is involved, the stack trace can show the chain that led to it. Missing symbols or optimized/external code can make some frames unavailable or less detailed.
+
+<Exercise n={3} tier="warmup" title="Follow the caller chain">Pause inside `ApplyBonus`. Identify the current method, the method that called it, and the value of `total` before the return.</Exercise>
+<Mistake n={3} title="Reading another frame as the current line"><div slot="wrong">Selecting a caller frame in Call Stack means execution has moved to that method.</div><div slot="right">Selecting a frame changes the inspection context. The paused execution location stays at the active instruction until you step or continue.</div></Mistake>
+
+</Subtopic>
+
+<Subtopic id="stage-01-csharp/debugging-csharp/logging" flat level={2} endCompletion={false}>
+
+<Def>**Logging** writes selected messages and values while a program runs. Focused logs help reveal where expected behavior diverges from actual behavior.</Def>
+
+<Visual kind="logging" title="A focused log-based debugging cycle" />
+
+In a plain C# console application, use `Console.WriteLine()` for a checkpoint or value. Include useful context—such as the method, item ID, and current value—then remove or reduce temporary noise after the bug is fixed.
+
+<Code kind="program" title="Program.cs · narrow down a score issue">
+
+```csharp
+static int ApplyMultiplier(int score, int multiplier)
+{
+    Console.WriteLine($"ApplyMultiplier input: score={score}, multiplier={multiplier}");
+    int result = score * multiplier;
+    Console.WriteLine($"ApplyMultiplier result: {result}");
+    return result;
+}
+
+int finalScore = ApplyMultiplier(12, 0);
+Console.WriteLine($"Final score: {finalScore}");
+```
+
+</Code>
+
+<Output text={`ApplyMultiplier input: score=12, multiplier=0\nApplyMultiplier result: 0\nFinal score: 0`} />
+
+The log makes the unexpected multiplier visible. Trace its source, fix that source, then rerun without relying on the log as the permanent fix. A useful loop is: identify unexpected behavior → log a few relevant values → compare them with expected values → narrow down the faulty step → fix → retest.
+
+In Unity scripts, the related API is `Debug.Log()`, `Debug.LogWarning()`, and `Debug.LogError()`. These write to Unity's Console and are useful connections, but this lesson's examples focus on plain C#.
+
+<Code kind="unity" title="Unity connection · choose a log level">
+
+```csharp
+Debug.Log($"Collected item: {itemId}");
+Debug.LogWarning("Inventory is nearly full");
+Debug.LogError("Required level data is missing");
+```
+
+</Code>
+
+<Exercise n={4} tier="warmup" title="Add one useful checkpoint">Choose a short method that returns the wrong value. Add one log for its input and one for its result, run it, and identify the first value that differs from your expectation.</Exercise>
+<Mistake n={4} title="Logging every frame without a question"><div slot="wrong">Print the same values on every update, creating a noisy log that hides the useful event.</div><div slot="right">Log a specific checkpoint or condition. Use a breakpoint when you need to inspect a paused state and remove temporary diagnostic messages when finished.</div></Mistake>
+
+</Subtopic>
+
+## Review Questions
+
+<Quiz>
+  <Question n={1} q="Which message is evidence of a runtime failure?" options={["Compiler error", "NullReferenceException", "A wrong but printed score"]} answer={1}>An exception is raised while the program runs. A wrong printed score without an exception is a logic error.</Question>
+  <Question n={2} q="When does a breakpoint pause?" options={["After the marked statement completes", "Before the marked statement executes", "Only when the program exits"]} answer={1}>Execution pauses before the instruction on the breakpoint line runs.</Question>
+  <Question n={3} q="Which debugger window shows the active method-call chain?" options={["Call Stack", "Output", "Error List"]} answer={0}>The Call Stack lists the active callers and current method.</Question>
+  <Question n={4} q="What makes a useful diagnostic log?" options={["A focused message with relevant values", "Every possible variable every frame", "A message with no context"]} answer={0}>Focused messages with context help compare actual values to expected behavior.</Question>
+</Quiz>
+
+<p class="official-reference"><strong>References:</strong> <a href="https://learn.microsoft.com/en-us/dotnet/standard/exceptions/index">Microsoft Learn · Common .NET exceptions</a> · <a href="https://learn.microsoft.com/en-us/visualstudio/ide/find-and-fix-code-errors?view=visualstudio">Fix code errors and debug</a> · <a href="https://learn.microsoft.com/en-us/visualstudio/debugger/get-started-with-breakpoints?view=visualstudio">Breakpoints</a> · <a href="https://learn.microsoft.com/en-us/visualstudio/debugger/navigating-through-code-with-the-debugger">Navigate code with the debugger</a> · <a href="https://learn.microsoft.com/en-us/visualstudio/debugger/how-to-use-the-call-stack-window">Call Stack window</a></p>

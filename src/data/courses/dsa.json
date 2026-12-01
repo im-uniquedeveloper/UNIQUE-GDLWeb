@@ -111,6 +111,335 @@
           ]
         }
       ]
+    },
+    "stage-02-dsa-core/lists": {
+      "parts": [
+        {
+          "title": "Cost of a List",
+          "intro": "How a list grows, and which operations are cheap.",
+          "subtopics": [
+            "list-cost"
+          ]
+        },
+        {
+          "title": "Removing While Looping",
+          "intro": "Why a foreach throws, and the two safe patterns.",
+          "subtopics": [
+            "remove-iterating"
+          ]
+        },
+        {
+          "title": "Swap-and-Pop",
+          "intro": "Constant-time removal when the order does not matter.",
+          "subtopics": [
+            "swap-pop"
+          ]
+        }
+      ]
+    },
+    "stage-02-dsa-core/hashing": {
+      "parts": [
+        {
+          "title": "How Hashing Works",
+          "intro": "From a key to a slot, and why lookups are O(1).",
+          "subtopics": [
+            "hashing-concept"
+          ]
+        },
+        {
+          "title": "Dictionary",
+          "intro": "Look values up by key, and count things.",
+          "subtopics": [
+            "dictionary"
+          ]
+        },
+        {
+          "title": "TryGetValue",
+          "intro": "One lookup instead of two, with no exception.",
+          "subtopics": [
+            "try-get-value"
+          ]
+        },
+        {
+          "title": "HashSet",
+          "intro": "Unique values and fast membership tests.",
+          "subtopics": [
+            "hashset"
+          ]
+        }
+      ]
+    },
+    "stage-02-dsa-core/stacks-queues": {
+      "parts": [
+        {
+          "title": "Stacks",
+          "intro": "Last in, first out: undo, history and backtracking.",
+          "subtopics": [
+            "stack"
+          ]
+        },
+        {
+          "title": "Queues",
+          "intro": "First in, first out: turn order, waves and command buffers.",
+          "subtopics": [
+            "queue"
+          ]
+        }
+      ]
+    },
+    "stage-02-dsa-core/searching": {
+      "parts": [
+        {
+          "title": "Linear Search",
+          "intro": "Check items one by one, on any collection.",
+          "subtopics": [
+            "linear"
+          ]
+        },
+        {
+          "title": "Binary Search",
+          "intro": "Halve a sorted range each step.",
+          "subtopics": [
+            "binary"
+          ]
+        },
+        {
+          "title": "Nearest and Farthest",
+          "intro": "One pass that remembers the best candidate.",
+          "subtopics": [
+            "nearest"
+          ]
+        }
+      ]
+    },
+    "stage-02-dsa-core/sorting": {
+      "parts": [
+        {
+          "title": "How Sorting Works",
+          "intro": "Insertion, merge and quick sort, and what each costs.",
+          "subtopics": [
+            "sort-concepts"
+          ]
+        },
+        {
+          "title": "Sorting in C#",
+          "intro": "Sort with lambdas, comparers and IComparable.",
+          "subtopics": [
+            "sort-api"
+          ]
+        },
+        {
+          "title": "Stability",
+          "intro": "When equal items keep their original order.",
+          "subtopics": [
+            "stability"
+          ]
+        },
+        {
+          "title": "Game Uses",
+          "intro": "Leaderboards, draw order and target priority.",
+          "subtopics": [
+            "sort-uses"
+          ]
+        }
+      ]
+    },
+    "stage-02-dsa-core/recursion": {
+      "parts": [
+        {
+          "title": "Base Case and Recursive Case",
+          "intro": "The two parts every recursive method needs.",
+          "subtopics": [
+            "base-case"
+          ]
+        },
+        {
+          "title": "Stack Depth",
+          "intro": "What recursion costs, and when a loop is safer.",
+          "subtopics": [
+            "stack-depth"
+          ]
+        }
+      ]
+    },
+    "stage-02-dsa-core/trees": {
+      "parts": [
+        {
+          "title": "Tree Terminology",
+          "intro": "Root, parent, child, leaf, depth and height.",
+          "subtopics": [
+            "terminology"
+          ]
+        },
+        {
+          "title": "Traversals",
+          "intro": "Pre-order, in-order, post-order and level-order.",
+          "subtopics": [
+            "traversals"
+          ]
+        },
+        {
+          "title": "Trees in Games",
+          "intro": "The Transform hierarchy, dialogue trees and skill trees.",
+          "subtopics": [
+            "tree-uses"
+          ]
+        }
+      ]
+    },
+    "stage-08-ai/graphs": {
+      "parts": [
+        {
+          "title": "Nodes and Edges",
+          "intro": "Directed, undirected and weighted graphs.",
+          "subtopics": [
+            "graph-terms"
+          ]
+        },
+        {
+          "title": "Representations",
+          "intro": "Adjacency list, matrix, and the implicit grid.",
+          "subtopics": [
+            "representations"
+          ]
+        },
+        {
+          "title": "Graphs in Games",
+          "intro": "Maps, quest dependencies and room connections.",
+          "subtopics": [
+            "graph-uses"
+          ]
+        }
+      ]
+    },
+    "stage-08-ai/traversal": {
+      "parts": [
+        {
+          "title": "Breadth-First Search",
+          "intro": "A queue, nearest first, and shortest unweighted paths.",
+          "subtopics": [
+            "bfs"
+          ]
+        },
+        {
+          "title": "Depth-First Search",
+          "intro": "A stack, one branch at a time, regions and mazes.",
+          "subtopics": [
+            "dfs"
+          ]
+        }
+      ]
+    },
+    "stage-08-ai/heaps": {
+      "parts": [
+        {
+          "title": "Binary Min-Heap",
+          "intro": "A tree in an array, with sift-up and sift-down.",
+          "subtopics": [
+            "min-heap"
+          ]
+        },
+        {
+          "title": "Write Your Own",
+          "intro": "The priority queue Unity does not provide.",
+          "subtopics": [
+            "own-heap"
+          ]
+        }
+      ]
+    },
+    "stage-08-ai/pathfinding": {
+      "parts": [
+        {
+          "title": "Dijkstra",
+          "intro": "Cheapest-first search on a weighted graph.",
+          "subtopics": [
+            "dijkstra"
+          ]
+        },
+        {
+          "title": "A* and Heuristics",
+          "intro": "Aiming the search with an admissible estimate.",
+          "subtopics": [
+            "a-star"
+          ]
+        },
+        {
+          "title": "Reconstruction and Failure",
+          "intro": "Building the path, and reporting no route.",
+          "subtopics": [
+            "reconstruction"
+          ]
+        }
+      ]
+    },
+    "stage-08-ai/sensing": {
+      "parts": [
+        {
+          "title": "Distance and Trigger Zones",
+          "intro": "The cheapest sense, and when physics should do it.",
+          "subtopics": [
+            "distance"
+          ]
+        },
+        {
+          "title": "Line of Sight",
+          "intro": "A raycast that respects walls.",
+          "subtopics": [
+            "line-of-sight"
+          ]
+        },
+        {
+          "title": "Field of View",
+          "intro": "A vision cone from the dot product.",
+          "subtopics": [
+            "fov-dot"
+          ]
+        }
+      ]
+    },
+    "stage-08-ai/enemy-fsm": {
+      "parts": [
+        {
+          "title": "The States",
+          "intro": "Idle, patrol, chase, attack, return and dead.",
+          "subtopics": [
+            "enemy-states"
+          ]
+        },
+        {
+          "title": "Waypoint Patrols",
+          "intro": "Walking a route without jitter.",
+          "subtopics": [
+            "waypoints"
+          ]
+        },
+        {
+          "title": "Targets and Cooldowns",
+          "intro": "Choosing who to attack, and how often.",
+          "subtopics": [
+            "targeting"
+          ]
+        },
+        {
+          "title": "Reusable States",
+          "intro": "State classes and per-type configuration.",
+          "subtopics": [
+            "reusable-states"
+          ]
+        }
+      ]
+    },
+    "stage-08-ai/advanced-ai": {
+      "parts": [
+        {
+          "title": "Beyond State Machines",
+          "intro": "Behaviour trees, utility AI and GOAP.",
+          "subtopics": [
+            "bt-utility"
+          ]
+        }
+      ]
     }
   }
 }

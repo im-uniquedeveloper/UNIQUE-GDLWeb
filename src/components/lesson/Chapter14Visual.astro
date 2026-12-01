@@ -1,0 +1,169 @@
+---
+interface Props {
+  kind: 'buffer' | 'feedback' | 'components' | 'dependencies' | 'patterns';
+  title: string;
+}
+const { kind, title } = Astro.props;
+---
+
+<section class="ch14" data-ch14={kind} aria-label={title}>
+  <header class="ch14-head"><div><span>Browser teaching simulation</span><h4>{title}</h4></div><button type="button" data-reset>Reset</button></header>
+  {kind === 'buffer' && <>
+    <p class="ch14-note">Start in the air. Press Jump, then Land before the short buffer expires. A buffered jump executes on landing; a disabled buffer forgets the early press.</p>
+    <div class="ch14-controls"><button type="button" data-jump>Press Jump</button><button type="button" data-land>Land</button><label><input type="checkbox" data-buffer-toggle checked /> Buffer ON</label><label>Window <input type="range" min="0.1" max="0.8" step="0.1" value="0.4" data-buffer-window /> <output data-window-out>0.4 s</output></label></div>
+    <div class="buffer-stage" data-buffer-stage><span class="buffer-platform"></span><span class="buffer-player" data-buffer-player aria-hidden="true">●</span></div>
+    <dl class="ch14-stats"><div><dt>State</dt><dd data-ground-state>Airborne</dd></div><div><dt>Buffered input</dt><dd data-buffer-time>None</dd></div></dl>
+    <p class="ch14-status" aria-live="polite" data-buffer-status>Press Jump before Land to try the forgiving input window.</p>
+  </>}
+  {kind === 'feedback' && <>
+    <p class="ch14-note">Trigger a gentle visual impact. The stage only illustrates timing; it does not change the browser or Unity time scale.</p>
+    <div class="ch14-controls"><label><input type="checkbox" data-hitstop checked /> Hit-stop cue</label><label><input type="checkbox" data-shake checked /> Shake cue</label><label><input type="checkbox" data-flash checked /> Flash cue</label><label><input type="checkbox" data-reduce /> Reduce motion</label><label>Duration <input type="range" min="0.04" max="0.25" step="0.01" value="0.1" data-feedback-time /><output data-feedback-time-out>0.10 s</output></label><label>Shake <input type="range" min="1" max="5" step="1" value="2" data-shake-amount /><output data-shake-out>2</output></label><button type="button" data-impact>Play impact</button></div>
+    <div class="impact-stage" data-impact-stage><span data-impact-target>Enemy</span><b data-impact-flash>Impact</b></div>
+    <p class="ch14-status" aria-live="polite" data-feedback-status>Feedback is restrained by default. Reduce Motion suppresses the simulated shake and flash.</p>
+  </>}
+  {kind === 'components' && <>
+    <p class="ch14-note">Select a focused part of the player feature. Each component owns one related responsibility and communicates only where needed.</p>
+    <div class="component-map"><div class="component-list" role="group" aria-label="Select player component">{['PlayerMovement','PlayerHealth','PlayerCombat','PlayerAnimation','UIHealthDisplay'].map((name, i) => <button type="button" data-component={name} aria-pressed={i === 0}>{name}</button>)}</div><div class="component-detail" aria-live="polite"><strong data-component-name>PlayerMovement</strong><p data-component-job>Reads movement input and moves the player.</p><small data-component-change>Changing movement speed should not require editing health UI.</small></div></div>
+    <div class="arch-flow" aria-label="Conceptual data, gameplay logic and presentation relationship"><span>Health data</span><b>↔</b><span>Health component</span><b>→</b><span>Health bar UI</span></div>
+    <p class="ch14-status">Conceptual separation, not a required one-way runtime pipeline. The UI can observe a health event or read a reference.</p>
+  </>}
+  {kind === 'dependencies' && <>
+    <p class="ch14-note">Change the communication style. Arrows show who knows about whom in this simplified example.</p>
+    <div class="ch14-controls" role="group" aria-label="Communication approach"><button type="button" data-dependency="direct" aria-pressed="true">Direct reference</button><button type="button" data-dependency="interface" aria-pressed="false">Interface</button><button type="button" data-dependency="event" aria-pressed="false">Event</button></div>
+    <div class="dependency-diagram" aria-live="polite"><span data-dep-a>Weapon</span><b data-dep-arrow>→</b><span data-dep-b>EnemyHealth</span><p data-dep-note>A direct reference is clear when one known object needs another.</p></div>
+    <p class="ch14-status">Interfaces and events change the dependency shape; they do not remove every dependency or make one option best for every project.</p>
+  </>}
+  {kind === 'patterns' && <>
+    <p class="ch14-note">Choose a pattern to see its familiar Unity use. Assembly Definitions are an optional compile-time organization feature, not a gameplay pattern.</p>
+    <div class="ch14-controls" role="group" aria-label="Select a design pattern"><button type="button" data-pattern="Observer" aria-pressed="true">Observer</button><button type="button" data-pattern="State" aria-pressed="false">State</button><button type="button" data-pattern="Pool" aria-pressed="false">Pool</button><button type="button" data-pattern="Singleton" aria-pressed="false">Singleton</button><button type="button" data-pattern="Command" aria-pressed="false">Command</button><button type="button" data-pattern="Factory" aria-pressed="false">Factory</button></div>
+    <div class="pattern-detail" aria-live="polite"><strong data-pattern-name>Observer</strong><p data-pattern-note>HealthChanged notifies a HUD when health changes. Prefer a direct reference if the relationship is simple and known.</p></div>
+    <div class="arch-flow asm-flow" aria-label="Assembly definition groups scripts into a compiled assembly"><span>Scripts in folder</span><b>→</b><span>.asmdef boundary<br /><small>references and settings</small></span><b>→</b><span>Compiled assembly</span></div>
+    <p class="ch14-status">Optional / Later: use an assembly definition when a project benefits from explicit script compilation boundaries. A small beginner project can use Unity's default assemblies.</p>
+  </>}
+</section>
+
+<script>
+  const componentJobs: Record<string, [string, string]> = {
+    PlayerMovement: ['Reads movement input and moves the player.', 'Changing movement speed should not require editing health UI.'],
+    PlayerHealth: ['Tracks health, accepts damage, and reports health changes.', 'Health rules stay out of input and presentation code.'],
+    PlayerCombat: ['Chooses and performs attacks using focused combat rules.', 'A weapon can target an interface such as IDamageable.'],
+    PlayerAnimation: ['Maps gameplay state or parameters to animation playback.', 'Animation presentation can respond without owning damage rules.'],
+    UIHealthDisplay: ['Shows health data and responds to changes.', 'The view displays state; it should not decide damage or death rules.'],
+  };
+  const depModes: Record<string, [string, string, string]> = {
+    direct: ['Weapon', 'EnemyHealth', 'A direct reference is clear when one known object needs another.'],
+    interface: ['Weapon', 'IDamageable → PlayerHealth / EnemyHealth', 'The caller depends on a contract; each health component implements it.'],
+    event: ['Health component', 'HealthChanged event → HUD', 'The publisher exposes a notification; listeners subscribe and unsubscribe safely.'],
+  };
+  const patternNotes: Record<string, string> = {
+    Observer: 'HealthChanged notifies a HUD when health changes. Prefer a direct reference if the relationship is simple and known.',
+    State: 'Idle, Move, and Jump states keep behavior tied to the current player mode. A small enum is often enough.',
+    Pool: 'Reuse frequently created projectiles when profiling shows repeated creation is a concern; remember to reset reused state.',
+    Singleton: 'A single global manager can be convenient, but it can hide dependencies and complicate scene lifetime. Do not make every system global.',
+    Command: 'Representing an action as an object can help with undo, replay, or queued input; it is optional for simple controls.',
+    Factory: 'A factory centralizes object creation when choosing or configuring different types becomes repetitive.',
+  };
+  document.querySelectorAll<HTMLElement>('[data-ch14]').forEach((root) => {
+    const one = <T extends HTMLElement = HTMLElement>(selector: string) => root.querySelector<T>(selector)!;
+    const reset = one<HTMLButtonElement>('[data-reset]');
+    let bufferTimer: number | undefined;
+    let impactTimer: number | undefined;
+    let grounded = false;
+    let buffered = false;
+    let bufferLeft = 0;
+    const updateBuffer = (message?: string) => {
+      one('[data-ground-state]').textContent = grounded ? 'Grounded' : 'Airborne';
+      one('[data-buffer-time]').textContent = buffered ? `${bufferLeft.toFixed(1)} s` : 'None';
+      one('[data-buffer-status]').textContent = message ?? 'Press Jump before Land to try the forgiving input window.';
+      one('[data-buffer-player]').classList.toggle('is-grounded', grounded);
+    };
+    if (root.dataset.ch14 === 'buffer') {
+      const toggle = one<HTMLInputElement>('[data-buffer-toggle]');
+      const windowControl = one<HTMLInputElement>('[data-buffer-window]');
+      toggle.addEventListener('change', () => {
+        if (!toggle.checked) {
+          clearInterval(bufferTimer);
+          buffered = false;
+          bufferLeft = 0;
+          updateBuffer('Buffering is off; any saved input was cleared.');
+        } else {
+          updateBuffer('Buffering is on. Press Jump before landing to try the input window.');
+        }
+      });
+      windowControl.addEventListener('input', () => { one('[data-window-out]').textContent = `${Number(windowControl.value).toFixed(1)} s`; });
+      one('[data-jump]').addEventListener('click', () => {
+        if (grounded) { grounded = false; buffered = false; clearInterval(bufferTimer); updateBuffer('Jump executed immediately because the player was grounded.'); return; }
+        if (!toggle.checked) { updateBuffer('No jump: buffering is off and the player is airborne.'); return; }
+        buffered = true; bufferLeft = Number(windowControl.value); clearInterval(bufferTimer);
+        bufferTimer = window.setInterval(() => { bufferLeft = Math.max(0, bufferLeft - 0.1); if (!bufferLeft) { buffered = false; clearInterval(bufferTimer); } updateBuffer(buffered ? 'Jump is remembered until the timer expires.' : 'Buffer expired before landing; press Jump again.'); }, 100);
+        updateBuffer('Jump remembered briefly. Land before the timer expires.');
+      });
+      one('[data-land]').addEventListener('click', () => {
+        grounded = true;
+        if (toggle.checked && buffered && bufferLeft > 0) { grounded = false; buffered = false; bufferLeft = 0; clearInterval(bufferTimer); updateBuffer('Buffered jump executed on landing; the player is airborne again.'); }
+        else updateBuffer('Player landed. No valid buffered jump was waiting.');
+      });
+    }
+    if (root.dataset.ch14 === 'feedback') {
+      const duration = one<HTMLInputElement>('[data-feedback-time]');
+      const amount = one<HTMLInputElement>('[data-shake-amount]');
+      const paint = () => { one('[data-feedback-time-out]').textContent = `${Number(duration.value).toFixed(2)} s`; one('[data-shake-out]').textContent = amount.value; };
+      duration.addEventListener('input', paint); amount.addEventListener('input', paint);
+      one('[data-impact]').addEventListener('click', () => {
+        clearTimeout(impactTimer);
+        const reduced = one<HTMLInputElement>('[data-reduce]').checked || matchMedia('(prefers-reduced-motion: reduce)').matches;
+        const stage = one('[data-impact-stage]');
+        stage.style.setProperty('--impact-duration', `${Number(duration.value)}s`);
+        stage.style.setProperty('--shake-distance', `${Number(amount.value)}px`);
+        stage.classList.remove('impact-freeze', 'impact-shake', 'impact-flash');
+        void stage.offsetWidth;
+        if (one<HTMLInputElement>('[data-hitstop]').checked) stage.classList.add('impact-freeze');
+        if (one<HTMLInputElement>('[data-shake]').checked && !reduced) stage.classList.add('impact-shake');
+        if (one<HTMLInputElement>('[data-flash]').checked && !reduced) stage.classList.add('impact-flash');
+        one('[data-feedback-status]').textContent = reduced ? 'Impact shown. Motion preference suppressed shake and flash.' : 'Impact shown with the selected short feedback cues.';
+        impactTimer = window.setTimeout(() => stage.classList.remove('impact-freeze', 'impact-shake', 'impact-flash'), Number(duration.value) * 1000 + 80);
+      });
+    }
+    if (root.dataset.ch14 === 'components') {
+      root.querySelectorAll<HTMLButtonElement>('[data-component]').forEach((button) => button.addEventListener('click', () => {
+        root.querySelectorAll('[data-component]').forEach((b) => b.setAttribute('aria-pressed', String(b === button)));
+        const [job, change] = componentJobs[button.dataset.component!] ?? componentJobs.PlayerMovement;
+        one('[data-component-name]').textContent = button.dataset.component!;
+        one('[data-component-job]').textContent = job;
+        one('[data-component-change]').textContent = change;
+      }));
+    }
+    if (root.dataset.ch14 === 'dependencies') {
+      root.querySelectorAll<HTMLButtonElement>('[data-dependency]').forEach((button) => button.addEventListener('click', () => {
+        root.querySelectorAll('[data-dependency]').forEach((b) => b.setAttribute('aria-pressed', String(b === button)));
+        const [a, b, note] = depModes[button.dataset.dependency!] ?? depModes.direct;
+        one('[data-dep-a]').textContent = a; one('[data-dep-b]').textContent = b; one('[data-dep-note]').textContent = note;
+      }));
+    }
+    if (root.dataset.ch14 === 'patterns') {
+      root.querySelectorAll<HTMLButtonElement>('[data-pattern]').forEach((button) => button.addEventListener('click', () => {
+        root.querySelectorAll('[data-pattern]').forEach((b) => b.setAttribute('aria-pressed', String(b === button)));
+        const name = button.dataset.pattern!; one('[data-pattern-name]').textContent = name; one('[data-pattern-note]').textContent = patternNotes[name] ?? '';
+      }));
+    }
+    reset.addEventListener('click', () => {
+      clearInterval(bufferTimer); clearTimeout(impactTimer);
+      if (root.dataset.ch14 === 'buffer') { grounded = false; buffered = false; bufferLeft = 0; one<HTMLInputElement>('[data-buffer-toggle]').checked = true; one<HTMLInputElement>('[data-buffer-window]').value = '0.4'; one('[data-window-out]').textContent = '0.4 s'; updateBuffer('Reset. Start airborne and press Jump before Land.'); }
+      if (root.dataset.ch14 === 'feedback') { one('[data-impact-stage]').className = 'impact-stage'; one<HTMLInputElement>('[data-hitstop]').checked = true; one<HTMLInputElement>('[data-shake]').checked = true; one<HTMLInputElement>('[data-flash]').checked = true; one<HTMLInputElement>('[data-reduce]').checked = false; one<HTMLInputElement>('[data-feedback-time]').value = '0.1'; one<HTMLInputElement>('[data-shake-amount]').value = '2'; paint(); one('[data-feedback-status]').textContent = 'Feedback is restrained by default. Reduce Motion suppresses the simulated shake and flash.'; }
+      if (root.dataset.ch14 === 'components') root.querySelector<HTMLButtonElement>('[data-component="PlayerMovement"]')?.click();
+      if (root.dataset.ch14 === 'dependencies') root.querySelector<HTMLButtonElement>('[data-dependency="direct"]')?.click();
+      if (root.dataset.ch14 === 'patterns') root.querySelector<HTMLButtonElement>('[data-pattern="Observer"]')?.click();
+    });
+  });
+</script>
+
+<style>
+  .ch14{margin:1rem 0 1.4rem;padding:1rem;border:1px solid var(--border);border-radius:14px;background:var(--surface);color:var(--text)}
+  .ch14-head{display:flex;justify-content:space-between;align-items:start;gap:.75rem;margin-bottom:.75rem}.ch14-head span{font-size:.72rem;text-transform:uppercase;letter-spacing:.06em;color:var(--accent);font-weight:700}.ch14-head h4{margin:.2rem 0;font-size:1rem}.ch14 button,.ch14 input{accent-color:var(--accent)}.ch14 button{font:600 .83rem var(--font-sans);border:1px solid var(--border);border-radius:8px;padding:.48rem .7rem;background:var(--surface-raised,var(--surface));color:var(--text);cursor:pointer}.ch14 button:hover,.ch14 button[aria-pressed="true"]{border-color:var(--accent);color:var(--accent)}.ch14 button:focus-visible,.ch14 input:focus-visible{outline:2px solid var(--accent);outline-offset:2px}
+  .ch14-note,.ch14-status{font-size:.88rem;line-height:1.5;color:var(--text-muted)}.ch14-controls{display:flex;flex-wrap:wrap;align-items:center;gap:.55rem;margin:.75rem 0}.ch14-controls label{display:inline-flex;align-items:center;gap:.35rem;font-size:.82rem}.ch14-controls output{font:600 .78rem var(--font-mono);color:var(--accent)}
+  .buffer-stage{position:relative;height:130px;overflow:hidden;border:1px solid var(--border);border-radius:10px;background:linear-gradient(180deg,transparent 70%,color-mix(in srgb,var(--accent) 10%,var(--surface)) 70%)}.buffer-platform{position:absolute;left:10%;right:10%;bottom:28px;height:5px;border-radius:5px;background:var(--accent)}.buffer-player{position:absolute;left:50%;bottom:53px;color:var(--accent);font-size:30px;transform:translateX(-50%);transition:bottom .2s ease}.buffer-player:not(.is-grounded){bottom:95px}.ch14-stats{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:.55rem;margin:.65rem 0}.ch14-stats>div,.component-detail,.dependency-diagram,.pattern-detail{padding:.7rem;border:1px solid var(--border);border-radius:9px;background:var(--surface-raised,var(--surface));min-width:0}.ch14-stats dt{font-size:.73rem;color:var(--text-muted)}.ch14-stats dd{margin:.2rem 0 0;font-weight:700}
+  .impact-stage{height:105px;display:grid;place-items:center;border:1px solid var(--border);border-radius:10px;background:var(--surface-raised,var(--surface));position:relative}.impact-stage [data-impact-target]{padding:.7rem 1rem;border-radius:10px;background:var(--surface);border:1px solid var(--border);font-weight:700}.impact-stage [data-impact-flash]{position:absolute;right:15%;color:transparent}.impact-freeze{animation:ch14-freeze var(--impact-duration,.1s) steps(1,end)}.impact-shake{animation:ch14-shake var(--impact-duration,.1s) ease-in-out}.impact-flash [data-impact-target]{background:#f4c95d;color:#17232b}@keyframes ch14-freeze{50%{filter:brightness(1.08)}}@keyframes ch14-shake{25%{transform:translateX(calc(var(--shake-distance,2px) * -1))}75%{transform:translateX(var(--shake-distance,2px))}}
+  .component-map{display:grid;grid-template-columns:minmax(145px,.8fr) minmax(0,1.2fr);gap:.7rem}.component-list{display:grid;gap:.4rem}.component-list button{text-align:left}.component-detail p,.pattern-detail p{margin:.4rem 0}.component-detail small{color:var(--text-muted)}.arch-flow{display:flex;justify-content:center;align-items:center;flex-wrap:wrap;gap:.55rem;margin:.8rem 0;padding:.7rem;border:1px solid var(--border);border-radius:9px;color:var(--text-muted);font-size:.82rem;text-align:center}.arch-flow span{padding:.45rem .55rem;border-radius:7px;background:var(--surface-raised,var(--surface));border:1px solid var(--border);color:var(--text)}.arch-flow b{color:var(--accent)}.arch-flow small{font-size:.7rem}.dependency-diagram{display:grid;grid-template-columns:minmax(0,1fr) auto minmax(0,1fr);align-items:center;gap:.6rem;text-align:center}.dependency-diagram span{overflow-wrap:anywhere;font-weight:700}.dependency-diagram b{color:var(--accent);font-size:1.2rem}.dependency-diagram p{grid-column:1/-1;margin:.2rem;color:var(--text-muted);font-size:.82rem}.asm-flow{margin-top:.65rem}
+  @media(max-width:560px){.ch14{padding:.75rem}.component-map{grid-template-columns:1fr}.component-list{grid-template-columns:repeat(2,minmax(0,1fr))}.component-list button{font-size:.75rem;padding:.4rem}.ch14-controls label{flex-wrap:wrap}.dependency-diagram{grid-template-columns:1fr}.dependency-diagram p{grid-column:auto}}
+  @media(prefers-reduced-motion:reduce){.ch14 *{scroll-behavior:auto!important;transition:none!important;animation:none!important}}
+</style>

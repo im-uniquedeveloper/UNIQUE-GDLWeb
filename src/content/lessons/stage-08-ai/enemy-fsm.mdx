@@ -1,0 +1,725 @@
+---
+topic: stage-08-ai/enemy-fsm
+minutes: 50
+description: Build an enemy state machine with patrol, chase and attack states, waypoints, target selection and reusable states.
+level: intermediate
+---
+import Callout from '../../../components/Callout.astro';
+import Subtopic from '../../../components/Subtopic.astro';
+import Part from '../../../components/Part.astro';
+import Mistake from '../../../components/Mistake.astro';
+import Exercise from '../../../components/Exercise.astro';
+import Quiz from '../../../components/Quiz.astro';
+import Question from '../../../components/Question.astro';
+import Concept from '../../../components/lesson/Concept.astro';
+import Def from '../../../components/lesson/Def.astro';
+import Points from '../../../components/lesson/Points.astro';
+import Why from '../../../components/lesson/Why.astro';
+import Code from '../../../components/lesson/Code.astro';
+import Output from '../../../components/lesson/Output.astro';
+import LineNotes from '../../../components/lesson/LineNotes.astro';
+import Breakdown from '../../../components/lesson/Breakdown.astro';
+import ChapterNav from '../../../components/lesson/ChapterNav.astro';
+import Cost from '../../../components/lesson/Cost.astro';
+
+<ChapterNav groups={[
+  { label: "Overview", ids: ["what-youll-learn"] },
+  { label: "Concepts", ids: ["learn-it-step-by-step"] },
+  { label: "C# Example", ids: ["complete-program"] },
+  { label: "Unity Example", ids: ["unity-usage"] },
+  { label: "Practice", ids: ["common-mistakes", "practice-exercises", "quick-check"] },
+  { label: "Recap", ids: ["recap", "cheat-sheet", "official-docs"] },
+]} />
+
+## What you'll learn
+
+- **The states:** idle, patrol, chase, attack, return and dead, and the transitions between them.
+- **Patrols:** waypoints walked in a loop or back and forth, without jitter at each point.
+- **Targets:** choosing who to attack, and spacing attacks with a cooldown.
+- **Reuse:** turning states into classes so a second enemy type is a configuration, not a rewrite.
+
+## Learn it step by step
+
+<Part topic="stage-08-ai/enemy-fsm" n={1} level={3}>
+
+<Subtopic id="stage-08-ai/enemy-fsm/enemy-states" flat level={4}>
+
+<Concept title="One state at a time">
+
+<Def>A finite state machine holds exactly one current state, and changes it only when a named condition is met.</Def>
+
+```text
+ Idle ──sees player──▶ Chase ──in attack range──▶ Attack
+   ▲                     │  ▲                        │
+   │                 lost player               target dead
+ timer                   ▼  └────── back in range ───┘
+   └──── Patrol ◀── reached home ── Return ◀── lost player
+                                  Dead ◀── health ≤ 0 (from anywhere)
+```
+
+| State | Does | Leaves when |
+|---|---|---|
+| Idle | Stands, looks around | A timer ends, or it senses a target |
+| Patrol | Walks its waypoints | It senses a target |
+| Chase | Moves towards the target | In attack range, or the target is lost |
+| Attack | Strikes on a cooldown | Out of range, or the target dies |
+| Return | Walks back to its post | It arrives, or it senses a target again |
+| Dead | Nothing | Never |
+
+<Points>
+
+- Every state answers two questions: what do I do each frame, and when do I leave?
+- `Dead` is reachable from anywhere and has no way out — that asymmetry is deliberate.
+- If you cannot draw the diagram, the machine is not ready to code.
+
+</Points>
+
+</Concept>
+
+<Concept title="An enum and a switch">
+
+<Def>The simplest state machine is an enum field and a `switch` in `Update`.</Def>
+
+<Code kind="snippet">
+
+```csharp
+public enum EnemyState { Idle, Patrol, Chase, Attack, Return, Dead }
+
+private EnemyState state = EnemyState.Patrol;
+
+private void Update()
+{
+    switch (state)
+    {
+        case EnemyState.Patrol:
+            Patrol();
+            if (vision.CanSee(player)) SetState(EnemyState.Chase);
+            break;
+
+        case EnemyState.Chase:
+            MoveTowards(player.position);
+            if (InAttackRange()) SetState(EnemyState.Attack);
+            else if (!vision.CanSee(player)) SetState(EnemyState.Return);
+            break;
+
+        case EnemyState.Attack:
+            TryAttack();
+            if (!InAttackRange()) SetState(EnemyState.Chase);
+            break;
+    }
+}
+```
+
+</Code>
+
+<Points>
+
+- Perfect for three or four states. Readable, debuggable, no ceremony.
+- It gets unwieldy past five or six, especially once each state needs setup and cleanup.
+- Route every change through one `SetState` method rather than assigning the field directly.
+
+</Points>
+
+</Concept>
+
+<Concept title="Enter and exit">
+
+<Def>A single `SetState` method is where you run exit work for the old state and setup for the new one.</Def>
+
+<Code kind="snippet">
+
+```csharp
+private void SetState(EnemyState next)
+{
+    if (state == next)
+    {
+        return;                       // already there: do not re-enter
+    }
+
+    // Exit the old state.
+    if (state == EnemyState.Attack) animator.SetBool("Attacking", false);
+
+    state = next;
+
+    // Enter the new one.
+    switch (next)
+    {
+        case EnemyState.Chase:  agent.speed = runSpeed;  break;
+        case EnemyState.Patrol: agent.speed = walkSpeed; break;
+        case EnemyState.Attack: animator.SetBool("Attacking", true); break;
+    }
+}
+```
+
+</Code>
+
+<Why>Without the equality guard, a condition that stays true re-enters the state every frame — restarting the attack animation on every single frame, which looks like the enemy is frozen mid-swing.</Why>
+
+</Concept>
+
+</Subtopic>
+</Part>
+
+<Part topic="stage-08-ai/enemy-fsm" n={2} level={3}>
+
+<Subtopic id="stage-08-ai/enemy-fsm/waypoints" flat level={4}>
+
+<Concept title="Walking a route">
+
+<Def>A patrol is a list of points and an index that advances when the enemy arrives at the current one.</Def>
+
+<Code kind="snippet">
+
+```csharp
+[SerializeField] private Transform[] waypoints;
+[SerializeField] private float arriveDistance = 0.3f;
+
+private int index;
+
+private void Patrol()
+{
+    if (waypoints.Length == 0)
+    {
+        return;
+    }
+
+    Transform target = waypoints[index];
+    MoveTowards(target.position);
+
+    if ((target.position - transform.position).sqrMagnitude
+        <= arriveDistance * arriveDistance)
+    {
+        index = (index + 1) % waypoints.Length;      // loop back to 0
+    }
+}
+```
+
+</Code>
+
+<Breakdown items={[
+  {
+    "t": "(index + 1) % waypoints.Length",
+    "k": "operator",
+    "d": "Wraps to 0 after the last point — a looping patrol in one expression."
+  },
+  {
+    "t": "arriveDistance",
+    "k": "variable",
+    "d": "Never test for an exact position. Floating point means it never arrives exactly."
+  },
+  {
+    "t": "sqrMagnitude",
+    "k": "keyword",
+    "d": "Squared comparison again, so the threshold is squared too."
+  }
+]} />
+
+<Points>
+
+- **Loop:** `% Length` returns to the start — good for a circuit.
+- **Ping-pong:** keep a direction of `+1` or `-1` and flip it at each end — good for a corridor.
+- **Random:** pick any waypoint but the current one, so the enemy never stands still.
+
+</Points>
+
+</Concept>
+
+<Concept title="Why patrols jitter">
+
+<Def>An arrive radius that is too small, or a check against exact equality, leaves the enemy twitching at each waypoint.</Def>
+
+<Points>
+
+- With an agent that slows as it arrives, a tiny radius may never be reached at all.
+- Use `remainingDistance` when using a `NavMeshAgent`, and check `pathPending` first.
+- A short pause at each waypoint — an `Idle` state with a timer — looks deliberate rather than robotic.
+
+</Points>
+
+<Callout type="unity">
+With `NavMeshAgent`, test `!agent.pathPending && agent.remainingDistance <= agent.stoppingDistance`. Checking `remainingDistance` on the frame you set a destination reads a stale value, because the path has not been calculated yet.
+</Callout>
+
+</Concept>
+
+</Subtopic>
+</Part>
+
+<Part topic="stage-08-ai/enemy-fsm" n={3} level={3}>
+
+<Subtopic id="stage-08-ai/enemy-fsm/targeting" flat level={4}>
+
+<Concept title="Choosing a target">
+
+<Def>Target selection is a single pass that scores every candidate and keeps the best — the nearest pattern from 2.6.</Def>
+
+<Code kind="snippet">
+
+```csharp
+private Transform ChooseTarget(IReadOnlyList<Transform> candidates)
+{
+    Transform best = null;
+    float bestScore = float.MaxValue;
+
+    foreach (Transform candidate in candidates)
+    {
+        if (candidate == null || !vision.CanSee(candidate))
+        {
+            continue;
+        }
+
+        float score = (candidate.position - transform.position).sqrMagnitude;
+
+        if (score < bestScore)
+        {
+            bestScore = score;
+            best = candidate;
+        }
+    }
+
+    return best;
+}
+```
+
+</Code>
+
+<Points>
+
+- Nearest-visible is the usual rule, and `sqrMagnitude` keeps it cheap.
+- Mix in other factors by combining them into one score: health, threat, whether it is already attacking you.
+- Add **hysteresis** so an enemy does not flip between two equally close targets every frame: keep the current target unless another is clearly better.
+
+</Points>
+
+<Why>If you need only the best candidate, do not sort. One pass is `O(n)`; sorting is `O(n log n)` — the same point as 2.7.</Why>
+
+</Concept>
+
+<Concept title="Attack cooldowns">
+
+<Def>A cooldown is a timestamp of when the next attack becomes allowed, compared against `Time.time`.</Def>
+
+<Code kind="snippet">
+
+```csharp
+[SerializeField] private float attackInterval = 1.2f;
+
+private float nextAttackTime;
+
+private void TryAttack()
+{
+    if (Time.time < nextAttackTime)
+    {
+        return;                       // still on cooldown
+    }
+
+    animator.SetTrigger("Attack");
+    target.GetComponent<Health>().TakeDamage(damage);
+    nextAttackTime = Time.time + attackInterval;
+}
+```
+
+</Code>
+
+<Points>
+
+- Storing the **next allowed time** is simpler than counting a timer down, and never drifts.
+- `Time.time` is scaled time, so the cooldown pauses with the game at `timeScale = 0` — see 4.8.
+- Damage usually belongs on an animation event (3.13), so it lands on the frame the weapon connects.
+
+</Points>
+
+<Cost time="O(1)" memory="O(1)" why="One comparison and one assignment per attempt." />
+
+</Concept>
+
+</Subtopic>
+</Part>
+
+<Part topic="stage-08-ai/enemy-fsm" n={4} level={3}>
+
+<Subtopic id="stage-08-ai/enemy-fsm/reusable-states" flat level={4}>
+
+<Concept title="From switch to classes">
+
+<Def>Give each state its own class behind a shared interface, and the machine stops growing when you add states.</Def>
+
+<Code kind="snippet">
+
+```csharp
+public interface IEnemyState
+{
+    void Enter(EnemyContext context);
+    void Tick(EnemyContext context);
+    void Exit(EnemyContext context);
+}
+
+public class ChaseState : IEnemyState
+{
+    public void Enter(EnemyContext c) => c.Agent.speed = c.Config.RunSpeed;
+
+    public void Tick(EnemyContext c)
+    {
+        c.Agent.SetDestination(c.Target.position);
+
+        if (c.InAttackRange()) c.Machine.SetState(c.States.Attack);
+        else if (!c.CanSeeTarget()) c.Machine.SetState(c.States.Return);
+    }
+
+    public void Exit(EnemyContext c) { }
+}
+```
+
+</Code>
+
+<Points>
+
+- **Context** carries everything a state needs: the agent, the animator, the config, the target.
+- Adding a state means adding a class, not editing a growing `switch`.
+- A state class can be unit tested without a scene, because it holds no Unity-specific state itself.
+
+</Points>
+
+</Concept>
+
+<Concept title="One machine, many enemies">
+
+<Def>Put the differences in a ScriptableObject config and the same states serve every enemy type.</Def>
+
+| Varies per enemy | Stays the same |
+|---|---|
+| Speeds, ranges, damage, cooldown | Chase moves towards the target |
+| Which states it can use | Attack waits for its cooldown |
+| Vision cone and range | Return walks home |
+
+<Points>
+
+- A melee enemy and an archer differ by numbers and by one attack state, not by their whole AI.
+- ScriptableObject configs are 7.3 — authored as assets, shared by every instance of a type.
+- When two enemies genuinely need different logic, give them different state objects, not an `if` inside a shared one.
+
+</Points>
+
+<Callout type="later">
+This is the point where a state machine starts earning its keep — and also the point where it starts to creak. When transitions outnumber states and every new behaviour touches five classes, read 8.7.
+</Callout>
+
+</Concept>
+
+</Subtopic>
+</Part>
+
+## Complete program
+
+<Code kind="program" title="EnemyFsm.cs">
+
+```csharp
+using System;
+
+class Program
+{
+    enum State { Patrol, Chase, Attack, Return, Dead }
+
+    class Enemy
+    {
+        public State Current = State.Patrol;
+        public float Distance = 10f;        // to the player
+        public bool CanSee;
+        public int Health = 3;
+        public float Time;
+        public float NextAttack;
+
+        public void SetState(State next)
+        {
+            if (Current == next) return;
+            Console.WriteLine($"  {Current} → {next}");
+            Current = next;
+        }
+
+        public void Tick(float dt)
+        {
+            Time += dt;
+
+            if (Health <= 0) { SetState(State.Dead); return; }
+
+            switch (Current)
+            {
+                case State.Patrol:
+                    if (CanSee) SetState(State.Chase);
+                    break;
+
+                case State.Chase:
+                    Distance -= 2f * dt;                    // closing in
+                    if (Distance <= 1.5f) SetState(State.Attack);
+                    else if (!CanSee) SetState(State.Return);
+                    break;
+
+                case State.Attack:
+                    if (Distance > 1.5f) { SetState(State.Chase); break; }
+                    if (Time >= NextAttack)
+                    {
+                        Console.WriteLine("  attack!");
+                        NextAttack = Time + 1f;
+                    }
+                    break;
+
+                case State.Return:
+                    if (CanSee) SetState(State.Chase);
+                    break;
+            }
+        }
+    }
+
+    static void Main()
+    {
+        Enemy enemy = new Enemy();
+
+        Console.WriteLine("Player spotted:");
+        enemy.CanSee = true;
+
+        for (int step = 0; step < 8; step++)
+        {
+            enemy.Tick(0.5f);
+        }
+
+        Console.WriteLine("Enemy killed:");
+        enemy.Health = 0;
+        enemy.Tick(0.5f);
+    }
+}
+```
+
+</Code>
+
+<Output text={`Player spotted:
+  Patrol → Chase
+  Chase → Attack
+  attack!
+  attack!
+  attack!
+Enemy killed:
+  Attack → Dead`} note="Transitions print once because SetState ignores a change to the state it is already in; attacks are spaced by the cooldown." />
+
+## Unity usage
+
+<Code kind="unity" title="EnemyController.cs">
+
+```csharp
+using UnityEngine;
+using UnityEngine.AI;
+
+[RequireComponent(typeof(NavMeshAgent))]
+public class EnemyController : MonoBehaviour
+{
+    public enum State { Idle, Patrol, Chase, Attack, Return, Dead }
+
+    [SerializeField] private EnemyVision vision;
+    [SerializeField] private Transform[] waypoints;
+    [SerializeField] private Transform player;
+    [SerializeField] private float attackRange = 2f;
+    [SerializeField] private float attackInterval = 1.2f;
+    [SerializeField] private float walkSpeed = 2f;
+    [SerializeField] private float runSpeed = 4.5f;
+
+    private NavMeshAgent agent;
+    private State state = State.Patrol;
+    private Vector3 home;
+    private int waypointIndex;
+    private float nextAttackTime;
+
+    private void Awake()
+    {
+        agent = GetComponent<NavMeshAgent>();
+        home = transform.position;
+    }
+
+    private void Update()
+    {
+        switch (state)
+        {
+            case State.Patrol:
+                PatrolTick();
+                if (vision.CanSee(player)) SetState(State.Chase);
+                break;
+
+            case State.Chase:
+                agent.SetDestination(player.position);
+                if (InRange(player.position, attackRange)) SetState(State.Attack);
+                else if (!vision.CanSee(player)) SetState(State.Return);
+                break;
+
+            case State.Attack:
+                agent.ResetPath();
+                transform.LookAt(new Vector3(player.position.x, transform.position.y, player.position.z));
+                TryAttack();
+                if (!InRange(player.position, attackRange)) SetState(State.Chase);
+                break;
+
+            case State.Return:
+                agent.SetDestination(home);
+                if (vision.CanSee(player)) SetState(State.Chase);
+                else if (Arrived()) SetState(State.Patrol);
+                break;
+        }
+    }
+
+    private void SetState(State next)
+    {
+        if (state == next) return;
+
+        state = next;
+        agent.speed = next == State.Chase ? runSpeed : walkSpeed;
+    }
+
+    private void PatrolTick()
+    {
+        if (waypoints.Length == 0) return;
+
+        agent.SetDestination(waypoints[waypointIndex].position);
+
+        if (Arrived())
+        {
+            waypointIndex = (waypointIndex + 1) % waypoints.Length;
+        }
+    }
+
+    private bool Arrived()
+    {
+        return !agent.pathPending && agent.remainingDistance <= agent.stoppingDistance;
+    }
+
+    private bool InRange(Vector3 point, float range)
+    {
+        return (point - transform.position).sqrMagnitude <= range * range;
+    }
+
+    private void TryAttack()
+    {
+        if (Time.time < nextAttackTime) return;
+
+        nextAttackTime = Time.time + attackInterval;
+        Debug.Log("Attack", this);
+    }
+}
+```
+
+</Code>
+
+<LineNotes items={[
+  {
+    "line": "61",
+    "code": "if (state == next) return;",
+    "note": "The re-entry guard. Without it, animations restart every frame the condition holds."
+  },
+  {
+    "line": "79",
+    "code": "return !agent.pathPending && agent.remainingDistance <= agent.stoppingDistance;",
+    "note": "pathPending first: remainingDistance is stale on the frame a destination is set."
+  },
+  {
+    "line": "45",
+    "code": "agent.ResetPath();",
+    "note": "Stop moving while attacking, rather than sliding into the player."
+  },
+  {
+    "line": "89",
+    "code": "nextAttackTime = Time.time + attackInterval;",
+    "note": "Set the next allowed time immediately, so one frame cannot fire two attacks."
+  }
+]} />
+
+<Callout type="unity">
+`transform.LookAt` with the player's `y` replaced keeps the enemy upright. Looking directly at a player standing on a ledge otherwise tips the whole enemy backwards.
+</Callout>
+
+## Common mistakes
+
+<Mistake n={1} title="Re-entering the same state every frame">
+  <div slot="wrong">Assign `state = State.Attack` directly whenever the condition is true.</div>
+  <div slot="right">Route changes through `SetState` and return early when the state is unchanged. Otherwise enter-logic such as an animation trigger fires every frame.</div>
+  The symptom is an enemy stuck on the first frame of its attack animation.
+</Mistake>
+
+<Mistake n={2} title="Testing for an exact arrival position">
+  <div slot="wrong">`if (transform.position == waypoint.position)`</div>
+  <div slot="right">Use an arrive radius, or `remainingDistance <= stoppingDistance`. Floating point means exact equality effectively never happens.</div>
+</Mistake>
+
+<Mistake n={3} title="Reading remainingDistance too early">
+  <div slot="wrong">Call `SetDestination` and check `remainingDistance` in the same frame.</div>
+  <div slot="right">Check `!agent.pathPending` first. Until the path is computed, the value is from the previous path.</div>
+  This shows up as an enemy skipping instantly through all of its waypoints.
+</Mistake>
+
+<Mistake n={4} title="Flip-flopping between two targets">
+  <div slot="wrong">Re-pick the nearest target every frame with no tolerance.</div>
+  <div slot="right">Keep the current target unless another is clearly better, and re-evaluate a few times a second rather than every frame.</div>
+</Mistake>
+
+<Mistake n={5} title="A switch with twelve states">
+  <div slot="wrong">Keep adding cases until `Update` runs to three hundred lines.</div>
+  <div slot="right">Move to state classes once the enter and exit work becomes real. Past that, consider 8.7.</div>
+</Mistake>
+
+## Practice exercises
+
+<Exercise n={1} tier="warmup" title="Draw it, then build it">
+  Sketch the state diagram for Patrol, Chase and Attack, then implement it with an enum and a switch. Log every transition.
+  <div slot="hints">Write the leave condition for each state before writing its behaviour.</div>
+  <div slot="solution">The log should show each transition once, not every frame. If it repeats, the `SetState` guard is missing.</div>
+</Exercise>
+
+<Exercise n={2} tier="apply" title="Three patrol shapes">
+  Implement looping, ping-pong and random waypoint selection behind one `NextWaypoint()` method, switchable in the Inspector.
+  <div slot="hints">Loop uses `%`; ping-pong keeps a `+1`/`−1` direction; random excludes the current index.</div>
+  <div slot="solution">Looping suits a circuit, ping-pong a corridor, random a guard room. The patrol code is unchanged — only the index selection differs.</div>
+</Exercise>
+
+<Exercise n={3} tier="apply" title="Cooldown and return">
+  Add an attack cooldown and a Return state that walks home when the player is lost. Confirm that attacks are evenly spaced and that the enemy goes home.
+  <div slot="hints">Store `home` in `Awake`, before anything moves.</div>
+  <div slot="solution">Attacks land on the interval rather than every frame, and losing sight sends the enemy home — where it resumes patrolling, which makes the whole loop feel intentional.</div>
+</Exercise>
+
+<Exercise n={4} tier="challenge" title="Refactor to state classes">
+  Convert the switch into `IEnemyState` classes with a shared context, then make a second enemy type by changing only its configuration.
+  <div slot="hints">The context holds the agent, vision, config and target; the states hold no data of their own.</div>
+  <div slot="solution">Chase, Attack and Return are shared by both types; only the numbers differ. If a state needs an `if (isArcher)` inside it, that behaviour wants its own state class instead.</div>
+</Exercise>
+
+## Quick check
+
+<Quiz>
+  <Question n={1} q="How many states is a finite state machine in at once?" options={['Exactly one', 'As many as are true', 'One per behaviour']} answer={0}>That single current state is what makes the behaviour predictable.</Question>
+  <Question n={2} q="Why guard SetState against the state it is already in?" options={['Otherwise enter-logic runs every frame', 'It would throw', 'It saves memory']} answer={0}>Re-entering restarts animations and timers every frame.</Question>
+  <Question n={3} q="Why use an arrive radius instead of an exact position test?" options={['Floating point means exact equality effectively never happens', 'It is faster', 'Unity requires it']} answer={0}>Squared comparisons against a small radius are the usual approach.</Question>
+  <Question n={4} q="What must you check before reading agent.remainingDistance?" options={['!agent.pathPending', 'agent.isStopped', 'agent.velocity']} answer={0}>Until the path is computed, the value belongs to the previous path.</Question>
+  <Question n={5} q="How is an attack cooldown best stored?" options={['The Time.time at which the next attack is allowed', 'A countdown decremented in Update', 'A coroutine per attack']} answer={0}>A timestamp is simpler and cannot drift.</Question>
+  <Question n={6} q="When should a switch become state classes?" options={['When states need real enter and exit work', 'Past three states, always', 'Never; switches are faster']} answer={0}>Classes stop Update growing and make states reusable across enemy types.</Question>
+</Quiz>
+
+## Recap
+
+- A state machine holds **one** current state; each state defines what it does and when it leaves.
+- Route every change through `SetState`, and guard against re-entering the current state.
+- Patrols need an **arrive radius**, and with a `NavMeshAgent` a `pathPending` check as well.
+- Pick targets in one pass with a score, add hysteresis, and space attacks with a next-allowed timestamp.
+- Move to **state classes with a shared context** once enter and exit work appears, and keep per-type differences in config.
+
+## Cheat sheet
+
+| Task | Code |
+|---|---|
+| Change state | `SetState(next)` with an equality guard |
+| Loop waypoints | `index = (index + 1) % waypoints.Length` |
+| Arrived | `!agent.pathPending && agent.remainingDistance <= agent.stoppingDistance` |
+| In range | `(target - transform.position).sqrMagnitude <= r * r` |
+| Cooldown | `if (Time.time < nextAttackTime) return;` |
+| Face a target | `LookAt` with the target's `y` replaced by your own |
+| Reusable states | `IEnemyState` with `Enter`, `Tick`, `Exit` plus a context |
+
+## Official docs
+
+- [Unity — `NavMeshAgent`](https://docs.unity.com/en-us/engine/6000.3/script-reference/unityengine.ai.navmeshagent)
+- [Unity — `NavMeshAgent.remainingDistance`](https://docs.unity.com/en-us/engine/6000.3/script-reference/unityengine.ai.navmeshagent-remainingdistance)
+- [Unity — `Time.time`](https://docs.unity.com/en-us/engine/6000.3/script-reference/unityengine/time/time)

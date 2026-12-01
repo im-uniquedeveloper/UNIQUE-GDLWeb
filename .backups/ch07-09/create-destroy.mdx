@@ -1,0 +1,254 @@
+---
+topic: stage-04-scripting/create-destroy
+minutes: 28
+description: Instantiate prefab copies, temporarily deactivate or destroy objects, and preserve a root manager across scenes.
+level: beginner
+---
+
+<p class="version-note">Examples target <strong>Unity 6.3 LTS (6000.3)</strong>.</p>
+
+import Part from '../../../components/Part.astro';
+import Subtopic from '../../../components/Subtopic.astro';
+import Def from '../../../components/lesson/Def.astro';
+import Points from '../../../components/lesson/Points.astro';
+import Mistake from '../../../components/Mistake.astro';
+import Exercise from '../../../components/Exercise.astro';
+import Quiz from '../../../components/Quiz.astro';
+import Question from '../../../components/Question.astro';
+import ObjectLifecycleLearningVisual from '../../../components/lesson/ObjectLifecycleLearningVisual.astro';
+
+<Part topic="stage-04-scripting/create-destroy" n={1}>
+<Subtopic id="stage-04-scripting/create-destroy/instantiate" flat>
+
+<Def>`Instantiate()` creates a copy of a Unity object. At runtime, a common use is creating a GameObject from a Prefab asset at a chosen position and rotation.</Def>
+
+### Prefab asset to scene instance
+
+<div class="flow-visual" role="img" aria-label="A reusable Prefab asset is passed to Instantiate, which creates separate runtime instances in a Scene."><span>Prefab asset</span><b>Instantiate</b><span>Runtime copy A</span><b>Instantiate</b><span>Runtime copy B</span></div>
+
+<ObjectLifecycleLearningVisual kind="spawn" />
+
+### Complete example — `PrefabSpawner.cs`
+
+```csharp
+using UnityEngine;
+
+public class PrefabSpawner : MonoBehaviour
+{
+    [SerializeField] private GameObject prefab;
+    [SerializeField] private Transform spawnPoint;
+    [SerializeField] private Transform spawnParent;
+
+    private void Start()
+    {
+        if (prefab == null)
+        {
+            Debug.LogError("Assign a Prefab in the Inspector.", this);
+            return;
+        }
+
+        Vector3 position = transform.position;
+        Quaternion rotation = transform.rotation;
+
+        if (spawnPoint != null)
+        {
+            position = spawnPoint.position;
+            rotation = spawnPoint.rotation;
+        }
+
+        GameObject instance = Instantiate(prefab, position, rotation, spawnParent);
+        Debug.Log("Spawned " + instance.name + " at " + instance.transform.position, instance);
+    }
+}
+```
+
+This overload sets the clone's position and rotation in world space, then assigns the optional parent. Other overloads let you instantiate without a pose, with a parent, or choose whether the clone keeps its world pose when parenting.
+
+### Try it in Unity
+
+1. Create a Cube and drag it from the Hierarchy into `Assets` to make a Prefab.
+2. Create an empty `SpawnHost`; add a child empty object named `SpawnPoint` and move it to (2, 0, 0).
+3. Save `PrefabSpawner.cs`, attach it to `SpawnHost`, assign the Prefab and child Transform, then enter Play Mode.
+
+**Expected result:** Unity creates a Prefab instance at the SpawnPoint's world position. If `spawnParent` is assigned, the spawned object appears beneath that parent in the Hierarchy.
+
+<Points title="Parenting facts">
+
+- `Instantiate(prefab, position, rotation)` uses a world-space pose.
+- The overload with `parent` still uses the supplied world position and rotation.
+- `Instantiate(prefab, parent)` uses the source object's pose relative to the parent; use the bool overload to choose world-position preservation.
+- A runtime clone is a scene object, not a new Prefab asset.
+
+</Points>
+
+<Mistake n={1} title="Leaving the Prefab field empty">
+  <div slot="wrong">Assume the script knows which asset to copy.</div>
+  <div slot="right">Assign the Prefab in the Inspector, or handle the missing reference before calling `Instantiate`.</div>
+</Mistake>
+
+<p class="api-refs">Unity 6.3 API reference: <a href="https://docs.unity.com/en-us/engine/6000.3/script-reference/unityengine/object/instantiate" target="_blank" rel="noopener">Object.Instantiate</a>.</p>
+
+</Subtopic>
+</Part>
+
+<Part topic="stage-04-scripting/create-destroy" n={2}>
+<Subtopic id="stage-04-scripting/create-destroy/destroy" flat>
+
+<Def>`Destroy()` schedules a Unity object for removal. Runtime destruction happens after the current Update loop and before rendering.</Def>
+
+### Request, then process
+
+<ObjectLifecycleLearningVisual kind="timing" />
+
+```csharp
+Destroy(gameObject);        // schedule removal
+Destroy(gameObject, 2.0f);   // schedule after two seconds of scaled time
+```
+
+`DestroyImmediate()` removes an object immediately and is intended for Editor tooling, not gameplay code. Avoid depending on finer player-loop ordering than Unity documents.
+
+An optional delay is measured in seconds of scaled game time. If `Time.timeScale` is `0`, that delay does not advance until scaled time resumes.
+
+<Mistake n={2} title="Expecting immediate removal inside the same call">
+  <div slot="wrong">Assume the object disappears on the exact line where `Destroy` is called.</div>
+  <div slot="right">Treat `Destroy` as a scheduled operation. Use `SetActive(false)` if you need to keep and reuse the object.</div>
+</Mistake>
+
+<p class="api-refs">Unity 6.3 API references: <a href="https://docs.unity.com/en-us/engine/6000.3/script-reference/unityengine/object/destroy" target="_blank" rel="noopener">Object.Destroy</a> · <a href="https://docs.unity.com/en-us/engine/6000.3/script-reference/unityengine/object/destroyimmediate" target="_blank" rel="noopener">Object.DestroyImmediate</a>.</p>
+
+</Subtopic>
+<Subtopic id="stage-04-scripting/create-destroy/set-active" flat>
+
+<Def>`SetActive(false)` turns a GameObject off while keeping it in the Scene. `Destroy()` schedules a Unity object for removal.</Def>
+
+### Temporary off versus removal
+
+<ObjectLifecycleLearningVisual kind="active" />
+
+When a GameObject becomes inactive, Unity disables its components and stops its attached coroutines. The object and its reference still exist, so it can be activated again. A destroyed object cannot be reactivated; after Unity processes destruction, its Unity-aware null check becomes true.
+
+### Complete example — `ObjectStateExample.cs`
+
+```csharp
+using System.Collections;
+using UnityEngine;
+
+public class ObjectStateExample : MonoBehaviour
+{
+    [SerializeField] private GameObject target;
+
+    private IEnumerator Start()
+    {
+        if (target == null)
+        {
+            Debug.LogError("Assign Target in the Inspector.", this);
+            yield break;
+        }
+
+        target.SetActive(false);
+        Debug.Log("Inactive but still referenced: " + (target != null));
+        yield return null;
+
+        target.SetActive(true);
+        Debug.Log("Reactivated: " + target.activeSelf);
+        yield return null;
+
+        Destroy(target);
+        yield return null;
+        Debug.Log("Destroyed Unity reference compares null: " + (target == null));
+    }
+}
+```
+
+### Try it in Unity
+
+1. Create a Cube named `Target` and an empty `StateHost`.
+2. Attach `ObjectStateExample.cs` to `StateHost` and assign the Cube.
+3. Enter Play Mode and watch the Cube and Console.
+
+**Expected result:** The Cube disappears, returns, then is removed. The first log confirms an inactive object still has a valid reference; the final log confirms Unity null semantics after destruction.
+
+<Points title="When to choose each">
+
+- Use `SetActive` for temporary hiding, menu states, and reusable objects.
+- Use `Destroy` when the object should be removed from the Scene.
+- Object pooling is a reuse technique built around deactivation and reactivation; it is a separate design topic.
+
+</Points>
+
+<Mistake n={2} title="Trying to reactivate a destroyed object">
+  <div slot="wrong">Call `target.SetActive(true)` after `Destroy(target)`.</div>
+  <div slot="right">Keep an object inactive if you plan to reuse it. Once destroyed, create a new instance or use a pooled object.</div>
+</Mistake>
+
+<p class="api-refs">Unity 6.3 API references: <a href="https://docs.unity.com/en-us/engine/6000.3/script-reference/unityengine/gameobject/setactive" target="_blank" rel="noopener">GameObject.SetActive</a> · <a href="https://docs.unity.com/en-us/engine/6000.3/script-reference/unityengine/object/destroy" target="_blank" rel="noopener">Object.Destroy</a>.</p>
+
+</Subtopic>
+</Part>
+
+<Part topic="stage-04-scripting/create-destroy" n={3}>
+<Subtopic id="stage-04-scripting/create-destroy/dont-destroy" flat>
+
+<Def>`DontDestroyOnLoad()` preserves a root GameObject when Unity loads another Scene. Its Transform children are preserved with it.</Def>
+
+### Scene lifetime
+
+<ObjectLifecycleLearningVisual kind="persistence" />
+
+Use this for a small manager that must survive a scene transition, such as an audio manager. Keep it at the Hierarchy root. A common mistake is placing a new copy in every scene and leaving duplicate managers alive.
+
+### Complete example — `PersistentGameManager.cs`
+
+```csharp
+using UnityEngine;
+
+public class PersistentGameManager : MonoBehaviour
+{
+    private static PersistentGameManager instance;
+
+    private void Awake()
+    {
+        if (instance != null && instance != this)
+        {
+            Destroy(gameObject);
+            return;
+        }
+
+        instance = this;
+        DontDestroyOnLoad(gameObject);
+    }
+}
+```
+
+The duplicate guard destroys a later copy and keeps the existing manager. `DontDestroyOnLoad` applies to root GameObjects or components on a root GameObject; children of that root persist too. This is a small duplicate guard, not a full singleton architecture.
+
+### Try it in Unity
+
+1. Create an empty root GameObject named `GameManager` and attach `PersistentGameManager.cs`.
+2. Put it in the first scene and enter Play Mode.
+3. Load another scene through your existing scene navigation, then inspect the Hierarchy.
+4. If the second scene also contains a manager, confirm that only one remains.
+
+**Expected result:** The original root manager remains after the scene change. A duplicate in the newly loaded scene is destroyed.
+
+<Points title="Object lifetime">
+
+- `Destroy(gameObject, delay)` schedules removal after the delay.
+- `DestroyImmediate` belongs in Editor scripts and tooling, not runtime gameplay.
+- A persistent root's children persist as part of its hierarchy.
+- A manager duplicate guard prevents repeated scene entries from accumulating copies.
+
+</Points>
+
+<p class="api-refs">Unity 6.3 API references: <a href="https://docs.unity.com/en-us/engine/6000.3/script-reference/unityengine/object/destroy" target="_blank" rel="noopener">Object.Destroy</a> · <a href="https://docs.unity.com/en-us/engine/6000.3/script-reference/unityengine/object/destroyimmediate" target="_blank" rel="noopener">Object.DestroyImmediate</a> · <a href="https://docs.unity.com/en-us/engine/6000.3/script-reference/unityengine/object/dontdestroyonload" target="_blank" rel="noopener">Object.DontDestroyOnLoad</a>.</p>
+
+<Exercise n={1} tier="warmup" title="Keep one manager alive">
+  Add the manager to a root object in Scene A. Add a second manager to Scene B, load Scene B, and observe which one remains.
+  <div slot="hints">The root-object requirement matters. Inspect the Hierarchy after the transition.</div>
+  <div slot="solution">The first manager persists. When the second instance runs `Awake`, it finds the existing static reference and destroys its own GameObject.</div>
+</Exercise>
+
+<Quiz><Question n={1} q="Which object is preserved by DontDestroyOnLoad?" options={['A root GameObject and its Transform children','Every object in the current Scene','Only a Prefab asset']} answer={0}>Unity preserves the specified root GameObject and its children through scene loads.</Question></Quiz>
+
+</Subtopic>
+</Part>

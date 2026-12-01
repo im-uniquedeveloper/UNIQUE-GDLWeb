@@ -1,0 +1,283 @@
+---
+topic: stage-01-csharp/strings
+minutes: 35
+description: Build and format text, use common string methods, and understand when StringBuilder helps.
+level: beginner
+---
+import Subtopic from '../../../components/Subtopic.astro';
+import Code from '../../../components/lesson/Code.astro';
+import Output from '../../../components/lesson/Output.astro';
+import Def from '../../../components/lesson/Def.astro';
+import Points from '../../../components/lesson/Points.astro';
+import Exercise from '../../../components/Exercise.astro';
+import Mistake from '../../../components/Mistake.astro';
+import Quiz from '../../../components/Quiz.astro';
+import Question from '../../../components/Question.astro';
+import StringsVisual from '../../../components/lesson/CSharpStringsVisual.astro';
+
+<Subtopic id="stage-01-csharp/strings/interpolation" flat level={2} endCompletion={false}>
+
+<Def>
+
+A **string** is a sequence of text characters. In C#, `string` is an alias for `System.String`.
+
+</Def>
+
+Declare and initialize a string with text in double quotes:
+
+<Code kind="snippet" title="String declaration">
+
+```csharp
+string playerName = "Mira";
+string greeting = "Welcome, ";
+```
+
+</Code>
+
+### Concatenation with `+`
+
+**Concatenation** joins strings to make a result string. It is useful for a small, straightforward combination.
+
+<StringsVisual kind="concatenation" />
+
+<Code kind="program" title="Program.cs · concatenate text">
+
+```csharp
+string playerName = "Mira";
+string greeting = "Welcome, " + playerName + "!";
+
+Console.WriteLine(greeting);
+```
+
+</Code>
+
+<Output text="Welcome, Mira!" />
+
+### Interpolation with `$`
+
+**String interpolation** puts values and expressions into a string. Prefix the string with `$`, then place each expression inside `{}`. Interpolation is usually easier to read when a message contains several values.
+
+<StringsVisual kind="interpolation" />
+
+<Code kind="program" title="Program.cs · interpolate and format">
+
+```csharp
+string playerName = "Mira";
+int score = 125;
+int level = 7;
+double moveSpeed = 4.236;
+double healthRatio = 0.875;
+
+Console.WriteLine($"Welcome, {playerName}!");
+Console.WriteLine($"Score: {score}");
+Console.WriteLine($"Next score: {score + 10}");
+Console.WriteLine($"Speed: {moveSpeed:F2}");
+Console.WriteLine($"Level: {level:D3}");
+Console.WriteLine($"Health: {healthRatio:P0}");
+```
+
+</Code>
+
+<Output text={`Welcome, Mira!\nScore: 125\nNext score: 135\nSpeed: 4.24\nLevel: 007\nHealth: 88%`} note="This sample uses an English (United States) culture. Decimal separators, percent signs, and spacing can vary with the active culture." />
+
+### Number format specifiers
+
+Place a colon and format specifier after an interpolated expression: **`{value:format}`**.
+
+| Specifier | Example | Meaning |
+| --- | --- | --- |
+| `F2` | `{moveSpeed:F2}` → `4.24` | Fixed-point number with two digits after the decimal point. |
+| `D3` | `{level:D3}` → `007` | Integer padded to at least three digits. Use with an integer. |
+| `P0` | `{healthRatio:P0}` → `88%` | Treats `0.875` as 87.5 percent and rounds to zero decimal places. |
+
+Formatting changes the displayed text, not the underlying number. In games, interpolation is handy for HUD labels, inventory descriptions, dialogue, and debug messages. Avoid rebuilding a label every frame when its value has not changed.
+
+<Points title="Choose a clear approach">
+
+- Use `+` for a small, simple join.
+- Use `$"...{value}..."` when a string contains values or calculations.
+- Use `F2`, `D3`, or `P0` when the display needs a particular numeric format.
+- Culture-sensitive number formatting may use different punctuation on different devices.
+
+</Points>
+
+<Exercise n={1} tier="warmup" title="Format a game status message">
+
+Create a message containing the player's name, score, and health ratio. Show the health ratio as a whole-number percentage and the score with at least four digits.
+
+**Success check:** For `Mira`, `score = 85`, and `healthRatio = 0.625`, an English (United States) culture displays `Mira · Score 0085 · Health 63%`.
+
+</Exercise>
+
+<Mistake n={1} title="Forgetting the interpolation prefix">
+  <div slot="wrong">Writing `"Score: {score}"` and expecting C# to replace the braces.</div>
+  <div slot="right">Use `$"Score: {score}"`. Without `$`, the braces are ordinary characters.</div>
+</Mistake>
+
+<p class="official-reference"><strong>Reference:</strong> <a href="https://learn.microsoft.com/en-us/dotnet/csharp/fundamentals/strings/interpolation">Microsoft Learn · String interpolation and format strings</a></p>
+
+</Subtopic>
+
+<Subtopic id="stage-01-csharp/strings/string-methods" flat level={2} endCompletion={false}>
+
+<Def>
+
+String methods inspect or transform text and return useful results. Most string methods do not change the original string; methods such as `ToUpper()` and `Substring()` return a string result.
+
+</Def>
+
+<StringsVisual kind="indexing" />
+
+C# string indexes start at **zero**. For the basic Latin text `"UNITY"`, `text[0]` is `U` and `text[4]` is `Y`. C# indexes UTF-16 code units, so some Unicode characters can occupy more than one index.
+
+| Method | Syntax and return value | What to remember |
+| --- | --- | --- |
+| `Split()` | `text.Split(',')` → `string[]` | Splits at a separator; default behavior keeps empty entries between repeated separators. |
+| `Contains()` | `text.Contains("or")` → `bool` | `true` if the text contains the sequence; the basic overload is case-sensitive. |
+| `Substring()` | `text.Substring(startIndex, length)` → `string` | `startIndex` is zero-based; `length` is the number of characters to return. |
+| `ToUpper()` | `text.ToUpper()` → `string` | Returns uppercase text; casing can depend on the current culture. |
+| `Trim()` | `text.Trim()` → `string` | Removes whitespace from both ends by default, not spaces inside the text. |
+
+<StringsVisual kind="methods" />
+
+### Try the methods
+
+<Code kind="program" title="Program.cs · common string methods">
+
+```csharp
+string itemList = "red,blue,green";
+string[] items = itemList.Split(',');
+bool hasBlue = itemList.Contains("blue");
+string middle = "PLAYER".Substring(1, 3);
+string menuLabel = "menu".ToUpper();
+string saveName = "  save slot  ".Trim();
+
+Console.WriteLine(string.Join(" | ", items));
+Console.WriteLine(hasBlue);
+Console.WriteLine(middle);
+Console.WriteLine(menuLabel);
+Console.WriteLine(saveName);
+```
+
+</Code>
+
+<Output text={`red | blue | green\nTrue\nLAY\nMENU\nsave slot`} />
+
+For `Substring(1, 3)`, the `1` is the starting index (`L`), and `3` is the count (`L`, `A`, `Y`). It does **not** mean “end at index 3.” A negative or out-of-range start/length throws `ArgumentOutOfRangeException`.
+
+In Unity, these methods can split a simple delimited label, check a command or tag, extract part of a name, normalize display text, or clean text entered in an input field. For structured save files or complex data, use a suitable parser rather than treating string splitting as a general data format.
+
+<Exercise n={2} tier="warmup" title="Parse a short label">
+
+Given `"  potion,3  "`, trim the outside whitespace, split on the comma, and print the item name and quantity separately. Then use `Contains("tion")` and predict the returned Boolean.
+
+**Success check:** The two parts are `potion` and `3`, and the case-sensitive `Contains` call returns `True`.
+
+</Exercise>
+
+<Mistake n={2} title="Confusing substring length with its ending index">
+  <div slot="wrong">Calling `"PLAYER".Substring(1, 3)` and expecting characters through index 3 (`LAYE`).</div>
+  <div slot="right">The second argument is a count. Starting at index 1 and taking 3 characters returns `LAY`.</div>
+</Mistake>
+
+<p class="official-reference"><strong>References:</strong> <a href="https://learn.microsoft.com/en-us/dotnet/csharp/programming-guide/strings/">Microsoft Learn · Strings in C#</a> · <a href="https://learn.microsoft.com/en-us/dotnet/api/system.string.substring?view=net-10.0">String.Substring parameters</a></p>
+
+</Subtopic>
+
+<Subtopic id="stage-01-csharp/strings/string-builder" flat level={2} endCompletion={false}>
+
+<Def>
+
+**Strings are immutable:** once a string object has been created, its characters cannot be changed. An assignment can make a variable refer to a different string object; it does not edit the old object's text.
+
+</Def>
+
+<StringsVisual kind="immutability" />
+
+<Code kind="program" title="Program.cs · reassignment creates a result">
+
+```csharp
+string message = "Score: 9";
+string originalMessage = message;
+
+message += "!";
+
+Console.WriteLine(originalMessage);
+Console.WriteLine(message);
+```
+
+</Code>
+
+<Output text={`Score: 9\nScore: 9!`} />
+
+The original text remains unchanged through `originalMessage`. The `+=` expression produces a result string and reassigns `message` to that result. If no references remain to the old string, its storage can later be reclaimed by garbage collection.
+
+### When to use `StringBuilder`
+
+`System.Text.StringBuilder` is a mutable text builder. It is useful when code adds or changes text repeatedly, especially while building a result in a loop. Its buffer can grow as needed, and `ToString()` produces the finished immutable string.
+
+<StringsVisual kind="builder" />
+
+<Code kind="program" title="Program.cs · compare repeated construction">
+
+```csharp
+using System.Text;
+
+string repeatedText = "";
+for (int i = 1; i <= 3; i++)
+{
+    repeatedText += $"Item {i}{Environment.NewLine}";
+}
+
+var builder = new StringBuilder();
+for (int i = 1; i <= 3; i++)
+{
+    builder.Append("Item ");
+    builder.Append(i);
+    builder.AppendLine();
+}
+
+string builtText = builder.ToString();
+Console.WriteLine(repeatedText == builtText);
+Console.Write(builtText);
+
+builder.Clear();
+builder.AppendLine("Ready");
+Console.Write(builder.ToString());
+```
+
+</Code>
+
+<Output text={`True\nItem 1\nItem 2\nItem 3\nReady`} />
+
+`Append()` adds text without a line break. `AppendLine()` adds text and the platform's newline. `Clear()` empties the builder so it can be reused, and `ToString()` returns its current contents as an immutable string.
+
+In Unity, repeated concatenation in a frequently called method can create temporary managed strings that contribute to garbage-collection work. A single short interpolation for a button label is normally clear and appropriate. **StringBuilder is not always faster**: it adds its own object and buffer, and the useful choice depends on how often and how much text is built. Profile a real hotspot before optimizing it.
+
+<Exercise n={3} tier="warmup" title="Build a short inventory report">
+
+Use `StringBuilder` to append three item names on separate lines, then call `ToString()` once to obtain the final report. Clear and reuse the builder to construct a short second message.
+
+**Success check:** The first output contains all three items on separate lines; after `Clear()`, the second output contains only the new message.
+
+</Exercise>
+
+<Mistake n={3} title="Using StringBuilder for every string">
+  <div slot="wrong">Replacing every `$"Score: {score}"` expression with a builder, even when the text is built once.</div>
+  <div slot="right">Use interpolation for ordinary one-off messages. Consider `StringBuilder` for repeated incremental construction, then measure if performance matters.</div>
+</Mistake>
+
+<p class="official-reference"><strong>References:</strong> <a href="https://learn.microsoft.com/en-us/dotnet/standard/base-types/stringbuilder">Microsoft Learn · StringBuilder</a> · <a href="https://docs.unity3d.com/6000.3/Documentation/Manual/performance-reference-types.html">Unity 6.3 · Reference type management and repeated concatenation</a></p>
+
+</Subtopic>
+
+## Review Questions
+
+<Quiz>
+  <Question n={1} q="Which prefix makes C# evaluate expressions inside a string's braces?" options={["$", "@", "#"]} answer={0}>The `$` prefix marks an interpolated string, so expressions in braces are evaluated and inserted.</Question>
+  <Question n={2} q="What does `{level:D3}` do when `level` is the integer 7?" options={["Formats it as 007", "Rounds it to 3", "Adds three decimal places"]} answer={0}>`D3` formats an integer with at least three digits, padding this value as `007`.</Question>
+  <Question n={3} q={'What does "PLAYER".Substring(1, 3) return?'} options={["LAY", "PLAY", "LAYE"]} answer={0}>The start index is 1 and the length is 3, so the characters at indexes 1, 2, and 3 are returned.</Question>
+  <Question n={4} q="What does `Trim()` remove by default?" options={["Whitespace at the start and end", "Every space in the string", "Only commas"]} answer={0}>`Trim()` removes leading and trailing whitespace; it leaves whitespace inside the text.</Question>
+  <Question n={5} q="What happens when a string variable is reassigned after concatenation?" options={["The old string object's characters change", "The variable refers to a result string; the old string remains unchanged", "C# edits one character in place"]} answer={1}>Strings are immutable. Concatenation returns a result string, and assignment updates which string the variable refers to.</Question>
+  <Question n={6} q="When is StringBuilder most useful?" options={["For every message, even a one-off label", "When text is built or changed repeatedly, such as in a loop", "Only for comparing strings"]} answer={1}>StringBuilder supports repeated incremental construction. It isn't automatically faster for every string operation.</Question>
+</Quiz>

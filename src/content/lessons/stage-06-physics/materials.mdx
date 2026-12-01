@@ -1,0 +1,172 @@
+---
+topic: stage-06-physics/materials
+minutes: 30
+description: Use 3D and 2D physics materials to tune friction, bounce, and surface response.
+level: beginner
+---
+import Subtopic from '../../../components/Subtopic.astro';
+import Mistake from '../../../components/Mistake.astro';
+import Exercise from '../../../components/Exercise.astro';
+import Quiz from '../../../components/Quiz.astro';
+import Question from '../../../components/Question.astro';
+import Concept from '../../../components/lesson/Concept.astro';
+import Def from '../../../components/lesson/Def.astro';
+import Points from '../../../components/lesson/Points.astro';
+import Code from '../../../components/lesson/Code.astro';
+import ChapterNav from '../../../components/lesson/ChapterNav.astro';
+import PhysicsQueriesLab from '../../../components/lesson/PhysicsQueriesLab.astro';
+
+<ChapterNav groups={[{label:"Overview",ids:["overview"]},{label:"3D materials",ids:["physics-material"]},{label:"2D materials",ids:["physics-material-2d"]},{label:"Friction & bounce",ids:["combine"]},{label:"Practice",ids:["practice","quick-check","official-docs"]}]} />
+
+## Overview
+
+Unity 6.3 LTS · Physics materials describe how collider surfaces interact. A rendering Material controls appearance; a physics material controls contact behavior.
+
+<Subtopic id="stage-06-physics/materials/physics-material" flat level={4}>
+
+### 3D Physics Materials
+
+<Concept title="Surface response">
+<Def>A 3D `PhysicsMaterial` asset supplies friction and bounce properties for a Collider.</Def>
+<Points>
+
+- Friction affects resistance during contact; static and dynamic friction are separate 3D values.
+- Bounciness influences rebound. It is not a promise of a particular jump height.
+- Assign a physics material to a Collider's **Material** field. This is separate from a Mesh Renderer material.
+- Mass, velocity, contact geometry, both materials, and solver settings also affect the result.
+
+</Points>
+</Concept>
+
+<figure aria-label="A Rigidbody ball contacts a floor collider. The floor collider references a physics material which influences friction and bounce.">
+<table><tbody><tr><td>Rigidbody ball</td><td>→ contact →</td><td>Floor Collider<br />PhysicsMaterial asset</td></tr></tbody></table>
+</figure>
+
+<PhysicsQueriesLab mode="friction" title="Compare illustrative surface friction" />
+
+The model's deceleration is illustrative, not a reproduction of Unity's contact solver or a benchmark. Use the Unity exercise below to compare actual scene behavior.
+
+**Unity 6.3 naming:** use `UnityEngine.PhysicsMaterial`. In Unity 2022.3, the 3D type is named `PhysicMaterial` (one “s” after Phy). The 2D type remains `PhysicsMaterial2D` ([2022.3 API reference](https://docs.unity3d.com/2022.3/Documentation/ScriptReference/PhysicMaterial.html)).
+
+<Code kind="unity" title="MaterialAssigner.cs" lang="C#">
+```csharp
+using UnityEngine;
+
+public class MaterialAssigner : MonoBehaviour
+{
+    [SerializeField] private Collider targetCollider;
+    [SerializeField] private PhysicsMaterial surfaceMaterial;
+
+    private void Awake()
+    {
+        if (targetCollider == null || surfaceMaterial == null)
+        {
+            Debug.LogError("Assign a Collider and PhysicsMaterial.", this);
+            enabled = false;
+            return;
+        }
+
+        targetCollider.sharedMaterial = surfaceMaterial;
+    }
+}
+```
+</Code>
+
+**Setup:** Save as `MaterialAssigner.cs`; add a Collider to a test cube, create a Physics Material from the Project window's Create menu, then assign both fields on the script. Add a Rigidbody to the moving test object. On Play, the selected asset controls the collider's 3D contact settings. `sharedMaterial` assigns the shared project asset; changing that asset can affect every collider referencing it.
+
+<Mistake title="Changing the Renderer material instead">A blue or shiny rendering Material changes how an object looks. It does not set friction or bounce. Assign a Physics Material in the Collider component.</Mistake>
+
+<Exercise title="Compare two 3D surfaces">
+
+1. Create two test lanes with identical colliders and physics materials except friction.
+2. Give identical Rigidbody cubes the same starting height and horizontal impulse.
+3. Compare travel distance, then change only bounciness and repeat with a falling ball.
+4. Record observations; do not infer a universal numeric stopping distance from this small test.
+
+**Expected:** the changed material can alter contact response. Other settings and scene setup still matter.
+
+</Exercise>
+
+</Subtopic>
+
+<Subtopic id="stage-06-physics/materials/physics-material-2d" flat level={4}>
+
+### 2D Physics Materials
+
+<Concept title="Material for the 2D physics world">
+<Def>`PhysicsMaterial2D` configures friction and bounciness for 2D Collider components.</Def>
+<Points>
+
+- Create a Physics Material 2D asset and assign it to a `Collider2D`'s **Material** field.
+- 2D exposes one friction coefficient; it does not expose separate static and dynamic friction fields like the 3D material.
+- A `Rigidbody2D` and `Collider2D` belong to the 2D physics system. They do not interact with 3D Rigidbody/Collider components.
+- The asset can be shared by many colliders; avoid editing shared settings at runtime unless that is intended.
+
+</Points>
+</Concept>
+
+<figure aria-label="A 2D circle collider and Rigidbody2D meet a 2D floor collider. The floor references a PhysicsMaterial2D asset.">
+  <table><tbody><tr><td>Rigidbody2D<br />CircleCollider2D</td><td>→ 2D contact →</td><td>Collider2D floor<br />PhysicsMaterial2D</td></tr></tbody></table>
+</figure>
+
+**Editor steps:** Create **Physics Material 2D** in the Project window; set its Friction and Bounciness; assign it to a `Collider2D`. Test using a `Rigidbody2D` object and a second 2D collider. The exact Create menu wording can vary slightly by Editor context; confirm the asset type says Physics Material 2D.
+
+<Mistake title="Mixing 2D and 3D components">A `Rigidbody2D` does not use a 3D `Collider` or `PhysicsMaterial`. Keep the test scene consistently 2D or 3D.</Mistake>
+
+<Exercise title="Make a slippery 2D ramp">
+
+Create a sloped `Collider2D` floor, a `Rigidbody2D` ball, and two Physics Material 2D assets with different friction. Run the same test with each assigned to the floor. **Expected:** the contact response differs, but gravity, slope, mass, and initial motion also affect travel.
+
+</Exercise>
+
+</Subtopic>
+
+<Subtopic id="stage-06-physics/materials/combine" flat level={4}>
+
+### Friction, Bounciness and Combine Modes
+
+<Concept title="Two surfaces meet">
+<Def>Combine modes determine how two 3D material values contribute when their colliders touch.</Def>
+<Points>
+
+- 3D friction uses **Static Friction** at rest and **Dynamic Friction** while sliding; bounciness influences rebound.
+- 3D combine choices are Average, Minimum, Multiply, and Maximum. If materials specify different modes, Unity uses the higher-priority mode: Average < Minimum < Multiply < Maximum.
+- 2D Physics Material uses its own combined-value rules and API; do not assume every 3D Inspector field or rule transfers to 2D.
+- Material values are only one part of the simulation; test in a controlled scene.
+
+</Points>
+</Concept>
+
+<PhysicsQueriesLab mode="combine" title="Two-material combine model" />
+
+The browser model illustrates combining the shown values; it is not a PhysX simulation. In a real test, compare two colliders with assigned assets and change one variable at a time.
+
+<Exercise title="Compare bounce settings">
+
+Create a Rigidbody ball and a static floor. Try a low and a high bounciness material, then change **Bounce Combine** on one asset. Repeat with the second collider's material changed. **Expected:** the combined contact behavior changes; it is not just the ball asset acting alone.
+
+</Exercise>
+
+<Mistake title="Expecting a material value to guarantee a result">A bounciness value does not directly specify a rebound height. Incoming speed, mass, contact pair, combine mode, and the rest of the simulation affect the observed bounce.</Mistake>
+
+<Quiz>
+<Question n={1} q="Which component receives a 3D PhysicsMaterial assignment?" options={["Collider", "Mesh Renderer", "Camera"]} answer={0}>The Collider's Material field controls physics surface response.</Question>
+<Question n={2} q="Which 2D material type is used by Collider2D?" options={["PhysicsMaterial2D", "PhysicsMaterial", "Material2D"]} answer={0}>Unity's 2D physics system uses PhysicsMaterial2D.</Question>
+<Question n={3} q="Does high bounciness guarantee a fixed bounce height?" options={["No; the full contact and simulation setup matters", "Yes, always", "Only if the Renderer is enabled"]} answer={0}>Material values influence but do not fully determine the outcome.</Question>
+</Quiz>
+
+</Subtopic>
+
+## Practice
+
+<Exercise title="Choose the right surface asset">
+
+Make one 3D icy floor and one 2D rubber-like platform. Assign the corresponding physics asset to each collider. **Success check:** you can identify the 3D and 2D asset types in the Inspector and explain which values you changed.
+
+</Exercise>
+
+## Official docs
+
+- [PhysicsMaterial — Unity 6.3](https://docs.unity3d.com/6000.3/Documentation/ScriptReference/PhysicsMaterial.html) · [PhysicsMaterial2D — Unity 6.3](https://docs.unity3d.com/6000.3/Documentation/ScriptReference/PhysicsMaterial2D.html)
+- [PhysicsMaterialCombine — Unity 6.3](https://docs.unity3d.com/6000.3/Documentation/ScriptReference/PhysicsMaterialCombine.html) · [Collider.sharedMaterial — Unity 6.3](https://docs.unity3d.com/6000.3/Documentation/ScriptReference/Collider-sharedMaterial.html)
+

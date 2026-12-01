@@ -1,6 +1,6 @@
 ---
 topic: stage-04-scripting/create-destroy
-minutes: 28
+minutes: 34
 description: Instantiate prefab copies, temporarily deactivate or destroy objects, and preserve a root manager across scenes.
 level: beginner
 ---
@@ -249,6 +249,25 @@ The duplicate guard destroys a later copy and keeps the existing manager. `DontD
 </Exercise>
 
 <Quiz><Question n={1} q="Which object is preserved by DontDestroyOnLoad?" options={['A root GameObject and its Transform children','Every object in the current Scene','Only a Prefab asset']} answer={0}>Unity preserves the specified root GameObject and its children through scene loads.</Question></Quiz>
+
+<Exercise n={2} tier="apply" title="Spawn, then clean up">
+  Spawn a prefab every half second from a coroutine with no cleanup and watch the Hierarchy fill up. Then add `Destroy(clone, 2f)` and compare.
+  <div slot="hints">`Destroy` takes an optional delay in seconds.</div>
+  <div slot="solution">Without cleanup the scene grows without limit, which is how beginner projects slow to a crawl. The delayed destroy keeps the count steady, and Topic 7.10 later replaces this with pooling.</div>
+</Exercise>
+
+<Exercise n={3} tier="apply" title="Destroy is not immediate">
+  Call `Destroy(target);` and immediately log `target == null` on the next line, then log it again on the following frame.
+  <div slot="hints">Destruction is deferred to the end of the current frame.</div>
+  <div slot="solution">The first log reports false — the object is still there for the rest of this frame. The second reports true. This is why code after a Destroy can still run against a doomed object.</div>
+</Exercise>
+
+<Quiz>
+  <Question n={2} q="When does Destroy actually remove the object?" options={["At the end of the current frame", "Immediately on the next line", "When the scene unloads"]} answer={0}>Checks on the line after Destroy still see the object.</Question>
+  <Question n={3} q="What should Instantiate's first argument be?" options={["A prefab asset from the Project window", "A scene instance you plan to destroy", "A material"]} answer={0}>A scene reference breaks as soon as that object is destroyed or its scene unloads.</Question>
+  <Question n={4} q="Which overload spawns at a chosen place and rotation?" options={["Instantiate(prefab, position, rotation)", "Instantiate(prefab).SetActive(true)", "Instantiate(prefab, parent)"]} answer={0}>Use Quaternion.identity when the rotation does not matter.</Question>
+  <Question n={5} q="Why does DontDestroyOnLoad need a root GameObject?" options={["Unity only preserves root objects and their children", "Children cannot have components", "It requires a Rigidbody"]} answer={0}>Call it on a child and Unity warns; move the object to the root first.</Question>
+</Quiz>
 
 </Subtopic>
 </Part>

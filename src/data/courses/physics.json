@@ -129,6 +129,11 @@
           ]
         }
       ]
+    },
+    "stage-06-physics/tools-cost": {
+      "optionalSubtopics": [
+        "joints"
+      ]
     }
   }
 }

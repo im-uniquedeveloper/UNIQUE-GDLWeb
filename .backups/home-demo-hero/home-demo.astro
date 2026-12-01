@@ -1,0 +1,247 @@
+---
+// Home page redesign DEMO — a preview route at /home-demo.
+// The live homepage (src/pages/index.astro) is untouched. All styling lives in
+// src/styles/home-demo.css, scoped behind the `gdl-demo` body class, so this
+// page cannot affect any other route.
+//
+// Course data, roadmap data, every URL and the progress-tracking attributes are
+// the same ones the live homepage uses; only the presentation differs.
+import { getCollection } from 'astro:content';
+import BaseLayout from '../layouts/BaseLayout.astro';
+import DrawerNav from '../components/DrawerNav.astro';
+import CourseIcon from '../components/home/CourseIcon.astro';
+import HomeSearch from '../components/home/HomeSearch.astro';
+import { stages, totals, roadmap, stageUrl, stageName, displayTitle, trackKey } from '../lib/roadmap';
+import { allCourses, resolveCourse } from '../lib/courses';
+import '../styles/home-demo.css';
+
+const lessonIds = new Set((await getCollection('lessons')).map((l) => l.data.topic));
+const courseList = allCourses.map((def) => resolveCourse(def, lessonIds));
+
+// The same one-line copy the live CourseCard uses, so the demo compares like for like.
+const card: Record<string, { tag: string; short: string }> = {
+  fundamentals: { tag: 'Start here', short: 'Set up your tools, then learn C# step by step with small console programs.' },
+  dsa: { tag: 'Think like a programmer', short: 'Choose the right collection, measure its cost, and use pathfinding for enemy AI.' },
+  math: { tag: 'Your math toolkit', short: 'Vectors, angles, interpolation and quaternions for movement and aiming.' },
+  physics: { tag: 'Game physics', short: 'Rigidbodies, colliders, forces and raycasts, and when to use each.' },
+  unity: { tag: 'Build in the editor', short: 'The Editor, scripting, gameplay systems, and the 2D and 3D tracks.' },
+  career: { tag: 'Get job-ready', short: 'Testing, profiling and shipping, your portfolio and interviews, plus electives.' },
+};
+const trackLabel: Record<string, string> = { shared: 'Foundation', '2d': '2D track', '3d': '3D track', electives: 'Optional' };
+---
+
+<BaseLayout title="Home" active="home" bodyClass="gdl-demo">
+  <!-- Ambient background: one fixed, composited layer. Decorative. -->
+  <div class="ambient" aria-hidden="true"></div>
+
+  <!-- The same mobile drawer the live homepage uses, so the header menu button works. -->
+  <aside class="sidebar home-drawer" id="sidebar" aria-label="Site navigation">
+    <DrawerNav />
+  </aside>
+
+  <main id="main" class="demo-main">
+    <!-- ========================================================= hero ==== -->
+    <section class="d-hero" aria-labelledby="d-hero-title">
+      <div class="d-hero-copy">
+        <span class="d-eyebrow" data-enter style="--d: 0ms">
+          <span class="pulse" aria-hidden="true"></span>
+          {roadmap.target} · Beginner to junior
+        </span>
+
+        <h1 id="d-hero-title" data-enter style="--d: 70ms">
+          Learn <span class="grad">Unity Game Development</span>, Step by Step
+        </h1>
+
+        <p class="d-lede" data-enter style="--d: 140ms">
+          Learn C#, algorithms, maths and physics, then build real 2D and 3D games in Unity —
+          from your first variable to a job-ready portfolio.
+        </p>
+
+        <div class="d-cta" data-enter style="--d: 210ms">
+          <a class="d-btn primary" href="/learn/stage-00-setup/">
+            Start Learning
+            <svg class="arrow" width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.3" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12h14M13 6l6 6-6 6"/></svg>
+          </a>
+          <a class="d-btn ghost" href="#d-roadmap">
+            <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="6" cy="6" r="2.5"/><circle cx="18" cy="18" r="2.5"/><path d="M8.5 6H15a3 3 0 0 1 0 6H9a3 3 0 0 0 0 6h6.5"/></svg>
+            Explore Roadmap
+          </a>
+        </div>
+
+        <div class="d-search" data-enter style="--d: 280ms">
+          <HomeSearch />
+        </div>
+      </div>
+
+      <div class="d-art" data-enter style="--d: 180ms" aria-hidden="true">
+        <div class="d-code">
+          <div class="d-code-bar">
+            <span class="d-dots"><i></i><i></i><i></i></span>
+            <span class="d-file">PlayerController.cs</span>
+          </div>
+          <pre><code><span class="k">using</span> UnityEngine;
+
+<span class="k">public class</span> <span class="t">PlayerController</span> : <span class="t">MonoBehaviour</span>
+&#123;
+    [<span class="t">SerializeField</span>] <span class="k">float</span> _speed = <span class="n">5f</span>;
+    <span class="k">bool</span> _readyToLearn = <span class="k">true</span>;
+
+    <span class="k">void</span> <span class="f">Update</span>()
+    &#123;
+        <span class="c">// One concept at a time.</span>
+        <span class="k">var</span> step = _speed * <span class="t">Time</span>.deltaTime;
+        transform.<span class="f">Translate</span>(<span class="t">Vector3</span>.forward * step);
+    &#125;
+&#125;</code></pre>
+          <div class="d-code-foot"><span class="d-live"></span>Your next stage starts here.</div>
+        </div>
+
+        <span class="d-chip one">
+          <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="9"/><path d="m8 12 3 3 5-6"/></svg>
+          Understanding &gt; copying
+        </span>
+        <span class="d-chip two">
+          <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 2.8 20 7.4v9.2l-8 4.6-8-4.6V7.4z"/></svg>
+          Unity 6.3 LTS
+        </span>
+      </div>
+    </section>
+
+    <!-- ======================================================== stats ==== -->
+    <ul class="d-stats" data-reveal aria-label="Roadmap size">
+      <li class="d-stat">
+        <span class="ico" aria-hidden="true"><svg width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M4 19V9M10 19V5M16 19v-7M22 19H2"/></svg></span>
+        <span><b>{totals.stages} stages</b><span>From setup to job readiness</span></span>
+      </li>
+      <li class="d-stat">
+        <span class="ico" aria-hidden="true"><svg width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="m12 3 9 5-9 5-9-5z"/><path d="m3 13 9 5 9-5"/></svg></span>
+        <span><b>{totals.topics} topics</b><span>Each one a focused lesson</span></span>
+      </li>
+      <li class="d-stat">
+        <span class="ico" aria-hidden="true"><svg width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M9 6h11M9 12h11M9 18h11"/><path d="m3 6 1 1 2-2M3 12l1 1 2-2M3 18l1 1 2-2"/></svg></span>
+        <span><b>{totals.subtopics} subtopics</b><span>Tick them off as you go</span></span>
+      </li>
+    </ul>
+
+    <!-- ====================================================== courses ==== -->
+    <section class="d-section" id="d-courses" aria-labelledby="d-courses-title">
+      <div class="d-head" data-reveal>
+        <p class="d-kicker">Build your foundation</p>
+        <h2 id="d-courses-title">Choose your learning path</h2>
+        <p>Six courses built from the roadmap. Open one to see its chapters and topics.</p>
+      </div>
+
+      <div class="d-grid" data-spotlight>
+        {courseList.map((course, i) => {
+          const meta = card[course.key] ?? { tag: '', short: course.description };
+          return (
+            <a class="d-card" href={course.url} data-course={course.key} data-reveal style={`--d: ${i * 60}ms`}>
+              <span class="d-card-top">
+                <span class="d-card-ico" aria-hidden="true"><CourseIcon name={course.key} size={21} /></span>
+                {meta.tag && <span class:list={['d-tag', { warm: i === 0 }]}>{meta.tag}</span>}
+              </span>
+              <h3>{course.title}</h3>
+              <p>{meta.short}</p>
+              <span class="d-meta">
+                <span>{course.chapters.length} chapters</span>
+                <span>{course.topicCount} topics</span>
+                <span>{course.lessonsReady > 0
+                  ? `${course.lessonsReady} ${course.lessonsReady === 1 ? 'lesson' : 'lessons'} ready`
+                  : 'Lessons coming soon'}</span>
+              </span>
+              {course.subtopicIds.length > 0 && (
+                <span class="cc-progress" data-progress-units={course.progressGroups.map((g) => g.subtopicIds.join(',')).join('|')} data-progress-unit-label="learning sections">
+                  <span class="bar"><span data-progress-bar></span></span>
+                  <span class="cc-progress-text" data-progress-text>0 of {course.subtopicCount} learning sections understood</span>
+                </span>
+              )}
+              <span class="d-card-cta">
+                View course
+                <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12h14M13 6l6 6-6 6"/></svg>
+              </span>
+            </a>
+          );
+        })}
+      </div>
+    </section>
+
+    <!-- ====================================================== roadmap ==== -->
+    <section class="d-section" id="d-roadmap" aria-labelledby="d-roadmap-title">
+      <div class="d-head" data-reveal>
+        <p class="d-kicker">Beginner → junior developer</p>
+        <h2 id="d-roadmap-title">The complete roadmap</h2>
+        <p>All {totals.stages} stages in order. Stages 9A and 9B can be done in either order; electives open after Stage 7.</p>
+      </div>
+
+      <ul class="d-rail" data-reveal>
+        {stages.map((s) => (
+          <li>
+            <a class="d-stage" href={stageUrl(s)} style={`--track: var(--track-${trackKey(s)})`}>
+              <span class="d-stage-n" aria-hidden="true">{s.label === 'Electives' ? 'E' : s.label}</span>
+              <strong>{displayTitle(s)}</strong>
+              <small>{trackLabel[trackKey(s)]} · {s.topics.length} topics</small>
+              <span class="sr-only">{stageName(s)}</span>
+            </a>
+          </li>
+        ))}
+      </ul>
+    </section>
+
+    <!-- ========================================================= band ==== -->
+    <section class="d-band" data-reveal aria-labelledby="d-band-title">
+      <h2 id="d-band-title">Start with the first stage today</h2>
+      <p>Set up Unity, write your first C# script, and tick off your first learning section.</p>
+      <div class="d-cta">
+        <a class="d-btn primary" href="/learn/stage-00-setup/">
+          Start Stage 0
+          <svg class="arrow" width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.3" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12h14M13 6l6 6-6 6"/></svg>
+        </a>
+        <a class="d-btn ghost" href="/how-to-use/">How to use this site</a>
+      </div>
+    </section>
+  </main>
+
+  <footer class="d-footer">
+    <div class="d-footer-in">
+      <span>Unique <em>GDL</em> · Unity Game Development Learning</span>
+      <span>Build understanding. Then build games.</span>
+      <span>Targets {roadmap.target}</span>
+    </div>
+  </footer>
+</BaseLayout>
+
+<script>
+  // Two small behaviours, both opt out under prefers-reduced-motion and both
+  // no-ops when the API is missing. No dependencies.
+  const reduced = matchMedia('(prefers-reduced-motion: reduce)').matches;
+
+  // 1. Section reveal on scroll. The hiding class is added by JS, so content is
+  //    never hidden from a visitor without scripting.
+  if (!reduced && 'IntersectionObserver' in window) {
+    document.body.classList.add('js-reveal');
+    const io = new IntersectionObserver((entries) => {
+      for (const e of entries) {
+        if (!e.isIntersecting) continue;
+        e.target.classList.add('is-in');
+        io.unobserve(e.target);
+      }
+    }, { rootMargin: '0px 0px -12% 0px', threshold: 0.08 });
+    document.querySelectorAll('[data-reveal]').forEach((el) => io.observe(el));
+  }
+
+  // 2. Pointer spotlight on the course cards. One delegated listener per grid;
+  //    it writes two custom properties, reads only the card's own rect, and
+  //    does nothing on touch or under reduced motion.
+  if (!reduced) {
+    document.querySelectorAll<HTMLElement>('[data-spotlight]').forEach((grid) => {
+      grid.addEventListener('pointermove', (ev) => {
+        if (ev.pointerType !== 'mouse') return;
+        const cardEl = (ev.target as Element).closest<HTMLElement>('.d-card');
+        if (!cardEl) return;
+        const r = cardEl.getBoundingClientRect();
+        cardEl.style.setProperty('--mx', `${ev.clientX - r.left}px`);
+        cardEl.style.setProperty('--my', `${ev.clientY - r.top}px`);
+      }, { passive: true });
+    });
+  }
+</script>

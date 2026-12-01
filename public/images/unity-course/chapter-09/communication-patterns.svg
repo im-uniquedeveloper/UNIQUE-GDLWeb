@@ -1,0 +1,26 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 920 250" role="img" aria-labelledby="title desc">
+  <title id="title">Choose a Unity script communication pattern</title>
+  <desc id="desc">Three side-by-side teaching cards compare direct references for known relationships, C sharp events for code notifications, and UnityEvents for Inspector wiring.</desc>
+  <style>
+    text{font-family:system-ui,sans-serif;fill:#e8f4f4}
+    .title{font-size:19px;font-weight:700}
+    .body{font-size:15px;font-weight:500}
+    rect{fill:#142b34;stroke:#20c6b7;stroke-width:2}
+    path{fill:none;stroke:#20c6b7;stroke-width:3;stroke-linecap:round;stroke-linejoin:round}
+    .foot{font-size:13px;fill:#93a9ae}
+    @media(prefers-color-scheme:light){text{fill:#16313a}rect{fill:#e8f7f5;stroke:#087e78}path{stroke:#087e78}.foot{fill:#526b70}}
+  </style>
+  <rect x="25" y="42" width="270" height="150" rx="14"/>
+  <text class="title" x="160" y="78" text-anchor="middle">Direct reference</text>
+  <text class="body" x="160" y="116" text-anchor="middle">Button → known Door</text>
+  <text class="body" x="160" y="146" text-anchor="middle">one explicit relationship</text>
+  <rect x="325" y="42" width="270" height="150" rx="14"/>
+  <text class="title" x="460" y="78" text-anchor="middle">C# event / Action</text>
+  <text class="body" x="460" y="116" text-anchor="middle">Score → listeners</text>
+  <text class="body" x="460" y="146" text-anchor="middle">code notification</text>
+  <rect x="625" y="42" width="270" height="150" rx="14"/>
+  <text class="title" x="760" y="78" text-anchor="middle">UnityEvent</text>
+  <text class="body" x="760" y="116" text-anchor="middle">Script → Inspector list</text>
+  <text class="body" x="760" y="146" text-anchor="middle">designer-wired callback</text>
+  <text class="foot" x="460" y="228" text-anchor="middle">Educational comparison • choose the relationship your code needs</text>
+</svg>

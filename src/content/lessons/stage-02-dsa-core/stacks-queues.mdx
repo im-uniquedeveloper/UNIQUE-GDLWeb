@@ -1,0 +1,523 @@
+---
+topic: stage-02-dsa-core/stacks-queues
+minutes: 40
+description: Use Stack<T> for undo and backtracking, and Queue<T> for turn order and spawn waves.
+level: beginner
+---
+import Callout from '../../../components/Callout.astro';
+import Subtopic from '../../../components/Subtopic.astro';
+import Part from '../../../components/Part.astro';
+import Mistake from '../../../components/Mistake.astro';
+import Exercise from '../../../components/Exercise.astro';
+import Quiz from '../../../components/Quiz.astro';
+import Question from '../../../components/Question.astro';
+import Concept from '../../../components/lesson/Concept.astro';
+import Def from '../../../components/lesson/Def.astro';
+import Points from '../../../components/lesson/Points.astro';
+import Why from '../../../components/lesson/Why.astro';
+import Code from '../../../components/lesson/Code.astro';
+import Output from '../../../components/lesson/Output.astro';
+import LineNotes from '../../../components/lesson/LineNotes.astro';
+import Breakdown from '../../../components/lesson/Breakdown.astro';
+import ChapterNav from '../../../components/lesson/ChapterNav.astro';
+import Cost from '../../../components/lesson/Cost.astro';
+
+<ChapterNav groups={[
+  { label: "Overview", ids: ["what-youll-learn"] },
+  { label: "Concepts", ids: ["learn-it-step-by-step"] },
+  { label: "C# Example", ids: ["complete-program"] },
+  { label: "Unity Example", ids: ["unity-usage"] },
+  { label: "Practice", ids: ["common-mistakes", "practice-exercises", "quick-check"] },
+  { label: "Recap", ids: ["recap", "cheat-sheet", "official-docs"] },
+]} />
+
+## What you'll learn
+
+- **Stacks:** last in, first out — undo, menu history and backtracking.
+- **Queues:** first in, first out — turn order, spawn waves and command queues.
+- **Cost:** why both are `O(1)` at their working end, and why a `List` is not.
+- **Safety:** peek and try before you take, so an empty collection never throws.
+
+## Learn it step by step
+
+<Part topic="stage-02-dsa-core/stacks-queues" n={1} level={3}>
+
+<Subtopic id="stage-02-dsa-core/stacks-queues/stack" flat level={4}>
+
+<Concept title="Last in, first out">
+
+<Def>A stack gives back the most recently added item first. Adding is `Push`, taking is `Pop`.</Def>
+
+<Points>
+
+- Think of a stack of plates: you add and take from the top.
+- `Push` puts an item on top. `Pop` removes and returns the top one.
+- `Peek` looks at the top without removing it.
+
+</Points>
+
+<Code kind="snippet">
+
+```csharp
+Stack<string> history = new Stack<string>();
+history.Push("MainMenu");
+history.Push("Options");
+history.Push("Audio");
+
+Console.WriteLine(history.Peek());
+Console.WriteLine(history.Pop());
+Console.WriteLine(history.Pop());
+Console.WriteLine(history.Count);
+```
+
+</Code>
+
+<Output text={`Audio
+Audio
+Options
+1`} />
+
+<Breakdown items={[
+  {
+    "t": "Push(item)",
+    "k": "keyword",
+    "d": "Adds on top. The previous top is now underneath it."
+  },
+  {
+    "t": "Peek()",
+    "k": "keyword",
+    "d": "Returns the top item and leaves it in place."
+  },
+  {
+    "t": "Pop()",
+    "k": "keyword",
+    "d": "Removes the top item and returns it."
+  }
+]} />
+
+<Cost time="O(1)" memory="O(n)" why="Push and Pop only touch the top; nothing shuffles." />
+
+</Concept>
+
+<Concept title="Undo as a stack">
+
+<Def>Undo is a stack because the action to reverse is always the most recent one.</Def>
+
+<Points>
+
+- Each action pushes what it would take to undo it.
+- Undo pops the top and applies it.
+- A second stack of undone actions gives you redo.
+
+</Points>
+
+<Code kind="snippet">
+
+```csharp
+Stack<string> undo = new Stack<string>();
+
+undo.Push("Place wall at (2, 3)");
+undo.Push("Place wall at (2, 4)");
+undo.Push("Paint floor red");
+
+while (undo.Count > 0)
+{
+    Console.WriteLine($"Undoing: {undo.Pop()}");
+}
+```
+
+</Code>
+
+<Output text={`Undoing: Paint floor red
+Undoing: Place wall at (2, 4)
+Undoing: Place wall at (2, 3)`} />
+
+<Why>The order falls out of the structure. With a `List` you have to remember to take the last item; taking the first one by mistake undoes the oldest action instead of the newest.</Why>
+
+</Concept>
+
+<Concept title="Backtracking">
+
+<Def>Backtracking explores a path, and when it reaches a dead end, pops back to the last choice point.</Def>
+
+<Points>
+
+- Push each step as you take it.
+- At a dead end, pop until you reach somewhere with an untried option.
+- Maze solving, path reconstruction and menu "back" buttons are all this shape.
+
+</Points>
+
+<Code kind="snippet">
+
+```csharp
+Stack<string> path = new Stack<string>();
+path.Push("Start");
+path.Push("North");
+path.Push("East");
+
+// Dead end: step back one room.
+path.Pop();
+Console.WriteLine($"Back at: {path.Peek()}");
+Console.WriteLine($"Depth: {path.Count}");
+```
+
+</Code>
+
+<Output text={`Back at: North
+Depth: 2`} />
+
+<Callout type="later">
+Depth-first search, which you will meet in 8.2 Graph traversal, is exactly this: a stack of places still to visit.
+</Callout>
+
+</Concept>
+
+</Subtopic>
+</Part>
+
+<Part topic="stage-02-dsa-core/stacks-queues" n={2} level={3}>
+
+<Subtopic id="stage-02-dsa-core/stacks-queues/queue" flat level={4}>
+
+<Concept title="First in, first out">
+
+<Def>A queue gives back the item that has waited longest. Adding is `Enqueue`, taking is `Dequeue`.</Def>
+
+<Points>
+
+- Think of a queue in a shop: you join at the back and are served from the front.
+- `Enqueue` adds at the back. `Dequeue` removes and returns the front.
+- `Peek` looks at the front without removing it.
+
+</Points>
+
+<Code kind="snippet">
+
+```csharp
+Queue<string> turns = new Queue<string>();
+turns.Enqueue("Player");
+turns.Enqueue("Goblin");
+turns.Enqueue("Archer");
+
+Console.WriteLine(turns.Peek());
+Console.WriteLine(turns.Dequeue());
+Console.WriteLine(turns.Dequeue());
+Console.WriteLine(turns.Count);
+```
+
+</Code>
+
+<Output text={`Player
+Player
+Goblin
+1`} />
+
+<Cost time="O(1)" memory="O(n)" why="A queue tracks both ends, so neither Enqueue nor Dequeue shuffles anything." />
+
+<Why>This is the point of `Queue<T>`. Taking from the front of a `List` with `RemoveAt(0)` is `O(n)`, because every later item moves one place left. A queue does it in constant time.</Why>
+
+</Concept>
+
+<Concept title="Turn order that repeats">
+
+<Def>Re-enqueue the item you just dequeued, and the queue cycles forever.</Def>
+
+<Code kind="snippet">
+
+```csharp
+Queue<string> order = new Queue<string>();
+order.Enqueue("Player");
+order.Enqueue("Goblin");
+
+for (int round = 0; round < 4; round++)
+{
+    string current = order.Dequeue();
+    Console.WriteLine($"Round {round + 1}: {current}");
+    order.Enqueue(current);
+}
+```
+
+</Code>
+
+<Output text={`Round 1: Player
+Round 2: Goblin
+Round 3: Player
+Round 4: Goblin`} />
+
+<Points>
+
+- Dequeue, act, enqueue: the actor goes to the back of the line.
+- A defeated actor is simply not re-enqueued.
+- `Count` tells you how many are still in the fight.
+
+</Points>
+
+</Concept>
+
+<Concept title="Choosing between them">
+
+| You want | Structure | Why |
+|---|---|---|
+| The newest thing back | `Stack<T>` | Undo, backtracking, depth-first |
+| The oldest thing back | `Queue<T>` | Turn order, spawn waves, breadth-first |
+| An item by position | `List<T>` | Indexing is `O(1)` |
+| An item by key | `Dictionary<K,V>` | Lookup is `O(1)` |
+
+<Points>
+
+- Both are `O(1)` at their working end, and neither supports indexing.
+- Both have `Count`, `Clear` and `Contains` — but `Contains` is `O(n)`, so keep it out of loops.
+- Both can be faked with a `List`, but then one end is `O(n)`. Use the right type and the cost takes care of itself.
+
+</Points>
+
+</Concept>
+
+<Concept title="Never take from an empty one">
+
+<Def>`Pop` and `Dequeue` throw `InvalidOperationException` when the collection is empty.</Def>
+
+<Points>
+
+- Check `Count > 0` first, or use `TryPop` / `TryDequeue`.
+- The `Try` methods return `false` instead of throwing, and hand the item back through an `out`.
+- This matters most in `Update`, where an empty frame is normal rather than exceptional.
+
+</Points>
+
+<Code kind="snippet">
+
+```csharp
+Queue<string> commands = new Queue<string>();
+
+if (commands.TryDequeue(out string next))
+{
+    Console.WriteLine($"Running {next}");
+}
+else
+{
+    Console.WriteLine("Nothing queued");
+}
+```
+
+</Code>
+
+<Output text="Nothing queued" />
+
+</Concept>
+
+</Subtopic>
+</Part>
+
+## Complete program
+
+<Code kind="program" title="TurnsAndUndo.cs">
+
+```csharp
+using System;
+using System.Collections.Generic;
+
+class Program
+{
+    static void Main()
+    {
+        // A queue decides who acts next.
+        Queue<string> turnOrder = new Queue<string>();
+        turnOrder.Enqueue("Player");
+        turnOrder.Enqueue("Goblin");
+        turnOrder.Enqueue("Archer");
+
+        // A stack remembers what happened, newest first.
+        Stack<string> log = new Stack<string>();
+
+        for (int round = 1; round <= 3; round++)
+        {
+            string actor = turnOrder.Dequeue();
+            string action = $"Round {round}: {actor} attacks";
+
+            Console.WriteLine(action);
+            log.Push(action);
+
+            // The Archer falls after acting, so it does not rejoin the queue.
+            if (actor != "Archer")
+            {
+                turnOrder.Enqueue(actor);
+            }
+        }
+
+        Console.WriteLine($"Still fighting: {turnOrder.Count}");
+
+        while (log.TryPop(out string entry))
+        {
+            Console.WriteLine($"Rewind: {entry}");
+        }
+    }
+}
+```
+
+</Code>
+
+<Output text={`Round 1: Player attacks
+Round 2: Goblin attacks
+Round 3: Archer attacks
+Still fighting: 2
+Rewind: Round 3: Archer attacks
+Rewind: Round 2: Goblin attacks
+Rewind: Round 1: Player attacks`} />
+
+## Unity usage
+
+A spawner reads its wave from a queue and releases one enemy per interval.
+
+<Code kind="unity" title="WaveSpawner.cs">
+
+```csharp
+using System.Collections.Generic;
+using UnityEngine;
+
+public class WaveSpawner : MonoBehaviour
+{
+    [SerializeField] private GameObject[] waveOrder;
+    [SerializeField] private float interval = 1.5f;
+
+    private readonly Queue<GameObject> pending = new Queue<GameObject>();
+    private float nextSpawnTime;
+
+    private void Start()
+    {
+        foreach (GameObject prefab in waveOrder)
+        {
+            pending.Enqueue(prefab);
+        }
+    }
+
+    private void Update()
+    {
+        if (Time.time < nextSpawnTime)
+        {
+            return;
+        }
+
+        if (pending.TryDequeue(out GameObject prefab))
+        {
+            Instantiate(prefab, transform.position, Quaternion.identity);
+            nextSpawnTime = Time.time + interval;
+        }
+    }
+}
+```
+
+</Code>
+
+<LineNotes items={[
+  {
+    "line": "9",
+    "code": "private readonly Queue<GameObject> pending = new Queue<GameObject>();",
+    "note": "A Queue is not serialised, so the authored order lives in the array and is copied in at Start."
+  },
+  {
+    "line": "15",
+    "code": "pending.Enqueue(prefab);",
+    "note": "Enqueue preserves the order you set in the Inspector."
+  },
+  {
+    "line": "28",
+    "code": "if (pending.TryDequeue(out GameObject prefab))",
+    "note": "TryDequeue returns false on the frame the wave runs out, instead of throwing every frame after."
+  },
+  {
+    "line": "31",
+    "code": "nextSpawnTime = Time.time + interval;",
+    "note": "Only advance the timer when something actually spawned."
+  }
+]} />
+
+<Callout type="unity">
+`Stack<T>` and `Queue<T>` do not show in the Inspector — Unity serialises arrays and `List<T>` only. Author the data in a list, then build the stack or queue in `Awake` or `Start`.
+</Callout>
+
+## Common mistakes
+
+<Mistake n={1} title="Taking without checking">
+  <div slot="wrong">Call `queue.Dequeue()` in `Update` and assume something is waiting.</div>
+  <div slot="right">Use `TryDequeue(out var item)`, or check `Count > 0` first. An empty queue throws `InvalidOperationException`.</div>
+  In `Update` this fires every frame once the queue empties, which buries the Console in identical errors.
+</Mistake>
+
+<Mistake n={2} title="Using a List as a queue">
+  <div slot="wrong">`list.Add(x)` to join and `list.RemoveAt(0)` to serve.</div>
+  <div slot="right">Use `Queue<T>`. `RemoveAt(0)` shuffles every remaining item one place left, so it is `O(n)` per turn.</div>
+</Mistake>
+
+<Mistake n={3} title="Expecting to index into them">
+  <div slot="wrong">Reach for `stack[0]` or `queue[2]`.</div>
+  <div slot="right">Neither type supports indexing. If you need positions, a `List<T>` is the right structure.</div>
+  `Peek` is the only look-ahead you get, and it only sees the working end.
+</Mistake>
+
+<Mistake n={4} title="Confusing Peek with Pop">
+  <div slot="wrong">Call `Pop` to read the top, then wonder why the item vanished.</div>
+  <div slot="right">`Peek` reads and leaves it; `Pop` reads and removes it. Use `Peek` when you only want to look.</div>
+</Mistake>
+
+## Practice exercises
+
+<Exercise n={1} tier="warmup" title="Reverse a word with a stack">
+  Push every character of `"stack"` onto a `Stack<char>`, then pop them all into a new string.
+  <div slot="hints">`while (s.Count > 0)` and build the result as you pop.</div>
+  <div slot="solution">You get `"kcats"`. Reversal is free here, because last in, first out *is* reversal.</div>
+</Exercise>
+
+<Exercise n={2} tier="apply" title="Undo and redo">
+  Keep two stacks. A new action clears the redo stack; undo pops from one and pushes onto the other; redo does the reverse.
+  <div slot="hints">Do a new action after an undo and check the redo stack is empty.</div>
+  <div slot="solution">Undo moves items from undo to redo, and redo moves them back. A new action clears redo, because the branch it belonged to no longer exists — which is how real editors behave.</div>
+</Exercise>
+
+<Exercise n={3} tier="apply" title="Round-robin until one remains">
+  Put four fighters in a `Queue<string>`, give each 3 health, and loop: dequeue, deal 1 damage to the next in line, re-enqueue if still alive. Print the winner.
+  <div slot="hints">A `Dictionary<string,int>` is a tidy place for health. Stop when `Count == 1`.</div>
+  <div slot="solution">The queue cycles the turn order for you, and defeated fighters simply never return to it. The loop ends when one name is left.</div>
+</Exercise>
+
+<Exercise n={4} tier="challenge" title="Balanced brackets">
+  Write `static bool IsBalanced(string text)` that returns whether `(`, `[` and `{` are correctly matched and nested, using a stack.
+  <div slot="hints">Push openers; on a closer, pop and check the pair matches. Finish by checking the stack is empty.</div>
+  <div slot="solution">`"({[]})"` is true; `"(]"` and `"(("` are false. A closer with an empty stack, a mismatched pair, or anything left over at the end all mean unbalanced. This is the classic interview use of a stack.</div>
+</Exercise>
+
+## Quick check
+
+<Quiz>
+  <Question n={1} q="Which item does Stack.Pop return?" options={['The most recently pushed', 'The first pushed', 'A random one']} answer={0}>A stack is last in, first out.</Question>
+  <Question n={2} q="Which item does Queue.Dequeue return?" options={['The one that has waited longest', 'The most recently added', 'The largest']} answer={0}>A queue is first in, first out.</Question>
+  <Question n={3} q="What is the cost of Enqueue and Dequeue?" options={['O(1)', 'O(n)', 'O(log n)']} answer={0}>A queue tracks both ends, so neither operation shuffles items.</Question>
+  <Question n={4} q="What happens if you Dequeue an empty queue?" options={['It throws InvalidOperationException', 'It returns null', 'It waits for an item']} answer={0}>Use TryDequeue, or check Count first.</Question>
+  <Question n={5} q="Which structure suits an undo feature?" options={['Stack', 'Queue', 'HashSet']} answer={0}>The action to reverse is always the most recent one.</Question>
+  <Question n={6} q="What is the difference between Peek and Pop?" options={['Peek leaves the item in place', 'Peek is slower', 'Peek reads the oldest item']} answer={0}>Both read the working end; only Pop removes.</Question>
+</Quiz>
+
+## Recap
+
+- A **stack** is last in, first out: `Push`, `Pop`, `Peek`. It suits undo, backtracking and history.
+- A **queue** is first in, first out: `Enqueue`, `Dequeue`, `Peek`. It suits turn order, waves and command buffers.
+- Both are `O(1)` at their working end, and neither can be indexed.
+- `Pop` and `Dequeue` throw when empty — use `TryPop` and `TryDequeue` in code that runs every frame.
+
+## Cheat sheet
+
+| Task | Stack | Queue |
+|---|---|---|
+| Add | `Push(x)` | `Enqueue(x)` |
+| Take | `Pop()` | `Dequeue()` |
+| Look | `Peek()` | `Peek()` |
+| Take safely | `TryPop(out var x)` | `TryDequeue(out var x)` |
+| How many | `Count` | `Count` |
+| Empty it | `Clear()` | `Clear()` |
+
+## Official docs
+
+- [`Stack<T>` — .NET API](https://learn.microsoft.com/en-us/dotnet/api/system.collections.generic.stack-1)
+- [`Queue<T>` — .NET API](https://learn.microsoft.com/en-us/dotnet/api/system.collections.generic.queue-1)
+- [Choosing a collection](https://learn.microsoft.com/en-us/dotnet/standard/collections/)

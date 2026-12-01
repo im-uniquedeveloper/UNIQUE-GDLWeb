@@ -1,0 +1,212 @@
+---
+topic: stage-01-csharp/static
+minutes: 30
+description: Use type-level fields and methods deliberately, and keep shared mutable state from coupling unrelated game systems.
+level: beginner
+---
+import Part from '../../../components/Part.astro';
+import Subtopic from '../../../components/Subtopic.astro';
+import Code from '../../../components/lesson/Code.astro';
+import Output from '../../../components/lesson/Output.astro';
+import Def from '../../../components/lesson/Def.astro';
+import Mistake from '../../../components/Mistake.astro';
+import Quiz from '../../../components/Quiz.astro';
+import Question from '../../../components/Question.astro';
+import Visual from '../../../components/lesson/ValueStaticVisual.astro';
+
+<Part topic="stage-01-csharp/static" n={1}>
+<Subtopic id="stage-01-csharp/static/static-members">
+
+<Def>The <strong>`static` keyword</strong> marks a member that belongs to a type itself rather than to one particular object. Call static members through the type name; instance members belong to each created object.</Def>
+
+### Static fields: one type-level value
+
+**Definition:** A static field is shared by instances of its type. Each object still has its own non-static instance fields.
+
+<Code kind="program" title="Program.cs · a shared object counter">
+
+```csharp
+using System;
+
+public class Enemy
+{
+    public static int CreatedCount;
+    public int Health;
+
+    public Enemy(int health)
+    {
+        Health = health;
+        CreatedCount++;
+    }
+}
+
+class Program
+{
+    static void Main()
+    {
+        Enemy first = new Enemy(40);
+        Enemy second = new Enemy(60);
+        Console.WriteLine($"count={Enemy.CreatedCount}; health={first.Health}/{second.Health}");
+    }
+}
+```
+
+</Code>
+
+<Output text="count=2; health=40/60" />
+
+`CreatedCount` has one shared field for this type, while each `Enemy` has its own `Health`. A static field receives its type’s default value before explicit initialization; static initialization happens before the type is first used according to C# initialization rules.
+
+<Visual kind="static-field" title="Objects have separate instance data and share a type-level field" />
+
+### Static methods: behavior on the type
+
+**Definition:** A static method can be called without creating an instance. It has no `this` reference, so it cannot directly read instance fields; pass any needed data as arguments.
+
+<Code kind="program" title="Program.cs · a stateless damage calculation">
+
+```csharp
+using System;
+
+public static class DamageRules
+{
+    public static int Calculate(int baseDamage, int armour)
+    {
+        return Math.Max(0, baseDamage - armour);
+    }
+}
+
+class Program
+{
+    static void Main()
+    {
+        Console.WriteLine(DamageRules.Calculate(30, 8));
+    }
+}
+```
+
+</Code>
+
+<Output text="22" />
+
+The type name `DamageRules` identifies the method. Its output depends only on the arguments, which makes this a useful stateless utility. An instance method such as `enemy.TakeDamage(8)` instead acts on a particular object and can use that object’s fields.
+
+<Visual kind="static-call" title="A static utility call uses the type name and explicit inputs" />
+
+### Static classes: utilities without instances
+
+**Definition:** A static class cannot be instantiated and can contain only static members. Use one to group related stateless helpers when no object identity is needed.
+
+```csharp
+float distance = Mathf.Abs(-4f); // familiar Unity static API
+```
+
+`Mathf` is a Unity utility type whose common math operations are static. You call them through `Mathf`, without creating a `Mathf` object. For application code, a normal class can mix static helpers with instance state; make the whole class static only when all its members fit that model.
+
+| Feature | Static member | Instance member |
+|---|---|---|
+| Belongs to | Type | One object |
+| Needs an object to call | No | Yes |
+| Data behavior | One shared field per type (generic types have per-closed-type details) | Separate fields per instance |
+| Can use `this` | No | Yes |
+| Common use | Pure calculations, shared constants, type-level count | Player health, enemy state, inventory |
+
+**Unity use:** Put a calculation that depends only on inputs in a small static utility. Keep player health on each player component. Unity `MonoBehaviour` components are created and managed by Unity; do not use `new` to create a component instance.
+
+<Mistake>A static method does not automatically know which player or enemy to change. Pass the object or its needed values, or call an instance method on the intended object.</Mistake>
+
+</Subtopic>
+</Part>
+
+<Part topic="stage-01-csharp/static" n={2}>
+<Subtopic id="stage-01-csharp/static/static-coupling">
+
+<Def><strong>Hidden coupling</strong> happens when a system depends on shared state or behavior without that dependency being clear at the point of use. Static members can be useful, but shared mutable data needs deliberate ownership and reset rules.</Def>
+
+### When static is a good fit
+
+- A stateless helper such as `DamageRules.Calculate(baseDamage, armour)`.
+- A constant or read-only setting shared by the type.
+- A type-level count used for diagnostics or learning examples.
+- A small service whose global lifetime and access are intentional and documented.
+
+### Keep per-object state on objects
+
+This is usually wrong for players with independent health:
+
+```csharp
+public class Player
+{
+    public static int Health = 100; // every Player shares this value
+}
+```
+
+Instead, make state belong to the player instance:
+
+```csharp
+public class Player
+{
+    public int Health = 100;
+}
+
+Player first = new Player();
+Player second = new Player();
+first.Health = 25;
+// second.Health remains 100
+```
+
+The same principle applies to inventory. Making inventory contents static can cause two players or test cases to affect each other unexpectedly.
+
+### Hidden coupling across game systems
+
+Suppose `Player`, `Enemy`, and `HUD` all read and write `GameState.Score`. Any system can change the same global variable, and tests depend on whichever value was left behind. This can make update order and setup assumptions hard to see.
+
+An alternative is to make the score owner explicit and pass a narrow dependency to systems that need it. The right design depends on project size; explicit references are not automatically better in every case, but they reveal who can affect the state.
+
+<Visual kind="coupling" title="Shared mutable globals hide dependencies between systems" />
+
+### Static state and Unity Play Mode
+
+With the usual Domain Reload behavior enabled, Unity resets scripting state when entering Play Mode. If **Enter Play Mode Options** disables Domain Reload, static fields and static event subscriptions are not automatically reset between Play sessions. A counter or event handler can therefore carry state into the next run.
+
+For runtime code that needs a clean static state even when Domain Reload is disabled, a project can reset it explicitly:
+
+```csharp
+using UnityEngine;
+
+public static class SessionScore
+{
+    public static int Value;
+
+    [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.SubsystemRegistration)]
+    private static void ResetForPlaySession()
+    {
+        Value = 0;
+    }
+}
+```
+
+This is a Unity-specific pattern, not needed for every static member. Static event subscriptions also need deliberate unsubscribe/reset handling. Before adding reset code, check whether the project has disabled Domain Reload and decide what state should persist.
+
+**Unity use:** `Mathf` is a good static utility example: functions calculate a result from inputs. A static mutable `CurrentPlayer` or global inventory can become a hidden dependency. Keep it only when the global ownership and reset behavior are intentional.
+
+<Mistake>Static is not inherently bad, and a singleton is not automatically wrong. The risk is accidental shared mutable state: use it only when the shared lifetime and access are part of the design.</Mistake>
+
+</Subtopic>
+</Part>
+
+## Review Questions
+
+<Quiz>
+<Question n={1} q="What belongs to a type rather than each object instance?" options={["A static member", "A local variable", "A constructor parameter"]} answer={0}>Static members are accessed through the type.</Question>
+<Question n={2} q="Why can a static method not directly read an instance field?" options={["Static methods cannot use parameters", "It has no particular object or `this` reference", "Instance fields are private by default"]} answer={1}>Pass the object or required value explicitly, or use an instance method.</Question>
+<Question n={3} q="Why is static player health usually a bug?" options={["All Player instances share one health value", "Static fields cannot store integers", "Unity does not allow health fields"]} answer={0}>Health normally belongs to each individual player object.</Question>
+<Question n={4} q="What can happen when Domain Reload is disabled?" options={["Static values always reset twice", "Static field values and event subscriptions can remain between Play sessions", "Unity converts static fields into instance fields"]} answer={1}>Reset runtime static state explicitly when your project relies on a clean Play Mode start.</Question>
+</Quiz>
+
+### Further reading
+
+- [Microsoft: Static classes and static class members](https://learn.microsoft.com/en-us/dotnet/csharp/programming-guide/classes-and-structs/static-classes-and-static-class-members)
+- [Unity Manual: Domain Reloading](https://docs.unity3d.com/Manual/DomainReloading.html)
+- [Unity Scripting API: RuntimeInitializeLoadType](https://docs.unity3d.com/ScriptReference/RuntimeInitializeLoadType.html)
+- [Unity Scripting API: Mathf](https://docs.unity3d.com/ScriptReference/Mathf.html)

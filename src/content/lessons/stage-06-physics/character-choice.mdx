@@ -1,0 +1,242 @@
+---
+topic: stage-06-physics/character-choice
+minutes: 35
+description: Choose between collision-constrained CharacterController movement and Rigidbody-driven movement, then test the trade-offs.
+level: beginner
+---
+import Subtopic from '../../../components/Subtopic.astro';
+import Mistake from '../../../components/Mistake.astro';
+import Exercise from '../../../components/Exercise.astro';
+import Quiz from '../../../components/Quiz.astro';
+import Question from '../../../components/Question.astro';
+import Concept from '../../../components/lesson/Concept.astro';
+import Def from '../../../components/lesson/Def.astro';
+import Points from '../../../components/lesson/Points.astro';
+import Code from '../../../components/lesson/Code.astro';
+import ChapterNav from '../../../components/lesson/ChapterNav.astro';
+import PhysicsMovementToolsVisual from '../../../components/lesson/PhysicsMovementToolsVisual.astro';
+
+<ChapterNav groups={[{label:"Movement choices",ids:["controller-vs-rigidbody"]},{label:"Compare the models",ids:["movement-model"]},{label:"Build it",ids:["controller-script","rigidbody-script","practice"]},{label:"Check your understanding",ids:["quick-check","official-docs"]}]} />
+
+## Overview
+
+Unity 6.3 LTS · Both approaches can move a colliding character. Choose based on who should control motion: your gameplay code or the physics simulation.
+
+<Subtopic id="stage-06-physics/character-choice/controller-vs-rigidbody" flat level={4}>
+
+### CharacterController or Rigidbody?
+
+<Concept title="Two ways to control a character">
+<Def>A `CharacterController` moves through collision-constrained commands. A `Rigidbody` puts motion under Unity’s physics simulation.</Def>
+<Points>
+
+- Choose a controller when you need direct, predictable walking and jumping, such as a typical first-person character.
+- Choose a dynamic Rigidbody when pushes, impulses, and physical reactions are part of the intended movement.
+- A CharacterController does not respond to forces by itself. Code can still add custom reactions, including pushing nearby bodies.
+- `CharacterController.Move()` takes a movement delta and constrains it with collisions; it does not apply gravity.
+- A Rigidbody can use gravity and forces, but the movement script still needs a deliberate control scheme.
+- These are design tendencies, not rules. Many games use custom movement that combines approaches carefully.
+
+</Points>
+</Concept>
+
+| CharacterController | Dynamic Rigidbody |
+|---|---|
+| Script requests movement with `Move()` | Simulation integrates velocity and forces |
+| Collision constrains the requested motion | Collisions and forces can change motion |
+| Gravity and jump behavior are usually scripted | Gravity can come from the Rigidbody; jumps may use impulses or velocity |
+| Good for precise, responsive character control | Good when physical reactions are central |
+| Does not automatically accept a force | A force affects an active, non-kinematic body |
+
+**Use-case check:** A precise FPS avatar usually benefits from a controller-style approach. A rolling ball, ragdoll, or knockback-focused character usually needs Rigidbody physics. An arcade game may choose either after testing the desired feel.
+
+<PhysicsMovementToolsVisual mode="movement" title="Compare control ownership" />
+
+The model’s **Move forward** button represents code deliberately moving both characters. **Jump** represents separate vertical-motion logic. **External push** affects only the Rigidbody model; a real controller can be given a custom push response, but Unity does not apply one automatically.
+
+### Editor setup: one comparison scene
+
+1. Create a new scene with a Plane or wide Cube as the floor and a Cube wall.
+2. Create two capsule characters above the floor. Name them `ControllerPlayer` and `RigidbodyPlayer`.
+3. Add a **Character Controller** to the first character. Adjust its capsule center, height, and radius so the capsule surrounds the visible model. Do not add a Rigidbody to this test object.
+4. Add a **Rigidbody** and Capsule Collider to the second character. Keep **Use Gravity** on, set **Is Kinematic** off, and freeze X/Z rotation to keep the capsule upright.
+5. Add an Input Actions asset with a `Gameplay` map, a `Move` action of type **Value / Vector2** bound to WASD and left stick, and a `Jump` action of type **Button** bound to Space and gamepad South.
+6. Assign the two actions to each script’s matching Inspector fields. Use a dedicated map/action pair for this simple sample, because the scripts enable and disable their referenced actions.
+7. Press Play. Compare walking into the wall, falling under gravity, jumping, and bumping the Rigidbody character with another dynamic body.
+
+Unity’s Input System package is required for the scripts below. If the project uses a different input setup, keep the movement logic and adapt only the input-reading portion. `InputActionReference` fields can be assigned by dragging actions from an Input Actions asset. [Unity 6.3 Input System package](https://docs.unity3d.com/6000.3/Documentation/Manual/com.unity.inputsystem.html) · [InputActionReference API](https://docs.unity3d.com/Packages/com.unity.inputsystem@1.17/api/UnityEngine.InputSystem.InputActionReference.html)
+
+### Example A — CharacterController with scripted gravity
+
+Save this as **`ControllerCharacterMover.cs`** and attach it to the same GameObject as the CharacterController. `Move` must be a Vector2 action; `Jump` must be a Button action.
+
+<Code kind="unity" title="ControllerCharacterMover.cs" lang="C#">
+```csharp
+using UnityEngine;
+using UnityEngine.InputSystem;
+
+[RequireComponent(typeof(CharacterController))]
+public class ControllerCharacterMover : MonoBehaviour
+{
+    [SerializeField] private InputActionReference moveAction;
+    [SerializeField] private InputActionReference jumpAction;
+    [SerializeField, Min(0f)] private float moveSpeed = 5f;
+    [SerializeField, Min(0f)] private float jumpHeight = 1.4f;
+    [SerializeField] private float gravity = -20f;
+
+    private CharacterController controller;
+    private float verticalSpeed;
+
+    private void Awake()
+    {
+        controller = GetComponent<CharacterController>();
+    }
+
+    private void OnEnable()
+    {
+        moveAction?.action?.Enable();
+        jumpAction?.action?.Enable();
+    }
+
+    private void OnDisable()
+    {
+        moveAction?.action?.Disable();
+        jumpAction?.action?.Disable();
+    }
+
+    private void Update()
+    {
+        Vector2 input = moveAction != null && moveAction.action != null
+            ? moveAction.action.ReadValue<Vector2>()
+            : Vector2.zero;
+
+        Vector3 localMove = new Vector3(input.x, 0f, input.y);
+        localMove = Vector3.ClampMagnitude(localMove, 1f);
+        Vector3 worldMove = transform.TransformDirection(localMove);
+
+        if (controller.isGrounded && verticalSpeed < 0f)
+            verticalSpeed = -2f;
+
+        bool jumpPressed = jumpAction != null && jumpAction.action != null &&
+                           jumpAction.action.WasPressedThisFrame();
+        if (controller.isGrounded && jumpPressed)
+            verticalSpeed = Mathf.Sqrt(jumpHeight * -2f * gravity);
+
+        verticalSpeed += gravity * Time.deltaTime;
+        Vector3 velocity = worldMove * moveSpeed + Vector3.up * verticalSpeed;
+        controller.Move(velocity * Time.deltaTime);
+    }
+}
+```
+</Code>
+
+`Move()` accepts a **distance for this call**, so the script first builds velocity in units per second and multiplies by `Time.deltaTime`. The controller’s `isGrounded` value describes the result of its previous movement call, so this simple pattern checks it before issuing the next move. [CharacterController.Move](https://docs.unity3d.com/6000.3/Documentation/ScriptReference/CharacterController.Move.html) · [CharacterController.isGrounded](https://docs.unity3d.com/6000.3/Documentation/ScriptReference/CharacterController-isGrounded.html)
+
+### Example B — Rigidbody with controlled horizontal speed
+
+Save as **`RigidbodyCharacterMover.cs`** and attach it to a Capsule with a dynamic Rigidbody. Add a child empty GameObject named `GroundCheck` at the feet, and set `groundLayers` to include the floor. This example directly controls horizontal velocity for responsive movement while leaving vertical velocity and collision response to physics.
+
+<Code kind="unity" title="RigidbodyCharacterMover.cs" lang="C#">
+```csharp
+using UnityEngine;
+using UnityEngine.InputSystem;
+
+[RequireComponent(typeof(Rigidbody))]
+public class RigidbodyCharacterMover : MonoBehaviour
+{
+    [SerializeField] private InputActionReference moveAction;
+    [SerializeField] private InputActionReference jumpAction;
+    [SerializeField] private Transform groundCheck;
+    [SerializeField] private LayerMask groundLayers;
+    [SerializeField, Min(0.05f)] private float groundRadius = 0.18f;
+    [SerializeField, Min(0f)] private float moveSpeed = 5f;
+    [SerializeField, Min(0f)] private float jumpImpulse = 5f;
+
+    private Rigidbody body;
+    private Vector2 moveInput;
+    private bool jumpQueued;
+
+    private void Awake()
+    {
+        body = GetComponent<Rigidbody>();
+    }
+
+    private void OnEnable()
+    {
+        moveAction?.action?.Enable();
+        jumpAction?.action?.Enable();
+    }
+
+    private void OnDisable()
+    {
+        moveAction?.action?.Disable();
+        jumpAction?.action?.Disable();
+    }
+
+    private void Update()
+    {
+        moveInput = moveAction != null && moveAction.action != null
+            ? moveAction.action.ReadValue<Vector2>()
+            : Vector2.zero;
+
+        if (jumpAction != null && jumpAction.action != null &&
+            jumpAction.action.WasPressedThisFrame())
+            jumpQueued = true;
+    }
+
+    private void FixedUpdate()
+    {
+        Vector3 localMove = new Vector3(moveInput.x, 0f, moveInput.y);
+        localMove = Vector3.ClampMagnitude(localMove, 1f);
+        Vector3 worldMove = transform.TransformDirection(localMove) * moveSpeed;
+
+        Vector3 velocity = body.linearVelocity;
+        body.linearVelocity = new Vector3(worldMove.x, velocity.y, worldMove.z);
+
+        bool grounded = groundCheck != null && Physics.CheckSphere(
+            groundCheck.position, groundRadius, groundLayers,
+            QueryTriggerInteraction.Ignore);
+
+        if (grounded && jumpQueued)
+            body.AddForce(Vector3.up * jumpImpulse, ForceMode.Impulse);
+
+        jumpQueued = false;
+    }
+}
+```
+</Code>
+
+The movement action is sampled in `Update()` so a short button press can be queued for the next physics step. The Rigidbody state is changed in `FixedUpdate()`. Here, horizontal velocity is intentionally assigned for direct character control; the vertical component is preserved so gravity, jumping, and vertical collisions remain physics-driven. A different game may use acceleration or forces instead. [Rigidbody](https://docs.unity3d.com/6000.3/Documentation/ScriptReference/Rigidbody.html) · [Rigidbody.linearVelocity](https://docs.unity3d.com/6000.3/Documentation/ScriptReference/Rigidbody-linearVelocity.html) · [Physics.CheckSphere](https://docs.unity3d.com/6000.3/Documentation/ScriptReference/Physics.CheckSphere.html) · [Rigidbody.AddForce](https://docs.unity3d.com/6000.3/Documentation/ScriptReference/Rigidbody.AddForce.html)
+
+**Rigidbody Inspector:** use a non-kinematic body; freeze X/Z rotation for an upright character. `linearVelocity` is world-space and directly setting it every step can suppress realistic motion, so this sample uses it only for deliberately controlled horizontal movement. The jump impulse is mass-sensitive; increase or decrease `jumpImpulse` to tune the result.
+
+**Compatibility note — Unity 2022.3:** the 3D Rigidbody velocity property was named `velocity`. Unity 6.3 uses `linearVelocity`. This lesson’s complete Rigidbody sample targets Unity 6.3.
+
+<Mistake title="Mixing movement ownership without a plan">A CharacterController does not receive an impulse through Rigidbody physics. A dynamic Rigidbody can be pushed by forces, but code that overwrites its horizontal velocity each fixed step also takes control of that horizontal motion. Decide which system owns each axis and interaction.</Mistake>
+
+<Exercise n={1} tier="apply" title="Compare two movement choices">
+
+Use the test scene above. Move each object into the same wall, drop a second Rigidbody onto each character, and then apply an external push to the dynamic character. **Expected:** both characters are collision-aware, but only the dynamic body reacts to gravity and an applied physics force automatically. The controller requires scripted gravity and any custom push response.
+
+<div slot="hints">Confirm the floor has a Collider, the Rigidbody character has a non-trigger Collider, and the Rigidbody is not kinematic. Check that the GroundCheck is positioned just below the capsule.</div>
+
+</Exercise>
+
+<Quiz>
+  <Question n={1} q="Which statement about CharacterController.Move is correct?" options={["It applies gravity automatically", "It takes a movement delta and does not apply gravity", "It requires a dynamic Rigidbody"]} answer={1}>The controller constrains a requested move against collisions, but the script supplies gravity and vertical motion.</Question>
+  <Question n={2} q="Where should this Rigidbody sample update the body velocity?" options={["FixedUpdate", "OnGUI", "LateUpdate only"]} answer={0}>Physics state changes belong in the physics step; the sample reads input in Update and applies movement in FixedUpdate.</Question>
+  <Question n={3} q="What happens when a force is applied to a CharacterController?" options={["It always receives the impulse", "Unity converts it into Move automatically", "The component does not react to forces by itself"]} answer={2}>A custom script can create a force-like reaction, but the controller itself moves only when code calls its movement method.</Question>
+</Quiz>
+
+</Subtopic>
+
+### Official Unity documentation
+
+- [CharacterController](https://docs.unity3d.com/6000.3/Documentation/ScriptReference/CharacterController.html)
+- [CharacterController.Move](https://docs.unity3d.com/6000.3/Documentation/ScriptReference/CharacterController.Move.html)
+- [CharacterController.isGrounded](https://docs.unity3d.com/6000.3/Documentation/ScriptReference/CharacterController-isGrounded.html)
+- [Rigidbody](https://docs.unity3d.com/6000.3/Documentation/ScriptReference/Rigidbody.html)
+- [Rigidbody.linearVelocity](https://docs.unity3d.com/6000.3/Documentation/ScriptReference/Rigidbody-linearVelocity.html)
+- [Rigidbody.AddForce](https://docs.unity3d.com/6000.3/Documentation/ScriptReference/Rigidbody.AddForce.html)
+- [Physics.CheckSphere](https://docs.unity3d.com/6000.3/Documentation/ScriptReference/Physics.CheckSphere.html)
+- [Input System package](https://docs.unity3d.com/6000.3/Documentation/Manual/com.unity.inputsystem.html)

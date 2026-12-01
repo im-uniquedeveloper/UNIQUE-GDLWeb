@@ -1,0 +1,57 @@
+---
+// Credit defaults to the PhyScripting capture set these screenshots came from.
+// Pass credit / creditUrl to change it, or credit={null} for an own capture.
+interface Props {
+  name: string;
+  caption: string;
+  highlight?: [number, number, number, number];
+  credit?: string | null;
+  creditUrl?: string;
+  license?: string;
+  licenseUrl?: string;
+}
+const {
+  name,
+  caption,
+  highlight,
+  credit = 'Poopalasingam Sivakumar, PhyScripting',
+  creditUrl = 'https://physcripting.github.io/posts/unity-chapter-1/',
+  license = 'CC BY 4.0',
+  licenseUrl = 'https://creativecommons.org/licenses/by/4.0/',
+} = Astro.props;
+const captures = import.meta.glob<{ default: ImageMetadata }>('../../assets/unity-hub/*.png', { eager: true });
+const capture = captures[`../../assets/unity-hub/${name}.png`]?.default;
+---
+{capture && (
+  <figure class="hub-capture">
+    <a class="capture-link" href={capture.src} aria-label={`View full size: ${caption}`}>
+      <img src={capture.src} width={capture.width} height={capture.height} alt={caption} loading="lazy" decoding="async" />
+      {highlight && <span class="capture-highlight" aria-hidden="true" style={`left:${highlight[0]}%;top:${highlight[1]}%;width:${highlight[2]}%;height:${highlight[3]}%`} />}
+    </a>
+    <figcaption>
+      {caption}{' '}<span class="capture-zoom">Select the image to view it full size.</span>
+      {credit && (
+        <>
+          <br />
+          <a href={creditUrl}>{credit}</a>
+          {license && <> · <a href={licenseUrl}>{license}</a></>}
+          {highlight && ' · Highlight added'}
+        </>
+      )}
+    </figcaption>
+  </figure>
+)}
+<style>
+  /* fit-content so the link box matches the image: the highlight is positioned
+     in percentages of this box, and a wider box would offset it. */
+  .capture-link { position: relative; display: block; width: fit-content; max-width: 100%; border-radius: .6rem; }
+  .capture-link:focus-visible { outline: 2px solid var(--accent); outline-offset: 3px; }
+  .capture-zoom { color: var(--text-muted); }
+  .capture-highlight {
+    position: absolute;
+    pointer-events: none;
+    border: 2px solid #5eead4;
+    border-radius: .25rem;
+    box-shadow: 0 0 0 1px #102e30;
+  }
+</style>

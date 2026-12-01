@@ -1,0 +1,549 @@
+---
+topic: stage-08-ai/pathfinding
+minutes: 55
+description: Implement Dijkstra and A*, choose the right heuristic, and reconstruct a path or report that none exists.
+level: intermediate
+---
+import Callout from '../../../components/Callout.astro';
+import Subtopic from '../../../components/Subtopic.astro';
+import Part from '../../../components/Part.astro';
+import Mistake from '../../../components/Mistake.astro';
+import Exercise from '../../../components/Exercise.astro';
+import Quiz from '../../../components/Quiz.astro';
+import Question from '../../../components/Question.astro';
+import Concept from '../../../components/lesson/Concept.astro';
+import Def from '../../../components/lesson/Def.astro';
+import Points from '../../../components/lesson/Points.astro';
+import Why from '../../../components/lesson/Why.astro';
+import Code from '../../../components/lesson/Code.astro';
+import Output from '../../../components/lesson/Output.astro';
+import LineNotes from '../../../components/lesson/LineNotes.astro';
+import Breakdown from '../../../components/lesson/Breakdown.astro';
+import ChapterNav from '../../../components/lesson/ChapterNav.astro';
+import Cost from '../../../components/lesson/Cost.astro';
+
+<ChapterNav groups={[
+  { label: "Overview", ids: ["what-youll-learn"] },
+  { label: "Concepts", ids: ["learn-it-step-by-step"] },
+  { label: "C# Example", ids: ["complete-program"] },
+  { label: "Unity Example", ids: ["unity-usage"] },
+  { label: "Practice", ids: ["common-mistakes", "practice-exercises", "quick-check"] },
+  { label: "Recap", ids: ["recap", "cheat-sheet", "official-docs"] },
+]} />
+
+## What you'll learn
+
+- **Dijkstra:** cheapest-first search on weighted graphs, and why it fans out evenly.
+- **A\*:** the same search plus a heuristic that aims it at the goal.
+- **Heuristics:** Manhattan, diagonal and Euclidean — and which movement each matches.
+- **Reconstruction:** turning the search into a path, and reporting honestly when there is none.
+
+## Learn it step by step
+
+<Part topic="stage-08-ai/pathfinding" n={1} level={3}>
+
+<Subtopic id="stage-08-ai/pathfinding/dijkstra" flat level={4}>
+
+<Concept title="Cheapest first">
+
+<Def>Dijkstra's algorithm always expands the unvisited node with the lowest cost from the start, so the first time it settles a node, that cost is final.</Def>
+
+<Points>
+
+- BFS counts steps; Dijkstra adds up weights. On an unweighted graph they do the same thing.
+- The frontier is a priority queue — the heap from 8.3.
+- It works only with non-negative weights. A negative edge breaks the "settled is final" promise.
+
+</Points>
+
+<Code kind="snippet">
+
+```csharp
+// gScore: the best known cost from the start to each node.
+Dictionary<T, float> gScore = new Dictionary<T, float> { [start] = 0f };
+MinHeap<T> frontier = new MinHeap<T>();
+frontier.Push(start, 0f);
+
+while (frontier.Count > 0)
+{
+    T node = frontier.Pop();
+
+    foreach ((T next, float weight) in Neighbours(node))
+    {
+        float tentative = gScore[node] + weight;
+
+        if (!gScore.TryGetValue(next, out float known) || tentative < known)
+        {
+            gScore[next] = tentative;
+            cameFrom[next] = node;
+            frontier.Push(next, tentative);
+        }
+    }
+}
+```
+
+</Code>
+
+<Breakdown items={[
+  {
+    "t": "gScore",
+    "k": "variable",
+    "d": "Cost so far. `TryGetValue` from 2.4 treats a missing node as 'infinitely far'."
+  },
+  {
+    "t": "tentative < known",
+    "k": "operator",
+    "d": "A cheaper route to a node already seen. Update and push it again."
+  },
+  {
+    "t": "frontier.Push(next, tentative)",
+    "k": "keyword",
+    "d": "No decrease-key, so push a duplicate; the cheaper copy pops first."
+  }
+]} />
+
+<Cost time="O((V + E) log V)" memory="O(V)" why="Each edge may push to the heap, and each pop costs log V." />
+
+<Why>Dijkstra has no idea where the goal is. It expands in a circle around the start, so finding a target on the far side of a map explores nearly the whole map. That is exactly what A\* fixes.</Why>
+
+</Concept>
+
+</Subtopic>
+</Part>
+
+<Part topic="stage-08-ai/pathfinding" n={2} level={3}>
+
+<Subtopic id="stage-08-ai/pathfinding/a-star" flat level={4}>
+
+<Concept title="Dijkstra with a hint">
+
+<Def>A\* orders the frontier by `f = g + h`: the cost so far plus an **estimate** of the cost remaining.</Def>
+
+<Points>
+
+- `g` is known: the real cost from the start.
+- `h` is the heuristic: a guess at the distance from here to the goal.
+- Ordering by their sum makes the search lean towards the goal instead of fanning out evenly.
+
+</Points>
+
+| Term | Meaning |
+|---|---|
+| `g(n)` | Cost from the start to `n`, known exactly |
+| `h(n)` | Estimated cost from `n` to the goal |
+| `f(n)` | `g + h` — the priority in the heap |
+
+<Why>With `h` always 0, A\* *is* Dijkstra. The better the estimate, the fewer nodes get expanded — and if `h` were exact, it would walk straight to the goal.</Why>
+
+</Concept>
+
+<Concept title="Admissible, or the path is wrong">
+
+<Def>A heuristic is **admissible** when it never overestimates the real remaining cost. Only then is A\* guaranteed to find the shortest path.</Def>
+
+<Points>
+
+- Underestimating is safe: the search explores a little more than it needs to.
+- Overestimating makes A\* commit to a route that looks cheap and miss a better one.
+- It still returns *a* path — just not necessarily the shortest, which makes the bug easy to miss.
+
+</Points>
+
+<Callout type="later">
+Multiplying an admissible heuristic by a factor above 1 — "weighted A\*" — deliberately trades optimality for speed. That is a valid choice, as long as it is a choice.
+</Callout>
+
+</Concept>
+
+<Concept title="Choosing the heuristic">
+
+<Def>Match the heuristic to how the agent is allowed to move.</Def>
+
+| Movement | Heuristic | Formula |
+|---|---|---|
+| 4-way grid | Manhattan | `abs(dx) + abs(dy)` |
+| 8-way grid | Diagonal (octile) | `(dx + dy) + (√2 − 2) × min(dx, dy)` |
+| Any angle | Euclidean | `√(dx² + dy²)` |
+
+<Code kind="snippet">
+
+```csharp
+static float Manhattan(Vector2Int a, Vector2Int b)
+{
+    return Mathf.Abs(a.x - b.x) + Mathf.Abs(a.y - b.y);
+}
+
+static float Octile(Vector2Int a, Vector2Int b)
+{
+    float dx = Mathf.Abs(a.x - b.x);
+    float dy = Mathf.Abs(a.y - b.y);
+    return (dx + dy) + (Mathf.Sqrt(2f) - 2f) * Mathf.Min(dx, dy);
+}
+
+static float Euclidean(Vector2Int a, Vector2Int b)
+{
+    return Vector2Int.Distance(a, b);
+}
+```
+
+</Code>
+
+<Points>
+
+- Manhattan on an 8-way grid **overestimates**, because one diagonal covers two of its steps.
+- Euclidean is always admissible, but it underestimates on a 4-way grid, so the search is slower than Manhattan.
+- Use the one that matches the movement, and keep its units the same as your edge weights.
+
+</Points>
+
+<Why>Units are the usual bug. If a step costs 10 and the heuristic returns 1, `h` is effectively 0 and A\* degenerates into Dijkstra — correct, just slow. If the step costs 1 and `h` returns 10, it overestimates and the path goes wrong.</Why>
+
+</Concept>
+
+</Subtopic>
+</Part>
+
+<Part topic="stage-08-ai/pathfinding" n={3} level={3}>
+
+<Subtopic id="stage-08-ai/pathfinding/reconstruction" flat level={4}>
+
+<Concept title="Walking the breadcrumbs back">
+
+<Def>The search records the node each node was reached from. The path is that chain, followed from the goal back to the start and reversed.</Def>
+
+<Code kind="snippet">
+
+```csharp
+static List<T> Reconstruct<T>(Dictionary<T, T> cameFrom, T goal)
+{
+    List<T> path = new List<T> { goal };
+    T current = goal;
+
+    while (cameFrom.TryGetValue(current, out T previous))
+    {
+        current = previous;
+        path.Add(current);
+    }
+
+    path.Reverse();
+    return path;
+}
+```
+
+</Code>
+
+<Points>
+
+- The start has no entry in `cameFrom`, which is what ends the loop.
+- `path.Reverse()` turns goal-to-start into start-to-goal.
+- Pushing onto a `Stack` and popping is the same thing without the reverse.
+
+</Points>
+
+</Concept>
+
+<Concept title="When there is no path">
+
+<Def>If the frontier empties before the goal is reached, no route exists. Say so — do not return an empty or partial path and hope.</Def>
+
+| Cause | How to tell |
+|---|---|
+| The goal is walled off | A flood fill (8.2) never reaches it |
+| The goal is off the grid, or not walkable | Bounds and walkability checks fail on it |
+| Start and goal are in different regions | A region count (8.2) is greater than 1 |
+| The agent is bigger than the gap | A path exists for a point, not for this agent |
+
+<Code kind="snippet">
+
+```csharp
+public bool TryFindPath(Vector2Int start, Vector2Int goal, out List<Vector2Int> path)
+{
+    path = null;
+
+    if (!InBounds(goal) || !walkable[goal.x, goal.y])
+    {
+        return false;        // checking first is cheaper than a failed search
+    }
+
+    // … search …
+
+    return path != null;
+}
+```
+
+</Code>
+
+<Why>A `TryFindPath` that returns `false` forces the caller to handle failure. Returning an empty list invites code that silently does nothing, and then nobody can explain why the enemy stands still.</Why>
+
+</Concept>
+
+<Concept title="What to do with the result">
+
+<Points>
+
+- **Smooth it.** A grid path zigzags. Drop a waypoint whenever the line to the next-but-one is clear.
+- **Cache it.** Recompute when the world changes or the goal moves far enough, not every frame.
+- **Spread the cost.** Many agents pathing at once belongs in a coroutine or a job, a few per frame.
+
+</Points>
+
+<Callout type="unity">
+`NavMeshAgent.SetDestination` already does all of this — A\*, smoothing, steering and avoidance. Write your own when the game is grid-based or turn-based, or when you need the cost field itself. 9B.9 covers the built-in route.
+</Callout>
+
+</Concept>
+
+</Subtopic>
+</Part>
+
+## Complete program
+
+<Code kind="program" title="AStarGrid.cs">
+
+```csharp
+using System;
+using System.Collections.Generic;
+
+class Program
+{
+    static readonly (int dx, int dy)[] Dirs = { (1, 0), (-1, 0), (0, 1), (0, -1) };
+
+    static float Manhattan((int x, int y) a, (int x, int y) b)
+    {
+        return Math.Abs(a.x - b.x) + Math.Abs(a.y - b.y);
+    }
+
+    static List<(int x, int y)> FindPath(bool[,] walkable, (int x, int y) start, (int x, int y) goal)
+    {
+        int w = walkable.GetLength(0), h = walkable.GetLength(1);
+
+        var gScore = new Dictionary<(int, int), float> { [start] = 0f };
+        var cameFrom = new Dictionary<(int, int), (int, int)>();
+        var settled = new HashSet<(int, int)>();
+
+        // A sorted list stands in for a heap so this file runs on its own.
+        var frontier = new List<((int x, int y) Node, float F)> { (start, Manhattan(start, goal)) };
+
+        while (frontier.Count > 0)
+        {
+            frontier.Sort((a, b) => a.F.CompareTo(b.F));
+            (int x, int y) node = frontier[0].Node;
+            frontier.RemoveAt(0);
+
+            if (node == goal)
+            {
+                var path = new List<(int x, int y)> { goal };
+                var at = goal;
+                while (cameFrom.TryGetValue(at, out var prev)) { at = prev; path.Add(at); }
+                path.Reverse();
+                return path;
+            }
+
+            if (!settled.Add(node)) continue;        // a stale duplicate
+
+            foreach ((int dx, int dy) in Dirs)
+            {
+                (int x, int y) next = (node.x + dx, node.y + dy);
+
+                if (next.x < 0 || next.y < 0 || next.x >= w || next.y >= h) continue;
+                if (!walkable[next.x, next.y] || settled.Contains(next)) continue;
+
+                float tentative = gScore[node] + 1f;
+
+                if (!gScore.TryGetValue(next, out float known) || tentative < known)
+                {
+                    gScore[next] = tentative;
+                    cameFrom[next] = node;
+                    frontier.Add((next, tentative + Manhattan(next, goal)));
+                }
+            }
+        }
+
+        return null;                                  // no route
+    }
+
+    static void Main()
+    {
+        bool[,] map = new bool[5, 5];
+        for (int x = 0; x < 5; x++)
+            for (int y = 0; y < 5; y++)
+                map[x, y] = true;
+
+        map[2, 0] = map[2, 1] = map[2, 2] = map[2, 3] = false;   // a wall with a gap at y = 4
+
+        var path = FindPath(map, (0, 0), (4, 0));
+        Console.WriteLine(path == null ? "No path" : $"{path.Count} steps");
+
+        map[2, 4] = false;                                        // seal it
+        Console.WriteLine(FindPath(map, (0, 0), (4, 0)) == null ? "No path" : "found");
+    }
+}
+```
+
+</Code>
+
+<Output text={`13 steps
+No path`} note="The first route detours to the gap at y = 4. Sealing it makes the goal unreachable, and the search says so rather than returning something empty." />
+
+<Callout type="later">
+The sorted list above is there only so this file is self-contained. In a real project, swap it for the `MinHeap` from 8.3 — that single change is most of A\*'s speed.
+</Callout>
+
+## Unity usage
+
+<Code kind="unity" title="GridPathfinder.cs">
+
+```csharp
+using System.Collections.Generic;
+using UnityEngine;
+
+public class GridPathfinder : MonoBehaviour
+{
+    [SerializeField] private bool allowDiagonals;
+
+    public float Heuristic(Vector2Int a, Vector2Int b)
+    {
+        float dx = Mathf.Abs(a.x - b.x);
+        float dy = Mathf.Abs(a.y - b.y);
+
+        // Octile for 8-way movement, Manhattan for 4-way.
+        return allowDiagonals
+            ? (dx + dy) + (Mathf.Sqrt(2f) - 2f) * Mathf.Min(dx, dy)
+            : dx + dy;
+    }
+
+    public bool TryFindPath(Vector2Int start, Vector2Int goal, bool[,] walkable,
+                            out List<Vector2Int> path)
+    {
+        path = null;
+
+        if (!InBounds(goal, walkable) || !walkable[goal.x, goal.y])
+        {
+            return false;
+        }
+
+        // … A* using MinHeap<Vector2Int> from 8.3 …
+        return path != null;
+    }
+
+    private static bool InBounds(Vector2Int c, bool[,] grid)
+    {
+        return c.x >= 0 && c.y >= 0 && c.x < grid.GetLength(0) && c.y < grid.GetLength(1);
+    }
+}
+```
+
+</Code>
+
+<LineNotes items={[
+  {
+    "line": "14",
+    "code": "return allowDiagonals ? octile : manhattan;",
+    "note": "The heuristic must match the movement, or A* stops being optimal."
+  },
+  {
+    "line": "22",
+    "code": "path = null;",
+    "note": "Set the out parameter before any early return, or it will not compile."
+  },
+  {
+    "line": "24",
+    "code": "if (!InBounds(goal, walkable) || !walkable[goal.x, goal.y]) return false;",
+    "note": "Rejecting an impossible goal up front avoids searching the whole map to fail."
+  }
+]} />
+
+<Callout type="unity">
+Pathfinding every frame for every agent is a classic frame-rate killer. Recompute on a change, stagger agents across frames, and profile before optimising the algorithm itself.
+</Callout>
+
+## Common mistakes
+
+<Mistake n={1} title="An inadmissible heuristic">
+  <div slot="wrong">Manhattan distance on an 8-way grid, or a heuristic scaled larger than the edge weights.</div>
+  <div slot="right">Match the heuristic to the movement, and keep its units the same as the weights. Overestimating returns a path that is not the shortest — with no error to warn you.</div>
+</Mistake>
+
+<Mistake n={2} title="Mismatched units">
+  <div slot="wrong">Edge weights of 10 per tile, with a heuristic counting 1 per tile.</div>
+  <div slot="right">Express both the same way. Too small and A* degrades to Dijkstra; too large and the path goes wrong.</div>
+</Mistake>
+
+<Mistake n={3} title="Using a sorted list as the frontier">
+  <div slot="wrong">`frontier.Sort(...)` on every iteration, as in the teaching program above.</div>
+  <div slot="right">Use the `MinHeap` from 8.3. Re-sorting thousands of entries per pop dominates everything else.</div>
+</Mistake>
+
+<Mistake n={4} title="Returning an empty path for 'no route'">
+  <div slot="wrong">Return an empty list and let the caller loop over nothing.</div>
+  <div slot="right">Return `false` from a `TryFindPath`. Failure should be impossible to ignore by accident.</div>
+</Mistake>
+
+<Mistake n={5} title="Pathfinding every frame">
+  <div slot="wrong">Call the pathfinder in `Update` for every agent.</div>
+  <div slot="right">Recompute when the goal or the world changes, cache the result, and spread agents over several frames.</div>
+</Mistake>
+
+## Practice exercises
+
+<Exercise n={1} tier="warmup" title="Dijkstra by weight">
+  Build a six-node weighted graph by hand and find the cheapest route between two nodes with Dijkstra. Print the cost and the path.
+  <div slot="hints">Push `(node, costSoFar)` and always expand the cheapest.</div>
+  <div slot="solution">The cheapest route is often not the one with fewest edges — that is the whole point of weights. Printing `gScore` at the end shows the cost to every node, not just the goal.</div>
+</Exercise>
+
+<Exercise n={2} tier="apply" title="Count what each explores">
+  Run Dijkstra and A* on the same grid with the goal far from the start, counting nodes expanded by each.
+  <div slot="hints">Increment a counter on every pop.</div>
+  <div slot="solution">Dijkstra expands a rough circle around the start; A* expands a narrow corridor towards the goal. Both return a path of the same length, and A* typically touches a fraction of the nodes.</div>
+</Exercise>
+
+<Exercise n={3} tier="apply" title="Break it on purpose">
+  Multiply an admissible heuristic by 5 and compare the resulting path with the unweighted version on a map with a tempting dead end.
+  <div slot="hints">Compare total path cost, not just whether a path was returned.</div>
+  <div slot="solution">The inflated heuristic finds a path faster but sometimes a longer one, because it over-trusts the estimate and commits early. Nothing errors — which is why an inadmissible heuristic is such a quiet bug.</div>
+</Exercise>
+
+<Exercise n={4} tier="challenge" title="Terrain costs and smoothing">
+  Give tiles costs (road 1, grass 2, swamp 5), confirm the path prefers roads, then smooth it by removing waypoints with a clear line to the next-but-one.
+  <div slot="hints">A clear line can be tested with a simple grid line walk.</div>
+  <div slot="solution">The route takes a longer road detour over a short swamp crossing when the costs justify it. Smoothing cuts most of the zigzag and leaves the few corners that genuinely turn — which is what makes grid movement look natural.</div>
+</Exercise>
+
+## Quick check
+
+<Quiz>
+  <Question n={1} q="Which node does Dijkstra expand next?" options={['The unvisited one with the lowest cost from the start', 'The one closest to the goal', 'The most recently added']} answer={0}>Cheapest-first is what makes a settled cost final.</Question>
+  <Question n={2} q="What does A* order its frontier by?" options={['f = g + h', 'g only', 'h only']} answer={0}>Cost so far plus estimated cost remaining.</Question>
+  <Question n={3} q="What happens if h is always 0?" options={['A* behaves exactly like Dijkstra', 'It finds no path', 'It becomes depth-first']} answer={0}>With no hint, the search fans out evenly again.</Question>
+  <Question n={4} q="What does an admissible heuristic never do?" options={['Overestimate the remaining cost', 'Return zero', 'Use the goal position']} answer={0}>Overestimating loses the guarantee of a shortest path.</Question>
+  <Question n={5} q="Which heuristic suits 4-way grid movement?" options={['Manhattan', 'Octile', 'Euclidean squared']} answer={0}>Manhattan matches the moves exactly; on an 8-way grid it overestimates.</Question>
+  <Question n={6} q="How should you report that no path exists?" options={['Return false from TryFindPath', 'Return an empty list', 'Return the start node']} answer={0}>An out parameter plus a bool makes failure impossible to ignore silently.</Question>
+</Quiz>
+
+## Recap
+
+- **Dijkstra** expands the cheapest node first and handles weights; it has no sense of direction.
+- **A\*** adds a heuristic and orders by `f = g + h`, aiming the same search at the goal.
+- A heuristic must be **admissible** — never an overestimate — or the path may not be the shortest.
+- Match the heuristic to the movement: Manhattan for 4-way, octile for 8-way, Euclidean for any angle.
+- Reconstruct from `cameFrom`, and return `false` when no route exists rather than an empty path.
+
+## Cheat sheet
+
+| Task | Code |
+|---|---|
+| Frontier | `MinHeap<T>` keyed on `f` (8.3) |
+| Cost so far | `Dictionary<T, float> gScore` |
+| Breadcrumbs | `Dictionary<T, T> cameFrom` |
+| Manhattan | `abs(dx) + abs(dy)` |
+| Octile | `(dx + dy) + (√2 − 2) · min(dx, dy)` |
+| Euclidean | `Vector2.Distance(a, b)` |
+| Dijkstra | A* with `h = 0` |
+| No path | the frontier empties before the goal is popped |
+
+## Official docs
+
+- [Unity — NavMesh and pathfinding](https://docs.unity.com/en-us/engine/6000.3/manual/navigation-overview)
+- [Unity — `NavMeshAgent.SetDestination`](https://docs.unity.com/en-us/engine/6000.3/script-reference/unityengine.ai.navmeshagent.setdestination)
+- [`Dictionary<TKey,TValue>.TryGetValue`](https://learn.microsoft.com/en-us/dotnet/api/system.collections.generic.dictionary-2.trygetvalue)

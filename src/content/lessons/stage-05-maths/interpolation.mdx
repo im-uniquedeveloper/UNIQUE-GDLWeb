@@ -1,0 +1,239 @@
+---
+topic: stage-05-maths/interpolation
+minutes: 50
+description: Map values, move toward targets, smooth motion, and shape a value over time.
+level: beginner
+---
+
+import Subtopic from '../../../components/Subtopic.astro';
+import Def from '../../../components/lesson/Def.astro';
+import Points from '../../../components/lesson/Points.astro';
+import Formula from '../../../components/lesson/Formula.astro';
+import Exercise from '../../../components/Exercise.astro';
+import Quiz from '../../../components/Quiz.astro';
+import Question from '../../../components/Question.astro';
+import Mistake from '../../../components/Mistake.astro';
+import MathMotionLab from '../../../components/lesson/MathMotionLab.astro';
+
+<Subtopic id="stage-05-maths/interpolation/lerp">
+
+<Def>Interpolation calculates a value between a start and end using a factor. Inverse interpolation finds the factor for a value inside a range.</Def>
+
+<Points>
+
+- `t = 0` gives the start; `t = 1` gives the end; `t = 0.5` gives the midpoint.
+- `Mathf.Lerp(a, b, t)` clamps `t` to `[0, 1]`; use `LerpUnclamped` when extrapolation is intended.
+- `Mathf.InverseLerp(a, b, value)` returns the normalized position of a value in a range, clamped to `[0, 1]`.
+- Remapping applies that normalized position to another range.
+- If the source endpoints are equal, there is no meaningful range to invert; Unity returns 0 for `InverseLerp` in this case.
+
+</Points>
+
+<Formula expr="Lerp(a,b,t) = a + (b − a)t     ·     t = (x − a)/(b − a)     ·     remap = c + (d − c)t" symbols={[
+  { s: 'a, b', d: 'source start and end values' },
+  { s: 't', d: 'normalized position, usually from 0 to 1' },
+  { s: 'x', d: 'a value in the source range' },
+  { s: 'c, d', d: 'destination range endpoints' },
+]} />
+
+**Worked example:** `Lerp(10, 30, 0.25) = 15`. If a sensor value `x = 15` lies in `[10, 30]`, its normalized position is `(15 − 10)/(30 − 10) = 0.25`; remapping to `[0, 100]` gives `25`.
+
+<MathMotionLab kind="lerp" title="Find a value and remap its range" />
+
+Unity references: [`Mathf.Lerp`](https://docs.unity.com/en-us/engine/6000.3/script-reference/unityengine/mathf/lerp) and [`Mathf.InverseLerp`](https://docs.unity.com/en-us/engine/6000.3/script-reference/unityengine/mathf/inverselerp). These calculate values; they do not create a timed animation unless your code updates `t` over time.
+
+<Mistake n={1} title="Passing Time.deltaTime straight in as the interpolation factor">
+<div slot="wrong">
+
+```csharp
+pos = Vector3.Lerp(
+    pos, target,
+    Time.deltaTime);
+```
+
+</div>
+<div slot="right">
+
+```csharp
+pos = Vector3.MoveTowards(
+    pos, target,
+    speed * Time.deltaTime);
+```
+
+</div>
+Feeding the result back into the start value moves a fraction of the *remaining* gap each frame, so the speed depends on the frame rate: the same code is faster at 120 fps than at 30, and it never quite arrives. `MoveTowards` advances a fixed distance per second and stops exactly on the target. If you do want easing rather than constant speed, make the factor frame-rate independent with `1f - Mathf.Exp(-sharpness * Time.deltaTime)`.
+</Mistake>
+
+<Exercise n={1} tier="warmup" title="Map a health value">
+Health ranges from 20 to 80. Find the normalized factor and percent for health 50, then remap that percentage to a 0–1 UI fill value.
+  <div slot="solution">The factor is `(50 − 20)/(80 − 20) = 0.5`, or 50%. The UI fill is 0.5.</div>
+</Exercise>
+
+<Quiz>
+  <Question n={1} q="What does Mathf.InverseLerp return?" options={['The clamped normalized position of a value between two endpoints','The distance between the endpoints','The value after applying an AnimationCurve']} answer={0}>InverseLerp answers “how far through this range is the value?” as a factor from 0 to 1.</Question>
+</Quiz>
+
+</Subtopic>
+
+<Subtopic id="stage-05-maths/interpolation/move-towards">
+
+<Def>`MoveTowards` changes a current value by no more than a chosen step on each call. With speed multiplied by elapsed frame time, it moves at a steady rate and stops at the target.</Def>
+
+<Points>
+
+- For positions, `Vector3.MoveTowards` uses a maximum distance per call.
+- Use `speed × Time.deltaTime` for a per-second speed in `Update`.
+- It snaps to the target when the remaining distance is smaller than the next step, so it does not overshoot.
+- `Lerp` takes a fraction of the whole interval; `MoveTowards` takes a maximum step in value/distance units.
+
+</Points>
+
+<Formula expr="MoveTowards(current, target, maxStep)" symbols={[
+  { s: 'current', d: 'current value or position' },
+  { s: 'target', d: 'destination value or position' },
+  { s: 'maxStep', d: 'largest change for this call; speed × delta time for constant speed' },
+]} />
+
+**Worked example:** from position `0` toward `10`, a max step of `3` gives `3`, `6`, `9`, then `10`. A step of `3` never moves farther than three units and the final step is shortened to avoid passing the destination.
+
+<MathMotionLab kind="move" title="Compare repeated MoveTowards and Lerp calls" />
+
+The step controls expose their different meanings. Repeatedly calling `Lerp(current, target, 0.2)` covers 20% of the *remaining* gap each time, so the steps shrink. `MoveTowards(current, target, speed * Time.deltaTime)` covers a fixed distance per second.
+
+```csharp
+float step = speed * Time.deltaTime;
+transform.position = Vector3.MoveTowards(
+    transform.position, target.position, step);
+```
+
+Unity references: [`Vector3.MoveTowards`](https://docs.unity.com/en-us/engine/6000.3/script-reference/unityengine/vector3/movetowards) and [`Mathf.MoveTowards`](https://docs.unity.com/en-us/engine/6000.3/script-reference/unityengine/mathf/movetowards).
+
+<Exercise n={2} tier="apply" title="Reach a target without overshooting">
+Set a starting position of 0, a target of 10, and a step of 4. List the result after each call. Then use 6 as the step.
+  <div slot="solution">With step 4: 4, 8, 10. With step 6: 6, 10. The last step is clamped to the remaining distance.</div>
+</Exercise>
+
+<Quiz>
+  <Question n={1} q="What does the third MoveTowards argument represent?" options={['The maximum change this call may make','A fraction of the full journey','The number of seconds remaining']} answer={0}>MoveTowards takes a step size. For constant speed, multiply speed by the frame's elapsed time.</Question>
+</Quiz>
+
+</Subtopic>
+
+<Subtopic id="stage-05-maths/interpolation/smooth-damp">
+
+<Def>`SmoothDamp` eases a value toward a target using a damped motion model. It carries velocity from one update to the next so the movement can slow smoothly near the target.</Def>
+
+<Points>
+
+- `smoothTime` controls how quickly the value responds; smaller values respond faster.
+- Pass the same velocity variable by `ref` on every update—do not reset it each frame.
+- `smoothTime` is approximate, not a promise to arrive at an exact time.
+- Unity's implementation attempts to avoid overshooting the target.
+- The optional maximum speed can limit how quickly the value changes.
+
+</Points>
+
+<Formula expr="currentNext = SmoothDamp(current, target, ref velocity, smoothTime, maxSpeed, Δt)" symbols={[
+  { s: 'current', d: 'value before this update' },
+  { s: 'target', d: 'desired value' },
+  { s: 'velocity', d: 'persistent motion state updated by the method' },
+  { s: 'smoothTime', d: 'approximate response time; not an arrival deadline' },
+  { s: 'Δt', d: 'time since the previous update, normally Time.deltaTime' },
+]} />
+
+**Worked example:** start at 0, target 10, and set `smoothTime = 0.5 s`. After 0.5 seconds, the value has moved substantially toward 10 but is not guaranteed to equal 10; the retained velocity continues to change as it approaches.
+
+<MathMotionLab kind="smooth" title="Adjust damping and follow a target" />
+
+Unity API: [`Mathf.SmoothDamp`](https://docs.unity.com/en-us/engine/6000.3/script-reference/unityengine/mathf/smoothdamp). This visualizer runs Unity's documented spring-damper approximation at a fixed 1/120-second simulation step so the time slider is repeatable; it is a browser model, not a live Unity call.
+
+```csharp
+private float velocity;
+value = Mathf.SmoothDamp(value, target, ref velocity, smoothTime);
+```
+
+<Exercise n={3} tier="apply" title="Preserve velocity while following">
+Compare smooth times 0.25 seconds and 1 second. Observe position at the same elapsed times and note how the response changes.
+  <div slot="solution">The 0.25-second setting responds faster and gets closer sooner. The 1-second setting eases more slowly. Neither setting means “arrive exactly at this time.”</div>
+</Exercise>
+
+<Quiz>
+  <Question n={1} q="Why keep SmoothDamp's velocity variable between calls?" options={['It stores the changing motion state needed for continuous damping','It stores the target position','It converts seconds into frames']} answer={0}>SmoothDamp updates velocity as it runs; resetting it discards that state and changes the motion.</Question>
+</Quiz>
+
+</Subtopic>
+
+<Subtopic id="stage-05-maths/interpolation/exp-smoothing">
+
+<Def>Exponential smoothing moves a fixed fraction of the remaining gap each update. Choosing the fraction from elapsed time makes the response consistent across different frame rates.</Def>
+
+<Points>
+
+- A fixed `Lerp(current, target, 0.1)` fraction each frame responds faster at higher frame rates.
+- Use `t = 1 − e^(−kΔt)` so the fraction scales with elapsed time.
+- `k` controls response speed; `Δt` is the duration of this update in seconds.
+- The formula is exponential: the remaining gap shrinks by the same proportion over equal time intervals.
+- Do not use this to promise a fixed arrival time; it approaches the target asymptotically.
+
+</Points>
+
+<Formula expr="t = 1 − e^(−kΔt)     ·     valueNext = Lerp(value, target, t)" symbols={[
+  { s: 't', d: 'per-update interpolation fraction' },
+  { s: 'e', d: 'Euler’s number, approximately 2.71828' },
+  { s: 'k', d: 'positive response-rate constant; larger values react faster' },
+  { s: 'Δt', d: 'elapsed time for this update in seconds' },
+]} />
+
+**Worked example:** with `k = 4 s⁻¹` and `Δt = 1/60 s`, `t = 1 − e^(−4/60) ≈ 0.0645`. Each 60 FPS update moves about 6.45% of the current gap. Over one second the remaining fraction is approximately `e⁻⁴`, regardless of whether that second is split into 30, 60, or 120 equal steps.
+
+<MathMotionLab kind="exp" title="Compare smoothing at 30, 60, and 120 FPS" />
+
+Short Unity pattern: `float t = 1f - Mathf.Exp(-responseRate * Time.deltaTime); value = Mathf.Lerp(value, target, t);`. `Mathf.Lerp` clamps this factor; with positive `k` and nonnegative `deltaTime`, the formula already produces a value from 0 up to (but not including) 1.
+
+<Exercise n={4} tier="apply" title="Compare equal elapsed time">
+Set elapsed time to 1 second and compare the three frame-rate rows. Increase `k`, then explain which control changes the final proximity to the target.
+  <div slot="solution">At a fixed k, the values should be nearly equal across frame rates. Increasing k makes all three approach the target more over that one second.</div>
+</Exercise>
+
+<Quiz>
+  <Question n={1} q="In t = 1 − e^(−kΔt), what makes the per-frame fraction adapt to frame duration?" options={['Δt, the elapsed time for that update','The target value alone','The screen resolution']} answer={0}>Multiplying response rate by the actual elapsed time adjusts the fraction for each update duration.</Question>
+</Quiz>
+
+</Subtopic>
+
+<Subtopic id="stage-05-maths/interpolation/animation-curve">
+
+<Def>An easing curve changes how progress is distributed over time. `AnimationCurve` maps an input time value to an output value; code or an animation system must apply that output to a property.</Def>
+
+<Points>
+
+- Linear easing advances at a constant rate.
+- Ease-in starts slowly and speeds up; ease-out starts quickly and slows down.
+- Ease-in-out starts and ends slowly with faster progress in the middle.
+- Curves commonly map normalized time `[0, 1]` to a value such as progress `[0, 1]`.
+- `AnimationCurve.Evaluate(t)` calculates the curve value; it does not move a GameObject by itself.
+
+</Points>
+
+<Formula expr="progress = curve.Evaluate(t)     ·     position = Lerp(start, end, progress)" symbols={[
+  { s: 't', d: 'normalized time input, often 0 at start and 1 at end' },
+  { s: 'curve.Evaluate(t)', d: 'the output progression at that time' },
+  { s: 'start, end', d: 'values between which to animate' },
+]} />
+
+**Worked example:** at `t = 0.5`, linear progress is `0.5`. The illustrative ease-in rule `t²` gives `0.25`; ease-out `1 − (1 − t)²` gives `0.75`. These presets show the shape difference; an authored Unity `AnimationCurve` can use custom keyframes and tangents.
+
+<MathMotionLab kind="curve" title="Shape progress with an easing curve" />
+
+For a position animation, evaluate the curve, then use the result as the interpolation factor. Unity's [`AnimationCurve.Evaluate`](https://docs.unity.com/en-us/engine/6000.3/script-reference/unityengine/animationcurve/evaluate) evaluates the curve at a supplied time. Its output can go outside `[0,1]` if the curve's keys or tangents define values outside that range.
+
+<Exercise n={5} tier="apply" title="Choose easing for a UI panel">
+Use the same start and end positions. Compare Linear, Ease in, and Ease out at `t = 0.25`. Choose one for a panel that should ease gently into place.
+  <div slot="solution">At 0.25, linear gives 0.25, ease-in gives 0.0625, and ease-out gives 0.4375. Ease-out is a common choice when an element should arrive gently, though the right feel depends on the design.</div>
+</Exercise>
+
+<Quiz>
+  <Question n={1} q="What does AnimationCurve.Evaluate(t) do?" options={['Returns the curve output for an input time','Automatically changes a Transform','Clamps every curve to 0–1']} answer={0}>Evaluate computes a value. A separate system must use that value to change a position, color, or other property.</Question>
+</Quiz>
+
+</Subtopic>

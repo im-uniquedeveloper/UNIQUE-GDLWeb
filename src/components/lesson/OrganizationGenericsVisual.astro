@@ -1,0 +1,50 @@
+---
+interface Props { kind: string; title: string; }
+const { kind, title } = Astro.props;
+const diagrams: Record<string, { label: string; nodes: string[]; arrows?: string[] }> = {
+  organization: { label: 'A project stays easier to navigate when each file has a clear place and role.', nodes: ['Assets\nUnity content', 'Scripts\nC# behavior', 'Namespaces\nlogical type groups', 'Names\nrole made visible'], arrows: ['contains', 'organized by', 'identified by'] },
+  namespace: { label: 'Namespaces group related type names; the hierarchy is logical and independent of folders.', nodes: ['UniqueGames', 'Characters\nPlayer', 'Combat\nWeapon', 'Inventory\nBag', 'UI\nHealthView'], arrows: ['contains', 'contains', 'contains', 'contains'] },
+  conflict: { label: 'The fully qualified name identifies each Controller without ambiguity.', nodes: ['UniqueGames.PlayerSystem.Controller', 'UniqueGames.EnemySystem.Controller'], arrows: ['different full names'] },
+  folders: { label: 'Illustrative Unity project organization. Teams can choose another consistent structure.', nodes: ['Assets/', 'Scripts/\nCharacters · Combat\nInventory · UI', 'Scenes/\nPrefabs/', 'Materials/\nAudio/'], arrows: ['organizes', 'alongside', 'alongside'] },
+  naming: { label: 'Conventions make each identifier’s role recognizable at a glance.', nodes: ['PlayerController\nType · PascalCase', 'TakeDamage()\nMethod · PascalCase', 'damageAmount\nParameter · camelCase', '_health\nPrivate field · _camelCase'], arrows: ['type', 'member', 'member'] },
+  generic: { label: 'One generic definition can be used with different type arguments while retaining type information.', nodes: ['Reusable definition\nBox<T>', 'Box<int>', 'Box<string>', 'Box<Player>'], arrows: ['choose T', 'choose T', 'choose T'] },
+  method: { label: 'The type parameter is selected from the argument or supplied explicitly at the call site.', nodes: ['Echo<T>(T value)', 'Echo(42)\nT is int', 'Echo("Hi")\nT is string'], arrows: ['infer type', 'infer type'] },
+  genericclass: { label: 'Each constructed type keeps one declared item type for its stored and returned value.', nodes: ['ItemSlot<T>\nprivate T _item', 'ItemSlot<Potion>', 'ItemSlot<Key>'], arrows: ['T = Potion', 'T = Key'] },
+  constraints: { label: 'A constraint promises the operations the generic method needs from T.', nodes: ['T', 'where T : IDamageable', 'target.TakeDamage(10)\nallowed by contract'], arrows: ['must implement', 'safe call'] },
+  list: { label: 'The list’s element type is known, so retrieved items need no cast.', nodes: ['List<Enemy>', 'Add(Zombie)', 'Enemy enemy = list[0]', 'enemy.Attack()'], arrows: ['stores', 'returns Enemy', 'call'] },
+  component: { label: 'Unity searches this GameObject and returns a typed component reference, or reports no match.', nodes: ['GameObject\nPlayer', 'GetComponent<\nRigidbody>()', 'Rigidbody?\nnull if missing'], arrows: ['searches same object', 'result'] },
+};
+const diagram = diagrams[kind] ?? diagrams.organization;
+---
+<figure class="og-visual" aria-label={title}>
+  <figcaption><span class="og-dot" aria-hidden="true"></span>{title}</figcaption>
+  <div class="og-flow" role="img" aria-label={diagram.label}>
+    {diagram.nodes.map((node, index) => (
+      <>
+        <div class="og-node"><span>{node.split('\n').map((line) => <span class="og-line">{line}</span>)}</span></div>
+        {index < diagram.nodes.length - 1 && <div class="og-link"><span>{diagram.arrows?.[index] ?? ''}</span><b aria-hidden="true">→</b></div>}
+      </>
+    ))}
+  </div>
+  <p>{diagram.label}</p>
+</figure>
+
+<style>
+  .og-visual { margin: 18px 0 22px; padding: 16px; border: 1px solid var(--border); border-radius: 12px; background: var(--bg-soft); color: var(--text); }
+  .og-visual figcaption { display:flex; align-items:center; gap:9px; margin-bottom:15px; font-size:13px; font-weight:700; }
+  .og-dot { width:8px; height:8px; border-radius:50%; background:var(--accent); box-shadow:0 0 0 4px color-mix(in srgb, var(--accent) 14%, transparent); }
+  .og-flow { display:flex; align-items:stretch; justify-content:center; gap:8px; }
+  .og-node { display:flex; align-items:center; justify-content:center; flex:1 1 0; min-width:0; min-height:76px; padding:12px 10px; border:1px solid color-mix(in srgb, var(--accent) 36%, var(--border)); border-radius:9px; background:var(--bg-elev); text-align:center; font-size:13px; font-weight:650; line-height:1.4; overflow-wrap:anywhere; }
+  .og-line { display:block; }
+  .og-link { display:flex; flex-direction:column; justify-content:center; align-items:center; flex:0 0 auto; color:var(--accent); }
+  .og-link span { color:var(--text-muted); font:500 10px var(--font-sans); white-space:nowrap; }
+  .og-link b { font-size:21px; line-height:1.1; }
+  .og-visual > p { margin:12px 0 0; color:var(--text-muted); font-size:12px; line-height:1.5; }
+  @media(max-width:700px) {
+    .og-visual { padding:13px; }
+    .og-flow { flex-direction:column; align-items:stretch; }
+    .og-node { flex:auto; min-height:54px; }
+    .og-link { flex-direction:row; gap:7px; }
+    .og-link b { transform:rotate(90deg); }
+  }
+</style>

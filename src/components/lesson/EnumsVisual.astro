@@ -1,0 +1,31 @@
+---
+interface Props { kind: 'members' | 'switch' | 'flags' | 'flag-check'; title: string }
+const { kind, title } = Astro.props;
+---
+<figure class={`enum-visual enum-${kind}`} aria-label={title}>
+  <figcaption>{title}</figcaption>
+  {kind === 'members' && <div class="member-map" role="img" aria-label="MainMenu equals 0, Playing equals 1, Paused equals 2, GameOver equals 3">
+    {['MainMenu', 'Playing', 'Paused', 'GameOver'].map((name, i) => <div class="member"><span>{name}</span><b>{i}</b></div>)}
+  </div>}
+  {kind === 'switch' && <div class="switch-map" role="img" aria-label="Current state enters a switch, which selects one matching behavior">
+    <span class="node">currentState</span><span class="arrow">→</span><span class="node main">switch</span><span class="arrow split">↙　 ↓　 ↘</span>
+    <div class="branches"><span class="node">Idle → idle behavior</span><span class="node">Running → run behavior</span><span class="node">other → default</span></div>
+  </div>}
+  {kind === 'flags' && <div class="flag-map" role="img" aria-label="Jump bit 0001 combined with Dash bit 0100 produces 0101">
+    <div><b>Jump</b><code>0001</code></div><span>OR</span><div><b>Dash</b><code>0100</code></div><span class="equals">=</span><div class="result"><b>Jump | Dash</b><code>0101</code></div>
+  </div>}
+  {kind === 'flag-check' && <div class="check-map" role="img" aria-label="Bitwise AND keeps matching bits to test whether a flag is present">
+    <div><span>abilities</span><code>0101</code></div><div><span>flag</span><code>0100</code></div><div class="rule"><b>AND (&amp;)</b><span>0100 ≠ 0000 → Dash is present</span></div>
+  </div>}
+</figure>
+<style>
+  .enum-visual{margin:1.25rem 0;padding:1rem 1.1rem;border:1px solid var(--border);border-radius:14px;background:var(--bg-soft);color:var(--text);min-width:0}
+  figcaption{font-size:.92rem;font-weight:700;margin:0 0 .8rem;color:var(--text)}
+  .member-map{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:.55rem}
+  .member,.node,.flag-map>div,.check-map>div{border:1px solid var(--border);border-radius:10px;padding:.65rem;background:var(--bg-elev);display:flex;align-items:center;justify-content:space-between;gap:.5rem;min-width:0}
+  .member span{overflow-wrap:anywhere}.member b{color:var(--accent);font-variant-numeric:tabular-nums}
+  .switch-map{display:grid;grid-template-columns:auto auto auto;align-items:center;justify-content:center;gap:.45rem}.node{justify-content:center;text-align:center}.main{border-color:var(--accent);font-weight:700}.arrow{text-align:center;color:var(--accent);font-weight:800}.split{grid-column:2;line-height:1}.branches{grid-column:1/-1;display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:.5rem}.branches .node{font-size:.88rem}
+  .flag-map{display:flex;align-items:center;justify-content:center;gap:.6rem;flex-wrap:wrap}.flag-map>div{flex-direction:column;align-items:flex-start;min-width:120px}.flag-map code,.check-map code{font-weight:800;color:var(--accent);letter-spacing:.12em}.flag-map>span{font-weight:700;color:var(--text-muted)}.flag-map .result{border-color:var(--accent)}
+  .check-map{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:.5rem;max-width:480px;margin:auto}.check-map>div{flex-direction:column;align-items:flex-start}.check-map .rule{grid-column:1/-1}.rule span{font-size:.9rem}
+  @media(max-width:600px){.enum-visual{padding:.8rem}.member-map{grid-template-columns:repeat(2,minmax(0,1fr))}.branches{grid-template-columns:1fr}.switch-map{grid-template-columns:auto auto auto}.branches .node{font-size:.82rem}.flag-map>div{min-width:100px}}
+</style>

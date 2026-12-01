@@ -1,0 +1,409 @@
+---
+// Game-background DEMO — a preview route at /home-game-demo.
+//
+// A deliberate copy of /home-demo. The two differ ONLY in the ambient
+// background layer so they can be opened side by side and compared; the hero,
+// cards, roadmap, footer and every behaviour are identical. /home-demo is left
+// exactly as it was and the live homepage (src/pages/index.astro) is untouched.
+//
+// home-demo.css supplies the shared page; home-game-demo.css adds the scene
+// and is scoped behind the extra `gdl-game` body class.
+import { getCollection } from 'astro:content';
+import BaseLayout from '../layouts/BaseLayout.astro';
+import DrawerNav from '../components/DrawerNav.astro';
+import CourseIcon from '../components/home/CourseIcon.astro';
+import HomeSearch from '../components/home/HomeSearch.astro';
+import { stages, totals, roadmap, stageUrl, stageName, displayTitle, trackKey } from '../lib/roadmap';
+import { allCourses, resolveCourse } from '../lib/courses';
+import '../styles/home-demo.css';
+import '../styles/home-game-demo.css';
+
+const lessonIds = new Set((await getCollection('lessons')).map((l) => l.data.topic));
+const courseList = allCourses.map((def) => resolveCourse(def, lessonIds));
+
+// The same one-line copy the live CourseCard uses, so the demo compares like for like.
+const card: Record<string, { tag: string; short: string }> = {
+  fundamentals: { tag: 'Start here', short: 'Set up your tools, then learn C# step by step with small console programs.' },
+  dsa: { tag: 'Think like a programmer', short: 'Choose the right collection, measure its cost, and use pathfinding for enemy AI.' },
+  math: { tag: 'Your math toolkit', short: 'Vectors, angles, interpolation and quaternions for movement and aiming.' },
+  physics: { tag: 'Game physics', short: 'Rigidbodies, colliders, forces and raycasts, and when to use each.' },
+  unity: { tag: 'Build in the editor', short: 'The Editor, scripting, gameplay systems, and the 2D and 3D tracks.' },
+  career: { tag: 'Get job-ready', short: 'Testing, profiling and shipping, your portfolio and interviews, plus electives.' },
+};
+const trackLabel: Record<string, string> = { shared: 'Foundation', '2d': '2D track', '3d': '3D track', electives: 'Optional' };
+
+// Decorative background text. Rendered twice per edge so the vertical loop can
+// wrap at exactly -50% with no visible seam. Purely atmospheric: the whole
+// ambient layer is aria-hidden, so none of this is announced or searchable.
+// Occasional drifting code, not a wall of it: each fragment is visible for a
+// short window inside a long cycle, staggered by `--i`. Left/right only.
+const fragments = [
+  { t: 'PlayerController.cs', side: 'left', i: 0 },
+  { t: 'void Update()', side: 'right', i: 1 },
+  { t: 'Vector3.MoveTowards()', side: 'left', i: 2 },
+  { t: 'Rigidbody2D', side: 'right', i: 3 },
+  { t: 'transform.position', side: 'left', i: 4 },
+  { t: '[SerializeField]', side: 'right', i: 5 },
+  { t: 'Time.deltaTime', side: 'left', i: 6 },
+  { t: 'OnCollisionEnter2D()', side: 'right', i: 7 },
+];
+
+// Unity-flavoured GameObject icons for the slow rotating cluster.
+const gizmos = [
+  { name: 'Camera', side: 'right', i: 0 },
+  { name: 'Light', side: 'left', i: 1 },
+  { name: 'Rigidbody', side: 'right', i: 2 },
+];
+---
+
+<BaseLayout title="Home" active="home" bodyClass="gdl-demo gdl-game">
+  {/* Decorative scene. One fixed, clipped layer; everything inside is
+      aria-hidden and sits at z-index -1, so it can never cover or be read
+      instead of the content. Each child is pinned to a gutter, never the
+      middle column.
+        .a-grid   parallax + drift grid (shared with /home-demo)
+        .g-depth  wrapper the mouse parallax translates
+        .g-play   the tiny 2D platformer
+        .g-scene  the wireframe cube and its axis gizmo
+        .g-obj    rotating GameObject icons
+        .g-frag   code fragments that fade in and out
+        .g-dust   short particle trails */}
+  <div class="ambient" aria-hidden="true">
+    <div class="a-grid"></div>
+
+    <div class="g-depth">
+      {/* --- tiny 2D platformer, bottom-left gutter ------------------------ */}
+      <div class="g-play" data-depth="3">
+        <span class="g-plat p1"></span>
+        <span class="g-plat p2"></span>
+        <span class="g-plat p3"></span>
+        {/* Three nested elements so the axes stay independent: x travel,
+            y jump arc, and the landing squash never overwrite one another. */}
+        <span class="g-hop"><span class="g-fall"><span class="g-cube"></span></span></span>
+      </div>
+
+      {/* --- Scene-view wireframe cube + gizmo, upper-right gutter --------- */}
+      <div class="g-scene" data-depth="6">
+        <span class="g-cube3d">
+          <i class="f fx1"></i><i class="f fx2"></i><i class="f fy1"></i>
+          <i class="f fy2"></i><i class="f fz1"></i><i class="f fz2"></i>
+        </span>
+        <svg class="g-axes" viewBox="0 0 64 64" aria-hidden="true">
+          <path d="M32 32 H58" class="ax-x" /><path d="M32 32 V6" class="ax-y" />
+          <path d="M32 32 L13 47" class="ax-z" />
+          <circle cx="32" cy="32" r="2.4" class="ax-o" />
+          <text x="60" y="35" class="ax-l">X</text><text x="29" y="6" class="ax-l">Y</text>
+        </svg>
+      </div>
+
+      {/* --- rotating GameObject icons ------------------------------------ */}
+      {gizmos.map((g) => (
+        <span class:list={['g-obj', g.side]} style={`--i:${g.i}`} data-depth={4 + g.i}>
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round">
+            {g.name === 'Camera' && <><path d="M2 7h10v10H2z" /><path d="m12 11 8-4v10l-8-4z" /></>}
+            {g.name === 'Light' && <><circle cx="12" cy="11" r="4" /><path d="M12 2v2M12 18v4M4 11H2M22 11h-2M5.6 4.6 4.2 3.2M18.4 4.6l1.4-1.4M9 22h6" /></>}
+            {g.name === 'Rigidbody' && <><path d="m12 3 8 4.6v8.8L12 21l-8-4.6V7.6z" /><path d="m12 12 8-4.6M12 12v9M12 12 4 7.4" /></>}
+          </svg>
+          <em>{g.name}</em>
+        </span>
+      ))}
+
+      {/* --- occasional code fragments ------------------------------------ */}
+      {fragments.map((f) => (
+        <span class:list={['g-frag', f.side]} style={`--i:${f.i}`} data-depth={2 + (f.i % 3)}>{f.t}</span>
+      ))}
+
+      {/* --- brief particle trails ---------------------------------------- */}
+      {[0, 1, 2, 3, 4, 5].map((i) => (
+        <span class:list={['g-dust', i % 2 ? 'right' : 'left']} style={`--i:${i}`} data-depth={7}></span>
+      ))}
+    </div>
+  </div>
+
+  <!-- The same mobile drawer the live homepage uses, so the header menu button works. -->
+  <aside class="sidebar home-drawer" id="sidebar" aria-label="Site navigation">
+    <DrawerNav />
+  </aside>
+
+  <main id="main" class="demo-main">
+    <!-- ========================================================= hero ==== -->
+    <section class="d-hero" aria-labelledby="d-hero-title">
+      <div class="d-hero-copy">
+        <span class="d-eyebrow" data-enter style="--d: 0ms">
+          <span class="pulse" aria-hidden="true"></span>
+          {roadmap.target} · Beginner to junior
+        </span>
+
+        <h1 id="d-hero-title" data-enter style="--d: 70ms">
+          Learn <span class="grad">Unity Game Development</span>, Step by Step
+        </h1>
+
+        <p class="d-lede" data-enter style="--d: 140ms">
+          Learn C#, algorithms, maths and physics, then build real 2D and 3D games in Unity —
+          from your first variable to a job-ready portfolio.
+        </p>
+
+        <div class="d-cta" data-enter style="--d: 210ms">
+          <a class="d-btn primary" href="/learn/stage-00-setup/">
+            Start Learning
+            <svg class="arrow" width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.3" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12h14M13 6l6 6-6 6"/></svg>
+          </a>
+          <a class="d-btn ghost" href="#d-roadmap">
+            <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="6" cy="6" r="2.5"/><circle cx="18" cy="18" r="2.5"/><path d="M8.5 6H15a3 3 0 0 1 0 6H9a3 3 0 0 0 0 6h6.5"/></svg>
+            Explore Roadmap
+          </a>
+        </div>
+
+        <div class="d-search" data-enter style="--d: 280ms">
+          <HomeSearch />
+        </div>
+      </div>
+
+      {/* The art column is no longer aria-hidden, because the code panel is now
+          an interactive toggle and a focusable element must never sit inside a
+          hidden subtree. Instead the decorative content inside it is hidden and
+          the panel carries its own label and pressed state. */}
+      <div class="d-art" data-enter style="--d: 180ms">
+        <div class="d-code" role="button" tabindex="0" aria-pressed="false"
+          aria-label="Straighten the tilted code preview">
+          <div class="d-code-bar" aria-hidden="true">
+            <span class="d-dots"><i></i><i></i><i></i></span>
+            <span class="d-file">PlayerController.cs</span>
+            <span class="d-hint"></span>
+          </div>
+          <pre aria-hidden="true"><code><span class="k">using</span> UnityEngine;
+
+<span class="k">public class</span> <span class="t">PlayerController</span> : <span class="t">MonoBehaviour</span>
+&#123;
+    [<span class="t">SerializeField</span>] <span class="k">float</span> _speed = <span class="n">5f</span>;
+    <span class="k">bool</span> _readyToLearn = <span class="k">true</span>;
+
+    <span class="k">void</span> <span class="f">Update</span>()
+    &#123;
+        <span class="c">// One concept at a time.</span>
+        <span class="k">var</span> step = _speed * <span class="t">Time</span>.deltaTime;
+        transform.<span class="f">Translate</span>(<span class="t">Vector3</span>.forward * step);
+    &#125;
+&#125;</code></pre>
+          <div class="d-code-foot" aria-hidden="true"><span class="d-live"></span>Your next stage starts here.</div>
+        </div>
+
+        <span class="d-chip one">
+          <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="m8 12 3 3 5-6"/></svg>
+          Understanding &gt; copying
+        </span>
+        <span class="d-chip two">
+          <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 2.8 20 7.4v9.2l-8 4.6-8-4.6V7.4z"/></svg>
+          Unity 6.3 LTS
+        </span>
+      </div>
+    </section>
+
+    <!-- ======================================================== stats ==== -->
+    <ul class="d-stats" data-reveal aria-label="Roadmap size">
+      <li class="d-stat">
+        <span class="ico" aria-hidden="true"><svg width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M4 19V9M10 19V5M16 19v-7M22 19H2"/></svg></span>
+        <span><b>{totals.stages} stages</b><span>From setup to job readiness</span></span>
+      </li>
+      <li class="d-stat">
+        <span class="ico" aria-hidden="true"><svg width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="m12 3 9 5-9 5-9-5z"/><path d="m3 13 9 5 9-5"/></svg></span>
+        <span><b>{totals.topics} topics</b><span>Each one a focused lesson</span></span>
+      </li>
+      <li class="d-stat">
+        <span class="ico" aria-hidden="true"><svg width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M9 6h11M9 12h11M9 18h11"/><path d="m3 6 1 1 2-2M3 12l1 1 2-2M3 18l1 1 2-2"/></svg></span>
+        <span><b>{totals.subtopics} subtopics</b><span>Tick them off as you go</span></span>
+      </li>
+    </ul>
+
+    <!-- ====================================================== courses ==== -->
+    <section class="d-section" id="d-courses" aria-labelledby="d-courses-title">
+      <div class="d-head" data-reveal>
+        <p class="d-kicker">Build your foundation</p>
+        <h2 id="d-courses-title">Choose your learning path</h2>
+        <p>Six courses built from the roadmap. Open one to see its chapters and topics.</p>
+      </div>
+
+      <div class="d-grid" data-spotlight>
+        {courseList.map((course, i) => {
+          const meta = card[course.key] ?? { tag: '', short: course.description };
+          return (
+            <a class="d-card" href={course.url} data-course={course.key} data-reveal style={`--d: ${i * 60}ms`}>
+              <span class="d-card-top">
+                <span class="d-card-ico" aria-hidden="true"><CourseIcon name={course.key} size={21} /></span>
+                {meta.tag && <span class:list={['d-tag', { warm: i === 0 }]}>{meta.tag}</span>}
+              </span>
+              <h3>{course.title}</h3>
+              <p>{meta.short}</p>
+              <span class="d-meta">
+                <span>{course.chapters.length} chapters</span>
+                <span>{course.topicCount} topics</span>
+                <span>{course.lessonsReady > 0
+                  ? `${course.lessonsReady} ${course.lessonsReady === 1 ? 'lesson' : 'lessons'} ready`
+                  : 'Lessons coming soon'}</span>
+              </span>
+              {course.subtopicIds.length > 0 && (
+                <span class="cc-progress" data-progress-units={course.progressGroups.map((g) => g.subtopicIds.join(',')).join('|')} data-progress-unit-label="learning sections">
+                  <span class="bar"><span data-progress-bar></span></span>
+                  <span class="cc-progress-text" data-progress-text>0 of {course.subtopicCount} learning sections understood</span>
+                </span>
+              )}
+              <span class="d-card-cta">
+                View course
+                <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12h14M13 6l6 6-6 6"/></svg>
+              </span>
+            </a>
+          );
+        })}
+      </div>
+    </section>
+
+    <!-- ====================================================== roadmap ==== -->
+    <section class="d-section" id="d-roadmap" aria-labelledby="d-roadmap-title">
+      <div class="d-head" data-reveal>
+        <p class="d-kicker">Beginner → junior developer</p>
+        <h2 id="d-roadmap-title">The complete roadmap</h2>
+        <p>All {totals.stages} stages in order. Stages 9A and 9B can be done in either order; electives open after Stage 7.</p>
+      </div>
+
+      <ul class="d-rail" data-reveal>
+        {stages.map((s) => (
+          <li>
+            <a class="d-stage" href={stageUrl(s)} style={`--track: var(--track-${trackKey(s)})`}>
+              <span class="d-stage-n" aria-hidden="true">{s.label === 'Electives' ? 'E' : s.label}</span>
+              <strong>{displayTitle(s)}</strong>
+              <small>{trackLabel[trackKey(s)]} · {s.topics.length} topics</small>
+              <span class="sr-only">{stageName(s)}</span>
+            </a>
+          </li>
+        ))}
+      </ul>
+    </section>
+
+    <!-- ========================================================= band ==== -->
+    <section class="d-band" data-reveal aria-labelledby="d-band-title">
+      <h2 id="d-band-title">Start with the first stage today</h2>
+      <p>Set up Unity, write your first C# script, and tick off your first learning section.</p>
+      <div class="d-cta">
+        <a class="d-btn primary" href="/learn/stage-00-setup/">
+          Start Stage 0
+          <svg class="arrow" width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.3" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12h14M13 6l6 6-6 6"/></svg>
+        </a>
+        <a class="d-btn ghost" href="/how-to-use/">How to use this site</a>
+      </div>
+    </section>
+  </main>
+
+  <footer class="d-footer">
+    <div class="d-footer-in">
+      <span>Unique <em>GDL</em> · Unity Game Development Learning</span>
+      <span>Build understanding. Then build games.</span>
+      <span>Targets {roadmap.target}</span>
+    </div>
+  </footer>
+</BaseLayout>
+
+<script>
+  // Two small behaviours, both opt out under prefers-reduced-motion and both
+  // no-ops when the API is missing. No dependencies.
+  const reduced = matchMedia('(prefers-reduced-motion: reduce)').matches;
+
+  // 1. Section reveal on scroll. The hiding class is added by JS, so content is
+  //    never hidden from a visitor without scripting.
+  if (!reduced && 'IntersectionObserver' in window) {
+    document.body.classList.add('js-reveal');
+    const io = new IntersectionObserver((entries) => {
+      for (const e of entries) {
+        if (!e.isIntersecting) continue;
+        e.target.classList.add('is-in');
+        io.unobserve(e.target);
+      }
+    }, { rootMargin: '0px 0px -12% 0px', threshold: 0.08 });
+    document.querySelectorAll('[data-reveal]').forEach((el) => io.observe(el));
+  }
+
+  // 2. Hero code panel: tilted ↔ front-facing toggle. Deliberately NOT gated on
+  //    reduced motion — the state still changes, the CSS just drops the easing
+  //    so it snaps rather than sweeps. Keyboard support is explicit because the
+  //    panel is a role="button" div (a real <button> cannot legally contain the
+  //    <pre> block, which is flow content, not phrasing content).
+  const panel = document.querySelector<HTMLElement>('.d-code');
+  if (panel) {
+    const setStraight = (on: boolean) => {
+      panel.classList.toggle('is-straight', on);
+      panel.setAttribute('aria-pressed', String(on));
+    };
+    const toggle = () => setStraight(panel.getAttribute('aria-pressed') !== 'true');
+
+    panel.addEventListener('click', toggle);
+    panel.addEventListener('keydown', (ev) => {
+      if (ev.key !== 'Enter' && ev.key !== ' ' && ev.key !== 'Spacebar') return;
+      ev.preventDefault(); // Space would otherwise scroll the page.
+      toggle();
+    });
+  }
+
+  // 3. Pointer spotlight on the course cards. One delegated listener per grid;
+  //    it writes two custom properties, reads only the card's own rect, and
+  //    does nothing on touch or under reduced motion.
+  if (!reduced) {
+    document.querySelectorAll<HTMLElement>('[data-spotlight]').forEach((grid) => {
+      grid.addEventListener('pointermove', (ev) => {
+        if (ev.pointerType !== 'mouse') return;
+        const cardEl = (ev.target as Element).closest<HTMLElement>('.d-card');
+        if (!cardEl) return;
+        const r = cardEl.getBoundingClientRect();
+        cardEl.style.setProperty('--mx', `${ev.clientX - r.left}px`);
+        cardEl.style.setProperty('--my', `${ev.clientY - r.top}px`);
+      }, { passive: true });
+    });
+  }
+
+  // 4. Grid parallax. One rAF-coalesced scroll listener writing one custom
+  //    property. The offset is taken modulo 192px — the major-grid period — so
+  //    the layer wraps invisibly and the travel is bounded no matter how far
+  //    the page scrolls, which is what keeps it inside its clipping parent.
+  if (!reduced) {
+    const gridLayer = document.querySelector<HTMLElement>('.a-grid');
+    if (gridLayer) {
+      let queued = false;
+      const apply = () => {
+        queued = false;
+        gridLayer.style.setProperty('--d-par', `${-((window.scrollY * 0.12) % 192)}px`);
+      };
+      window.addEventListener('scroll', () => {
+        if (queued) return;
+        queued = true;
+        requestAnimationFrame(apply);
+      }, { passive: true });
+      apply();
+    }
+  }
+
+  // 5. Mouse depth on the decorative scene. One rAF-coalesced listener writing
+  //    two unitless custom properties on a single wrapper, so the whole scene
+  //    moves as one composited layer. Mouse only, and skipped entirely under
+  //    reduced motion or below the breakpoint where the scene is hidden.
+  if (!reduced && matchMedia('(min-width: 900px)').matches) {
+    const scene = document.querySelector<HTMLElement>('.g-depth');
+    if (scene) {
+      let pending = false;
+      let px = 0;
+      let py = 0;
+      const push = () => {
+        pending = false;
+        scene.style.setProperty('--gx', px.toFixed(3));
+        scene.style.setProperty('--gy', py.toFixed(3));
+      };
+      window.addEventListener('pointermove', (ev) => {
+        if (ev.pointerType !== 'mouse') return;
+        // -1..1 from the viewport centre, so the scene leans away from the
+        // pointer by a few pixels at most.
+        px = (ev.clientX / window.innerWidth) * 2 - 1;
+        py = (ev.clientY / window.innerHeight) * 2 - 1;
+        if (pending) return;
+        pending = true;
+        requestAnimationFrame(push);
+      }, { passive: true });
+    }
+  }
+</script>

@@ -1,0 +1,237 @@
+---
+topic: stage-00-setup/unity-hub
+minutes: 38
+description: Install Unity 6.3 LTS and manage your first project.
+level: beginner
+---
+import Subtopic from '../../../components/Subtopic.astro';
+import HubCapture from '../../../components/lesson/UnityHubCapture.astro';
+import Workflow from '../../../components/lesson/UnityHubWorkflow.astro';
+import Def from '../../../components/lesson/Def.astro';
+import Points from '../../../components/lesson/Points.astro';
+import Exercise from '../../../components/Exercise.astro';
+import Mistake from '../../../components/Mistake.astro';
+import Quiz from '../../../components/Quiz.astro';
+import Question from '../../../components/Question.astro';
+
+<Subtopic id="stage-00-setup/unity-hub/install-lts" flat level={2} endCompletion={false}>
+
+<div class="hub-pair">
+<div class="hub-copy">
+
+<Def>
+
+**Unity Hub** manages Editor versions, projects, and modules.
+
+**Unity Editor** is where you build and test your game.
+
+</Def>
+
+**Hub and Editor are versioned separately.** Hub updates itself and you keep one copy. The Editor comes in many versions, and a project is tied to the one that made it — which is why you can have several Editors installed side by side.
+
+### Before you start
+
+- A **Unity account** (Unity ID). Create one free at [id.unity.com](https://id.unity.com/) during the Hub sign-in step.
+- A **licence**. For personal learning, choose **Unity Personal** in **Preferences → Licenses → Add → Get a free personal licence**. It is free and does not expire.
+- **Disk space.** Budget roughly **10 GB** for the Editor plus each platform module, and keep headroom for the projects themselves.
+
+### Install and verify
+
+1. [Install Unity Hub](https://docs.unity.com/en-us/hub/install-hub-win-mac) and sign in with your Unity ID.
+2. If prompted, activate your Unity licence.
+3. Check free space and the install location under **Settings → Installs**.
+4. Select **Install Editor** in the **Installs** tab.
+5. Choose **Unity 6.3 LTS**. Look in **Archive** if it is missing.
+6. Verify that the installed version starts with **6000.3**.
+
+**Download stalled?** Check Hub’s Downloads activity and your free disk space.
+
+[Unity Hub reference](https://docs.unity.com/en-us/hub/add-editor)
+
+</div>
+
+<HubCapture name="install-lts" caption="Unity Hub Installs. Select Install Editor to begin. The installed row shows Unity 6.3 LTS (6000.3.11f1)." highlight={[87.4,19,11.3,9.2]} />
+
+</div>
+
+<Mistake n={1} title="Expecting Hub to be the Editor">
+  <div slot="wrong">Install Unity Hub, then look for a Scene view and wonder where Unity is.</div>
+  <div slot="right">Hub is a launcher. Use its **Installs** tab to add an Editor version, and open projects through Hub from then on.</div>
+</Mistake>
+
+</Subtopic>
+
+<Subtopic id="stage-00-setup/unity-hub/platform-modules" flat level={2} endCompletion={false}>
+
+<div class="hub-pair">
+<div class="hub-copy">
+
+<Def>
+
+Build support adds tools for producing a player for a target platform.
+
+</Def>
+
+| Target | What to install |
+| --- | --- |
+| Web | **Web Build Support** in Unity 6.3. Look for **WebGL** in Unity 2022.3. |
+| Android | **Android Build Support**, **Android SDK & NDK Tools**, and **OpenJDK**. |
+| Desktop | Add support for your target OS or scripting backend as needed. |
+
+[Unity Hub reference](https://docs.unity.com/en-us/hub/add-modules)
+
+</div>
+
+<Workflow caption="Educational diagram · Match build support to your target" steps={["Choose a target","Select its module","Install for this Editor","Check Build Profiles"]} />
+
+</div>
+
+<Exercise n={1} tier="warmup" title="Check Web Build Support">
+
+1. In Hub, open **Installs** and find the intended Editor version.
+2. Choose **Manage → Manage modules**. Select Web support if you plan to build for browsers.
+3. After installation, look for Web in **File → Build Profiles**.
+
+**If module management is missing:** Check that the Editor installation is intact and that Hub can list modules for its version.
+
+</Exercise>
+
+<Mistake n={2} title="Adding a module to the wrong Editor">
+  <div slot="wrong">Install Web support once and expect every installed Editor version to offer a Web build.</div>
+  <div slot="right">Modules belong to one Editor installation. Add them through **Manage → Add modules** on the version your project actually uses.</div>
+</Mistake>
+
+</Subtopic>
+
+<Subtopic id="stage-00-setup/unity-hub/urp-templates" flat level={2} endCompletion={false}>
+
+<div class="hub-pair">
+<div class="hub-copy">
+
+<Def>
+
+Both Universal templates use the **Universal Render Pipeline (URP)**.
+
+</Def>
+
+| Template | Starting point |
+| --- | --- |
+| Universal 2D | 2D Renderer and a project configured for 2D workflows |
+| Universal 3D | 3D-oriented URP defaults |
+
+<Points title="Choose a template">
+
+- Either template can contain 2D and 3D assets. Choose based on the defaults you want.
+
+</Points>
+
+### Create a practice project
+
+1. Open **Projects → New project** in Hub.
+2. Select Editor **6000.3.x** and a Universal template.
+3. Enter **SetupSandbox** and choose a writable location.
+4. Select **Create project**.
+5. Check the pipeline under **Project Settings → Graphics**.
+6. Check **Quality** for a pipeline override.
+
+- **Expected:** The new project opens with URP.
+- **Template missing?** Check the selected Editor and Hub’s template filters.
+
+**What a template actually does:** it is a starting set of packages and project settings, copied once at creation. Universal 2D turns on the 2D Renderer, sets the Scene view to 2D and includes the 2D packages; Universal 3D starts from 3D defaults. Nothing is locked afterwards — you change packages and settings freely.
+
+**Where the project goes:** the **Location** field is the parent folder, and Hub creates a folder named after the project inside it. Pick a path you can write to, keep it off a synced cloud folder while Unity is open, and avoid spaces or accented characters in the path if you plan to build for Android.
+
+[Unity Hub reference](https://docs.unity.com/en-us/hub/project-create)
+
+</div>
+
+<HubCapture name="urp-templates" caption="Unity Hub New project with Editor 6000.3.11f1 selected. Universal 2D and Universal 3D are under Core." highlight={[38.3,53.7,55.1,30.5]} />
+
+</div>
+
+<Exercise n={2} tier="warmup" title="Create SetupSandbox">
+  Create a **Universal 3D** project named `SetupSandbox` in a writable folder. Once it opens, check **Project Settings → Graphics** for a URP asset, then look at the folder Hub created on disk.
+  <div slot="hints">The Location field is the parent folder; Hub makes the project folder inside it.</div>
+  <div slot="solution">Graphics shows a URP Render Pipeline Asset, and the folder contains `Assets`, `Packages` and `ProjectSettings`. Those three folders are the project — everything else Unity can rebuild.</div>
+</Exercise>
+
+<Mistake n={3} title="Treating a template as a restriction">
+  <div slot="wrong">Start Universal 3D, then create a second project because the game needs sprites.</div>
+  <div slot="right">A template only sets starting packages and settings. Either Universal template can hold 2D and 3D content; add what you need as you go.</div>
+</Mistake>
+
+</Subtopic>
+
+<Subtopic id="stage-00-setup/unity-hub/upgrading" flat level={2} endCompletion={false}>
+
+<div class="hub-pair">
+<div class="hub-copy">
+
+<Def>
+
+Use the same Editor version as your teammates. An upgrade can rewrite project files and change package behavior.
+
+</Def>
+
+### Open or upgrade a project
+
+1. In **Projects → Add → Add project from disk**, select the folder containing **Assets**, **Packages**, and **ProjectSettings**.
+2. Find the saved Editor version in `ProjectVersion.txt` under `ProjectSettings`.
+3. Open the project with that version. Install it first if needed.
+4. For an upgrade, back up the project and work on a copy.
+5. Choose the target **Editor version** on the copy’s project row.
+6. Check the Console, key scenes, Play Mode, and a test build.
+
+### Pin one Editor version per project
+
+A project records the version that last opened it, and Unity upgrades project files the moment a newer Editor opens them. There is no downgrade. So a project should have **one agreed Editor version** for as long as people are working on it:
+
+<Points title="The habit">
+
+- Agree the exact version, down to the patch — `6000.3.11f1`, not "Unity 6".
+- `ProjectSettings/ProjectVersion.txt` is that record. It is committed to Git, so everyone's Hub shows the same version.
+- Everyone installs that version from Hub's **Archive** rather than the newest one.
+- Upgrade deliberately, together, on a branch — never because Hub offered.
+
+</Points>
+
+**Practice:** Check **SetupSandbox** against the Hub version column. No upgrade is required.
+
+> **Unexpected upgrade prompt?** Cancel and check the Editor version.
+>
+> **Need to roll back?** Restore the backup. Opening upgraded files in an older Editor is unreliable.
+
+[Unity Hub reference](https://docs.unity.com/en-us/hub/project-manage)
+
+</div>
+
+<Workflow caption="Educational diagram · Upgrade a backed-up copy" steps={["Check saved version","Back up the project","Open the copy","Test before switching"]} />
+
+</div>
+
+<Mistake n={4} title="Letting Hub pick the version">
+  <div slot="wrong">Open an existing project with whichever Editor Hub suggests, then accept the upgrade prompt to get past it.</div>
+  <div slot="right">Read `ProjectSettings/ProjectVersion.txt` first and open with that version. An upgrade rewrites project files and cannot be undone by opening the older Editor again.</div>
+</Mistake>
+
+<Exercise n={3} tier="apply" title="Read the pinned version">
+  Open `SetupSandbox/ProjectSettings/ProjectVersion.txt` in a text editor and compare what it says with the version column on the project's row in Hub.
+  <div slot="hints">The file is two short lines. Hub reads the same value to decide which Editor to offer.</div>
+  <div slot="solution">`m_EditorVersion` matches the Editor that created the project, and Hub shows the same version. If a teammate's Hub shows a different one, somebody opened the project with another Editor.</div>
+</Exercise>
+
+</Subtopic>
+
+## Review Questions
+
+<Quiz>
+  <Question n={1} q="Does installing Unity Hub also install the Editor?" options={['No; the Editor is a separate install managed through Hub','Yes, Hub always includes the latest Editor','Only on Windows']} answer={0}>Hub manages versions. Each Editor is downloaded separately in the Installs tab.</Question>
+  <Question n={2} q="Which installed version is Unity 6.3 LTS?" options={['One starting 6000.3','One starting 6.3.0','One starting 2023.6']} answer={0}>Unity 6.x releases use the 6000.x version numbers internally, so 6.3 LTS reads as 6000.3.</Question>
+  <Question n={3} q="Where is Web build support found in Unity 6.3?" options={['Web Build Support','WebGL Build Support','It is built in']} answer={0}>Unity 6 renamed the module from WebGL to Web. In 2022.3 it is still called WebGL.</Question>
+  <Question n={4} q="Does adding Web support to one Editor version add it to all of them?" options={['No; modules belong to a specific Editor installation','Yes, Hub shares modules','Only for LTS versions']} answer={0}>Each Editor keeps its own modules, so check the version before adding one.</Question>
+  <Question n={5} q="Can a Universal 3D project contain sprites?" options={['Yes; the template supplies defaults, not restrictions','No; it rejects 2D assets','Only after switching render pipeline']} answer={0}>Templates set a starting point you can change at any time.</Question>
+  <Question n={6} q="What do both Universal templates have in common?" options={['They use the Universal Render Pipeline','They are 2D only','They include the Input System sample']} answer={0}>Universal 2D and Universal 3D are both URP; they differ in renderer and default settings.</Question>
+  <Question n={7} q="Which copy should you open first during a risky upgrade?" options={['A backed-up test copy','The original project','Any copy; upgrades are reversible']} answer={0}>Upgrading rewrites project files, and opening upgraded files in an older Editor is unreliable.</Question>
+  <Question n={8} q="Which file records the Editor version a project expects?" options={['ProjectSettings/ProjectVersion.txt','Assets/version.txt','Library/EditorVersion']} answer={0}>It is committed with the project, so the whole team sees the same pinned version.</Question>
+  <Question n={9} q="Which three folders are the project itself?" options={['Assets, Packages and ProjectSettings','Assets, Library and Temp','Builds, Logs and obj']} answer={0}>Unity regenerates Library and Temp; those three folders are what you keep and commit.</Question>
+</Quiz>

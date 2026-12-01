@@ -1,0 +1,248 @@
+---
+topic: stage-01-csharp/composition
+minutes: 40
+description: Choose between Has-a and Is-a relationships, learn Unity's component model, and keep inheritance focused.
+level: beginner
+---
+import Part from '../../../components/Part.astro';
+import Subtopic from '../../../components/Subtopic.astro';
+import Code from '../../../components/lesson/Code.astro';
+import Output from '../../../components/lesson/Output.astro';
+import Def from '../../../components/lesson/Def.astro';
+import Mistake from '../../../components/Mistake.astro';
+import Quiz from '../../../components/Quiz.astro';
+import Question from '../../../components/Question.astro';
+import Visual from '../../../components/lesson/InterfacesCompositionVisual.astro';
+
+<Part topic="stage-01-csharp/composition" n={1}>
+<Subtopic id="stage-01-csharp/composition/has-a">
+
+<Def><strong>Composition:</strong> building an object from smaller objects that each handle a focused responsibility. The containing object has those parts and can coordinate them.</Def>
+
+Composition and inheritance are complementary object-oriented techniques. “Composition over inheritance” is a design preference to consider when assembling changeable behavior; it is not a rule that forbids inheritance.
+
+### Is-a: specialize a type
+
+An **Is-a** relationship means the derived type is a kind of its base type and can be used where that base type is expected. For example, a `Player` may be a `Character`, and a `Boss` may be an `Enemy` if the game rules make those claims accurate. Inheritance is useful for related types with a stable shared identity or behavior.
+
+### Has-a: delegate to a part
+
+A **Has-a** relationship means an object holds or references another object that provides some behavior or data. A `Player` has health, movement and attack behavior. Each part can be reused or replaced without creating a subclass for every combination.
+
+<Visual kind="relationships" title="Is-a and Has-a describe different relationships" />
+
+<Code kind="program" title="Program.cs · a player delegates health changes">
+
+```csharp
+using System;
+
+public class Health
+{
+    public int Current { get; private set; } = 100;
+
+    public void TakeDamage(int amount)
+    {
+        Current = Math.Max(0, Current - amount);
+    }
+}
+
+public class Player
+{
+    private readonly Health health = new Health();
+
+    public void TakeHit(int damage) => health.TakeDamage(damage);
+    public void ShowHealth() => Console.WriteLine(health.Current);
+}
+
+class Program
+{
+    static void Main()
+    {
+        var player = new Player();
+        player.TakeHit(25);
+        player.ShowHealth();
+    }
+}
+```
+
+</Code>
+
+<Output text="75" />
+
+`Player` has a `Health` object and delegates damage to it. `Health` owns the health rule, while `Player` decides when a hit occurs. This makes health behavior reusable without making health itself a kind of player.
+
+### A useful choice, not a universal rule
+
+- Use inheritance for a true specialization with shared behavior that belongs to the base type.
+- Use composition when behavior is a replaceable part or combinations vary independently.
+- A class can use both: inherit a small shared identity and compose optional systems.
+- Composition does not guarantee faster code; choose based on clarity, change and reuse.
+
+<Mistake n={1} title="Do not inherit only to borrow one method">If the relationship is not genuinely Is-a, inheritance can expose unrelated operations and make future changes ripple through a hierarchy. A focused helper or component may express the design more clearly.</Mistake>
+
+</Subtopic>
+</Part>
+
+<Part topic="stage-01-csharp/composition" n={2}>
+<Subtopic id="stage-01-csharp/composition/unity-components">
+
+### Unity GameObjects are assembled from components
+
+In Unity, a `GameObject` acts as a container and `Component` instances provide data and behavior. A player object might contain `Transform`, `Health`, `PlayerMovement`, and `PlayerAttack`; another object can reuse `Health` with a different movement or attack component.
+
+<Visual kind="components" title="How a GameObject combines focused components" />
+
+This is an educational architecture diagram, not a screenshot of Unity's Inspector. In the Editor, select a GameObject to see its attached components. Unity creates and manages `MonoBehaviour` components; do not construct them using `new`. Use the Inspector or `AddComponent<T>()` when runtime addition is needed.
+
+### Example component: `Health.cs`
+
+Attach this script to a player, enemy or other GameObject that needs health. The Inspector can set `startingHealth`; the private field still stays private to other scripts.
+
+<Code kind="unity" title="Health.cs · focused health responsibility">
+
+```csharp
+using UnityEngine;
+
+public class Health : MonoBehaviour
+{
+    [SerializeField] private int startingHealth = 100;
+    public int Current { get; private set; }
+
+    private void Awake()
+    {
+        Current = startingHealth;
+    }
+
+    public void TakeDamage(int amount)
+    {
+        Current = Mathf.Max(0, Current - amount);
+    }
+}
+```
+
+</Code>
+
+### Example component: `PlayerMovement.cs`
+
+Attach to the player GameObject. This small example reads legacy input for clarity; projects configured for the Input System should replace that input read with their configured action. `Transform` is another component on the same GameObject.
+
+<Code kind="unity" title="PlayerMovement.cs · movement responsibility">
+
+```csharp
+using UnityEngine;
+
+public class PlayerMovement : MonoBehaviour
+{
+    [SerializeField] private float speed = 5f;
+    private Transform body;
+
+    private void Awake()
+    {
+        body = transform;
+    }
+
+    private void Update()
+    {
+        float horizontal = Input.GetAxisRaw("Horizontal");
+        float vertical = Input.GetAxisRaw("Vertical");
+        Vector3 direction = new Vector3(horizontal, 0f, vertical).normalized;
+        body.position += direction * speed * Time.deltaTime;
+    }
+}
+```
+
+</Code>
+
+### Example component: `PlayerAttack.cs`
+
+Attach to the player and assign a target GameObject in the Inspector. The script asks the target for its `Health` component only when attacking. A concrete `TryGetComponent<Health>` lookup is clear and type-safe for this known relationship.
+
+<Code kind="unity" title="PlayerAttack.cs · communicate with another component">
+
+```csharp
+using UnityEngine;
+
+public class PlayerAttack : MonoBehaviour
+{
+    [SerializeField] private GameObject target;
+    [SerializeField] private int damage = 20;
+
+    public void Attack()
+    {
+        if (target != null && target.TryGetComponent<Health>(out Health health))
+        {
+            health.TakeDamage(damage);
+        }
+    }
+}
+```
+
+</Code>
+
+Create a target GameObject and attach `Health` to it. Assign it to `target`; invoke `Attack()` from an input or gameplay event. When the target has `Health`, its current value decreases. If it does not, the method safely does nothing.
+
+<Visual kind="communication" title="A focused attack component calls the target's health component" />
+
+### Components and C# objects
+
+Ordinary C# helper objects can be created with `new`. A class derived from `MonoBehaviour` must be created and attached through Unity, commonly with `gameObject.AddComponent<SomeComponent>()`, or by adding it in the Inspector. Retrieve existing components with `GetComponent<T>()` or `TryGetComponent<T>()`, and check for a missing component before using it.
+
+<Mistake n={2} title="A component is not an independent plain C# object">A MonoBehaviour depends on a GameObject and Unity's lifecycle. Do not call `new Health()` for a `MonoBehaviour`; put the component on a GameObject and retrieve or reference it through Unity.</Mistake>
+
+</Subtopic>
+</Part>
+
+<Part topic="stage-01-csharp/composition" n={3}>
+<Subtopic id="stage-01-csharp/composition/shallow-hierarchies">
+
+### What makes a hierarchy difficult to change?
+
+Inheritance is useful, but a large tree becomes brittle when subclasses inherit behavior they do not need or when one class must encode many combinations. There is no universal maximum inheritance depth; watch for real design friction such as duplicated branches, overrides that disable base behavior, and changes that break unrelated subclasses.
+
+### Keep shared identity small; compose varying behavior
+
+Imagine `FlyingEnemy`, `ArmoredEnemy`, `FastEnemy`, `FlyingArmoredEnemy` and `FastFlyingArmoredEnemy`. With each independent feature added to a deep or branching inheritance tree, combinations can multiply. Instead, keep a suitable `Enemy` base for truly shared identity, then give each enemy the `Movement`, `Attack` and defensive parts it needs.
+
+<Visual kind="hierarchy" title="Share optional behaviors as parts instead of multiplying subclasses" />
+
+### A gradual refactor
+
+1. List what the base class owns and which derived types actually use each behavior.
+2. Separate one responsibility that changes independently, such as movement or health.
+3. Give that behavior a focused class or Unity component.
+4. Let the owning object hold a reference and delegate work to it.
+5. Keep inheritance for relationships that still express a real Is-a rule.
+6. Test each combination in the Editor; composition still requires clear references and setup.
+
+### Compare the design trade-offs
+
+| Inheritance-heavy design | Composed design |
+|---|---|
+| Shared behavior comes from a base class and overrides | Behavior comes from referenced parts or components |
+| Works well for stable specializations | Works well when features combine or change independently |
+| Deep changes can affect many descendants | Parts can be reused across different object families |
+| Fewer references to wire up | Requires component references and validation |
+
+Composition has costs too: extra objects/components, references and coordination can make a simple design more complicated. Choose the smallest structure that stays understandable as requirements change. Unity's component model makes composition convenient; it does not make inheritance inherently wrong.
+
+### Practice: refactor one optional feature
+
+Start with a plain `Enemy` base and two enemy types. Identify one behavior only one type uses. Move that behavior into a small helper or component, update the owning enemy to call it, and compare the code before and after. In Unity, test that required components and Inspector references are present.
+
+<Mistake n={3} title="Do not turn every method into a component">Composition is most useful when a responsibility is cohesive, reusable or independently changeable. A tiny helper that introduces more wiring than clarity can stay as a normal method.</Mistake>
+
+</Subtopic>
+</Part>
+
+## Review Questions
+
+<Quiz>
+<Question n={1} q="What does a Has-a relationship describe?" options={["An object contains or references another object", "A derived class is a specialized base class", "One class implements a method with the same name"]} answer={0}>A Player has a Health part; it delegates some responsibility to that object.</Question>
+<Question n={2} q="When is inheritance a good fit?" options={["When the derived type is genuinely a kind of its base and shared behavior belongs there", "Whenever one class needs to call another", "To combine any set of optional features"]} answer={0}>Inheritance models a type specialization and can share stable common behavior.</Question>
+<Question n={3} q="What does a Unity GameObject provide in the component model?" options={["A container for Components that add data and behavior", "A C# interface instance", "An abstract class that cannot be changed"]} answer={0}>GameObjects are assembled with components such as Transform and MonoBehaviours.</Question>
+<Question n={4} q="How should a Unity script create a MonoBehaviour component?" options={["Add it in the Editor or use AddComponent<T>()", "Call new on the MonoBehaviour class", "Call Dispose() on the GameObject"]} answer={0}>Unity owns component creation and lifecycle; `new` is for ordinary C# objects.</Question>
+<Question n={5} q="What is one benefit of separate Health and Movement components?" options={["Different GameObjects can reuse each responsibility independently", "They make all code execute faster automatically", "They remove the need to configure references"]} answer={0}>Focused components can be reused and combined; performance is not guaranteed by design alone.</Question>
+<Question n={6} q="Does composition forbid inheritance?" options={["No; they can be used together", "Yes, any base class is an error", "Only Unity can use inheritance"]} answer={0}>“Composition over inheritance” is a preference for flexible assembly where appropriate, not a prohibition.</Question>
+<Question n={7} q="Name one sign that an inheritance design may be too difficult to maintain." options={["A base change breaks subclasses that do not need that behavior", "The hierarchy has exactly two classes", "A method has a parameter"]} answer={0}>Fragile shared behavior and subclasses disabling inherited functionality are warning signs to inspect.</Question>
+<Question n={8} q="Practical exercise: how could a player and enemy share health behavior without being the same base type?" options={["Both can contain or attach a Health part", "Make Player inherit from Enemy", "Store health only in a global string"]} answer={0}>A reusable Health helper or component provides the same responsibility to unrelated objects.</Question>
+</Quiz>

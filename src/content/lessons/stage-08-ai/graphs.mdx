@@ -1,0 +1,538 @@
+---
+topic: stage-08-ai/graphs
+minutes: 45
+description: Model maps, quests and room connections as graphs, and choose between an adjacency list, a matrix and an implicit grid.
+level: intermediate
+---
+import Callout from '../../../components/Callout.astro';
+import Subtopic from '../../../components/Subtopic.astro';
+import Part from '../../../components/Part.astro';
+import Mistake from '../../../components/Mistake.astro';
+import Exercise from '../../../components/Exercise.astro';
+import Quiz from '../../../components/Quiz.astro';
+import Question from '../../../components/Question.astro';
+import Concept from '../../../components/lesson/Concept.astro';
+import Def from '../../../components/lesson/Def.astro';
+import Points from '../../../components/lesson/Points.astro';
+import Why from '../../../components/lesson/Why.astro';
+import Code from '../../../components/lesson/Code.astro';
+import Output from '../../../components/lesson/Output.astro';
+import LineNotes from '../../../components/lesson/LineNotes.astro';
+import Breakdown from '../../../components/lesson/Breakdown.astro';
+import ChapterNav from '../../../components/lesson/ChapterNav.astro';
+import Cost from '../../../components/lesson/Cost.astro';
+
+<ChapterNav groups={[
+  { label: "Overview", ids: ["what-youll-learn"] },
+  { label: "Concepts", ids: ["learn-it-step-by-step"] },
+  { label: "C# Example", ids: ["complete-program"] },
+  { label: "Unity Example", ids: ["unity-usage"] },
+  { label: "Practice", ids: ["common-mistakes", "practice-exercises", "quick-check"] },
+  { label: "Recap", ids: ["recap", "cheat-sheet", "official-docs"] },
+]} />
+
+## What you'll learn
+
+- **The vocabulary:** nodes, edges, directed, undirected and weighted.
+- **Three representations:** adjacency list, adjacency matrix, and a grid used as a graph without building one.
+- **Choosing:** which representation fits which game, and what each costs.
+- **Where they already are:** level maps, quest dependencies and room connections.
+
+## Learn it step by step
+
+<Part topic="stage-08-ai/graphs" n={1} level={3}>
+
+<Subtopic id="stage-08-ai/graphs/graph-terms" flat level={4}>
+
+<Concept title="Nodes and edges">
+
+<Def>A graph is a set of **nodes** connected by **edges**. An edge says that you can get from one node to another.</Def>
+
+```text
+   A ——— B
+   |     |
+   C ——— D ——— E
+```
+
+<Points>
+
+- A **node** (or vertex) is a thing: a room, a quest, a waypoint, a grid cell.
+- An **edge** is a connection: a door, a prerequisite, a road.
+- **Neighbours** are the nodes one edge away. Most algorithms only ever ask for those.
+
+</Points>
+
+<Why>A tree from 2.9 is a graph with two extra rules: no cycles, and one parent per node. Drop those rules and you have a graph — which is why a skill tree with two prerequisites per node stopped being a tree.</Why>
+
+</Concept>
+
+<Concept title="Directed or undirected">
+
+<Def>An undirected edge works both ways. A directed edge works one way only.</Def>
+
+<Points>
+
+- A corridor between two rooms is **undirected**: A–B means B–A.
+- A one-way drop, a locked door or a quest prerequisite is **directed**: A→B does not give you B→A.
+- In code, undirected simply means you add the edge to both nodes' neighbour lists.
+
+</Points>
+
+```text
+Undirected        Directed
+  A ——— B          A ———▶ B
+                   (B cannot reach A)
+```
+
+<Callout type="later">
+A directed graph with no cycles is a **DAG**, and it is what quest prerequisites and tech trees are. "Can I start this quest?" is then just "are all its incoming edges satisfied?".
+</Callout>
+
+</Concept>
+
+<Concept title="Weighted edges">
+
+<Def>A weight is a cost on an edge: distance, time, danger, or anything else the path should minimise.</Def>
+
+<Points>
+
+- An unweighted graph treats every edge as cost 1 — fewest steps wins.
+- Weights let swamp tiles cost 5 while roads cost 1.
+- Breadth-first search (8.2) handles unweighted graphs. Weights need Dijkstra or A* (8.4).
+
+</Points>
+
+| Graph | Example | Shortest path tool |
+|---|---|---|
+| Unweighted, undirected | Rooms joined by doors | BFS |
+| Unweighted, directed | One-way vents | BFS |
+| Weighted | Terrain with movement costs | Dijkstra, or A* with a heuristic |
+| Weighted with negatives | Rare in games | Neither — needs Bellman-Ford |
+
+</Concept>
+
+</Subtopic>
+</Part>
+
+<Part topic="stage-08-ai/graphs" n={2} level={3}>
+
+<Subtopic id="stage-08-ai/graphs/representations" flat level={4}>
+
+<Concept title="Adjacency list">
+
+<Def>An adjacency list stores, for each node, the list of its neighbours. It is the default choice for games.</Def>
+
+<Code kind="snippet">
+
+```csharp
+Dictionary<string, List<string>> rooms = new Dictionary<string, List<string>>
+{
+    ["Hall"]    = new List<string> { "Kitchen", "Cellar" },
+    ["Kitchen"] = new List<string> { "Hall" },
+    ["Cellar"]  = new List<string> { "Hall" },
+};
+
+foreach (string next in rooms["Hall"])
+{
+    Console.WriteLine(next);
+}
+```
+
+</Code>
+
+<Output text={`Kitchen
+Cellar`} />
+
+<Points>
+
+- Memory is `O(nodes + edges)` — you store only the connections that exist.
+- Getting a node's neighbours is immediate, which is the question every algorithm asks.
+- Asking "is A connected to B?" means scanning A's list: `O(neighbours)`.
+
+</Points>
+
+<Cost time="O(1) to list neighbours" memory="O(V + E)" why="Each edge is stored once per direction, and nothing more." />
+
+</Concept>
+
+<Concept title="Adjacency matrix">
+
+<Def>An adjacency matrix is a grid of every node against every other, holding `true`/`false` or a weight.</Def>
+
+<Code kind="snippet">
+
+```csharp
+// 0 = Hall, 1 = Kitchen, 2 = Cellar
+bool[,] linked = new bool[3, 3];
+
+linked[0, 1] = linked[1, 0] = true;   // Hall ↔ Kitchen
+linked[0, 2] = linked[2, 0] = true;   // Hall ↔ Cellar
+
+Console.WriteLine(linked[1, 2]);      // Kitchen → Cellar?
+```
+
+</Code>
+
+<Output text="False" />
+
+<Points>
+
+- "Are these two connected?" is `O(1)` — a single lookup.
+- Memory is `O(nodes²)`, whether the edges exist or not.
+- 1,000 nodes means a million cells, nearly all empty in a typical level.
+
+</Points>
+
+<Cost time="O(1) to test one edge" memory="O(V²)" why="Every possible pair has a cell, used or not." />
+
+| | Adjacency list | Adjacency matrix |
+|---|---|---|
+| Memory | `O(V + E)` | `O(V²)` |
+| List a node's neighbours | `O(degree)` | `O(V)` — scan the row |
+| Test one specific edge | `O(degree)` | `O(1)` |
+| Suits | Sparse graphs — most games | Dense graphs, small node counts |
+
+</Concept>
+
+<Concept title="A grid is already a graph">
+
+<Def>On a grid you do not build a graph at all: a cell's neighbours are calculated from its coordinates.</Def>
+
+<Points>
+
+- Neighbours of `(x, y)` are `(x±1, y)` and `(x, y±1)` — plus diagonals if you allow them.
+- Nothing is stored, so there is no graph to keep in sync with the level.
+- Bounds and walkability checks replace the edge list, exactly as in 2.2.
+
+</Points>
+
+<Code kind="snippet">
+
+```csharp
+static readonly Vector2Int[] Directions =
+{
+    new Vector2Int(1, 0), new Vector2Int(-1, 0),
+    new Vector2Int(0, 1), new Vector2Int(0, -1),
+};
+
+static IEnumerable<Vector2Int> Neighbours(Vector2Int cell, bool[,] walkable)
+{
+    foreach (Vector2Int dir in Directions)
+    {
+        Vector2Int next = cell + dir;
+
+        if (next.x >= 0 && next.x < walkable.GetLength(0) &&
+            next.y >= 0 && next.y < walkable.GetLength(1) &&
+            walkable[next.x, next.y])
+        {
+            yield return next;
+        }
+    }
+}
+```
+
+</Code>
+
+<Breakdown items={[
+  {
+    "t": "Directions",
+    "k": "variable",
+    "d": "The four edges every cell has. Add the four diagonals for 8-way movement."
+  },
+  {
+    "t": "bounds check",
+    "k": "operator",
+    "d": "Replaces 'does this edge exist?'. Off the grid means no edge."
+  },
+  {
+    "t": "yield return",
+    "k": "keyword",
+    "d": "Hands back neighbours one at a time without allocating a list per call."
+  }
+]} />
+
+<Why>This is called an **implicit graph**: the structure is implied by the rules rather than stored. Every tile-based pathfinder works this way, and it is why a 1,000×1,000 map needs no million-node graph in memory.</Why>
+
+</Concept>
+
+</Subtopic>
+</Part>
+
+<Part topic="stage-08-ai/graphs" n={3} level={3}>
+
+<Subtopic id="stage-08-ai/graphs/graph-uses" flat level={4}>
+
+<Concept title="Maps and room connections">
+
+<Def>Rooms are nodes and doors are edges — the oldest graph in game design.</Def>
+
+<Points>
+
+- Undirected for ordinary doors; directed for one-way drops and locked doors.
+- "Can the player still reach the exit?" is a reachability question, answered by BFS.
+- Procedural generators build this graph first and the geometry afterwards.
+
+</Points>
+
+</Concept>
+
+<Concept title="Quest dependencies">
+
+<Def>Quests form a directed acyclic graph: an edge from A to B means A must be done before B.</Def>
+
+<Code kind="snippet">
+
+```csharp
+Dictionary<string, List<string>> requires = new Dictionary<string, List<string>>
+{
+    ["Slay the Beast"] = new List<string> { "Find the Sword", "Learn the Chant" },
+    ["Find the Sword"] = new List<string> { "Visit the Smith" },
+    ["Learn the Chant"] = new List<string>(),
+    ["Visit the Smith"] = new List<string>(),
+};
+
+static bool Available(string quest, HashSet<string> done,
+                      Dictionary<string, List<string>> requires)
+{
+    foreach (string need in requires[quest])
+    {
+        if (!done.Contains(need))
+        {
+            return false;
+        }
+    }
+
+    return true;
+}
+```
+
+</Code>
+
+<Points>
+
+- A cycle in this graph is a bug: two quests each waiting for the other.
+- Ordering all the quests so prerequisites come first is a **topological sort**.
+- The `HashSet` of completed quests is the membership structure from 2.4.
+
+</Points>
+
+</Concept>
+
+<Concept title="Everything else that is secretly a graph">
+
+| In the game | Nodes | Edges |
+|---|---|---|
+| Navigation | Waypoints or tiles | Walkable connections |
+| Dialogue | Lines | Player choices (directed) |
+| Crafting | Items | "Is an ingredient of" (directed) |
+| Social | Characters | Relationships |
+| Levels | Rooms | Doors and corridors |
+
+<Callout type="unity">
+Unity's NavMesh is a graph too: the walkable surface is cut into convex polygons, and `NavMeshAgent.SetDestination` runs A* over them. 9B.9 covers it from the Editor side; this chapter is what it does underneath.
+</Callout>
+
+</Concept>
+
+</Subtopic>
+</Part>
+
+## Complete program
+
+<Code kind="program" title="Graphs.cs">
+
+```csharp
+using System;
+using System.Collections.Generic;
+
+class Program
+{
+    static void AddEdge(Dictionary<string, List<string>> graph, string a, string b)
+    {
+        if (!graph.ContainsKey(a)) graph[a] = new List<string>();
+        if (!graph.ContainsKey(b)) graph[b] = new List<string>();
+
+        graph[a].Add(b);
+        graph[b].Add(a);       // undirected: both directions
+    }
+
+    static void Main()
+    {
+        Dictionary<string, List<string>> map = new Dictionary<string, List<string>>();
+
+        AddEdge(map, "Hall", "Kitchen");
+        AddEdge(map, "Hall", "Cellar");
+        AddEdge(map, "Cellar", "Tunnel");
+
+        foreach (KeyValuePair<string, List<string>> pair in map)
+        {
+            Console.WriteLine($"{pair.Key}: {string.Join(", ", pair.Value)}");
+        }
+
+        // Degree: how many ways out of this room?
+        Console.WriteLine($"Hall has {map["Hall"].Count} exits");
+
+        // A one-way drop: added in one direction only.
+        map["Tunnel"].Add("Hall");
+        Console.WriteLine($"Tunnel: {string.Join(", ", map["Tunnel"])}");
+    }
+}
+```
+
+</Code>
+
+<Output text={`Hall: Kitchen, Cellar
+Kitchen: Hall
+Cellar: Hall, Tunnel
+Tunnel: Cellar
+Hall has 2 exits
+Tunnel: Cellar, Hall`} />
+
+## Unity usage
+
+Waypoints as nodes, with their connections authored in the Inspector.
+
+<Code kind="unity" title="Waypoint.cs">
+
+```csharp
+using System.Collections.Generic;
+using UnityEngine;
+
+public class Waypoint : MonoBehaviour
+{
+    [SerializeField] private List<Waypoint> neighbours = new List<Waypoint>();
+
+    public IReadOnlyList<Waypoint> Neighbours => neighbours;
+
+    public float CostTo(Waypoint other)
+    {
+        return Vector3.Distance(transform.position, other.transform.position);
+    }
+
+    private void OnDrawGizmos()
+    {
+        Gizmos.color = Color.cyan;
+
+        foreach (Waypoint n in neighbours)
+        {
+            if (n != null)
+            {
+                Gizmos.DrawLine(transform.position, n.transform.position);
+            }
+        }
+    }
+}
+```
+
+</Code>
+
+<LineNotes items={[
+  {
+    "line": "6",
+    "code": "[SerializeField] private List<Waypoint> neighbours = new List<Waypoint>();",
+    "note": "The adjacency list, authored per node in the Inspector."
+  },
+  {
+    "line": "8",
+    "code": "public IReadOnlyList<Waypoint> Neighbours => neighbours;",
+    "note": "Exposes the edges without letting other scripts rewire the graph."
+  },
+  {
+    "line": "12",
+    "code": "return Vector3.Distance(transform.position, other.transform.position);",
+    "note": "The edge weight, computed from positions rather than stored."
+  },
+  {
+    "line": "22",
+    "code": "Gizmos.DrawLine(transform.position, n.transform.position);",
+    "note": "Drawing the edges in the Scene view is how you spot a missing or one-way link."
+  }
+]} />
+
+<Callout type="unity">
+Authoring edges by hand means they can be wrong in one direction only. The gizmo lines make that visible, and a small editor check that every neighbour lists you back is worth writing early.
+</Callout>
+
+## Common mistakes
+
+<Mistake n={1} title="Adding an undirected edge in one direction">
+  <div slot="wrong">`a.neighbours.Add(b);` and stop there.</div>
+  <div slot="right">Add both ways, or write an `AddEdge` helper that does it for you. A one-way link you did not intend is extremely hard to spot in play.</div>
+</Mistake>
+
+<Mistake n={2} title="Using a matrix for a big sparse map">
+  <div slot="wrong">A `bool[2000, 2000]` for a level where each room has three exits.</div>
+  <div slot="right">Use an adjacency list. The matrix stores four million cells to record a few thousand edges.</div>
+</Mistake>
+
+<Mistake n={3} title="Building a node object per grid cell">
+  <div slot="wrong">Allocate a `Node` for every tile of a 1,000×1,000 map before pathfinding.</div>
+  <div slot="right">Treat the grid as an implicit graph and compute neighbours from coordinates.</div>
+</Mistake>
+
+<Mistake n={4} title="Allowing a cycle in a dependency graph">
+  <div slot="wrong">Quest A requires B, and B requires A.</div>
+  <div slot="right">Prerequisites must form a DAG. Detect cycles when the data loads, not when a player reports being stuck.</div>
+</Mistake>
+
+## Practice exercises
+
+<Exercise n={1} tier="warmup" title="Build a six-room map">
+  Build an adjacency list for six rooms, print each room's exits, and make one connection a one-way drop.
+  <div slot="hints">Write `AddEdge` for two-way links and add the one-way one by hand.</div>
+  <div slot="solution">Every two-way room appears in its neighbour's list; the one-way drop appears in only one. Printing both lists side by side is the quickest way to audit a hand-authored map.</div>
+</Exercise>
+
+<Exercise n={2} tier="apply" title="Both representations, same map">
+  Model the same ten-node map as an adjacency list and as a matrix. Count the memory each would use, and time 10,000 "is A connected to B?" checks against 10,000 "list A's neighbours".
+  <div slot="hints">Memory: count list entries versus `n × n` cells.</div>
+  <div slot="solution">The matrix wins the single-edge test and loses badly on memory and on listing neighbours. Since every traversal asks for neighbours, the list is the right default.</div>
+</Exercise>
+
+<Exercise n={3} tier="apply" title="Implicit grid neighbours">
+  Write `Neighbours(x, y)` for a `bool[,]` walkable grid, returning only in-bounds walkable cells. Test it on a corner, an edge and a blocked cell.
+  <div slot="hints">A corner has 2 of its 4 neighbours; add diagonals for 8-way.</div>
+  <div slot="solution">Corners give 2, edges 3, interior cells up to 4, and walls are excluded. This method is the only graph your pathfinder will need for a tile map.</div>
+</Exercise>
+
+<Exercise n={4} tier="challenge" title="Detect a dependency cycle">
+  Given a quest prerequisite dictionary, write a method that returns `true` if any cycle exists.
+  <div slot="hints">Depth-first search with two sets: nodes finished, and nodes on the current path.</div>
+  <div slot="solution">Recurse through prerequisites, marking each node as "in progress" on the way down and "done" on the way out. Reaching a node already in progress means you have looped back to it — a cycle. This is the standard check before a topological sort.</div>
+</Exercise>
+
+## Quick check
+
+<Quiz>
+  <Question n={1} q="What is an edge?" options={['A connection between two nodes', 'A node with no neighbours', 'The cost of a path']} answer={0}>Nodes are the things; edges say which can reach which.</Question>
+  <Question n={2} q="What makes a graph directed?" options={['Edges work one way only', 'It has weights', 'It has no cycles']} answer={0}>A one-way drop or a prerequisite is a directed edge.</Question>
+  <Question n={3} q="How much memory does an adjacency matrix use?" options={['O(V²)', 'O(V + E)', 'O(E)']} answer={0}>Every possible pair gets a cell, used or not.</Question>
+  <Question n={4} q="Which representation is best for a sparse game map?" options={['Adjacency list', 'Adjacency matrix', 'A sorted array']} answer={0}>It stores only the edges that exist, and listing neighbours is immediate.</Question>
+  <Question n={5} q="What is an implicit graph?" options={['One whose edges are computed from the rules rather than stored', 'A graph with no weights', 'A graph that is also a tree']} answer={0}>A grid is the classic example: neighbours come from coordinates.</Question>
+  <Question n={6} q="Quest prerequisites should form which kind of graph?" options={['A directed acyclic graph', 'An undirected graph', 'A weighted graph']} answer={0}>A cycle would mean two quests each waiting for the other.</Question>
+</Quiz>
+
+## Recap
+
+- A graph is **nodes** joined by **edges**; edges may be **directed** and may carry a **weight**.
+- An **adjacency list** costs `O(V + E)` and gives neighbours instantly — the default for games.
+- An **adjacency matrix** tests one edge in `O(1)` but costs `O(V²)` memory.
+- A grid is an **implicit graph**: compute neighbours from coordinates and store nothing.
+- Maps, quests, dialogue, crafting and NavMesh are all graphs you already have.
+
+## Cheat sheet
+
+| Task | Code |
+|---|---|
+| Adjacency list | `Dictionary<T, List<T>>` |
+| Undirected edge | add to **both** neighbour lists |
+| Directed edge | add to one list only |
+| Matrix | `bool[,]` or `float[,]` for weights |
+| Grid neighbours | `(x±1, y)` and `(x, y±1)`, bounds-checked |
+| Node's degree | `graph[node].Count` |
+
+## Official docs
+
+- [`Dictionary<TKey,TValue>`](https://learn.microsoft.com/en-us/dotnet/api/system.collections.generic.dictionary-2)
+- [Unity — NavMesh overview](https://docs.unity.com/en-us/engine/6000.3/manual/navigation-overview)
+- [Unity — `Gizmos.DrawLine`](https://docs.unity.com/en-us/engine/6000.3/script-reference/unityengine/gizmos/drawline)

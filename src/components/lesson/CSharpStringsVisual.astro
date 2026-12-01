@@ -1,0 +1,96 @@
+---
+interface Props { kind: 'indexing' | 'concatenation' | 'interpolation' | 'methods' | 'immutability' | 'builder' }
+const { kind } = Astro.props;
+const labels = {
+  indexing: 'The characters in UNITY shown with zero-based string indexes',
+  concatenation: 'Two strings joined with the plus operator to create a new string',
+  interpolation: 'An interpolated string expression with a value inserted into the result',
+  methods: 'Before and after examples of Split, Contains, Substring, ToUpper, and Trim',
+  immutability: 'A string variable reassigned to a new string while the original remains unchanged',
+  builder: 'Conceptual comparison of repeated string concatenation and incremental StringBuilder construction',
+};
+---
+
+<figure class:list={['csharp-strings-visual', `is-${kind}`]} role="img" aria-label={labels[kind]}>
+  {kind === 'indexing' && <div class="index-demo" aria-hidden="true">
+    <div class="character-row">{['U', 'N', 'I', 'T', 'Y'].map((letter) => <span>{letter}</span>)}</div>
+    <div class="index-row">{[0, 1, 2, 3, 4].map((index) => <small>{index}</small>)}</div>
+    <p>Text: <code>"UNITY"</code> · the first character is at index <strong>0</strong></p>
+  </div>}
+
+  {kind === 'concatenation' && <div class="operation" aria-hidden="true">
+    <div class="value"><small>First string</small><code>"Welcome, "</code></div><b>+</b><div class="value"><small>Second string</small><code>playerName</code><em>"Mira"</em></div><b>→</b><div class="value result"><small>New result</small><code>"Welcome, Mira"</code></div>
+  </div>}
+
+  {kind === 'interpolation' && <div class="interpolation-demo" aria-hidden="true">
+    <div class="value"><small>Template</small><code>$"Score: {'{'}score:D3{'}'}"</code></div><b>+</b><div class="value"><small>Current value</small><code>score</code><em>7</em></div><b>→</b><div class="value result"><small>Formatted result</small><code>"Score: 007"</code></div>
+  </div>}
+
+  {kind === 'methods' && <div class="method-grid" aria-hidden="true">
+    <div><b>Split(',')</b><code>"red,blue"</code><span>→</span><em>["red", "blue"]</em></div>
+    <div><b>Contains("or")</b><code>"door"</code><span>→</span><em>true</em></div>
+    <div><b>Substring(1, 3)</b><code>"PLAYER"</code><span>→</span><em>"LAY"</em></div>
+    <div><b>ToUpper()</b><code>"menu"</code><span>→</span><em>"MENU"</em></div>
+    <div><b>Trim()</b><code>"  save  "</code><span>→</span><em>"save"</em></div>
+  </div>}
+
+  {kind === 'immutability' && <div class="memory-demo" aria-hidden="true">
+    <div class="reference"><small>Before</small><code>message</code><span>→</span><div class="string-object"><small>String object A</small><strong>"Score: 9"</strong></div></div>
+    <div class="change">message += "!" creates a result string, then reassigns the variable</div>
+    <div class="reference"><small>After</small><code>originalMessage</code><span>→</span><div class="string-object"><small>String object A · unchanged</small><strong>"Score: 9"</strong></div></div>
+    <div class="reference"><code>message</code><span>→</span><div class="string-object new"><small>New string object B</small><strong>"Score: 9!"</strong></div></div>
+  </div>}
+
+  {kind === 'builder' && <div class="builder-compare" aria-hidden="true">
+    <section><small>Repeated string concatenation</small><div class="stages"><span>""</span><b>→</b><span>"Item 1"</span><b>→</b><span>"Item 1 · Item 2"</span><b>→</b><strong>Final string</strong></div><p>Each reassignment needs the new combined value; repeated temporary strings can create extra allocation work.</p></section>
+    <section><small>StringBuilder</small><div class="stages"><span>Buffer</span><b>Append</b><span>Item 1</span><b>Append</b><span>Item 2</span><b>ToString()</b><strong>Final string</strong></div><p>Build incrementally, then create the finished string when needed.</p></section>
+  </div>}
+</figure>
+
+<style>
+  .csharp-strings-visual { margin: 16px 0 20px; padding: clamp(14px, 2vw, 21px); border: 1px solid var(--border); border-radius: 12px; background: var(--bg-soft); color: var(--text); }
+  .character-row, .index-row { display: grid; grid-template-columns: repeat(5, minmax(42px, 68px)); gap: 8px; justify-content: center; }
+  .character-row span { display: grid; place-items: center; min-height: 58px; border: 1px solid color-mix(in srgb, var(--accent) 35%, var(--border)); border-radius: 8px; background: var(--bg-elev); color: var(--text); font: 750 1.45rem/1 var(--font-mono); }
+  .index-row small { text-align: center; color: var(--accent); font: 700 .78rem/1.5 var(--font-mono); }
+  .index-demo p { margin: 12px 0 0; text-align: center; color: var(--text-muted); font-size: .86rem; }
+  .csharp-strings-visual code { font: 600 .85rem/1.5 var(--font-mono); overflow-wrap: anywhere; }
+  .operation, .interpolation-demo { display: grid; grid-template-columns: minmax(0, 1fr) auto minmax(0, 1fr) auto minmax(0, 1.15fr); align-items: center; gap: 11px; }
+  .value { min-width: 0; display: flex; flex-direction: column; gap: 5px; padding: 12px; border: 1px solid var(--border); border-radius: 8px; background: var(--bg-elev); }
+  .value small { color: var(--text-muted); font-size: .68rem; font-weight: 700; text-transform: uppercase; letter-spacing: .04em; }
+  .value em { color: var(--text-muted); font: normal .78rem/1.4 var(--font-mono); }
+  .value.result { border-color: color-mix(in srgb, var(--accent) 50%, var(--border)); }
+  .operation > b, .interpolation-demo > b { color: var(--accent); }
+  .method-grid { display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)); gap: 9px; }
+  .method-grid > div { min-width: 0; display: flex; flex-direction: column; align-items: flex-start; gap: 6px; padding: 11px; border: 1px solid var(--border); border-radius: 8px; background: var(--bg-elev); }
+  .method-grid b { font-size: .77rem; }
+  .method-grid code, .method-grid em { font: .72rem/1.45 var(--font-mono); font-style: normal; overflow-wrap: anywhere; }
+  .method-grid span { color: var(--accent); }
+  .method-grid em { color: var(--accent); font-weight: 700; }
+  .memory-demo { max-width: 700px; margin-inline: auto; display: grid; gap: 8px; }
+  .reference { display: grid; grid-template-columns: minmax(105px, .8fr) 1fr auto minmax(190px, 1.5fr); align-items: center; gap: 10px; }
+  .reference > small { color: var(--text-muted); font-size: .72rem; }
+  .reference > code { padding: 7px 9px; border-radius: 6px; background: var(--bg-elev); }
+  .reference > span { color: var(--accent); }
+  .string-object { display: flex; justify-content: space-between; align-items: center; gap: 10px; padding: 8px 11px; border: 1px solid var(--border); border-radius: 7px; background: var(--bg-elev); }
+  .string-object small { color: var(--text-muted); font-size: .68rem; }
+  .string-object strong { font: 650 .82rem/1.4 var(--font-mono); }
+  .string-object.new { border-color: color-mix(in srgb, var(--accent) 55%, var(--border)); }
+  .change { padding: 7px; color: var(--text-muted); text-align: center; font-size: .78rem; }
+  .builder-compare { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 12px; }
+  .builder-compare section { min-width: 0; padding: 13px; border: 1px solid var(--border); border-radius: 9px; background: var(--bg-elev); }
+  .builder-compare section > small { color: var(--accent); font-size: .7rem; font-weight: 750; text-transform: uppercase; }
+  .stages { display: flex; align-items: center; flex-wrap: wrap; gap: 6px; margin: 12px 0; }
+  .stages span, .stages strong { padding: 6px 8px; border: 1px solid var(--border); border-radius: 6px; font: 600 .7rem/1.35 var(--font-mono); overflow-wrap: anywhere; }
+  .stages b { color: var(--accent); font-size: .68rem; }
+  .builder-compare p { margin: 0; color: var(--text-muted); font-size: .8rem; line-height: 1.5; }
+  @media (max-width: 800px) { .method-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
+  @media (max-width: 620px) {
+    .operation, .interpolation-demo { grid-template-columns: minmax(0, 1fr); }
+    .operation > b, .interpolation-demo > b { justify-self: center; }
+    .operation > b:not(:first-of-type), .interpolation-demo > b:not(:first-of-type) { transform: rotate(90deg); }
+    .builder-compare { grid-template-columns: minmax(0, 1fr); }
+    .reference { grid-template-columns: minmax(84px, .7fr) auto minmax(0, 1.4fr); }
+    .reference > small { grid-column: 1 / -1; }
+    .memory-demo { gap: 10px; }
+  }
+</style>

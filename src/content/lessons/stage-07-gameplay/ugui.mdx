@@ -1,0 +1,365 @@
+---
+topic: stage-07-gameplay/ugui
+minutes: 55
+description: Build responsive uGUI screens, connect controls, and make menus usable by pointer, keyboard, and gamepad.
+level: beginner
+---
+
+import Part from '../../../components/Part.astro';
+import Subtopic from '../../../components/Subtopic.astro';
+import Def from '../../../components/lesson/Def.astro';
+import Points from '../../../components/lesson/Points.astro';
+import Mistake from '../../../components/Mistake.astro';
+import Exercise from '../../../components/Exercise.astro';
+import Quiz from '../../../components/Quiz.astro';
+import Question from '../../../components/Question.astro';
+import Code from '../../../components/lesson/Code.astro';
+import Chapter12Visual from '../../../components/lesson/Chapter12Visual.astro';
+
+<Part topic="stage-07-gameplay/ugui" n={1}>
+<Subtopic id="stage-07-gameplay/ugui/canvas-modes" flat>
+
+<Def>uGUI is Unity's GameObject-based interface system. A Canvas provides the rendering space for its UI elements.</Def>
+
+### Key points
+
+<Points>
+
+- **Screen Space - Overlay** draws UI over the scene without requiring a camera.
+- **Screen Space - Camera** renders the Canvas through a camera at a configured plane distance.
+- **World Space** places the Canvas as an object in the scene, useful for signs or in-world panels.
+- A Canvas is not the only Unity UI system; UI Toolkit is a separate option.
+
+</Points>
+
+**Concept flow:** `Canvas → UI GameObjects → Graphic Raycaster / EventSystem → Display and interaction`. The exact input module depends on the project's input handling.
+
+Unity 6.3 references: [uGUI package](https://docs.unity.com/en-us/engine/6000.3/manual/packages-list/packages-all/pack-core/com-unity-ugui) · [Canvas API](https://docs.unity.com/en-us/engine/6000.3/script-reference/unityengine/canvas).
+
+### Try in Unity
+
+In a test scene, choose **GameObject > UI > Canvas**. Compare the Canvas **Render Mode** values in the Inspector. For **Screen Space - Camera**, assign the intended camera. For **World Space**, scale and position the Canvas in the Scene view.
+
+<Exercise n={1} tier="warmup" title="Choose a Canvas mode">
+  Create one screen overlay panel and one world-space label. Move the camera and observe which interface stays fixed to the screen.
+  <div slot="solution">The Overlay panel remains on the display. The World Space label stays at its Transform in the scene and can move out of view.</div>
+</Exercise>
+
+<Quiz>
+  <Question n={1} q="Which Canvas mode places a UI panel at a location in the 3D scene?" options={['Screen Space - Overlay','World Space','Screen Space - Camera only']} answer={1}>World Space treats the Canvas as a scene object with a RectTransform.</Question>
+</Quiz>
+
+</Subtopic>
+
+<Subtopic id="stage-07-gameplay/ugui/rect-transform" flat>
+
+<Def>A RectTransform describes a rectangular UI element relative to its parent. Anchors define the parent reference points; the pivot defines the rectangle's own reference point.</Def>
+
+### Anchors and pivot
+
+- Anchors near one corner keep an element tied to that area as the parent changes size.
+- Stretch anchors tie opposite edges to the parent; offsets then describe the inset from those edges.
+- A pivot changes the point used for rotation and position calculations. It does not select the parent attachment.
+
+**Diagram:** `Parent RectTransform → anchor reference(s) → child rectangle + offsets`. Anchoring and scaling are separate: anchors reposition/resize relative to the parent; scale multiplies the element's dimensions.
+
+<Chapter12Visual kind="anchors" title="Try anchor presets and screen shapes" />
+
+Unity 6.3 reference: [RectTransform API](https://docs.unity.com/en-us/engine/6000.3/script-reference/unityengine/recttransform).
+
+<Mistake n={1} title="Using scale to repair every resolution issue">
+  <div slot="wrong">A panel looks right at one resolution, then becomes too large, too small, or offset at a different aspect ratio.</div>
+  <div slot="right">Set anchors for the intended relationship to the parent first, then tune offsets and Canvas Scaler settings at multiple Game View sizes.</div>
+</Mistake>
+
+</Subtopic>
+
+<Subtopic id="stage-07-gameplay/ugui/canvas-scaler" flat>
+
+<Def>Canvas Scaler controls the scale and pixel density of a Canvas. **Scale With Screen Size** uses a chosen reference resolution to adapt the UI to display sizes.</Def>
+
+### Practical setup
+
+1. Select the Canvas and add or inspect **Canvas Scaler**.
+2. Set **UI Scale Mode** to **Scale With Screen Size**.
+3. Choose a reference resolution that matches the layout's design target.
+4. Select a Screen Match Mode and test portrait, landscape, and a narrow window.
+
+**Expected result:** anchored elements preserve their intended relationship, while the scaler adjusts the overall UI scale. The right Match setting depends on whether width, height, or available canvas area matters most.
+
+Unity 6.3 references: [Canvas Scaler definition](https://docs.unity.com/en-us/engine/6000.3/manual/glossary) · [uGUI and UI systems](https://docs.unity.com/en-us/engine/6000.3/manual/uitoolkits/ui-system-compare).
+
+<Quiz>
+  <Question n={2} q="What does the Canvas Scaler reference resolution represent?" options={['A design resolution used as the scaling reference','The only resolution the build can use','The camera clipping distance']} answer={0}>The UI layout is designed against this reference, then scaled according to the selected mode.</Question>
+</Quiz>
+
+</Subtopic>
+</Part>
+
+<Part topic="stage-07-gameplay/ugui" n={2}>
+<Subtopic id="stage-07-gameplay/ugui/controls" flat>
+
+<Def>uGUI controls are reusable visual components for showing information or receiving interaction, such as Buttons, Toggles, Sliders, and Scroll Views.</Def>
+
+### Choosing a control
+
+| Need | Typical component |
+|---|---|
+| Click an action | Button |
+| On/off option | Toggle |
+| Numeric range | Slider |
+| Choose a listed value | Dropdown |
+| Enter text | Input Field |
+| Reveal long content in a viewport | Scroll View |
+| Show an image | Image |
+
+<Chapter12Visual kind="gallery" title="Explore common UI controls" />
+
+**Try in Unity:** create controls from **GameObject > UI**, then inspect their `RectTransform`, visual component, selectable/interactable settings, and event callbacks. A Scroll View typically contains a viewport, content object, and scrollbars.
+
+</Subtopic>
+
+<Subtopic id="stage-07-gameplay/ugui/tmp" flat>
+
+<Def>TextMeshPro provides high-quality text components with richer layout and styling controls than the legacy UI Text component.</Def>
+
+### Version note
+
+Unity 6's uGUI package includes TextMeshPro functionality, while older projects such as Unity 2022.3 may show TextMeshPro as a separate package workflow. Existing `TMP_Text`, `TextMeshProUGUI`, and TMP input controls remain project/package dependent; check Package Manager and import TMP Essential Resources if the project prompts for them. Do not assume every project has identical package configuration.
+
+**Practical example:** add **Text - TextMeshPro** under a Canvas, assign readable text, and inspect font asset, alignment, wrapping, overflow, and Auto Size. Use a TMP font asset in the project rather than relying on a machine font.
+
+Reference: [Unity 6.3 uGUI package](https://docs.unity.com/en-us/engine/6000.3/manual/packages-list/packages-all/pack-core/com-unity-ugui). The package docs are the authority for the version installed in a project.
+
+<Exercise n={2} tier="apply" title="Build a settings row">
+  Add a TMP label, a Slider, and a Button to a Canvas. Use a Horizontal Layout Group or anchors to keep them aligned, then test the row at two Game View aspect ratios.
+  <div slot="hints">A layout group controls child placement; avoid also manually dragging children that the group controls.</div>
+  <div slot="solution">The label, slider, and button remain aligned at both sizes, with readable text and no clipped controls.</div>
+</Exercise>
+
+</Subtopic>
+</Part>
+
+<Part topic="stage-07-gameplay/ugui" n={3}>
+<Subtopic id="stage-07-gameplay/ugui/layout-groups" flat>
+
+<Def>A Layout Group arranges child UI rectangles according to horizontal, vertical, or grid rules. Layout Element can provide preferred or minimum dimensions.</Def>
+
+### Layout notes
+
+- Use **Horizontal Layout Group**, **Vertical Layout Group**, or **Grid Layout Group** on a container.
+- **Content Size Fitter** sizes a RectTransform from its layout content; avoid conflicting layout controllers on the same object.
+- Test long labels and narrow widths. Layout groups arrange elements; they do not automatically make every design responsive.
+
+<Chapter12Visual kind="layout" title="Compare layout group arrangements" />
+
+</Subtopic>
+
+<Subtopic id="stage-07-gameplay/ugui/event-system" flat>
+
+<Def>The EventSystem coordinates UI event processing. An input module translates supported device input into events that the EventSystem dispatches to UI elements.</Def>
+
+**Flow diagram:** `Mouse / keyboard / gamepad → Input Module → EventSystem → selected or pointed UI control`.
+
+For the Input System package, use an **EventSystem** with **Input System UI Input Module** and configure its UI actions. For legacy input, the corresponding module differs. Do not keep two competing active input modules without a reason.
+
+Unity 6.3 reference: [Runtime UI event systems and input handling](https://docs.unity.com/en-us/engine/6000.3/manual/uitoolkits/uielements/uie-support-for-runtime-ui/uie-render-runtime-ui/uie-runtime-event-system).
+
+</Subtopic>
+
+<Subtopic id="stage-07-gameplay/ugui/on-click" flat>
+
+<Def>Button `onClick` runs a response when the Button is activated. You can connect a compatible public method in the Inspector or subscribe from C#.</Def>
+
+**Filename:** `MenuButtonFeedback.cs`. Attach it to an active scene object, then assign a Button and TMP text reference. This example updates a label when clicked.
+
+<Code kind="unity" title="MenuButtonFeedback.cs">
+
+~~~csharp
+using TMPro;
+using UnityEngine;
+using UnityEngine.UI;
+
+public class MenuButtonFeedback : MonoBehaviour
+{
+    [SerializeField] private Button playButton;
+    [SerializeField] private TMP_Text statusLabel;
+
+    private void OnEnable()
+    {
+        if (playButton != null)
+            playButton.onClick.AddListener(ShowReady);
+    }
+
+    private void OnDisable()
+    {
+        if (playButton != null)
+            playButton.onClick.RemoveListener(ShowReady);
+    }
+
+    private void ShowReady()
+    {
+        if (statusLabel != null)
+            statusLabel.text = "Ready to play";
+    }
+}
+~~~
+
+</Code>
+
+**Setup:** assign both fields in the Inspector, enter Play Mode, and click Play. The Inspector's Button **On Click()** list is an alternative wiring route; do not also add the same response both ways unless duplicate calls are intended. Subscribing in `OnEnable` and removing the same method in `OnDisable` prevents duplicate registrations across enable cycles.
+
+Unity 6.3 references: [uGUI package](https://docs.unity.com/en-us/engine/6000.3/manual/packages-list/packages-all/pack-core/com-unity-ugui) · [uGUI and UI systems](https://docs.unity.com/en-us/engine/6000.3/manual/uitoolkits/ui-system-compare).
+
+<Mistake n={2} title="Subscribing repeatedly">
+  <div slot="wrong">A listener is added every time the object is enabled but never removed, so one click can invoke the handler multiple times.</div>
+  <div slot="right">Pair `AddListener` with `RemoveListener` for the same target and method.</div>
+</Mistake>
+
+<Quiz>
+  <Question n={3} q="Which component receives and dispatches UI events after an input module interprets the input?" options={['EventSystem','Canvas Scaler','Content Size Fitter']} answer={0}>The input module interprets device input; the EventSystem coordinates event processing.</Question>
+</Quiz>
+
+</Subtopic>
+</Part>
+
+<Part topic="stage-07-gameplay/ugui" n={4}>
+<Subtopic id="stage-07-gameplay/ugui/screens" flat>
+
+<Def>A HUD shows information during play; menus provide actions such as starting, pausing, changing settings, or restarting.</Def>
+
+### Screen flow
+
+`Main Menu → Gameplay ↔ Pause → Game Over → Restart`
+
+Keep one clear owner for game state. The UI can call the existing Chapter 10 game-flow methods and display panels; it should not create a competing pause or scene manager.
+
+**Filename:** `MenuPanels.cs`. Attach to a UI controller object. Assign the four panel GameObjects, then wire each Button's **On Click()** to the matching `Show...` method. This controls visible panels only; connect those buttons separately to the existing GameManager for game-state or scene changes.
+
+<Code kind="unity" title="MenuPanels.cs">
+
+~~~csharp
+using UnityEngine;
+
+public class MenuPanels : MonoBehaviour
+{
+    [SerializeField] private GameObject mainMenu;
+    [SerializeField] private GameObject hud;
+    [SerializeField] private GameObject pauseMenu;
+    [SerializeField] private GameObject gameOver;
+
+    private void Start() => ShowMainMenu();
+
+    public void ShowMainMenu() => Show(mainMenu);
+    public void ShowHud() => Show(hud);
+    public void ShowPause() => Show(pauseMenu);
+    public void ShowGameOver() => Show(gameOver);
+
+    private void Show(GameObject selected)
+    {
+        if (mainMenu != null) mainMenu.SetActive(mainMenu == selected);
+        if (hud != null) hud.SetActive(hud == selected);
+        if (pauseMenu != null) pauseMenu.SetActive(pauseMenu == selected);
+        if (gameOver != null) gameOver.SetActive(gameOver == selected);
+    }
+}
+~~~
+
+</Code>
+
+**Filename:** `MiniGameHud.cs`. Assign a TMP score label, TMP health label, and a Slider with a 0–1 range. Call `SetScore` and `SetHealth` from the systems that own those gameplay values; this component displays them rather than owning the game rules.
+
+<Code kind="unity" title="MiniGameHud.cs">
+
+~~~csharp
+using TMPro;
+using UnityEngine;
+using UnityEngine.UI;
+
+public class MiniGameHud : MonoBehaviour
+{
+    [SerializeField] private TMP_Text scoreLabel;
+    [SerializeField] private TMP_Text healthLabel;
+    [SerializeField] private Slider healthBar;
+
+    public void SetScore(int score)
+    {
+        if (scoreLabel != null) scoreLabel.text = $"Score: {score}";
+    }
+
+    public void SetHealth(float current, float maximum)
+    {
+        float normalized = maximum > 0f ? Mathf.Clamp01(current / maximum) : 0f;
+        if (healthBar != null) healthBar.value = normalized;
+        if (healthLabel != null) healthLabel.text = $"Health: {Mathf.Max(0f, current):0}/{Mathf.Max(0f, maximum):0}";
+    }
+}
+~~~
+
+</Code>
+
+**Expected result:** the UI controller switches the active panel; the HUD methods update only the displayed score and health. No game state or save data is owned by these presentation scripts.
+
+<Chapter12Visual kind="menu" title="Switch between menu and gameplay panels" />
+
+<Exercise n={3} tier="apply" title="Build a small menu flow">
+  Create Main Menu, Pause, and Game Over panels under one Canvas. Add buttons that show the intended panel and hide the others. Keep the existing GameManager responsible for game state.
+  <div slot="solution">Only the intended panel is visible; Play enters gameplay, Pause opens its panel, and Resume returns to the HUD.</div>
+</Exercise>
+
+<Mistake n={4} title="Putting game rules inside the HUD">
+  <div slot="wrong">The text display starts changing score or health itself, so other gameplay systems must depend on UI objects.</div>
+  <div slot="right">Let gameplay own score and health; call the HUD's display methods when those values change.</div>
+</Mistake>
+
+</Subtopic>
+
+<Subtopic id="stage-07-gameplay/ugui/world-ui" flat>
+
+<Def>A World Space Canvas is positioned in the scene, so it can display labels or health bars near a character, object, or location.</Def>
+
+### World-space health bar example
+
+Create a World Space Canvas as a child of a character, place it above the model, and add a Slider or Image fill. Scale the Canvas to a readable world size and verify it from gameplay camera distances. A screen-space bar is often simpler for a fixed HUD; use world space when the information should belong to a scene object.
+
+**Expected result:** the bar travels with its parent. If it should face the view, add a separate billboard behavior and test camera rotation; World Space mode alone does not make it face the camera.
+
+<Mistake n={3} title="Treating a world-space Canvas like a screen overlay">
+  <div slot="wrong">The Canvas is placed at the origin, has a huge scale, or disappears behind world geometry.</div>
+  <div slot="right">Place it relative to its target, tune the Canvas RectTransform and scale, and check sorting, camera visibility, and world occlusion.</div>
+</Mistake>
+
+</Subtopic>
+</Part>
+
+<Part topic="stage-07-gameplay/ugui" n={5}>
+<Subtopic id="stage-07-gameplay/ugui/gamepad-nav" flat>
+
+<Def>UI navigation moves the current selection among selectable controls using keyboard or gamepad input.</Def>
+
+Enable **Interactable** for controls that should respond. Configure explicit Navigation neighbors when automatic order is unsuitable, and set a selected control when opening a menu if needed. A disabled or non-interactable control should not be treated as an available destination.
+
+<Chapter12Visual kind="navigation" title="Move selection through a menu" />
+
+</Subtopic>
+
+<Subtopic id="stage-07-gameplay/ugui/canvas-split" flat>
+
+<Def>Separating UI that changes at different rates can limit how much unrelated UI work needs rebuilding. It is a design option to measure, not a guaranteed optimization.</Def>
+
+### Practical guidance
+
+- A mostly static frame and a frequently changing score can be placed on separate Canvases when profiling shows a benefit.
+- Keep related elements together when they usually change together.
+- Additional Canvases can affect batching and draw order, so compare using the Profiler rather than assuming more is always faster.
+
+**Mini-project connection:** make a static frame for the menu/HUD background, a dynamic area for score/health, and a controls layer for menus. Reuse the Chapter 10 state flow and Chapter 11 animation/camera systems; this lesson only owns presentation and UI input.
+
+Unity 6.3 UI overview: [Comparison of UI systems in Unity](https://docs.unity.com/en-us/engine/6000.3/manual/uitoolkits/ui-system-compare).
+
+<Quiz>
+  <Question n={4} q="Does splitting every UI element onto its own Canvas guarantee better performance?" options={['Yes, every extra Canvas improves batching','No; measure because additional Canvases also have costs','Yes, but only in World Space']} answer={1}>Canvas separation can isolate rebuild work in suitable cases, but it can also affect batching and draw calls.</Question>
+</Quiz>
+
+</Subtopic>
+</Part>

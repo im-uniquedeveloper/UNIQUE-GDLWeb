@@ -1,0 +1,273 @@
+---
+topic: stage-01-csharp/namespaces
+minutes: 30
+description: Organize C# types with namespaces, clear file and folder choices, and consistent naming conventions for Unity projects.
+level: beginner
+---
+import Part from '../../../components/Part.astro';
+import Subtopic from '../../../components/Subtopic.astro';
+import Code from '../../../components/lesson/Code.astro';
+import Output from '../../../components/lesson/Output.astro';
+import Def from '../../../components/lesson/Def.astro';
+import Mistake from '../../../components/Mistake.astro';
+import Quiz from '../../../components/Quiz.astro';
+import Question from '../../../components/Question.astro';
+import Visual from '../../../components/lesson/OrganizationGenericsVisual.astro';
+
+<Part topic="stage-01-csharp/namespaces" n={1}>
+<Subtopic id="stage-01-csharp/namespaces/namespace-using">
+
+<Def><strong>Code organization</strong> is the way a project groups types and assets so people can find, understand, and safely change them. Namespaces organize type names in code; files and folders organize project content on disk.</Def>
+
+### Why organize a Unity project?
+
+- Related code is easier to find as a project grows.
+- Namespaces prevent unrelated types from needing unique short names.
+- Predictable files and asset folders make collaboration and review easier.
+- These are complementary tools: a namespace does not create a folder or assembly.
+
+<Visual kind="organization" title="Four ways to keep a project understandable" />
+
+### Namespace: a logical home for types
+
+<Def>A <strong>namespace</strong> is a named scope that groups types such as classes, structs, and enums. It lets two types share a short name while keeping distinct fully qualified names.</Def>
+
+Declare a namespace with the `namespace` keyword and braces. `UniqueGames.Characters.Player` is the fully qualified name of `Player` in this example.
+
+<Code kind="snippet" title="Player.cs · declare a namespace">
+
+```csharp
+namespace UniqueGames.Characters
+{
+    public class Player
+    {
+        public int Health = 100;
+    }
+}
+```
+
+</Code>
+
+The dot-separated name is a logical hierarchy. It does not require a matching physical folder tree. A nested declaration can be written with nested namespace blocks, but the dotted form is usually easier to scan:
+
+<Code kind="snippet" title="Nested namespace blocks">
+
+```csharp
+namespace UniqueGames
+{
+    namespace Characters
+    {
+        public class Player { }
+    }
+}
+```
+
+</Code>
+
+<Visual kind="namespace" title="A logical namespace hierarchy" />
+
+### Avoiding name conflicts
+
+Two systems can each define a type called `Controller`. Their full names remain different, so code can identify the intended type precisely.
+
+<Code kind="snippet" title="Separate same-named types">
+
+```csharp
+namespace UniqueGames.PlayerSystem
+{
+    public class Controller { }
+}
+
+namespace UniqueGames.EnemySystem
+{
+    public class Controller { }
+}
+```
+
+</Code>
+
+Use the fully qualified name when both short names are needed in the same file:
+
+<Code kind="snippet" title="Fully qualify a type">
+
+```csharp
+UniqueGames.PlayerSystem.Controller playerController =
+    new UniqueGames.PlayerSystem.Controller();
+
+UniqueGames.EnemySystem.Controller enemyController =
+    new UniqueGames.EnemySystem.Controller();
+```
+
+</Code>
+
+<Visual kind="conflict" title="Full names distinguish identical short names" />
+
+### `using` directive: shorten type names
+
+<Def>A namespace <code>using</code> directive lets a file refer to types in a namespace without repeating the namespace prefix. It affects name lookup; it does not copy source code, install a package, or add a compiled assembly reference.</Def>
+
+Without a directive, call `System.Console.WriteLine`. With `using System;`, `Console.WriteLine` is sufficient. Common Unity directives include `using System;`, `using System.Collections.Generic;`, and `using UnityEngine;`.
+
+<Code kind="snippet" title="Use a namespace directive">
+
+```csharp
+using System;
+using System.Collections.Generic;
+using UnityEngine;
+
+public class PlayerStatus : MonoBehaviour
+{
+    private List<string> _effects = new List<string>();
+
+    private void Start()
+    {
+        Debug.Log($"Active effects: {_effects.Count}");
+    }
+}
+```
+
+</Code>
+
+Use an alias if short names collide:
+
+<Code kind="snippet" title="Alias a long or conflicting type name">
+
+```csharp
+using PlayerController = UniqueGames.PlayerSystem.Controller;
+
+PlayerController controller = new PlayerController();
+```
+
+</Code>
+
+Common compiler clues: “type or namespace name could not be found” may mean a spelling/namespace error or a missing assembly reference. Adding `using` cannot make an unavailable assembly appear. A `using` directive is also different from a `using (...)` resource-management statement, which ensures an `IDisposable` resource is disposed.
+
+### Files: one clear responsibility
+
+- Give files descriptive names that make their primary type easy to locate.
+- In Unity, an attachable `MonoBehaviour` script’s filename should match its component class name, such as `PlayerHealth.cs` and `PlayerHealth`.
+- Ordinary C# classes do not universally have to match their file names, but one focused public type per file is a useful team convention.
+- Split unrelated responsibilities rather than letting one script become a large collection of unrelated systems.
+
+### Folders: organize assets on disk
+
+Folders are physical project organization. Group by feature or asset kind, keep naming consistent, and avoid deep nesting that makes files hard to find. This is one workable example, not a required Unity layout:
+
+<Code kind="snippet" title="One possible Assets folder layout" lang="Text" lines={false}>
+
+```text
+Assets/
+├── Scripts/
+│   ├── Characters/   Player.cs, Enemy.cs
+│   ├── Combat/       Weapon.cs, DamageSystem.cs
+│   ├── Inventory/    Inventory.cs
+│   └── UI/           HealthUI.cs
+├── Scenes/
+├── Prefabs/
+├── Materials/
+└── Audio/
+```
+
+</Code>
+
+The `Editor` folder is a special Unity folder: scripts placed in it are compiled for Editor use and are not included as runtime gameplay scripts in a player build. For more specialized compilation boundaries, Unity Assembly Definition assets define assemblies; a namespace by itself does not.
+
+<Visual kind="folders" title="A sample folder organization" />
+
+<Mistake n={1} title="A namespace is not an assembly or folder">Changing `namespace Game.Combat` does not create a `Game/Combat` directory or an Assembly Definition. Keep logical names, physical folders, and assembly boundaries conceptually separate.</Mistake>
+
+</Subtopic>
+</Part>
+
+<Part topic="stage-01-csharp/namespaces" n={2}>
+<Subtopic id="stage-01-csharp/namespaces/naming">
+
+<Def>A <strong>naming convention</strong> is a consistent style for identifiers. Conventions are not enforced by C# syntax, but they help teammates recognize what a name represents.</Def>
+
+### PascalCase
+
+In PascalCase, each word begins with a capital letter. C# commonly uses it for namespaces, types, methods, properties, enums, and enum members.
+
+- `PlayerController` — class
+- `TakeDamage()` — method
+- `CurrentHealth` — property
+- `IDamageable` — interface (`I` prefix is convention)
+- `UniqueGames.Combat` — namespace
+- `PlayerState` and `GameOver` — enum and member
+
+`playercontroller` and `take_damage` are inconsistent with the usual C# convention for these identifiers.
+
+### camelCase
+
+camelCase begins with a lowercase word; later words begin with capitals. It is commonly used for parameters and local variables: `playerName`, `moveSpeed`, `currentScore`, `damageAmount`, `targetPosition`.
+
+<Code kind="snippet" title="Parameters and locals use camelCase">
+
+```csharp
+public void MovePlayer(float moveSpeed)
+{
+    float distanceThisFrame = moveSpeed * Time.deltaTime;
+    Debug.Log(distanceThisFrame);
+}
+```
+
+</Code>
+
+### `_privateField`
+
+Some C# teams prefix private instance fields with an underscore, such as `_health`, `_moveSpeed`, `_playerName`, or `_inventory`. This distinguishes stored object state from a parameter or local with a similar name. It is a style choice, not a language rule; follow the conventions already used by the project.
+
+<Code kind="snippet" title="One class using several conventions">
+
+```csharp
+namespace UniqueGames.Characters
+{
+    public class Player
+    {
+        private int _health = 100;
+
+        public int CurrentHealth => _health;
+
+        public void TakeDamage(int damageAmount)
+        {
+            _health -= damageAmount;
+        }
+    }
+}
+```
+
+</Code>
+
+`UniqueGames.Characters`, `Player`, `CurrentHealth`, and `TakeDamage` use PascalCase. `damageAmount` uses camelCase. `_health` follows the underscore private-field convention. A getter lets other code read health without making the field public.
+
+<Visual kind="naming" title="Names signal each identifier’s role" />
+
+### Quick reference
+
+| Code element | Common convention | Example |
+|---|---|---|
+| Namespace, class, method, property, enum | PascalCase | `UniqueGames.Combat`, `TakeDamage()` |
+| Interface | `I` + PascalCase | `IDamageable` |
+| Local variable, parameter | camelCase | `currentScore`, `damageAmount` |
+| Private instance field | often `_camelCase` | `_health` |
+| Generic type parameter | `T` or descriptive `T` name | `TItem`, `TKey` |
+
+These are common conventions, not compiler requirements. Consistency within a codebase matters more than adopting an underscore style in a project that does not use it.
+
+<Mistake n={2} title="Do not treat style as syntax">C# accepts many unconventional identifier styles. A naming warning or code review preference is not the same as a compiler error.</Mistake>
+
+</Subtopic>
+</Part>
+
+## Review Questions
+
+<Quiz>
+<Question n={1} q="What does a namespace organize?" options={["Logical type names in source code", "Physical files only", "Unity assemblies automatically"]} answer={0}>A namespace groups type names and can prevent collisions; it does not create folders or assemblies.</Question>
+<Question n={2} q="What does `using System;` do?" options={["Shortens references to types in System", "Installs the System library", "Copies System source into the file"]} answer={0}>It affects name lookup; required assemblies still need to be available.</Question>
+<Question n={3} q="Two namespaces contain a type called Controller. How can code refer to one unambiguously?" options={["Use its fully qualified name or a using alias", "Rename every namespace to a folder", "Add another using directive and hope"]} answer={0}>The namespace-qualified name distinguishes the types.</Question>
+<Question n={4} q="Must every ordinary C# class match its filename?" options={["No, though matching a Unity MonoBehaviour script and component class is important", "Yes, in every C# project", "No Unity script can match its filename"]} answer={0}>The general C# language does not impose universal file naming, while Unity attachable scripts follow the matching-name workflow.</Question>
+<Question n={5} q="Does a folder name automatically declare the same C# namespace?" options={["No", "Yes, for every Unity folder", "Only for folders under Assets/Scripts"]} answer={0}>Folders and namespaces are separate organization systems.</Question>
+<Question n={6} q="Which convention is commonly used for a parameter?" options={["camelCase, such as damageAmount", "PascalCase, such as DamageAmount", "_camelCase is required by C#"]} answer={0}>camelCase is a common convention for parameters and local variables.</Question>
+<Question n={7} q="Is `_health` required for a private field?" options={["No; it is one common project convention", "Yes; C# requires the underscore", "Only in Unity scripts"]} answer={0}>Follow the naming style used by the project.</Question>
+<Question n={8} q="What is special about scripts in a Unity Editor folder?" options={["They are for Editor-side code rather than runtime gameplay scripts", "They automatically enter the Editor namespace", "They become Assembly Definition files"]} answer={0}>Unity treats the special folder as Editor-only compilation content.</Question>
+</Quiz>

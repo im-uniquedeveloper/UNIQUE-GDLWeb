@@ -1,0 +1,271 @@
+---
+topic: stage-04-scripting/communication
+minutes: 32
+description: Connect Unity scripts with explicit references, C# events, or Inspector-wired UnityEvents.
+level: beginner
+---
+
+import Part from '../../../components/Part.astro';
+import Subtopic from '../../../components/Subtopic.astro';
+import Def from '../../../components/lesson/Def.astro';
+import Points from '../../../components/lesson/Points.astro';
+import Code from '../../../components/lesson/Code.astro';
+import Mistake from '../../../components/Mistake.astro';
+import Exercise from '../../../components/Exercise.astro';
+import Quiz from '../../../components/Quiz.astro';
+import Question from '../../../components/Question.astro';
+
+<Part topic="stage-04-scripting/communication" n={1}>
+<Subtopic id="stage-04-scripting/communication/direct" flat>
+
+<Def>A direct reference lets one script call a method or read data on a known component or GameObject. Assign scene relationships in the Inspector when they are known ahead of time.</Def>
+
+<figure class="unity-shot">
+  <img src="/images/unity-course/chapter-09/communication-direct-events.svg" alt="Teaching diagram contrasting an Inspector-assigned direct reference with a C# event notification to subscribers." loading="lazy" width="920" height="230" />
+  <figcaption>Two common communication paths: a known reference and a one-to-many notification.</figcaption>
+</figure>
+
+<Points title="Key points">
+
+- A serialized field such as `[SerializeField] private AudioSource source;` exposes an assignable reference without making it public C# data.
+- A direct reference is simple and explicit when one object knows which other object it needs.
+- Check required references in the Inspector; use `GetComponent<T>()` only when the component is on the same object and lookup is appropriate.
+
+</Points>
+
+<Code kind="unity" title="SoundButton.cs">
+
+```csharp
+using UnityEngine;
+
+public class SoundButton : MonoBehaviour
+{
+    [SerializeField] private AudioSource source;
+
+    public void Press()
+    {
+        if (source == null)
+        {
+            Debug.LogError("Assign an AudioSource in the Inspector.", this);
+            return;
+        }
+
+        source.Play();
+    }
+}
+```
+
+</Code>
+
+### Try it in Unity
+
+Add an `AudioSource` with an AudioClip to one GameObject, and attach `SoundButton` to a separate button object. Drag the audio object into **Source**, then connect `Press()` to the UI Button's **On Click** event.
+
+**Expected result:** The referenced AudioSource plays its assigned clip. Leaving the field empty produces a clear error instead of a null exception.
+
+<Mistake n={1} title="Searching for a known object repeatedly">
+  <div slot="wrong">Call `FindObjectOfType` every frame for an AudioSource already assigned to this button.</div>
+  <div slot="right">Assign a serialized reference or find and cache the dependency once when the object is initialized.</div>
+</Mistake>
+
+</Subtopic>
+
+<Subtopic id="stage-04-scripting/communication/csharp-events" flat>
+
+<Def>A C# event lets one object announce that something happened without naming every listener. `Action` is a delegate type often used to describe the event's callback signature.</Def>
+
+<Code kind="unity" title="ScorePublisher.cs">
+
+```csharp
+using System;
+using UnityEngine;
+
+public class ScorePublisher : MonoBehaviour
+{
+    public event Action<int> ScoreChanged;
+    private int score;
+
+    public void AddPoint()
+    {
+        score++;
+        ScoreChanged?.Invoke(score);
+    }
+}
+```
+
+</Code>
+
+<Code kind="unity" title="ScoreLabel.cs">
+
+```csharp
+using UnityEngine;
+
+public class ScoreLabel : MonoBehaviour
+{
+    [SerializeField] private ScorePublisher publisher;
+
+    private void OnEnable()
+    {
+        if (publisher != null)
+            publisher.ScoreChanged += OnScoreChanged;
+    }
+
+    private void OnDisable()
+    {
+        if (publisher != null)
+            publisher.ScoreChanged -= OnScoreChanged;
+    }
+
+    private void OnScoreChanged(int value)
+    {
+        Debug.Log($"Score: {value}", this);
+    }
+}
+```
+
+</Code>
+
+**Try it:** Put both scripts on active objects, assign the publisher to the label, then call `AddPoint()` from a temporary Button or test component.
+
+**Expected result:** The label logs each changed score while enabled and stops listening when disabled.
+
+<Mistake n={2} title="Forgetting to unsubscribe">
+  <div slot="wrong">Subscribe once in `OnEnable()` but never remove the handler.</div>
+  <div slot="right">Pair `+=` in `OnEnable()` with `-=` in `OnDisable()` for listeners that can be enabled and disabled repeatedly.</div>
+</Mistake>
+
+</Subtopic>
+</Part>
+
+<Part topic="stage-04-scripting/communication" n={2}>
+<Subtopic id="stage-04-scripting/communication/unity-event" flat>
+
+<Def>A `UnityEvent` is a serializable event whose persistent callbacks can be configured in the Inspector. It is useful when a designer needs to connect a response without editing code.</Def>
+
+<figure class="unity-shot">
+  <img src="/images/unity-course/chapter-09/communication-unityevents.svg" alt="Teaching diagram: a script invokes a UnityEvent, whose Inspector-configured listener calls a target method." loading="lazy" width="920" height="230" />
+  <figcaption>UnityEvent setup flow (educational diagram; not a Unity Editor screenshot).</figcaption>
+</figure>
+
+<Code kind="unity" title="OpenButton.cs">
+
+```csharp
+using UnityEngine;
+using UnityEngine.Events;
+
+public class OpenButton : MonoBehaviour
+{
+    [SerializeField] private UnityEvent onOpen = new UnityEvent();
+
+    public void Open()
+    {
+        onOpen?.Invoke();
+    }
+}
+```
+
+</Code>
+
+### Try it in Unity
+
+1. Attach `OpenButton` to a GameObject.
+2. In the Inspector, add an entry to **On Open** and drag a target GameObject into it.
+3. Choose one of the target's public methods from the function menu.
+4. Call `Open()` from a UI Button or a temporary test script.
+
+**Expected result:** The configured method runs when `Open()` invokes the event. The callback selection is stored with the scene or prefab.
+
+<Mistake n={3} title="Expecting an unconfigured event to do work">
+  <div slot="wrong">Invoke the event while its Inspector list is empty and expect a scene object to react.</div>
+  <div slot="right">Add and verify the persistent listener in the Inspector, or register a runtime listener in code.</div>
+</Mistake>
+
+</Subtopic>
+
+<Subtopic id="stage-04-scripting/communication/subscribe-pattern" flat>
+
+<Def>Event subscription connects a listener to an event, and unsubscription removes that connection. Subscribe while the listener is active and remove the listener when it becomes inactive.</Def>
+
+<Points title="Choose the connection that fits">
+
+- **Direct reference:** one known object asks another object to do something.
+- **C# event / `Action`:** code announces a change to zero or more code listeners.
+- **`UnityEvent`:** a serialized event exposes persistent callbacks to Inspector users.
+
+</Points>
+
+### Setup checklist
+
+1. Store the event publisher in a serialized field or otherwise acquire it once.
+2. Subscribe in `OnEnable()` and unsubscribe in `OnDisable()`.
+3. Ensure the publisher reference is still valid when unsubscribing.
+4. Keep the event payload small and focused on the notification.
+
+**Expected result:** Re-enabling the listener adds one subscription again; it does not accumulate duplicate callbacks.
+
+<Mistake n={4} title="Subscribing repeatedly">
+  <div slot="wrong">Add a handler every time a screen opens without removing it when the screen closes.</div>
+  <div slot="right">Match subscription and unsubscription to the listener's enable/disable lifetime.</div>
+</Mistake>
+
+</Subtopic>
+</Part>
+
+<Part topic="stage-04-scripting/communication" n={3}>
+<Subtopic id="stage-04-scripting/communication/send-message" flat>
+
+<Def>`SendMessage()` and `BroadcastMessage()` call methods by string name. They are legacy options; explicit references and events are easier to discover and safer to refactor in new code.</Def>
+
+<figure class="unity-shot">
+  <img src="/images/unity-course/chapter-09/communication-patterns.svg" alt="Educational comparison of direct references, C# events, and Inspector-configured UnityEvents." loading="lazy" width="920" height="250" />
+  <figcaption>Pick a communication style based on who owns the relationship.</figcaption>
+</figure>
+
+<Points title="Key points">
+
+- String method names are not checked by the C# compiler like a direct method call.
+- `BroadcastMessage()` searches through a hierarchy, which can hide where a response comes from.
+- Existing projects can still contain these APIs; understand them when maintaining old code.
+- Prefer direct references for known dependencies, C# events for code notifications, and `UnityEvent` for Inspector wiring.
+
+</Points>
+
+<Exercise n={1} tier="apply" title="Choose a communication pattern">
+
+For a door operated by one nearby button, use a direct reference. For a score change shown by several UI elements, use a C# event. For a button whose response is selected in the Inspector, use a `UnityEvent`.
+
+**Expected result:** Each choice follows the ownership and setup described above. Try changing one case and explain the extra coupling it creates.
+
+</Exercise>
+
+<Mistake n={5} title="Using message strings for every interaction">
+  <div slot="wrong">Call `SendMessage("Open")` throughout new scripts because it avoids declaring a reference.</div>
+  <div slot="right">Use a typed reference or event so relationships are visible in code and refactoring tools can find them.</div>
+</Mistake>
+
+<p class="source-note">Unity 6.3 reference: <a href="https://docs.unity.com/en-us/engine/6000.3/script-reference/unityengine/events/unityevent" target="_blank" rel="noopener">UnityEvent API</a>.</p>
+
+### Practice
+
+<Exercise n={2} tier="apply" title="Swap a direct call for an event">
+  Make a `Health` component call a `UI` script directly when damage is taken, then replace that with a C# `event Action<int>` the UI subscribes to. Add a second subscriber, such as a screen-shake script.
+  <div slot="hints">The publisher should not know who is listening. If `Health` still has a field for the UI, the swap is not finished.</div>
+  <div slot="solution">With the event, `Health` raises one notification and both listeners react. Adding a third listener needs no change to `Health`, which is the point of the pattern.</div>
+</Exercise>
+
+<Exercise n={3} tier="apply" title="Cause and fix a dangling subscription">
+  Subscribe to an event in `Start` and never unsubscribe. Destroy the listener while the publisher stays alive, then raise the event and read the Console.
+  <div slot="hints">Move the pair into `OnEnable` and `OnDisable`.</div>
+  <div slot="solution">The destroyed listener is still in the invocation list, so raising the event throws a `MissingReferenceException`. Subscribing in `OnEnable` and unsubscribing in `OnDisable` keeps the list correct for the whole lifetime of the object.</div>
+</Exercise>
+
+<Quiz>
+  <Question n={1} q="Which approach lets a publisher notify listeners it knows nothing about?" options={["A C# event or UnityEvent", "A direct component reference", "SendMessage with a typo-prone string"]} answer={0}>The publisher raises; listeners subscribe. No reference back is needed.</Question>
+  <Question n={2} q="Where should you subscribe and unsubscribe?" options={["OnEnable and OnDisable", "Awake and OnDestroy only", "Update"]} answer={0}>They pair correctly even when the object is disabled and enabled again.</Question>
+  <Question n={3} q="What is the main advantage of a UnityEvent over a C# event?" options={["Designers can wire it in the Inspector", "It is faster", "It survives scene loads"]} answer={0}>UnityEvent is serialized, so listeners can be assigned without code.</Question>
+  <Question n={4} q="Why avoid SendMessage in new code?" options={["The method name is a string, so the compiler and refactoring tools cannot check it", "It only works in builds", "It cannot pass arguments"]} answer={0}>A typed reference or event keeps relationships visible to the compiler and your IDE.</Question>
+  <Question n={5} q="An event raised after its listener was destroyed throws. What prevents it?" options={["Unsubscribing in OnDisable or OnDestroy", "Making the event static", "Raising it less often"]} answer={0}>Remove the handler when the listener goes away, or the invocation list keeps a dead reference.</Question>
+</Quiz>
+
+</Subtopic>
+</Part>

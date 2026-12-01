@@ -1,0 +1,314 @@
+---
+topic: stage-04-scripting/debugging-unity
+minutes: 30
+description: Use logs, breakpoints, Scene-view clues, and a repeatable checklist to find common Unity bugs.
+level: beginner
+---
+
+import Part from '../../../components/Part.astro';
+import Subtopic from '../../../components/Subtopic.astro';
+import Def from '../../../components/lesson/Def.astro';
+import Points from '../../../components/lesson/Points.astro';
+import Code from '../../../components/lesson/Code.astro';
+import Mistake from '../../../components/Mistake.astro';
+import Exercise from '../../../components/Exercise.astro';
+
+<Part topic="stage-04-scripting/debugging-unity" n={1}>
+<Subtopic id="stage-04-scripting/debugging-unity/debug-log" flat>
+
+<Def>Debug logs report information from running code to the Unity Console. Add the relevant GameObject as context so selecting a message can highlight its source object.</Def>
+
+<figure class="unity-shot">
+  <img src="/images/unity-course/chapter-09/debug-logs-console.svg" alt="Debugging flow from a script log to Console filtering, stack trace inspection, and fixing the source line." loading="lazy" />
+  <figcaption>Use a log to find where a value or event changes (educational diagram).</figcaption>
+</figure>
+
+<Code kind="unity" title="HealthReporter.cs">
+
+```csharp
+using UnityEngine;
+
+public class HealthReporter : MonoBehaviour
+{
+    [SerializeField] private int health = 3;
+
+    private void Start()
+    {
+        Debug.Log($"Starting health: {health}", this);
+        if (health <= 0)
+            Debug.LogWarning("Health is already empty.", this);
+    }
+
+    public void TakeDamage(int amount)
+    {
+        health -= amount;
+        if (health < 0)
+            Debug.LogError("Health became negative.", this);
+    }
+}
+```
+
+</Code>
+
+<Points title="Key points">
+
+- Use `Log` for useful state, `LogWarning` for suspicious state, and `LogError` for a failed condition.
+- The context overload links a message to a Unity object.
+- Read the first relevant error and inspect its stack trace before chasing later errors.
+
+</Points>
+
+**Try it:** Attach to a Cube, enter Play Mode, and inspect the Console entry. Call `TakeDamage(5)` from a temporary test button to create an error.
+
+**Expected result:** Messages show in the Console and selecting the context-linked message selects the Cube.
+
+<Mistake n={1} title="Logging every frame">
+  <div slot="wrong">Print the same value every `Update()` and let thousands of identical entries build up.</div>
+  <div slot="right">Log when a meaningful state changes, or use the Console's Collapse option while investigating repeated output.</div>
+</Mistake>
+
+</Subtopic>
+
+<Subtopic id="stage-04-scripting/debugging-unity/assert-break" flat>
+
+<Def>`Debug.Assert()` reports when an assumption is false. `Debug.Break()` pauses the Editor so you can inspect the current state.</Def>
+
+<Points title="Key points">
+
+- Assert a condition that should be true, such as a required reference being assigned.
+- `Debug.Break()` pauses Play Mode in the Editor; it is a debugging aid, not game logic.
+- Assertions help catch invalid state near its source, before it causes a confusing symptom later.
+
+</Points>
+
+<Code kind="unity" title="InventoryCheck.cs">
+
+```csharp
+using UnityEngine;
+
+public class InventoryCheck : MonoBehaviour
+{
+    [SerializeField] private int itemCount;
+
+    private void Start()
+    {
+        Debug.Assert(itemCount >= 0, "Item count must not be negative.", this);
+        if (itemCount < 0)
+            Debug.Break();
+    }
+}
+```
+
+</Code>
+
+**Try it:** Set **Item Count** to `-1`, enter Play Mode, and inspect the assertion and pause point.
+
+**Expected result:** The Console reports the failed assumption and the Editor pauses at the explicit break.
+
+<Mistake n={2} title="Using Break as a pause menu">
+  <div slot="wrong">Leave `Debug.Break()` in normal gameplay so the player can pause the game.</div>
+  <div slot="right">Use a designed pause system for players; keep debugger breaks in temporary or development-only diagnostics.</div>
+</Mistake>
+
+</Subtopic>
+
+<Subtopic id="stage-04-scripting/debugging-unity/console" flat>
+
+<Def>The Console lists messages, warnings, and errors from the Editor or a development Player. Filters and stack traces help narrow a problem to its source.</Def>
+
+<Points title="Console controls to learn">
+
+- **Search and message filters:** narrow results by text or message type.
+- **Collapse:** show repeated identical messages as one entry.
+- **Clear on Play:** clear old runtime output when entering Play Mode.
+- **Error Pause:** pause when code logs an error; ordinary `Debug.Log()` does not trigger it.
+- Select an entry to inspect its detail and stack trace; use **Clear** only when you no longer need the evidence.
+
+</Points>
+
+### Try it in Unity
+
+Open **Window → General → Console**. Enable **Collapse**, then generate the same log several times. Open the Console's **More (⋮)** menu to find stack trace options.
+
+**Expected result:** Repeated messages are grouped, while selecting a row reveals its detail and source location when stack traces are available.
+
+<p class="source-note">Unity 6.3 reference: <a href="https://docs.unity.com/en-us/engine/6000.3/manual/unity-editor/editor-windows-views-reference/console-window/console" target="_blank" rel="noopener">Console window reference</a>.</p>
+
+</Subtopic>
+</Part>
+
+<Part topic="stage-04-scripting/debugging-unity" n={2}>
+<Subtopic id="stage-04-scripting/debugging-unity/ide-breakpoints" flat>
+
+<Def>A breakpoint pauses a script at a chosen line while an IDE debugger is attached. You can inspect variables and step through the code around the failure.</Def>
+
+<figure class="unity-shot">
+  <img src="/images/unity-course/chapter-09/debug-breakpoints.svg" alt="IDE debugging sequence: attach to Unity, pause at a breakpoint, inspect variables, then step or continue." loading="lazy" />
+  <figcaption>Attach, pause, inspect, then continue (educational diagram).</figcaption>
+</figure>
+
+<Points title="Key points">
+
+- Set a breakpoint on an executable line and attach the IDE to the Unity Editor process.
+- When paused, inspect local variables and the call stack; use step over or continue to follow execution.
+- Unity 6.3 has **Code Optimization** modes: use **Debug** when attaching a managed debugger; the Editor's Play Mode code can run slower in this mode.
+- Managed debugging support and IDE setup vary by target platform and code editor.
+
+</Points>
+
+### Try it in Unity
+
+1. Open **Edit → Preferences → General** and choose **Debug** for Code Optimization On Startup, or use the Editor's code-optimization control.
+2. Attach Visual Studio, Rider, or a configured Visual Studio Code debugger to Unity.
+3. Add a breakpoint inside `Start()` or `Update()`, then enter Play Mode.
+
+**Expected result:** The IDE pauses at the breakpoint and shows the current values. Continue execution in the IDE when ready.
+
+<Mistake n={3} title="Breakpoint never hits">
+  <div slot="wrong">Set a breakpoint and assume the IDE is already attached to the correct Unity process.</div>
+  <div slot="right">Check debugger attachment, code optimization mode, the active Play Mode path, and that the line actually executes.</div>
+</Mistake>
+
+<p class="source-note">Unity 6.3 reference: <a href="https://docs.unity.com/en-us/engine/6000.3/manual/programming-environment/environment-and-tools/debugging-and-diagnostics/managed-code-debugging" target="_blank" rel="noopener">Set up C# debugging</a>.</p>
+
+</Subtopic>
+</Part>
+
+<Part topic="stage-04-scripting/debugging-unity" n={3}>
+<Subtopic id="stage-04-scripting/debugging-unity/draw-gizmos" flat>
+
+<Def>Debug lines and Gizmos draw temporary visual clues in the Scene view. They help show directions, distances, and important positions while you investigate.</Def>
+
+<figure class="unity-shot">
+  <img src="/images/unity-course/chapter-09/debug-gizmos-inspector.svg" alt="A debug ray points through the Scene view, followed by selecting the object and checking its Inspector values." loading="lazy" />
+  <figcaption>Pair a Scene-view clue with the object's Inspector state (educational diagram).</figcaption>
+</figure>
+
+<Code kind="unity" title="SightLine.cs">
+
+```csharp
+using UnityEngine;
+
+public class SightLine : MonoBehaviour
+{
+    [SerializeField] private float distance = 5f;
+
+    private void Update()
+    {
+        Debug.DrawRay(transform.position, transform.forward * distance, Color.cyan);
+    }
+
+    private void OnDrawGizmosSelected()
+    {
+        Gizmos.color = Color.yellow;
+        Gizmos.DrawWireSphere(transform.position, distance);
+    }
+}
+```
+
+</Code>
+
+<Points title="Key points">
+
+- `Debug.DrawRay` uses a start point and a direction vector; multiply the direction by the desired length.
+- `Debug.DrawLine` draws between two world-space points.
+- `OnDrawGizmos()` draws when the object is visible in the Scene view; `OnDrawGizmosSelected()` limits the drawing to a selected object.
+- These diagnostics do not create game geometry or collision.
+
+</Points>
+
+**Try it:** Attach to a Cube and select it in the Scene view. Make sure **Gizmos** are visible.
+
+**Expected result:** A cyan line extends forward and a yellow wire sphere appears around the selected Cube.
+
+<Mistake n={4} title="Confusing a debug ray with a physics raycast">
+  <div slot="wrong">Use `Debug.DrawRay()` and expect it to detect a collider.</div>
+  <div slot="right">Use `Physics.Raycast()` to query colliders; draw a Debug ray separately to visualize the direction.</div>
+</Mistake>
+
+</Subtopic>
+
+<Subtopic id="stage-04-scripting/debugging-unity/inspector-debug" flat>
+
+<Def>The Inspector's Debug mode shows serialized component data in a lower-level layout. Use it to inspect values when the normal Inspector presentation hides implementation details.</Def>
+
+### Try it in Unity
+
+1. Select a GameObject with a custom component.
+2. Open the Inspector's **More (⋮)** menu and choose **Debug**.
+3. Compare the component data with **Normal** mode, then switch back.
+
+**Expected result:** Debug mode exposes serialized implementation data for inspection; it is not a replacement for a clear custom Inspector or a way to serialize unsupported types.
+
+<Mistake n={5} title="Editing low-level data without understanding it">
+  <div slot="wrong">Change internal-looking serialized fields in Debug mode as if every value were a supported public control.</div>
+  <div slot="right">Use Debug mode mainly to inspect; edit values only when you understand how Unity serializes and uses them.</div>
+</Mistake>
+
+</Subtopic>
+
+<Subtopic id="stage-04-scripting/debugging-unity/step-frames" flat>
+
+<Def>Pausing freezes Play Mode so you can inspect a moment. Frame Step advances the paused simulation by one frame, which can reveal when a state changes.</Def>
+
+<Points title="Key points">
+
+- Pause first, inspect the Scene, Game view, Console, and selected object.
+- Use **Step** to advance one frame at a time while Play Mode is paused.
+- Frame stepping advances the simulation; it is different from stepping a source line in an IDE.
+
+</Points>
+
+**Try it:** Enter Play Mode, pause while an object moves, and click **Step** once. Watch its position in the Scene view and Inspector.
+
+**Expected result:** The simulation advances one frame while remaining paused.
+
+<Mistake n={6} title="Mixing up frame step and code step">
+  <div slot="wrong">Expect Unity's Step button to execute only the next C# statement.</div>
+  <div slot="right">Use IDE step controls to advance source statements; use Unity's Step control to advance the game by a frame.</div>
+</Mistake>
+
+</Subtopic>
+</Part>
+
+<Part topic="stage-04-scripting/debugging-unity" n={4}>
+<Subtopic id="stage-04-scripting/debugging-unity/common-errors" flat>
+
+<Def>A debugging workflow is a repeatable way to reproduce a problem, collect evidence, and test one cause at a time. Start with the first relevant Console error and the object involved.</Def>
+
+<figure class="unity-shot">
+  <img src="/images/unity-course/chapter-09/troubleshooting-workflow.svg" alt="Troubleshooting workflow: reproduce one issue, read the first Console error, check the object and Inspector, then test one fix." loading="lazy" />
+  <figcaption>Change one thing at a time so you can tell which fix worked.</figcaption>
+</figure>
+
+| Symptom | First check |
+|---|---|
+| **Missing script** | Select the object and inspect its component list; confirm the script asset/class compiles and was not renamed incompatibly. |
+| **Unassigned reference** | Select the component named by the error and assign its required Inspector field. |
+| **Trigger never fires** | Check both colliders, `Is Trigger`, Rigidbody requirements, layer collision settings, and that the callback signature matches 2D or 3D physics. |
+| **Object is invisible** | Check active state, camera culling mask, renderer/material, and layer assignment. |
+
+### Try it in Unity
+
+1. Reproduce the bug and note the exact action that triggers it.
+2. Open the Console and inspect the first relevant error and stack trace.
+3. Select the named GameObject; verify its components, Inspector references, layers, and active state.
+4. Change one suspected cause, run the same steps, then record the result.
+
+**Expected result:** You can explain the failing condition and verify a fix without changing several unrelated settings at once.
+
+<Exercise n={1} tier="apply" title="Find one broken reference">
+
+In a small test scene, leave a serialized reference empty, run the scene, and follow the Console entry to the component. Assign the reference and repeat the same action.
+
+**Expected result:** The initial run reports the missing dependency; after assignment, the operation completes. Avoid disabling warnings merely to hide the symptom.
+
+</Exercise>
+
+<Mistake n={7} title="Fixing symptoms without reproducing the bug">
+  <div slot="wrong">Change several layers, scripts, and Inspector values at once, then assume the issue is gone.</div>
+  <div slot="right">Reproduce the issue, test one likely cause, and verify the same scenario again.</div>
+</Mistake>
+
+</Subtopic>
+</Part>

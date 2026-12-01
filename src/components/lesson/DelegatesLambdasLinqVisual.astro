@@ -1,0 +1,58 @@
+---
+interface Props { kind: string; title: string; }
+const { kind, title } = Astro.props;
+const diagrams: Record<string, { label: string; nodes: string[]; arrows?: string[] }> = {
+  delegate: { label: 'A delegate stores a compatible method reference; invocation calls that method.', nodes: ['Delegate variable\nGameAction action', 'Method reference\nJump', 'Invocation\naction()'], arrows: ['refers to', 'calls'] },
+  signature: { label: 'A delegate signature must match the method’s parameter and return types.', nodes: ['Delegate signature\nint (int, int)', 'Compatible method\nAddDamage(int, int)', 'Invocation result\nint'], arrows: ['matches', 'returns'] },
+  action: { label: 'Action has no return value; generic arguments describe its input parameters.', nodes: ['Action<int>', 'int score', 'ShowScore(score)\nreturns void'], arrows: ['accepts', 'invokes'] },
+  func: { label: 'Func lists input types first and the return type last.', nodes: ['int', 'int', 'int'], arrows: ['input', 'input', 'return'] },
+  predicate: { label: 'Predicate<T> tests one T value and returns true or false.', nodes: ['health = 100', 'Predicate<int>\nisAlive', 'true'], arrows: ['passes value', 'returns bool'] },
+  multicast: { label: 'A multicast delegate invokes methods synchronously in invocation-list order.', nodes: ['gameStarted', 'ShowUI()', 'PlayMusic()', 'SpawnPlayer()'], arrows: ['then', 'then', 'then'] },
+  publisher: { label: 'The publisher raises a typed notification; each subscriber handles the change without polling.', nodes: ['PlayerHealth\nhealth changes', 'OnHealthChanged(75)', 'HealthUI\nUpdateHealthUI(75)'], arrows: ['raises event', 'notifies'] },
+  lifetime: { label: 'A subscription connects the publisher to a subscriber until it is removed or the publisher becomes unreachable.', nodes: ['Long-lived publisher', 'Event delegate\nhandler reference', 'Subscriber'], arrows: ['retains handler', 'references'] },
+  lambda: { label: 'A lambda has parameters, an arrow, and an expression or statement body.', nodes: ['Parameters\n(number)', '=>', 'Body\nnumber * number'], arrows: ['leads to'] },
+  closure: { label: 'A closure uses the captured variable, so later changes are visible when the lambda runs.', nodes: ['Captured variable\nmultiplier = 2', 'Lambda\nnumber * multiplier', 'Call later\n5 × current value'], arrows: ['read by', 'evaluates'] },
+  loopWrong: { label: 'All stored lambdas read the same captured loop variable when they are invoked later.', nodes: ['One variable\ni = 3', 'Action 1', 'Action 2', 'Action 3'], arrows: ['reads same', 'reads same', 'reads same'] },
+  loopRight: { label: 'A local created on each iteration gives each deferred lambda its own value to capture.', nodes: ['Iteration i = 0\nindex = 0', 'Iteration i = 1\nindex = 1', 'Iteration i = 2\nindex = 2'], arrows: ['separate capture', 'separate capture'] },
+  query: { label: 'A query composes readable operators; enumeration or a terminal operation evaluates it.', nodes: ['Source\nEnemy list', 'Where(IsAlive)', 'OrderBy(Health)', 'Select(Name)'], arrows: ['filter', 'sort', 'project'] },
+  where: { label: 'Where keeps source elements that satisfy the predicate.', nodes: ['10 · 25 · 40 · 5', 'Where(score >= 20)', '25 · 40'], arrows: ['filters'] },
+  select: { label: 'Select projects each source element into a result value.', nodes: ['Enemy objects', 'Select(enemy => enemy.Health)', 'Health values'], arrows: ['projects'] },
+  order: { label: 'OrderBy produces elements in key order when the query is evaluated.', nodes: ['40 · 10 · 25', 'OrderBy(score)', '10 · 25 · 40'], arrows: ['orders by key'] },
+  first: { label: 'First returns the first match and throws if no element matches; FirstOrDefault has a default fallback.', nodes: ['Source sequence', 'First(predicate)', 'First matching value'], arrows: ['searches', 'returns'] },
+  any: { label: 'Any answers whether at least one element matches; it can stop after finding one.', nodes: ['Source sequence', 'Any(predicate)', 'true / false'], arrows: ['tests', 'returns'] },
+  count: { label: 'Count returns the number of elements, or the number satisfying a predicate.', nodes: ['Source sequence', 'Count(predicate)', 'number'], arrows: ['counts', 'returns'] },
+  tolist: { label: 'ToList enumerates the query now and stores its results in a new list.', nodes: ['Deferred query', 'ToList()', 'Materialized List<T>'], arrows: ['evaluates now', 'creates result'] },
+  deferred: { label: 'Deferred query: source changes made before enumeration can affect the later result.', nodes: ['1 · Source created', '2 · Query defined', '3 · Source updated', '4 · Enumerate → result'], arrows: ['then', 'then', 'then'] },
+  immediate: { label: 'ToList materializes at the call; later source changes do not automatically update that result list.', nodes: ['Source: 10, 20', 'ToList() now', 'Result: 10, 20', 'Source later adds 30'], arrows: ['enumerates', 'copies matches', 'separate list'] },
+  frame: { label: 'The same work repeated every Update adds up; measure real costs with the Unity Profiler.', nodes: ['Update()', 'Query + iteration', 'Temporary results\nwhen materialized', 'Frame work'], arrows: ['each frame', 'may allocate', 'contributes to'] },
+  reuse: { label: 'If a result collection is needed, clear and refill a reusable list; capacity may still grow.', nodes: ['Reusable results', 'Clear()', 'Add matching items', 'Consume results'], arrows: ['prepare', 'refill', 'use'] },
+  event: { label: 'A change notification can update a system when data changes instead of repeatedly querying it.', nodes: ['Enemy spawned / dies', 'Event notification', 'Alive-enemy collection\nupdated'], arrows: ['raises', 'updates'] },
+};
+const diagram = diagrams[kind] ?? diagrams.delegate;
+---
+<figure class="dll-visual" aria-label={title}>
+  <figcaption><span class="dll-dot" aria-hidden="true"></span>{title}</figcaption>
+  <div class="dll-flow" role="img" aria-label={diagram.label}>
+    {diagram.nodes.map((node, index) => (
+      <>
+        <div class="dll-node"><span>{node.split('\n').map((line) => <span class="dll-line">{line}</span>)}</span></div>
+        {index < diagram.nodes.length - 1 && <div class="dll-link"><span>{diagram.arrows?.[index] ?? ''}</span><b aria-hidden="true">→</b></div>}
+      </>
+    ))}
+  </div>
+  <p>{diagram.label}</p>
+</figure>
+
+<style>
+  .dll-visual { margin: 18px 0 22px; padding: 16px; border: 1px solid var(--border); border-radius: 12px; background: var(--bg-soft); color: var(--text); }
+  .dll-visual figcaption { display:flex; align-items:center; gap:9px; margin-bottom:15px; font-size:13px; font-weight:700; }
+  .dll-dot { width:8px; height:8px; border-radius:50%; background:var(--accent); box-shadow:0 0 0 4px color-mix(in srgb, var(--accent) 14%, transparent); }
+  .dll-flow { display:flex; align-items:stretch; justify-content:center; gap:8px; }
+  .dll-node { display:flex; align-items:center; justify-content:center; flex:1 1 0; min-width:0; min-height:74px; padding:11px 9px; border:1px solid color-mix(in srgb, var(--accent) 36%, var(--border)); border-radius:9px; background:var(--bg-elev); text-align:center; font-size:13px; font-weight:650; line-height:1.4; overflow-wrap:anywhere; }
+  .dll-line { display:block; }
+  .dll-link { display:flex; flex-direction:column; justify-content:center; align-items:center; flex:0 0 auto; color:var(--accent); }
+  .dll-link span { max-width:96px; color:var(--text-muted); font:500 10px var(--font-sans); text-align:center; }
+  .dll-link b { font-size:21px; line-height:1.1; }
+  .dll-visual > p { margin:12px 0 0; color:var(--text-muted); font-size:12px; line-height:1.5; }
+  @media(max-width:700px) { .dll-visual { padding:13px; } .dll-flow { flex-direction:column; align-items:stretch; } .dll-node { flex:auto; min-height:52px; } .dll-link { flex-direction:row; gap:7px; } .dll-link b { transform:rotate(90deg); } }
+</style>

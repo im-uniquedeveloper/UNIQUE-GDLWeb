@@ -28,6 +28,8 @@ export interface TopicMeta {
   parts?: PartDef[];
   /** Count each named Part as one learner-facing progress section. */
   progressMode?: 'parts';
+  /** Existing roadmap sections that are optional reading and excluded from required progress totals. */
+  optionalSubtopics?: string[];
 }
 
 export interface CourseDef {
@@ -171,6 +173,11 @@ export function validateCourse(def: CourseDef) {
   }
   for (const t of stageTopics) {
     const meta = def.topics[t.id];
+    const optional = new Set(meta?.optionalSubtopics ?? []);
+    const unknownOptional = [...optional].filter((slug) => !t.subtopics.some((sub) => sub.slug === slug));
+    const requiredOptional = [...optional].filter((slug) => t.subtopics.find((sub) => sub.slug === slug)?.priority !== 'later');
+    if (unknownOptional.length || requiredOptional.length)
+      throw new Error(`Course "${def.key}": ${t.num} optionalSubtopics must reference existing Later roadmap sections. Invalid: ${[...unknownOptional, ...requiredOptional].join(', ')}`);
     if (meta?.progressMode === 'parts' && !meta.parts?.length)
       throw new Error(`Course "${def.key}": topic ${t.num} uses part-based progress but has no parts.`);
     if (def.summaries === 'authored' && !meta?.summary)
@@ -201,11 +208,17 @@ function resolveParts(topic: Topic, parts: PartDef[] | undefined): ResolvedPart[
 }
 
 export function progressGroupsForTopic(topic: Topic, meta: TopicMeta = {}): ProgressGroup[] {
+  const optional = new Set(meta.optionalSubtopics ?? []);
   const parts = resolveParts(topic, meta.parts);
   if (meta.progressMode === 'parts' && parts.length) {
-    return parts.map((part) => ({ id: part.id, subtopicIds: part.subs.map((sub) => sub.id) }));
+    return parts
+      .map((part) => ({ ...part, subs: part.subs.filter((sub) => !optional.has(sub.slug)) }))
+      .filter((part) => part.subs.length > 0)
+      .map((part) => ({ id: part.id, subtopicIds: part.subs.map((sub) => sub.id) }));
   }
-  return topic.subtopics.map((sub) => ({ id: sub.slug, subtopicIds: [sub.id] }));
+  return topic.subtopics
+    .filter((sub) => !optional.has(sub.slug))
+    .map((sub) => ({ id: sub.slug, subtopicIds: [sub.id] }));
 }
 
 export function progressGroupsForTopicId(topicId: string): ProgressGroup[] {

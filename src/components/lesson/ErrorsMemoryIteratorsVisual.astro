@@ -1,0 +1,147 @@
+---
+interface Props {
+  kind: 'exception-flow' | 'guard-choice' | 'null-reference' | 'array-bounds' | 'gc-lifecycle' | 'reachability' | 'memory-domains' | 'allocation-sources' | 'allocation-reuse' | 'frame-time' | 'profiler-workflow' | 'enumerator' | 'yield-flow' | 'coroutine-timeline';
+  title: string;
+  caption?: string;
+}
+const { kind, title, caption } = Astro.props;
+
+const diagrams = {
+  'exception-flow': {
+    label: 'Exception handling paths',
+    lanes: [
+      { title: 'Operation succeeds', tone: 'success', steps: ['try operation', 'continue in try', 'finally cleanup', 'normal flow resumes'] },
+      { title: 'Operation throws', tone: 'warning', steps: ['exception occurs', 'matching catch handles it', 'finally cleanup', 'continue or rethrow'] },
+    ],
+  },
+  'guard-choice': {
+    label: 'Choose how to handle a condition',
+    lanes: [
+      { title: 'Expected gameplay condition', tone: 'success', steps: ['check condition', 'guard / Try pattern', 'return a normal result'] },
+      { title: 'Broken contract or unexpected failure', tone: 'warning', steps: ['validate boundary', 'throw a specific exception', 'handle at a suitable boundary'] },
+    ],
+  },
+  'null-reference': {
+    label: 'Reference and object relationship',
+    lanes: [
+      { title: 'Reference is assigned', tone: 'success', steps: ['component reference', 'points to', 'component instance', 'member access works'] },
+      { title: 'Reference is null', tone: 'warning', steps: ['component reference', 'points to nothing', 'member access attempted', 'NullReferenceException'] },
+    ],
+  },
+  'array-bounds': {
+    label: 'Array index bounds',
+    lanes: [
+      { title: 'scores · Length = 3', tone: 'success', steps: ['index 0 · 10', 'index 1 · 20', 'index 2 · 30'] },
+      { title: 'Outside the array', tone: 'warning', steps: ['index 3', 'no element exists', 'check 0 ≤ index < Length'] },
+    ],
+  },
+  'gc-lifecycle': {
+    label: 'Managed object lifetime',
+    steps: ['allocate object', 'use while reachable', 'last live reference disappears', 'eligible for collection', 'collector reclaims managed memory'],
+    note: 'Eligibility does not mean immediate collection. Timing belongs to the runtime; setting one variable to null may leave other references alive.',
+  },
+  'reachability': {
+    label: 'Reachability from live references',
+    lanes: [
+      { title: 'Still reachable', tone: 'success', steps: ['live local / field', 'references object', 'object stays live'] },
+      { title: 'No live path remains', tone: 'warning', steps: ['references cleared', 'no path from live roots', 'object can be collected'] },
+    ],
+    note: 'An unreachable cycle can also be collected; a long-lived collection or event publisher can keep an object reachable.',
+  },
+  'memory-domains': {
+    label: 'Two conceptual areas Unity projects work with',
+    lanes: [
+      { title: 'Managed C# memory', tone: 'success', steps: ['C# objects', 'managed references', 'garbage collector'] },
+      { title: 'Native engine memory', tone: 'warning', steps: ['engine resources', 'Unity object lifetime', 'Unity APIs such as Destroy'] },
+    ],
+    note: 'A UnityEngine.Object can involve managed and native sides. The C# garbage collector does not replace Unity object-lifetime APIs.',
+  },
+  'allocation-sources': {
+    label: 'Common possible managed allocation sources',
+    steps: ['new class / collection', 'new or formatted strings', 'capturing lambda + delegate', 'boxing value as object'],
+    note: 'These are patterns to inspect, not a claim that every expression allocates in every compiler and runtime. Measure the actual target build.',
+  },
+  'allocation-reuse': {
+    label: 'A design choice to evaluate with profiling',
+    lanes: [
+      { title: 'Construct every time', tone: 'warning', steps: ['create scratch list', 'use once', 'discard reference', 'repeat next frame'] },
+      { title: 'Reuse when ownership is clear', tone: 'success', steps: ['keep owned list', 'Clear contents', 'reuse capacity', 'profile the result'] },
+    ],
+    note: 'Reuse can reduce repeated construction, but it adds state and ownership rules. Profile a representative workload before adopting it.',
+  },
+  'frame-time': {
+    label: 'Conceptual frame times (illustrative, not measured)',
+    lanes: [
+      { title: 'Typical frames', tone: 'success', steps: ['frame 1 · short', 'frame 2 · short', 'frame 3 · short'] },
+      { title: 'Occasional longer frame', tone: 'warning', steps: ['allocation pressure', 'collection work may occur', 'one frame takes longer'] },
+    ],
+    note: 'At 60 FPS, the target interval is about 16.67 ms. Allocations do not each trigger an immediate collection; inspect frame timing and GC samples in the Profiler.',
+  },
+  'profiler-workflow': {
+    label: 'Inspect a representative Unity 6.3 capture',
+    steps: ['profile a target build', 'select a CPU Usage frame', 'inspect GC Alloc / call stack', 'change one thing', 'compare repeated captures'],
+    note: 'A workflow illustration only. It shows no real capture or measured performance result.',
+  },
+  enumerator: {
+    label: 'Enumerator position as foreach advances',
+    steps: ['before first · MoveNext()', 'Current = 10', 'Current = 20', 'Current = 30', 'MoveNext() = false · end'],
+    note: 'An enumerator moves forward through its sequence. Reset is optional in the interface contract and may not be supported by an implementation.',
+  },
+  'yield-flow': {
+    label: 'C# iterator execution',
+    steps: ['call iterator method', 'first MoveNext()', 'yield value · suspend', 'next MoveNext() · resume', 'end or yield break'],
+    note: 'For ordinary enumeration, each yield produces a value. Unity coroutines instead yield instructions that Unity interprets and schedules.',
+  },
+  'coroutine-timeline': {
+    label: 'Unity coroutine scheduling timeline',
+    steps: ['StartCoroutine', 'run until first yield', 'yield null / wait instruction', 'resume on a later frame', 'finish or stop'],
+    note: 'A coroutine is not a separate thread. Its synchronous code runs on Unity’s main thread; WaitForSeconds uses scaled time and resumes on a later scheduling opportunity.',
+  },
+} as const;
+const diagram = diagrams[kind];
+---
+<figure class="emi-visual" aria-label={title}>
+  <figcaption>{title}</figcaption>
+  <div class="emi-label">{diagram.label}</div>
+  {'lanes' in diagram ? (
+    <div class="emi-lanes">
+      {diagram.lanes.map((lane) => (
+        <div class:list={['emi-lane', `is-${lane.tone}`]}>
+          <strong>{lane.title}</strong>
+          <div class="emi-flow">
+            {lane.steps.map((step, index) => (
+              <>
+                <span class="emi-node">{step}</span>
+                {index < lane.steps.length - 1 && <span class="emi-arrow" aria-hidden="true">→</span>}
+              </>
+            ))}
+          </div>
+        </div>
+      ))}
+    </div>
+  ) : (
+    <div class="emi-flow">
+      {diagram.steps.map((step, index) => (
+        <>
+          <span class="emi-node">{step}</span>
+          {index < diagram.steps.length - 1 && <span class="emi-arrow" aria-hidden="true">→</span>}
+        </>
+      ))}
+    </div>
+  )}
+  {('note' in diagram && diagram.note || caption) && <p class="emi-note">{caption ?? ('note' in diagram ? diagram.note : '')}</p>}
+</figure>
+
+<style>
+  .emi-visual{margin:1rem 0 1.35rem;padding:1rem 1.1rem;border:1px solid var(--border);border-radius:12px;background:var(--bg-soft);color:var(--text);min-width:0}
+  .emi-visual figcaption{margin:0 0 .5rem;font-size:1rem;font-weight:700;line-height:1.35}
+  .emi-label{margin-bottom:.7rem;color:var(--text-muted);font-size:.75rem;font-weight:700;letter-spacing:.07em;text-transform:uppercase}
+  .emi-lanes{display:grid;gap:.65rem}.emi-lane{padding:.7rem;border:1px solid var(--border);border-radius:9px;background:var(--surface)}
+  .emi-lane>strong{display:block;margin-bottom:.55rem;font-size:.84rem}.is-success>strong{color:var(--ok,#238563)}.is-warning>strong{color:var(--warn,#b67320)}
+  .emi-flow{display:flex;align-items:stretch;justify-content:center;gap:.4rem;min-width:0}.emi-lane .emi-flow{justify-content:flex-start}
+  .emi-node{display:flex;align-items:center;justify-content:center;flex:1 1 0;min-width:0;min-height:44px;padding:.55rem .65rem;border:1px solid color-mix(in srgb,var(--accent) 34%,var(--border));border-radius:8px;background:var(--bg);font-size:.8rem;line-height:1.35;text-align:center;overflow-wrap:anywhere}
+  .emi-arrow{align-self:center;flex:0 0 auto;color:var(--accent);font-size:1rem;font-weight:800}
+  .emi-note{margin:.7rem 0 0!important;color:var(--text-muted);font-size:.8rem;line-height:1.5}
+  @media(max-width:760px){.emi-visual{padding:.85rem}.emi-flow{flex-wrap:wrap;justify-content:flex-start}.emi-node{flex:1 1 110px}.emi-arrow{display:none}.emi-lane .emi-flow{gap:.35rem}}
+  @media(prefers-reduced-motion:reduce){.emi-visual *{scroll-behavior:auto!important}}
+</style>

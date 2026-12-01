@@ -1,0 +1,219 @@
+---
+topic: stage-04-scripting/coroutines
+minutes: 24
+description: Spread work over frames with coroutines, choose the right wait, and manage each routine's lifetime.
+level: beginner
+---
+
+import Part from '../../../components/Part.astro';
+import Subtopic from '../../../components/Subtopic.astro';
+import Def from '../../../components/lesson/Def.astro';
+import Points from '../../../components/lesson/Points.astro';
+import Code from '../../../components/lesson/Code.astro';
+import Mistake from '../../../components/Mistake.astro';
+import Exercise from '../../../components/Exercise.astro';
+
+<Part topic="stage-04-scripting/coroutines" n={1}>
+<Subtopic id="stage-04-scripting/coroutines/start-stop" flat>
+
+<Def>A coroutine is an `IEnumerator` method that can pause at `yield` and continue later. Start it with `StartCoroutine()` on a `MonoBehaviour`.</Def>
+
+<Points title="Key points">
+
+- Code before the first `yield` runs immediately; the method then returns control to Unity.
+- `StartCoroutine()` returns a handle you can keep for `StopCoroutine()`.
+- A coroutine is not a thread: its synchronous work still runs on Unity's main thread.
+
+</Points>
+
+<figure class="unity-shot">
+  <img src="/images/unity-course/chapter-09/coroutines-basics.svg" alt="Teaching diagram: a coroutine starts, runs to a yield instruction, waits, and resumes later on Unity's main thread." loading="lazy" />
+  <figcaption>Coroutine flow (educational diagram; not a Unity Editor screenshot).</figcaption>
+</figure>
+
+<Code kind="unity" title="CoroutineRunner.cs">
+
+```csharp
+using System.Collections;
+using UnityEngine;
+
+public class CoroutineRunner : MonoBehaviour
+{
+    private Coroutine routine;
+
+    public void Begin()
+    {
+        if (routine == null)
+            routine = StartCoroutine(CountDown());
+    }
+
+    public void Cancel()
+    {
+        if (routine == null) return;
+        StopCoroutine(routine);
+        routine = null;
+    }
+
+    private IEnumerator CountDown()
+    {
+        Debug.Log("Started");
+        yield return new WaitForSeconds(1f);
+        Debug.Log("One second later");
+        routine = null;
+    }
+}
+```
+
+</Code>
+
+**Try it:** Save as `CoroutineRunner.cs`, attach it to an active GameObject, and temporarily call `Begin()` from `Start()`. To test cancellation, call `Cancel()` before the wait finishes.
+
+**Expected result:** The Console prints both messages unless the routine is stopped first.
+
+<Mistake n={1} title="Treating a coroutine as background work">
+  <div slot="wrong">Put a long calculation in a coroutine and expect it to run on another CPU thread.</div>
+  <div slot="right">A coroutine spreads execution across frames; use a suitable threading or Job System tool for work that must run off the main thread.</div>
+</Mistake>
+
+</Subtopic>
+
+<Subtopic id="stage-04-scripting/coroutines/yields" flat>
+
+<Def>A yield instruction tells Unity when the coroutine should continue. Choose the instruction that matches the frame, time, condition, or physics step you need.</Def>
+
+| Yield | Continues when… |
+|---|---|
+| `yield return null` | The next frame. |
+| `WaitForSeconds(t)` | Scaled game time reaches the wait duration. |
+| `WaitForSecondsRealtime(t)` | Real time reaches the duration, ignoring `timeScale`. |
+| `WaitUntil(condition)` | The condition becomes true. |
+| `WaitForFixedUpdate` | The next fixed update completes. |
+
+<Code kind="unity" title="WaitExamples.cs">
+
+```csharp
+using System.Collections;
+using UnityEngine;
+
+public class WaitExamples : MonoBehaviour
+{
+    private bool ready;
+
+    private IEnumerator Start()
+    {
+        yield return null;
+        yield return new WaitForSeconds(1f);
+        yield return new WaitForSecondsRealtime(1f);
+        yield return new WaitUntil(() => ready);
+        yield return new WaitForFixedUpdate();
+        Debug.Log("All waits completed");
+    }
+
+    public void SetReady() => ready = true;
+}
+```
+
+</Code>
+
+**Try it:** Attach the script to a GameObject. Set `ready` by calling `SetReady()` from a temporary UI Button or another script.
+
+**Expected result:** The final log appears only after the waits and the condition are satisfied.
+
+<Mistake n={2} title="Expecting a scaled wait during pause">
+  <div slot="wrong">Use `WaitForSeconds` for a pause-menu countdown while `Time.timeScale` is zero.</div>
+  <div slot="right">Use `WaitForSecondsRealtime` when the wait should follow real time during a scaled-time pause.</div>
+</Mistake>
+
+</Subtopic>
+</Part>
+
+<Part topic="stage-04-scripting/coroutines" n={2}>
+<Subtopic id="stage-04-scripting/coroutines/lifetime" flat>
+
+<Def>A coroutine belongs to the `MonoBehaviour` that starts it. Its owner’s GameObject state and destruction determine whether it keeps running.</Def>
+
+<figure class="unity-shot">
+  <img src="/images/unity-course/chapter-09/coroutine-lifecycle.svg" alt="Teaching diagram comparing a running coroutine, deactivation of its GameObject, and disabling only its MonoBehaviour component." loading="lazy" />
+  <figcaption>Owner-state comparison for coroutines (educational diagram).</figcaption>
+</figure>
+
+<Points title="Key points">
+
+- `StopCoroutine()` stops the selected routine; `StopAllCoroutines()` stops routines started by that behaviour.
+- Deactivating the owner GameObject or destroying the behaviour stops its coroutines.
+- Disabling only the `MonoBehaviour` component with `enabled = false` does **not** stop an already-running coroutine.
+- Use the same handle, `IEnumerator`, or method-name form when stopping a routine as you used to start it.
+
+</Points>
+
+### Try it in Unity
+
+1. Start a repeating coroutine on a Cube and log once per second.
+2. Untick only the script component, then observe the Console.
+3. Reactivate the component, then deactivate the Cube GameObject.
+
+**Expected result:** The coroutine continues while only the component is disabled, but stops when its GameObject is deactivated.
+
+<Mistake n={3} title="Assuming component disable cancels the routine">
+  <div slot="wrong">Untick the script checkbox and assume its coroutine has stopped.</div>
+  <div slot="right">Stop it explicitly or deactivate its GameObject when that is the intended lifecycle.</div>
+</Mistake>
+
+</Subtopic>
+</Part>
+
+<Part topic="stage-04-scripting/coroutines" n={3}>
+<Subtopic id="stage-04-scripting/coroutines/cache-wait" flat>
+
+<Def>Wait instructions can be reused when their duration is fixed. Caching avoids repeatedly creating the same wait object, but profiling should guide optimization.</Def>
+
+<figure class="unity-shot">
+  <img src="/images/unity-course/chapter-09/coroutine-waits.svg" alt="Comparison of WaitForSeconds using scaled game time and WaitForSecondsRealtime using unscaled real time." loading="lazy" />
+  <figcaption>Choose a clock first, then reuse a fixed wait where appropriate (educational diagram).</figcaption>
+</figure>
+
+<Points title="Key points">
+
+- A `WaitForSeconds` duration is affected by `Time.timeScale`; `WaitForSecondsRealtime` is not.
+- A cached `WaitForSeconds` is useful for a repeated, fixed duration.
+- Do not share one cached wait when the duration needs to vary per use.
+- Coroutines allocate state-machine data; avoid starting many short-lived routines every frame and profile before optimizing.
+
+</Points>
+
+<Code kind="unity" title="PulseEverySecond.cs">
+
+```csharp
+using System.Collections;
+using UnityEngine;
+
+public class PulseEverySecond : MonoBehaviour
+{
+    private readonly WaitForSeconds oneSecond = new WaitForSeconds(1f);
+
+    private IEnumerator Start()
+    {
+        while (true)
+        {
+            Debug.Log("Pulse");
+            yield return oneSecond;
+        }
+    }
+}
+```
+
+</Code>
+
+**Try it:** Attach the script to a Cube, enter Play Mode, and set `Time.timeScale` to `0` from a temporary pause control.
+
+**Expected result:** The scaled wait pauses with game time. Replace it with a cached `WaitForSecondsRealtime` to continue in real time.
+
+<Mistake n={4} title="Optimizing without measuring">
+  <div slot="wrong">Cache every instruction or split simple work into many coroutines because it might be faster.</div>
+  <div slot="right">Keep the clearest design, then use the Unity Profiler to find a measured allocation or timing problem.</div>
+</Mistake>
+
+<p class="source-note">Unity 6.3 references: <a href="https://docs.unity.com/en-us/engine/6000.3/manual/scripting/coroutines-section/coroutines" target="_blank" rel="noopener">Write and run coroutines</a> · <a href="https://docs.unity.com/en-us/engine/6000.3/manual/scripting/coroutines-section/coroutines-yield-instructions" target="_blank" rel="noopener">Yield instructions</a> · <a href="https://docs.unity.com/en-us/engine/6000.3/script-reference/unityengine/monobehaviour/stopcoroutine" target="_blank" rel="noopener">StopCoroutine</a>.</p>
+
+</Subtopic>
+</Part>

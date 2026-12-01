@@ -1,0 +1,387 @@
+---
+topic: stage-01-csharp/encapsulation
+minutes: 35
+description: Protect object state with access modifiers and expose it through useful properties.
+level: beginner
+---
+import Subtopic from '../../../components/Subtopic.astro';
+import Part from '../../../components/Part.astro';
+import Code from '../../../components/lesson/Code.astro';
+import Output from '../../../components/lesson/Output.astro';
+import Def from '../../../components/lesson/Def.astro';
+import Exercise from '../../../components/Exercise.astro';
+import Mistake from '../../../components/Mistake.astro';
+import Quiz from '../../../components/Quiz.astro';
+import Question from '../../../components/Question.astro';
+import Visual from '../../../components/lesson/OopFoundationsVisual.astro';
+import AccessVisual from '../../../components/lesson/AccessModifierDiagram.astro';
+
+<Part topic="stage-01-csharp/encapsulation" n={1} level={3}>
+<Subtopic id="stage-01-csharp/encapsulation/access-modifiers" flat level={4} endCompletion={false}>
+
+<Def><strong>Access modifiers</strong> are C# keywords that control which code can use a class or one of its members. They support encapsulation by letting a type expose a small, deliberate interface while keeping implementation details restricted.</Def>
+
+Use the least open access that still lets the code do its job. The containing type must itself be accessible before any caller can use its members.
+
+<AccessVisual kind="overview" title="An access modifier sets a boundary around a member" />
+
+### `public` — available to callers of the type
+
+**Definition:** A `public` member can be accessed wherever its containing type is accessible.
+
+- **Syntax:** `public int Score;`
+- Use it for an intentional part of a type's API, such as a method another system needs to call.
+- Avoid making mutable gameplay state public by default; every caller could then change it.
+
+<AccessVisual kind="public" title="Public members can be reached from other accessible code" />
+
+<Code kind="program" title="Program.cs · another class reads a public member">
+
+```csharp
+using System;
+
+public class Player
+{
+    public int Score = 120;
+}
+
+public class ScoreBoard
+{
+    public void Show(Player player)
+    {
+        Console.WriteLine($"Score: {player.Score}");
+    }
+}
+
+class Program
+{
+    static void Main()
+    {
+        Player player = new Player();
+        new ScoreBoard().Show(player);
+    }
+}
+```
+
+</Code>
+
+<Output text="Score: 120" />
+
+`ScoreBoard` can read `Score` because the field and `Player` type are accessible. In a game, a public method such as `OpenDoor()` can be a reasonable interaction point; for values that need rules, prefer a property or method that validates changes.
+
+### `private` — only inside the containing type
+
+**Definition:** A `private` member can be accessed only by code inside the type that declares it. This is the default access for class members.
+
+- Keep internal state private so the class can protect its rules.
+- Provide narrow public methods or properties when other code needs controlled access.
+
+<AccessVisual kind="private" title="Private health stays inside Player; callers use its public methods" />
+
+<Code kind="program" title="Program.cs · private state with controlled access">
+
+```csharp
+using System;
+
+public class PlayerHealth
+{
+    private int health = 100;
+
+    public int GetHealth()
+    {
+        return health;
+    }
+
+    public void TakeDamage(int amount)
+    {
+        if (amount > 0)
+            health = Math.Max(0, health - amount);
+    }
+}
+
+class Program
+{
+    static void Main()
+    {
+        PlayerHealth player = new PlayerHealth();
+        player.TakeDamage(25);
+        Console.WriteLine($"Health: {player.GetHealth()}");
+    }
+}
+```
+
+</Code>
+
+<Output text="Health: 75" />
+
+`TakeDamage` changes health while enforcing a simple rule: damage cannot take health below zero. A Unity health component can use the same idea so attacks do not assign arbitrary values directly.
+
+<Code kind="snippet" title="This external access is rejected by the C# compiler">
+
+```csharp
+PlayerHealth player = new PlayerHealth();
+player.health = -500; // Error: health is private.
+```
+
+</Code>
+
+The fix is to call a public operation such as `TakeDamage()` or expose a property with appropriate validation. Do not make `health` public just to silence an accessibility error.
+
+### `protected` — available to the type and derived types
+
+**Definition:** A `protected` member is accessible inside its declaring type and in permitted derived-type code. A derived class inherits from a base class; here, `Boss` is an `Enemy` with additional behavior.
+
+- Use it when a base class deliberately provides a member for subclasses to extend.
+- Unrelated classes cannot access the member directly, even if they are in the same assembly.
+- Avoid using `protected` as a general substitute for `public`; it is specifically tied to inheritance.
+
+<AccessVisual kind="protected" title="Boss inherits access to Enemy's protected health" />
+
+<Code kind="program" title="Program.cs · a derived boss uses protected health">
+
+```csharp
+using System;
+
+public class Enemy
+{
+    protected int health = 80;
+}
+
+public class Boss : Enemy
+{
+    public void TakeHit(int damage)
+    {
+        health = Math.Max(0, health - damage);
+        Console.WriteLine($"Boss health: {health}");
+    }
+}
+
+class Program
+{
+    static void Main()
+    {
+        new Boss().TakeHit(15);
+    }
+}
+```
+
+</Code>
+
+<Output text="Boss health: 65" />
+
+`Boss` can use the inherited `health` field. A separate `Shop` or `HUD` class cannot read `enemy.health`; `Enemy` should expose a suitable public property or method if those systems need information. Unity projects may use this pattern for a shared `Enemy` base component and specialized boss behavior, but keep the inheritance relationship focused.
+
+<Code kind="snippet" title="Unrelated code cannot access a protected member">
+
+```csharp
+Enemy enemy = new Enemy();
+Console.WriteLine(enemy.health); // Error: caller is not Enemy or a permitted derived context.
+```
+
+</Code>
+
+### `internal` — available inside one assembly
+
+**Definition:** An `internal` type or member is normally accessible to code compiled into the same assembly. The boundary is the assembly, not a namespace or folder.
+
+An **assembly** is a compiled unit, commonly a `.dll` in Unity. A **class** defines a type; a **namespace** groups names; a **project** is an authoring/build unit; an **assembly** is the compiled boundary that C# uses for `internal`. In Unity, scripts without custom assembly definitions commonly compile into predefined assemblies. An `.asmdef` asset defines a custom script assembly and its references.
+
+- A different namespace in the same assembly can still access an `internal` member.
+- A different assembly cannot access it by default. Friend-assembly configuration is an advanced exception.
+- Use `internal` for implementation details shared across scripts in one assembly but not intended as a public API for other assemblies.
+
+<AccessVisual kind="internal" title="Internal access stops at the assembly boundary" />
+
+<Code kind="snippet" title="Same assembly · different namespace can use an internal member">
+
+```csharp
+// Assembly: Game.Runtime.dll
+namespace Game.Rules
+{
+    public class LevelRules
+    {
+        internal static int StartingLives = 3;
+    }
+}
+
+// Also compiled into Game.Runtime.dll
+namespace Game.UI
+{
+    public class LivesLabel
+    {
+        public int ReadLives() => Game.Rules.LevelRules.StartingLives;
+    }
+}
+```
+
+</Code>
+
+Both namespaces are in `Game.Runtime.dll`, so `LivesLabel` can access the internal field. If `LivesLabel` is compiled into `Game.UI.dll`, that access is rejected unless an explicit friend-assembly rule is configured.
+
+<Code kind="snippet" title="Different assembly · internal access is rejected by default">
+
+```csharp
+// Assembly: Game.UI.dll
+int lives = Game.Rules.LevelRules.StartingLives; // Error: member is internal to Game.Runtime.dll.
+```
+
+</Code>
+
+In Unity, add an Assembly Definition (`.asmdef`) when you want to create a deliberate script-assembly boundary. Set references between assemblies as needed; a reference alone does not make another assembly's `internal` members public.
+
+### Compare the four access levels
+
+The table assumes callers can access the containing type. `Yes` for `protected` means code is executing in the permitted derived-type context (including access through the derived type when crossing assemblies).
+
+| Caller context | `public` | `private` | `protected` | `internal` |
+|---|:---:|:---:|:---:|:---:|
+| Containing class | Yes | Yes | Yes | Yes |
+| Derived class in same assembly | Yes | No | Yes | Yes |
+| Unrelated class in same assembly | Yes | No | No | Yes |
+| Derived class in another assembly | Yes | No | Yes | No |
+| Unrelated class in another assembly | Yes | No | No | No |
+
+`public` still cannot bypass an inaccessible containing type. C# also has `protected internal` and `private protected`, which combine inheritance and assembly rules; they are not needed for this beginner comparison.
+
+### C# access is separate from Unity Inspector visibility
+
+The Inspector displays **supported serialized fields**; a public property is not automatically an Inspector field. A supported public field is serialized by default. A supported private field can be serialized with `[SerializeField]` while remaining private to other C# code. A private field without the attribute is not shown by default.
+
+<AccessVisual kind="inspector" title="Illustrative field-to-Inspector mapping · not a Unity screenshot" />
+
+<Code kind="unity" title="PlayerHealth.cs · private gameplay state and serialized tuning field">
+
+```csharp
+using UnityEngine;
+
+public class PlayerHealth : MonoBehaviour
+{
+    public int maxHealth = 100;
+    private int currentHealth;
+    [SerializeField] private int startingHealth = 80;
+    public int Health => currentHealth;
+
+    private void Awake()
+    {
+        currentHealth = Mathf.Clamp(startingHealth, 0, maxHealth);
+    }
+}
+```
+
+</Code>
+
+Attach the component to a GameObject. `maxHealth` and `startingHealth` appear as supported serialized fields; `currentHealth` does not appear by default, and `Health` is a property rather than a field. Prefer private serialized tuning fields when designers need Inspector access without giving other scripts direct write access. Unity's serialization rules can have additional type-specific details, so check the [Unity serialization manual](https://docs.unity3d.com/6000.3/Documentation/Manual/script-serialization-rules.html).
+
+### Try it and avoid this mistake
+
+In a small console exercise, make `inventoryCount` private, add a public method that changes it safely, and expose a read-only count. Then try reading the private field from another class and observe that the compiler rejects it.
+
+<Exercise n={1} tier="warmup" title="Choose the narrowest useful access">For each member, choose an access level: a method any caller should use, health owned by one class, a field intended for a derived boss, and a helper shared only across one Unity assembly. Explain each choice.</Exercise>
+<Mistake n={1} title="Making every member public"><div slot="wrong">Make fields public whenever another script needs their value.</div><div slot="right">Expose only the operation or read access that callers need. Keep state private when the type must enforce rules; use `protected` only for intentional subclass access and `internal` for a same-assembly boundary.</div></Mistake>
+
+</Subtopic>
+</Part>
+
+<Part topic="stage-01-csharp/encapsulation" n={2} level={3}>
+<Subtopic id="stage-01-csharp/encapsulation/properties" flat level={4} endCompletion={false}>
+
+<Def>A **property** provides a named way to read or assign a value. Its `get` and `set` accessors can expose data directly or apply rules before changing private state.</Def>
+
+<Visual kind="properties" title="A setter can validate before updating state" />
+
+### Fields and properties
+
+- A **field** stores a value directly. A public field gives callers direct read/write access.
+- An **auto-property** lets C# provide the backing storage: `public string Name { get; set; }`.
+- A **backing field** is a separate field used when a property needs validation or other logic.
+- `private set` allows callers to read a property while limiting assignment to the containing type.
+- A **read-only property** has only a `get`. A **calculated property** computes a value from other state.
+
+| Form | Typical use |
+|---|---|
+| Public field | Simple data when direct access is intentional; often avoid for evolving APIs. |
+| Private field | Internal storage hidden from unrelated code. |
+| Auto-property | Data with controlled access and no custom accessor logic. |
+| Validating property | Reject or adjust values before storing them. |
+| Read-only property | Expose a value without allowing external assignment. |
+
+<Code kind="program" title="Program.cs · auto, validating and calculated properties">
+
+```csharp
+using System;
+
+class Player
+{
+    private int health;
+    public string Name { get; set; } = "Rookie";
+    public int MaxHealth { get; } = 100;
+    public int Health
+    {
+        get => health;
+        private set => health = Math.Clamp(value, 0, MaxHealth);
+    }
+    public bool IsAlive => Health > 0;
+
+    public Player(int startingHealth)
+    {
+        Health = startingHealth;
+    }
+
+    public void TakeDamage(int amount)
+    {
+        Health -= Math.Max(0, amount);
+    }
+}
+
+class Program
+{
+    static void Main()
+    {
+        Player player = new Player(120) { Name = "Mira" };
+        Console.WriteLine($"{player.Name}: {player.Health}/{player.MaxHealth}");
+        player.TakeDamage(35);
+        Console.WriteLine($"Health: {player.Health}; alive: {player.IsAlive}");
+    }
+}
+```
+
+</Code>
+
+<Output text={`Mira: 100/100\nHealth: 65; alive: True`} />
+
+The constructor assigns through the `Health` property, so its setter clamps the starting value to the valid range. `MaxHealth` is read-only after initialization, and `IsAlive` is calculated from current state. The private setter prevents outside code from bypassing the class's damage/healing rules.
+
+<Code kind="snippet" title="Auto-property and explicit backing field">
+
+```csharp
+public string DisplayName { get; set; } = "Player";
+
+private int score;
+public int Score
+{
+    get => score;
+    set => score = Math.Max(0, value);
+}
+```
+
+</Code>
+
+Unity's standard Inspector serialization primarily reads supported fields, not ordinary C# properties. Use a serialized field (often `[SerializeField] private`) when a value must be edited in the Inspector; expose a property to control runtime access.
+
+<Exercise n={2} tier="warmup" title="Add a safe healing property workflow">Add a `MaxHealth` value and a `Health` property that stays between zero and the maximum. Test negative, in-range, and overly large assignments from code inside the class.</Exercise>
+<Mistake n={2} title="Using a property but bypassing its validation"><div slot="wrong">Validate in `Health.set`, then write gameplay methods that change the backing field directly without applying the same rules.</div><div slot="right">Route state changes through the property or a shared validation method so all writes follow the same rule.</div></Mistake>
+
+</Subtopic>
+</Part>
+
+## Review Questions
+
+<Quiz>
+  <Question n={1} q="Which caller can normally use an internal member?" options={["Any class in the same namespace only", "Code compiled into the same assembly", "Any code in the project folder"]} answer={1}>Internal access follows the assembly boundary, not namespace or folder names.</Question>
+  <Question n={2} q="A Boss class derives from Enemy. Which modifier allows Boss code to use a member declared for subclasses?" options={["private", "protected", "internal only"]} answer={1}>Protected members are available in permitted derived-type contexts.</Question>
+  <Question n={3} q="What does `[SerializeField] private` do for a supported Unity field?" options={["Shows the field in the Inspector while keeping it private to other code", "Turns the field into a public property", "Makes every property serialize"]} answer={0}>The attribute controls Inspector serialization; it does not change C# accessibility.</Question>
+  <Question n={4} q="Can an unrelated class in another assembly access a public member if the containing type itself is inaccessible?" options={["Yes, public always bypasses the type", "No, the containing type must also be accessible", "Only from the same folder"]} answer={1}>Member accessibility does not bypass the accessibility of its containing type.</Question>
+  <Question n={5} q="Why keep player health private and expose a method such as TakeDamage()?" options={["To let the class enforce rules when health changes", "Because private fields cannot change", "To make the field visible in the Inspector"]} answer={0}>Controlled operations help protect the object's valid state.</Question>
+</Quiz>
+
+<p class="official-reference"><strong>References:</strong> <a href="https://learn.microsoft.com/en-us/dotnet/articles/csharp/programming-guide/classes-and-structs/access-modifiers">Microsoft Learn · Access modifiers and accessibility table</a> · <a href="https://learn.microsoft.com/en-us/dotnet/csharp/programming-guide/classes-and-structs/properties">Microsoft Learn · Properties</a> · <a href="https://docs.unity3d.com/6000.3/Documentation/Manual/script-serialization-rules.html">Unity Manual · Serialization rules</a> · <a href="https://docs.unity3d.com/6000.3/Documentation/Manual/ScriptCompilationAssemblyDefinitionFiles.html">Unity Manual · Assembly Definitions</a></p>

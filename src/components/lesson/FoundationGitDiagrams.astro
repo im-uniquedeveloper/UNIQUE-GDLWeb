@@ -1,0 +1,76 @@
+---
+interface Props { mode: 'workflow' | 'remote' | 'unity-folders' | 'unity-settings' | 'meta-guid' | 'lfs' }
+const { mode } = Astro.props;
+const labels = {
+  workflow: { title: 'Git file and history workflow', desc: 'Edited files move from the working directory to staging, then to local commits and a remote repository. Git add stages, git commit records locally, and git push sends commits to the remote.' },
+  remote: { title: 'Local and remote repository commands', desc: 'Clone copies a remote repository to a new local folder. Push sends local commits to the remote. Fetch retrieves remote history without integrating it. Pull fetches and integrates remote changes.' },
+  'unity-folders': { title: 'Unity folders to version and ignore', desc: 'Assets, Packages, and ProjectSettings are normally committed. Library, Temp, Obj, Logs, and UserSettings are generated or machine-specific and normally ignored.' },
+  'unity-settings': { title: 'Unity project settings used for version control', desc: 'Version Control Mode set to Visible Meta Files, and Editor Asset Serialization Mode set to Force Text.' },
+  'meta-guid': { title: 'Unity asset metadata and GUID references', desc: 'A Unity asset has a neighboring meta file that stores its GUID. Scenes and prefabs store that GUID to reference the asset. Losing the original meta file can cause Unity to generate a different GUID and break those references.' },
+  lfs: { title: 'Git LFS pointer and large asset storage', desc: 'Git tracks a small pointer that identifies a large file stored by the Git LFS service. The remote LFS store supplies the actual file when collaborators fetch or clone it.' },
+}[mode];
+---
+<figure class="foundation-git-diagram">
+  <svg viewBox={mode === 'remote' ? '0 0 900 230' : mode === 'unity-folders' ? '0 0 900 250' : mode === 'unity-settings' ? '0 0 500 205' : '0 0 900 200'} role="img" aria-labelledby={`git-${mode}-title git-${mode}-desc`}>
+    <title id={`git-${mode}-title`}>{labels.title}</title>
+    <desc id={`git-${mode}-desc`}>{labels.desc}</desc>
+    <defs>
+      <marker id={`git-${mode}-arrow`} viewBox="0 0 10 10" refX="8" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M 0 0 L 10 5 L 0 10 z" /></marker>
+    </defs>
+    {mode === 'workflow' && <>
+      {[
+        ['Working directory', 'Edit files'], ['Staging area', 'git add'], ['Local repository', 'git commit'], ['Remote repository', 'git push'],
+      ].map(([title, note], i) => <g transform={`translate(${18 + i * 222},58)`}><rect width="190" height="86" rx="12"/><text class="step" x="95" y="36" text-anchor="middle">{title}</text><text class="note" x="95" y="62" text-anchor="middle">{note}</text></g>)}
+      {[208,430,652].map((x) => <path class="arrow" d={`M${x} 101h20`} marker-end={`url(#git-${mode}-arrow)`} />)}
+      <text class="caption" x="450" y="177" text-anchor="middle">git status shows the state · git diff reviews edits before they move forward</text>
+    </>}
+    {mode === 'remote' && <>
+      <g transform="translate(42,72)"><rect width="260" height="90" rx="14"/><text class="step" x="130" y="39" text-anchor="middle">Local repository</text><text class="note" x="130" y="66" text-anchor="middle">your project + local history</text></g>
+      <g transform="translate(598,72)"><rect width="260" height="90" rx="14"/><text class="step" x="130" y="39" text-anchor="middle">GitHub remote</text><text class="note" x="130" y="66" text-anchor="middle">shared repository</text></g>
+      <path class="arrow" d="M310 94h275" marker-end={`url(#git-${mode}-arrow)`}/><text class="command" x="447" y="84" text-anchor="middle">push · upload commits</text>
+      <path class="arrow secondary" d="M585 142H310" marker-end={`url(#git-${mode}-arrow)`}/><text class="command" x="447" y="177" text-anchor="middle">fetch · retrieve history only  |  pull · fetch + integrate</text>
+      <path class="arrow secondary" d="M728 45 C728 10,172 10,172 45" marker-end={`url(#git-${mode}-arrow)`}/><text class="command" x="450" y="27" text-anchor="middle">clone · make a new local copy</text>
+    </>}
+    {mode === 'unity-folders' && <>
+      <g transform="translate(30,32)"><rect class="good" width="400" height="182" rx="14"/><text class="step" x="22" y="36">Commit these project inputs</text><text class="folder" x="28" y="79">Assets/</text><text class="folder" x="28" y="112">Packages/</text><text class="folder" x="28" y="145">ProjectSettings/</text><text class="note" x="230" y="79">game content + .meta files</text><text class="note" x="230" y="112">package manifest + lock file</text><text class="note" x="230" y="145">shared Editor settings</text></g>
+      <g transform="translate(470,32)"><rect class="warn" width="400" height="182" rx="14"/><text class="step" x="22" y="36">Normally ignore generated or local data</text><text class="folder" x="28" y="79">Library/ · Temp/ · Obj/</text><text class="folder" x="28" y="112">Logs/ · UserSettings/</text><text class="note" x="28" y="151">Use a maintained Unity .gitignore template.</text></g>
+    </>}
+    {mode === 'unity-settings' && <>
+      <g transform="translate(12,26)"><rect width="224" height="146" rx="12"/><text class="step" x="112" y="35" text-anchor="middle">Version Control</text><text class="note" x="112" y="70" text-anchor="middle">Mode</text><text class="command" x="112" y="101" text-anchor="middle">Visible Meta Files</text><text class="caption" x="112" y="128" text-anchor="middle">Project Settings</text></g>
+      <g transform="translate(264,26)"><rect width="224" height="146" rx="12"/><text class="step" x="112" y="35" text-anchor="middle">Editor</text><text class="note" x="112" y="70" text-anchor="middle">Asset Serialization · Mode</text><text class="command" x="112" y="101" text-anchor="middle">Force Text</text><text class="caption" x="112" y="128" text-anchor="middle">Project Settings</text></g>
+    </>}
+    {mode === 'meta-guid' && <>
+      {[
+        ['Asset file', 'Assets/Crate.png'], ['Sibling .meta file', 'contains stable GUID'], ['Scene / prefab', 'stores the GUID reference'],
+      ].map(([title, note], i) => <g transform={`translate(${30 + i * 295},58)`}><rect width="255" height="88" rx="12"/><text class="step" x="127" y="36" text-anchor="middle">{title}</text><text class="note" x="127" y="63" text-anchor="middle">{note}</text></g>)}
+      {[285,580].map((x) => <path class="arrow" d={`M${x} 102h22`} marker-end={`url(#git-${mode}-arrow)`} />)}
+      <text class="caption" x="450" y="178" text-anchor="middle">Keep the asset and its .meta together. A replacement .meta gets a new GUID.</text>
+    </>}
+    {mode === 'lfs' && <>
+      {[
+        ['Git commit', 'tracks small pointer'], ['Pointer file', 'identifies the LFS object'], ['LFS storage', 'holds the large binary'],
+      ].map(([title, note], i) => <g transform={`translate(${30 + i * 295},58)`}><rect width="255" height="88" rx="12"/><text class="step" x="127" y="36" text-anchor="middle">{title}</text><text class="note" x="127" y="63" text-anchor="middle">{note}</text></g>)}
+      {[285,580].map((x) => <path class="arrow" d={`M${x} 102h22`} marker-end={`url(#git-${mode}-arrow)`} />)}
+      <text class="caption" x="450" y="178" text-anchor="middle">The remote LFS service must be available to every collaborator.</text>
+    </>}
+  </svg>
+</figure>
+<style>
+  .foundation-git-diagram { width: 100%; margin: 16px 0 20px; padding: clamp(8px,1.8vw,16px); border: 1px solid var(--border); border-radius: 12px; background: var(--bg-soft); overflow: hidden; }
+  .foundation-git-diagram svg { display: block; width: 100%; height: auto; color: var(--text); }
+  .foundation-git-diagram rect { fill: color-mix(in srgb, var(--accent) 9%, var(--bg)); stroke: var(--accent); stroke-width: 2; }
+  .foundation-git-diagram rect.good { fill: color-mix(in srgb, var(--accent) 11%, var(--bg)); }
+  .foundation-git-diagram rect.warn { fill: color-mix(in srgb, var(--warn) 10%, var(--bg)); stroke: var(--warn); }
+  .foundation-git-diagram marker path { fill: var(--accent); }
+  .foundation-git-diagram .arrow { fill: none; stroke: var(--accent); stroke-width: 2.5; }
+  .foundation-git-diagram .arrow.secondary { stroke-dasharray: 7 5; }
+  .foundation-git-diagram text { fill: currentColor; font-family: var(--font-sans, system-ui, sans-serif); }
+  .foundation-git-diagram .step { font-size: 17px; font-weight: 700; }
+  .foundation-git-diagram .note, .foundation-git-diagram .folder { font-size: 13px; }
+  .foundation-git-diagram .command { font-size: 14px; font-weight: 650; fill: var(--accent); }
+  .foundation-git-diagram .caption { font-size: 13px; fill: var(--text-muted); }
+  .foundation-git-diagram:has(svg[viewBox^="0 0 900"]) { overflow-x: auto; }
+  @media (max-width: 760px) {
+    .foundation-git-diagram svg[viewBox^="0 0 900"] { min-width: 680px; }
+  }
+</style>

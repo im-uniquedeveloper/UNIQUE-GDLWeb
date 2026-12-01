@@ -1,0 +1,128 @@
+---
+interface Props { mode: 'friction' | 'combine' | 'matrix' | 'ray' | 'shape' | 'mask' | 'trigger'; title: string }
+const { mode, title } = Astro.props;
+const note = {
+  friction: 'Browser model only: simple deceleration illustrates surface friction; it is not Unity’s solver.',
+  combine: 'Browser model only: combine-mode values are illustrative and do not simulate contacts.',
+  matrix: 'Browser model only: these checkboxes do not change the project’s real collision matrix.',
+  ray: 'Browser model only: geometric line/target check, not a Unity physics query.',
+  shape: 'Browser model only: circles and boxes illustrate query volumes, not exact PhysX results.',
+  mask: 'Browser model only: bit positions are visualized; the project layers remain unchanged.',
+  trigger: 'Browser model only: demonstrates query filtering choices; it does not query Unity colliders.'
+};
+---
+<section class="query-lab" data-query-lab data-mode={mode} aria-label={title}>
+  <header><div><span class="lab-tag">Interactive teaching model</span><h3>{title}</h3><p>{note[mode]}</p></div><button type="button" data-reset>Reset</button></header>
+  {mode === 'friction' && <>
+      <div class="controls"><label>Surface friction <input type="range" min="0" max="1" step=".05" value=".2" data-friction /><output data-friction-out>0.20</output></label><button type="button" data-play>Play</button><button type="button" data-pause>Pause</button></div>
+    <div class="surface-track"><span class="surface-object" data-object></span><div class="surface-line"></div></div><p class="readout" data-readout>Starting speed: 10 units/s</p>
+  </>}
+  {mode === 'combine' && <>
+    <div class="controls"><label>Material A <input type="range" min="0" max="1" step=".05" value=".2" data-a /><output data-a-out>0.20</output></label><label>Material B <input type="range" min="0" max="1" step=".05" value=".8" data-b /><output data-b-out>0.80</output></label><label>Combine mode <select data-combine><option>Average</option><option>Minimum</option><option>Multiply</option><option>Maximum</option></select></label></div>
+    <div class="combine-value"><span>Example combined value</span><strong data-combined>0.50</strong></div><p class="readout" data-readout>Mode priority applies when the two 3D materials specify different combine modes: Average &lt; Minimum &lt; Multiply &lt; Maximum.</p>
+  </>}
+  {mode === 'matrix' && <>
+    <div class="matrix-wrap"><table class="matrix"><thead><tr><th>Layer pair</th><th>Player</th><th>Enemy</th><th>Ground</th><th>Projectile</th></tr></thead><tbody data-matrix></tbody></table></div><p class="readout" data-readout>Toggle a symmetric pair. Physics 3D and Physics 2D have separate matrices.</p>
+  </>}
+  {mode === 'ray' && <>
+    <div class="controls"><label>Direction <input type="range" min="-45" max="45" value="0" data-angle /><output data-angle-out>0°</output></label><label>Maximum distance <input type="range" min="2" max="10" value="7" data-range /><output data-range-out>7</output></label><label><input type="checkbox" data-target-toggle checked /> Target collider enabled</label></div>
+    <div class="ray-stage"><span class="ray-origin">Origin</span><span class="ray" data-ray></span><span class="ray-hit" data-hit>Hit</span><span class="ray-target" data-target></span></div><p class="readout" data-readout>Hit at illustrative distance 5.0 units.</p>
+  </>}
+  {mode === 'shape' && <>
+    <div class="controls"><label>Query <select data-shape><option value="ray">Raycast (line sweep)</option><option value="sphere">SphereCast (moving volume)</option><option value="box">BoxCast (moving volume)</option><option value="overlap">OverlapSphere (region only)</option><option value="ray2d">Physics2D.Raycast</option><option value="circle2d">Physics2D.OverlapCircle</option></select></label><label>Radius <input type="range" min="1" max="4" value="2" data-radius /><output data-radius-out>2</output></label></div>
+    <div class="shape-stage"><span class="shape-origin">Origin</span><span class="shape-volume" data-volume></span><div class="shape-target t1"></div><div class="shape-target t2"></div></div><p class="readout" data-readout>Choose a query shape. Overlap checks a region; casts sweep along a direction.</p>
+  </>}
+  {mode === 'mask' && <>
+    <div class="controls" data-mask-controls><label><input type="checkbox" data-bit="8" checked /> Enemy (8)</label><label><input type="checkbox" data-bit="9" /> Ground (9)</label><label><input type="checkbox" data-bit="10" /> Interactable (10)</label><label><input type="checkbox" data-bit="11" /> Player (11)</label></div>
+    <div class="bit-grid" data-bits></div><p class="readout" data-readout>Mask value: 256. Selected bits: 8.</p>
+  </>}
+  {mode === 'trigger' && <>
+    <div class="controls"><label>Physics system <select data-physics-system><option value="3d">3D Physics</option><option value="2d">Physics 2D</option></select></label><label>Global queries hit triggers <select data-trigger-global><option value="yes">On</option><option value="no">Off</option></select></label><label>Query filter <select data-trigger-filter><option value="global">Use global setting</option><option value="ignore">Ignore triggers</option><option value="include">Include triggers</option></select></label></div>
+    <p class="readout" data-readout>With global On and Use global, the trigger can be reported by the illustrative query.</p>
+  </>}
+</section>
+
+<script>
+  document.querySelectorAll<HTMLElement>('[data-query-lab]').forEach((lab) => {
+    const q=<T extends HTMLElement>(s:string)=>lab.querySelector<T>(s);
+    const read=q<HTMLElement>('[data-readout]');
+    const reset=q<HTMLButtonElement>('[data-reset]');
+    const rangeInputs=()=>lab.querySelectorAll<HTMLInputElement>('input[type=range]');
+    let timer:number|undefined;
+    const updateMask=()=>{
+      const checked=Array.from(lab.querySelectorAll<HTMLInputElement>('[data-bit]:checked')).map(e=>Number(e.dataset.bit));
+      const value=checked.reduce((sum,bit)=>sum+(2**bit),0);
+      read!.textContent='Mask value: '+value+'. Selected bits: '+(checked.length?checked.join(', '):'none')+'.';
+      q<HTMLElement>('[data-bits]')!.replaceChildren(...Array.from({length:8},(_,i)=>{
+        const bit=8+i;const cell=document.createElement('span');cell.className='bit'+(checked.includes(bit)?' on':'');cell.textContent='b'+bit+' '+(checked.includes(bit)?'1':'0');return cell;
+      }));
+    };
+    const updateCombine=()=>{
+      const a=Number(q<HTMLInputElement>('[data-a]')!.value),b=Number(q<HTMLInputElement>('[data-b]')!.value),kind=q<HTMLSelectElement>('[data-combine]')!.value;
+      q<HTMLOutputElement>('[data-a-out]')!.value=a.toFixed(2);q<HTMLOutputElement>('[data-b-out]')!.value=b.toFixed(2);
+      const v=kind==='Average'?(a+b)/2:kind==='Minimum'?Math.min(a,b):kind==='Multiply'?a*b:Math.max(a,b);
+      q<HTMLElement>('[data-combined]')!.textContent=v.toFixed(2);
+    };
+    const updateRay=()=>{
+      const deg=Number(q<HTMLInputElement>('[data-angle]')!.value),distance=Number(q<HTMLInputElement>('[data-range]')!.value),enabled=q<HTMLInputElement>('[data-target-toggle]')!.checked;
+      q<HTMLOutputElement>('[data-angle-out]')!.value=deg+'°';q<HTMLOutputElement>('[data-range-out]')!.value=distance.toFixed(0);
+      const ray=q<HTMLElement>('[data-ray]')!;ray.style.width=(distance*9)+'%';ray.style.transform='rotate('+deg+'deg)';
+      const hit=enabled&&distance>=5&&Math.abs(deg)<18;q<HTMLElement>('[data-hit]')!.hidden=!hit;q<HTMLElement>('[data-target]')!.classList.toggle('off',!enabled);
+      read!.textContent=hit?'Hit at illustrative distance 5.0 units.':'No hit: target disabled, out of range, or outside the ray direction.';
+    };
+    const updateShape=()=>{
+      const type=q<HTMLSelectElement>('[data-shape]')!.value,r=Number(q<HTMLInputElement>('[data-radius]')!.value);
+      q<HTMLOutputElement>('[data-radius-out]')!.value=String(r);
+      const volume=q<HTMLElement>('[data-volume]')!;volume.className='shape-volume '+type;volume.style.setProperty('--radius',r+'rem');
+      const found=type==='overlap'||type==='circle2d'?r>=2:type==='sphere'||type==='box'?r>=2:true;
+      read!.textContent=(type==='ray2d'||type==='circle2d'?'2D ':'3D ')+(found?'illustrative query reaches a target.':'no target is in this query range.')+' A hit query does not move a body.';
+    };
+    const updateTrigger=()=>{
+      const system=q<HTMLSelectElement>('[data-physics-system]')!.value;
+      const global=q<HTMLSelectElement>('[data-trigger-global]')!.value==='yes';
+      const filter=q<HTMLSelectElement>('[data-trigger-filter]')!.value;
+      const includes=filter==='global'?global:filter==='include';
+      read!.textContent=includes
+        ? (system==='3d'?'3D query reports':'2D query reports')+' the trigger in this teaching model.'
+        : (system==='3d'?'3D query ignores':'2D query ignores')+' the trigger in this teaching model.';
+      read!.textContent += system==='3d'
+        ? ' QueryTriggerInteraction can override Physics.queriesHitTriggers.'
+        : ' The 2D equivalent uses Physics2D.queriesHitTriggers or a ContactFilter2D filter where that overload supports it.';
+    };
+    if(lab.dataset.mode==='matrix'){
+      const labels=['Player','Enemy','Ground','Projectile'];const state:any={};
+      for(const a of labels) for(const b of labels) state[a+'|'+b]=state[b+'|'+a]=true;
+      const tbody=q<HTMLElement>('[data-matrix]')!;
+      labels.forEach(a=>{const tr=document.createElement('tr');const th=document.createElement('th');th.textContent=a;tr.append(th);labels.forEach(b=>{const td=document.createElement('td');if(a===b){td.textContent='—';}else{const check=document.createElement('input');check.type='checkbox';check.checked=state[a+'|'+b];check.setAttribute('aria-label',a+' collides with '+b);check.addEventListener('change',()=>{state[a+'|'+b]=state[b+'|'+a]=check.checked;tbody.querySelectorAll<HTMLInputElement>('input').forEach((e)=>{const [x,y]=e.getAttribute('aria-label')!.split(' collides with ');e.checked=state[x+'|'+y];});read!.textContent=a+' ↔ '+b+': '+(check.checked?'enabled':'ignored')+' in this model.';});td.append(check);}tr.append(td);});tbody.append(tr);});
+      reset?.addEventListener('click',()=>{tbody.querySelectorAll<HTMLInputElement>('input').forEach(e=>e.checked=true);for(const k in state)state[k]=true;read!.textContent='Reset: all example pairs enabled. 3D and 2D matrices are separate.';});
+    }
+    if(lab.dataset.mode==='friction'){
+      const f=q<HTMLInputElement>('[data-friction]')!,sync=()=>q<HTMLOutputElement>('[data-friction-out]')!.value=Number(f.value).toFixed(2);
+      f.addEventListener('input',sync);let d=0;let speed=10;
+      q<HTMLButtonElement>('[data-play]')?.addEventListener('click',()=>{if(timer)clearInterval(timer);timer=window.setInterval(()=>{speed=Math.max(0,speed-Number(f.value)*0.08);d=Math.min(220,d+speed);q<HTMLElement>('[data-object]')!.style.transform='translateX('+d+'px)';read!.textContent='Illustrative speed: '+speed.toFixed(1)+' units/s · travel: '+(d/22).toFixed(1)+' units. The friction control changes the model deceleration.';if(d>=220||speed<=0)clearInterval(timer);},100);});
+      q<HTMLButtonElement>('[data-pause]')?.addEventListener('click',()=>{if(timer)clearInterval(timer);});
+      reset?.addEventListener('click',()=>{if(timer)clearInterval(timer);d=0;speed=10;q<HTMLElement>('[data-object]')!.style.transform='translateX(0)';f.value='.2';sync();read!.textContent='Starting speed: 10 units/s';});sync();
+    }
+    if(lab.dataset.mode==='combine'){
+      lab.querySelectorAll('input,select').forEach(e=>e.addEventListener('input',updateCombine));lab.querySelectorAll('select').forEach(e=>e.addEventListener('change',updateCombine));reset?.addEventListener('click',()=>{q<HTMLInputElement>('[data-a]')!.value='.2';q<HTMLInputElement>('[data-b]')!.value='.8';q<HTMLSelectElement>('[data-combine]')!.value='Average';updateCombine();});updateCombine();
+    }
+    if(lab.dataset.mode==='ray'){
+      lab.querySelectorAll('input').forEach(e=>e.addEventListener('input',updateRay));reset?.addEventListener('click',()=>{q<HTMLInputElement>('[data-angle]')!.value='0';q<HTMLInputElement>('[data-range]')!.value='7';q<HTMLInputElement>('[data-target-toggle]')!.checked=true;updateRay();});updateRay();
+    }
+    if(lab.dataset.mode==='shape'){
+      lab.querySelectorAll('input,select').forEach(e=>e.addEventListener('input',updateShape));lab.querySelectorAll('select').forEach(e=>e.addEventListener('change',updateShape));reset?.addEventListener('click',()=>{q<HTMLSelectElement>('[data-shape]')!.value='ray';q<HTMLInputElement>('[data-radius]')!.value='2';updateShape();});updateShape();
+    }
+    if(lab.dataset.mode==='mask'){
+      lab.querySelectorAll<HTMLInputElement>('[data-bit]').forEach(e=>e.addEventListener('change',updateMask));reset?.addEventListener('click',()=>{lab.querySelectorAll<HTMLInputElement>('[data-bit]').forEach(e=>e.checked=e.dataset.bit==='8');updateMask();});updateMask();
+    }
+    if(lab.dataset.mode==='trigger'){
+      lab.querySelectorAll('select').forEach(e=>e.addEventListener('change',updateTrigger));
+      reset?.addEventListener('click',()=>{q<HTMLSelectElement>('[data-physics-system]')!.value='3d';q<HTMLSelectElement>('[data-trigger-global]')!.value='yes';q<HTMLSelectElement>('[data-trigger-filter]')!.value='global';updateTrigger();});updateTrigger();
+    }
+  });
+</script>
+
+<style>
+.query-lab{margin:18px 0;padding:16px;border:1px solid var(--border);border-radius:12px;background:var(--bg-soft);color:var(--text);min-width:0}.query-lab header{display:flex;justify-content:space-between;align-items:flex-start;gap:12px}.query-lab h3{margin:2px 0;font-size:18px}.query-lab p{margin:4px 0;color:var(--text-muted);font-size:13px}.lab-tag{color:var(--accent,#249b8b);font-size:10px;font-weight:700;letter-spacing:.1em;text-transform:uppercase}.query-lab button,.query-lab select{border:1px solid var(--border);border-radius:7px;padding:7px 10px;background:var(--bg-elev);color:var(--text);font:inherit}.query-lab button{cursor:pointer}.query-lab button:focus-visible,.query-lab select:focus-visible,.query-lab input:focus-visible{outline:3px solid var(--accent,#249b8b);outline-offset:2px}.controls{display:flex;align-items:center;flex-wrap:wrap;gap:12px;margin:14px 0}.controls label{display:flex;align-items:center;gap:8px;flex-wrap:wrap;font-size:13px}.readout,.combine-value{padding:10px 12px!important;border-radius:8px;background:var(--bg-elev);color:var(--text)!important;font-size:13px}.surface-track,.ray-stage,.shape-stage{height:145px;position:relative;overflow:hidden;border:1px solid var(--border);border-radius:10px;background:linear-gradient(180deg,transparent 70%,color-mix(in srgb,var(--accent,#249b8b) 22%,transparent) 71%,transparent 74%)}.surface-object{position:absolute;left:8%;top:45%;width:28px;height:28px;background:#62b4db;border-radius:7px;transition:transform .4s ease}.surface-line{position:absolute;bottom:28%;left:5%;right:5%;border-bottom:2px solid var(--text-muted)}.combine-value{display:flex;justify-content:space-between;align-items:center}.combine-value strong{font:700 24px var(--font-mono);color:var(--accent,#249b8b)}.matrix-wrap{overflow-x:auto}.matrix{width:100%;border-collapse:collapse;font-size:13px}.matrix th,.matrix td{border:1px solid var(--border);padding:8px;text-align:center}.matrix th:first-child{text-align:left}.matrix input{width:18px;height:18px;accent-color:var(--accent,#249b8b)}.ray-origin,.ray-hit,.ray-target,.shape-origin{position:absolute;top:48%;font-size:11px}.ray-origin,.shape-origin{left:5%}.ray-target{left:65%;top:40%;width:36px;height:36px;background:#d77559;border-radius:6px}.ray-target.off{opacity:.25}.ray{position:absolute;left:12%;top:50%;height:2px;background:#52b9a7;transform-origin:left center}.ray-hit{left:65%;top:25%;color:#399c7e}.shape-volume{position:absolute;left:12%;top:30%;width:var(--radius);height:var(--radius);border:2px solid #38a897;background:#38a89722;border-radius:50%;z-index:1}.shape-volume.sphere,.shape-volume.box{height:42px;width:42px;border-radius:50%;transform:scaleX(2)}.shape-volume.box{border-radius:4px;transform:scaleX(1.4)}.shape-volume.overlap,.shape-volume.circle2d{border-radius:50%;transform:scale(1.2)}.shape-volume.ray,.shape-volume.ray2d{height:2px;width:70%;top:50%;border:0;border-radius:0;transform:rotate(0deg);transform-origin:left}.shape-target{position:absolute;left:63%;top:26%;height:25px;width:25px;border-radius:5px;background:#d77559}.shape-target.t2{top:63%;left:78%;background:#8f77cb}.bit-grid{display:grid;grid-template-columns:repeat(4,minmax(50px,1fr));gap:6px}.bit-grid span{padding:7px 4px;text-align:center;border:1px solid var(--border);border-radius:6px;font:12px var(--font-mono)}.bit-grid .on{background:color-mix(in srgb,var(--accent,#249b8b) 20%,var(--bg-elev));border-color:var(--accent,#249b8b)}@media(prefers-reduced-motion:reduce){.query-lab *{animation:none!important;transition:none!important}}@media(max-width:600px){.query-lab{padding:12px}.matrix{min-width:500px}.controls{align-items:flex-start}.query-lab header{gap:8px}}
+</style>
+

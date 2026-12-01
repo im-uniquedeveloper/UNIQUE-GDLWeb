@@ -1,0 +1,242 @@
+---
+topic: stage-01-csharp/control-flow
+minutes: 55
+description: Make decisions and repeat work with conditions, switches, loops and jump statements.
+level: beginner
+---
+import Subtopic from '../../../components/Subtopic.astro';
+import Code from '../../../components/lesson/Code.astro';
+import Output from '../../../components/lesson/Output.astro';
+import Def from '../../../components/lesson/Def.astro';
+import Exercise from '../../../components/Exercise.astro';
+import Mistake from '../../../components/Mistake.astro';
+import Quiz from '../../../components/Quiz.astro';
+import Question from '../../../components/Question.astro';
+import Visual from '../../../components/lesson/CSharpFlowMethodsVisual.astro';
+import Part from '../../../components/Part.astro';
+
+<Part topic="stage-01-csharp/control-flow" n={1} level={3}>
+<Subtopic id="stage-01-csharp/control-flow/if-else" flat level={4} endCompletion={false}>
+
+<Def>**Control flow** is the order in which a program runs statements. Conditions let a game choose what to do from the current state.</Def>
+
+`if` runs its body only when a Boolean condition is `true`. `else` handles the alternative; `else if` checks another condition when earlier ones were false. Conditions can compare health, score, distance, or state.
+
+<Visual title="Conditional decision path" kind="branch" />
+
+<Code kind="program" title="Program.cs · health decisions">
+
+```csharp
+int health = 24;
+
+if (health <= 0)
+{
+    Console.WriteLine("Game over");
+}
+else if (health < 30)
+{
+    Console.WriteLine("Critical health");
+}
+else
+{
+    Console.WriteLine("Ready to play");
+}
+```
+
+</Code>
+
+<Output text="Critical health" />
+
+Execution checks top to bottom and runs the first matching branch. A nested `if` is an `if` inside another branch; use it when the second decision only matters after the first succeeds. In Unity, the same pattern can decide whether a player can attack, whether an enemy is close enough to react, or whether a score unlocks a reward.
+
+<Code kind="snippet" title="Unity use · game-over condition">
+
+```csharp
+if (health <= 0 && !isGameOver)
+{
+    isGameOver = true;
+    ShowGameOverScreen();
+}
+```
+
+</Code>
+
+<Exercise n={1} tier="warmup" title="Choose a health message">Use `if / else if / else` to print “Critical” below 25 health, “Wounded” from 25 through 50, and “Healthy” above 50. Test the boundary values 24, 25, 50, and 51.</Exercise>
+<Mistake n={1} title="Checking broad conditions first"><div slot="wrong">Checking `health > 0` before `health < 30` makes the critical-health branch unreachable.</div><div slot="right">Order branches from the most specific case to the broader fallback, and use braces so each branch is easy to inspect.</div></Mistake>
+
+</Subtopic>
+
+<Subtopic id="stage-01-csharp/control-flow/switch" flat level={4} endCompletion={false}>
+
+<Def>A **switch statement** chooses a section based on one value. A **switch expression** chooses and produces a value.</Def>
+
+Use `case` labels for alternatives, `break` to leave a statement section, and `default` as a fallback. C# does not allow accidental fall-through from one non-empty case section to the next. A switch expression uses `=>` arms and must cover the input, often with `_` as the final fallback.
+
+<Visual title="Switch selection" kind="switch" />
+
+<Code kind="program" title="Program.cs · switch statement">
+
+```csharp
+string difficulty = "Hard";
+
+switch (difficulty)
+{
+    case "Easy":
+        Console.WriteLine("More help");
+        break;
+    case "Hard":
+        Console.WriteLine("Fewer hints");
+        break;
+    default:
+        Console.WriteLine("Standard rules");
+        break;
+}
+```
+
+</Code>
+
+<Output text="Fewer hints" />
+
+<Code kind="snippet" title="Switch expression · choose a speed">
+
+```csharp
+int speed = difficulty switch
+{
+    "Easy" => 4,
+    "Hard" => 8,
+    _ => 6
+};
+```
+
+</Code>
+
+Choose `if` for ranges or several combined Boolean conditions; choose `switch` when comparing one expression against distinct alternatives, such as a game-state enum or weapon type. Unity example: map a selected ability to its cooldown or display label.
+
+<Code kind="snippet" title="Unity use · game state">
+
+```csharp
+switch (currentState)
+{
+    case GameState.Playing: UpdateGameplay(); break;
+    case GameState.Paused: ShowPauseMenu(); break;
+    default: ShowTitleScreen(); break;
+}
+```
+
+</Code>
+
+<Exercise n={2} tier="warmup" title="Select an ability">Write a switch statement for `"Dash"`, `"Shield"`, and an unknown ability. Print one distinct message for each case and include a `default` branch.</Exercise>
+<Mistake n={2} title="Forgetting a fallback"><div slot="wrong">Assuming only the expected string or enum value can ever occur.</div><div slot="right">Add `default` in a switch statement or `_` in a switch expression when an unexpected value needs safe handling.</div></Mistake>
+
+</Subtopic>
+
+ </Part>
+<Part topic="stage-01-csharp/control-flow" n={2} level={3}>
+<Subtopic id="stage-01-csharp/control-flow/loops" flat level={4} endCompletion={false}>
+
+<Def>A **loop** repeats a body while its iteration rule allows it to continue. Ordinary loops run synchronously until they finish; Unity does not automatically spread them across frames.</Def>
+
+<Visual title="How each loop orders its work" kind="loop" />
+
+| Loop | Execution order | Useful when |
+|---|---|---|
+| `for` | initialize → condition → body → iterator → condition | You know the counter pattern, such as 5 inventory slots. |
+| `while` | condition → body → condition | The number of repetitions depends on a condition. |
+| `do-while` | body → condition → repeat if true | The body must run at least once, such as validating a prompt. |
+| `foreach` | next collection item → body → repeat | You need to inspect each element in a collection. |
+
+<Code kind="program" title="Program.cs · four loop forms">
+
+```csharp
+for (int slot = 0; slot < 3; slot++)
+    Console.WriteLine($"Slot {slot}");
+
+int countdown = 2;
+while (countdown > 0)
+{
+    Console.WriteLine(countdown);
+    countdown--;
+}
+
+int attempts = 0;
+do
+{
+    attempts++;
+} while (attempts < 1);
+Console.WriteLine($"Attempts: {attempts}");
+
+foreach (string item in new[] { "Key", "Potion" })
+    Console.WriteLine(item);
+```
+
+</Code>
+
+<Output text={`Slot 0\nSlot 1\nSlot 2\n2\n1\nAttempts: 1\nKey\nPotion`} />
+
+For a `for` loop, initialization happens once. The condition is checked before each turn; after the body, the iterator runs. A `while` may run zero times if its first condition is false. A `do-while` runs at least once. `foreach` supplies each item; do not change the collection structure in ways that invalidate its active enumeration.
+
+Unity use: loop through a small fixed set of spawn points or inventory entries. For work that should happen over multiple frames, use a coroutine, `Update`, or another staged approach. A loop that never makes its condition false blocks Unity's main thread and can freeze the game.
+
+<Exercise n={3} tier="warmup" title="Count collected items">Use a `foreach` loop to print each item in a small string array. Then use a `for` loop to print indexes 0 through 2.</Exercise>
+<Mistake n={3} title="An unchanged while condition"><div slot="wrong">The loop condition remains true forever, so the program cannot reach the next statement.</div><div slot="right">Update the value used by the condition, and test the boundary. Never use a tight infinite loop on Unity's main thread.</div></Mistake>
+
+</Subtopic>
+
+<Subtopic id="stage-01-csharp/control-flow/jumps" flat level={4} endCompletion={false}>
+
+<Def>**Jump statements** change the normal flow through a loop, switch section, or method.</Def>
+
+<Visual title="Three ways to change the current flow" kind="jumps" />
+
+| Statement | Effect |
+|---|---|
+| `break` | Exits the nearest enclosing loop or switch statement. |
+| `continue` | Skips the rest of the current loop turn and starts the next iteration. |
+| `return` | Exits the current method; a non-`void` method returns its required value. |
+
+<Code kind="program" title="Program.cs · search, skip and return">
+
+```csharp
+static int FindFirstPositive(int[] values)
+{
+    foreach (int value in values)
+    {
+        if (value == 0) continue;
+        if (value > 0) return value;
+    }
+    return -1;
+}
+
+int found = FindFirstPositive(new[] { -2, 0, 7, 9 });
+Console.WriteLine(found);
+
+for (int row = 0; row < 2; row++)
+{
+    for (int column = 0; column < 3; column++)
+        Console.Write($"({row},{column}) ");
+    Console.WriteLine();
+}
+```
+
+</Code>
+
+<Output text={`7\n(0,0) (0,1) (0,2)\n(1,0) (1,1) (1,2)`} />
+
+Nested loops place one loop inside another: the inner loop completes its turns for each outer-loop turn. A grid with 2 rows and 3 columns visits 6 cells. In Unity, `break` can stop an inventory search after finding an item; `continue` can skip inactive enemies; `return` can exit a method early when a precondition fails. Larger nested searches may do more work, so use a clear search strategy and measure before optimizing.
+
+<Exercise n={4} tier="warmup" title="Find a matching item">Search an array for the first item named `"Key"`. Use `continue` to ignore empty slots, `break` once found, and print the result after the loop.</Exercise>
+<Mistake n={4} title="Assuming break exits every loop"><div slot="wrong">A `break` inside the inner nested loop is expected to stop both the inner and outer loops.</div><div slot="right">`break` exits only its nearest loop or switch. Use a method return or a clear flag when the outer operation must also stop.</div></Mistake>
+
+</Subtopic>
+ </Part>
+
+## Review Questions
+
+<Quiz>
+  <Question n={1} q="Which branch runs when health is 12 in the example?" options={["Game over", "Critical health", "Ready to play"]} answer={1}>The first condition is false, then `health < 30` is true.</Question>
+  <Question n={2} q="Which construct fits one value compared against several named game states?" options={["switch", "do-while", "continue"]} answer={0}>A switch is a clear match for distinct alternatives of one value.</Question>
+  <Question n={3} q="Which loop always executes its body at least once?" options={["for", "while", "do-while"]} answer={2}>A do-while checks its condition after the body.</Question>
+  <Question n={4} q="What does break inside a nested loop exit?" options={["Both loops", "The nearest loop", "The current method"]} answer={1}>It exits the nearest enclosing loop or switch statement.</Question>
+</Quiz>
+
+<p class="official-reference"><strong>References:</strong> <a href="https://learn.microsoft.com/en-us/dotnet/csharp/language-reference/statements/selection-statements">Microsoft Learn · Selection statements</a> · <a href="https://learn.microsoft.com/en-us/dotnet/csharp/language-reference/statements/iteration-statements">Iteration statements</a> · <a href="https://learn.microsoft.com/en-us/dotnet/csharp/language-reference/statements/jump-statements">Jump statements</a></p>

@@ -1,0 +1,68 @@
+---
+const { kind, title } = Astro.props;
+const copy = {
+  clamp: ['Clamp a value', 'Move the input and watch it stay inside the selected limits.'],
+  repeat: ['Repeat or reverse', 'Repeat wraps to the start; PingPong reverses at each end.'],
+  approximately: ['Compare floating-point values', 'Exact equality and Unity-style approximate equality answer different questions.'],
+  perlin: ['Explore smooth noise', 'This browser graph uses smooth value noise for teaching; it is not Unity’s PerlinNoise implementation.'],
+}[kind] ?? ['Math lab', 'Interactive browser teaching model.'];
+---
+
+<section class="math-lab" data-mathf-lab={kind} aria-label={title}>
+  <div class="lab-heading"><div><p class="eyebrow">INTERACTIVE MATH LAB · BROWSER MODEL</p><h3>{title ?? copy[0]}</h3><p>{copy[1]}</p></div><button type="button" class="reset">Reset</button></div>
+  {kind === 'clamp' && <div class="lab-body">
+    <label>Input <output data-out="input">14</output><input data-control="input" type="range" min="-10" max="20" value="14" /></label>
+    <label>Minimum <output data-out="min">0</output><input data-control="min" type="range" min="-10" max="10" value="0" /></label>
+    <label>Maximum <output data-out="max">10</output><input data-control="max" type="range" min="0" max="20" value="10" /></label>
+    <div class="numberline" aria-label="Input clamped to minimum and maximum"><div class="track"></div><div class="limits"></div><div class="marker raw" title="Input"></div><div class="marker result" title="Clamped result"></div><div class="ticks"><span>−10</span><span>0</span><span>10</span><span>20</span></div></div>
+    <p class="result-line">Mathf.Clamp(input, min, max) = <strong data-out="result">10</strong> <span data-out="explain">Input is above the maximum.</span></p>
+  </div>}
+  {kind === 'repeat' && <div class="lab-body">
+    <div class="controls"><label>Speed <input data-control="speed" type="range" min="0.2" max="3" step="0.1" value="1" /></label><label>Cycle length <input data-control="length" type="range" min="2" max="10" step="1" value="5" /></label><label>Time <input data-control="time" type="range" min="0" max="20" step="0.1" value="7" /></label></div>
+    <div class="readouts"><div><b>Repeat</b><output data-out="repeat">2.00</output><div class="bar"><i data-bar="repeat"></i></div><small>wraps: 0 → length</small></div><div><b>PingPong</b><output data-out="ping">2.00</output><div class="bar"><i data-bar="ping"></i></div><small>reverses: 0 → length → 0</small></div></div>
+    <div class="play-controls"><button type="button" data-action="play">Play</button><button type="button" data-action="pause">Pause</button><span data-out="state" aria-live="polite">Paused</span></div>
+  </div>}
+  {kind === 'approximately' && <div class="lab-body">
+    <div class="controls"><label>Value A <input data-control="a" type="number" value="0.3" step="0.0000001" /></label><label>Value B <input data-control="b" type="number" value="0.1" step="0.0000001" /></label></div>
+    <div class="compare-grid"><div><span>Exact equality</span><strong data-out="exact">—</strong></div><div><span>Absolute difference</span><strong data-out="difference">—</strong></div><div><span>Browser illustrative tolerance</span><strong data-out="approx">—</strong></div></div>
+    <p class="note">The browser comparison uses a clearly illustrative scale-aware tolerance. Unity’s <code>Mathf.Approximately</code> uses Unity’s own value-dependent comparison; this model does not reproduce its implementation.</p>
+  </div>}
+  {kind === 'perlin' && <div class="lab-body">
+    <div class="controls"><label>Frequency <input data-control="frequency" type="range" min="0.5" max="8" step="0.1" value="2" /></label><label>Amplitude <input data-control="amplitude" type="range" min="0.2" max="2" step="0.1" value="1" /></label><label>Sample offset <input data-control="offset" type="range" min="0" max="20" step="0.1" value="0" /></label></div>
+    <canvas class="noise-graph" width="720" height="210" role="img" aria-label="Smooth value noise compared with independent random samples"></canvas>
+    <div class="legend"><span><i class="smooth"></i>Smooth browser value noise</span><span><i class="random"></i>Independent random samples</span></div>
+    <p class="note">Illustrative comparison only. Unity’s <code>Mathf.PerlinNoise(x, y)</code> is a 2D deterministic noise function; this custom browser implementation is not bit-for-bit Unity Perlin noise.</p>
+  </div>}
+</section>
+
+<style>
+  .math-lab{border:1px solid var(--border);border-radius:16px;background:var(--surface);padding:clamp(1rem,2.4vw,1.5rem);margin:1.5rem 0;color:var(--text);min-width:0}.lab-heading{display:flex;justify-content:space-between;gap:1rem;align-items:flex-start}.eyebrow{font-size:.7rem;letter-spacing:.1em;color:var(--accent);font-weight:700;margin:0}.lab-heading h3{font-size:1.15rem;margin:.25rem 0}.lab-heading p{margin:0;color:var(--text-muted,var(--text));opacity:.8}.math-lab button{font:inherit;color:var(--text);background:var(--bg-soft);border:1px solid var(--border);border-radius:9px;padding:.55rem .8rem;min-height:44px;cursor:pointer}.lab-body{margin-top:1.25rem}.lab-body label{display:grid;gap:.3rem;font-size:.9rem;font-weight:600}.lab-body output{color:var(--accent);font-variant-numeric:tabular-nums}.lab-body input{width:100%;accent-color:var(--accent);min-height:24px}.lab-body input[type=number]{border:1px solid var(--border);background:var(--bg);color:var(--text);border-radius:8px;padding:.65rem;min-height:44px}.lab-body input[type=range]{touch-action:pan-y}.lab-body:has(.numberline){display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:1rem}.numberline,.result-line{grid-column:1/-1}.numberline{height:84px;position:relative;margin:1rem .4rem .6rem}.track{position:absolute;left:0;right:0;top:32px;height:6px;background:var(--border);border-radius:4px}.limits{position:absolute;top:29px;left:25%;width:50%;height:12px;border:2px solid var(--accent);background:color-mix(in srgb,var(--accent) 20%,transparent);border-radius:5px}.marker{position:absolute;top:19px;width:2px;height:31px;background:var(--warn,#f0a);transform:translateX(-1px)}.marker:after{content:'';position:absolute;top:-5px;left:-5px;width:12px;height:12px;border-radius:50%;background:inherit}.marker.result{background:var(--ok,#25a77b)}.ticks{position:absolute;top:53px;left:0;right:0;display:flex;justify-content:space-between;font-size:.75rem;opacity:.75}.result-line{margin:.2rem 0 0}.result-line strong{color:var(--ok,#25a77b);font-size:1.2rem}.controls{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:1rem}.readouts,.compare-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:1rem;margin-top:1rem}.readouts>div,.compare-grid>div{border:1px solid var(--border);border-radius:12px;padding:1rem;background:var(--bg-soft)}.readouts b,.readouts output{display:block}.readouts output{font-size:1.4rem}.bar{height:10px;background:var(--border);border-radius:8px;overflow:hidden;margin:.6rem 0}.bar i{display:block;height:100%;width:40%;background:var(--accent);transition:width .15s}.play-controls{display:flex;align-items:center;gap:.5rem;margin-top:1rem}.compare-grid{grid-template-columns:repeat(3,minmax(0,1fr))}.compare-grid span,.compare-grid strong{display:block}.compare-grid strong{margin-top:.4rem;font-size:1.1rem}.note{font-size:.88rem;opacity:.83;margin:.8rem 0 0}.noise-graph{display:block;width:100%;height:auto;margin-top:1rem;border:1px solid var(--border);border-radius:12px;background:var(--bg-soft)}.legend{display:flex;gap:1rem;flex-wrap:wrap;font-size:.82rem;margin-top:.7rem}.legend span{display:flex;gap:.4rem;align-items:center}.legend i{width:12px;height:4px;background:var(--accent)}.legend i.random{background:var(--warn,#e99)}@media(max-width:600px){.lab-body:has(.numberline){grid-template-columns:1fr}.readouts,.compare-grid{grid-template-columns:1fr}.lab-heading{align-items:flex-start}.numberline{margin-inline:0}}@media(prefers-reduced-motion:reduce){.math-lab *{scroll-behavior:auto!important;transition:none!important;animation:none!important}}
+</style>
+
+<script>
+for (const lab of document.querySelectorAll('[data-mathf-lab]')) {
+  const q = (s) => lab.querySelector(s);
+  const val = (name) => Number(q(`[data-control="${name}"]`)?.value ?? 0);
+  let timer = null;
+  const update = () => {
+    const kind = lab.dataset.mathfLab;
+    if (kind === 'clamp') {
+      const input=val('input'), lo=val('min'), hi=val('max'); const min=Math.min(lo,hi), max=Math.max(lo,hi), out=Math.min(max,Math.max(min,input));
+      for (const [key,n] of [['input',input],['min',min],['max',max]]) { const el=q(`[data-out="${key}"]`); if(el)el.textContent=n.toFixed(1); }
+      q('[data-out="result"]').textContent=out.toFixed(1); q('[data-out="explain"]').textContent=input<min?'Input is below the minimum.':input>max?'Input is above the maximum.':'Input is already inside the range.';
+      const pct=n=>Math.max(0,Math.min(100,(n+10)/30*100)); q('.marker.raw').style.left=`${pct(input)}%`; q('.marker.result').style.left=`${pct(out)}%`; q('.limits').style.left=`${pct(min)}%`; q('.limits').style.width=`${Math.max(0,pct(max)-pct(min))}%`;
+    } else if (kind === 'repeat') {
+      const t=val('time'), len=val('length'), speed=val('speed'), phase=t*speed, repeat=((phase%len)+len)%len, ping=len-Math.abs((phase%(2*len)+2*len)%(2*len)-len);
+      q('[data-out="repeat"]').textContent=repeat.toFixed(2);q('[data-out="ping"]').textContent=ping.toFixed(2);q('[data-bar="repeat"]').style.width=`${repeat/len*100}%`;q('[data-bar="ping"]').style.width=`${ping/len*100}%`;
+    } else if (kind === 'approximately') {
+      const a=val('a'),b=val('b'),d=Math.abs(a-b),tol=1e-6*Math.max(Math.abs(a),Math.abs(b),1);q('[data-out="exact"]').textContent=String(a===b);q('[data-out="difference"]').textContent=d.toExponential(3);q('[data-out="approx"]').textContent=d<=tol?'Close (illustrative)':'Not close (illustrative)';
+    } else if (kind === 'perlin') drawNoise(lab,val('frequency'),val('amplitude'),val('offset'));
+  };
+  const reset=()=>{for(const [k,v] of Object.entries({input:14,min:0,max:10,speed:1,length:5,time:7,a:0.3,b:0.1,frequency:2,amplitude:1,offset:0})){const el=q(`[data-control="${k}"]`);if(el)el.value=v;} if(timer){clearInterval(timer);timer=null;}const state=q('[data-out="state"]');if(state)state.textContent='Paused';update();};
+  lab.addEventListener('input',update);lab.querySelector('.reset')?.addEventListener('click',reset);
+  q('[data-action="play"]')?.addEventListener('click',()=>{if(timer)return;timer=setInterval(()=>{const t=q('[data-control="time"]');t.value=(Number(t.value)+.1).toFixed(1);if(Number(t.value)>20)t.value=0;update();},100);q('[data-out="state"]').textContent='Playing';});
+  q('[data-action="pause"]')?.addEventListener('click',()=>{clearInterval(timer);timer=null;q('[data-out="state"]').textContent='Paused';});
+  update();
+}
+function drawNoise(lab,frequency,amplitude,offset){const c=lab.querySelector('canvas');if(!c)return;const ctx=c.getContext('2d'),w=c.width,h=c.height,dpr=window.devicePixelRatio||1;ctx.clearRect(0,0,w,h);ctx.strokeStyle=getComputedStyle(lab).getPropertyValue('--border')||'#888';ctx.lineWidth=1;ctx.beginPath();ctx.moveTo(0,h/2);ctx.lineTo(w,h/2);ctx.stroke();const smooth=(x)=>{let i=Math.floor(x),f=x-i;f=f*f*(3-2*f);let hash=n=>{let z=Math.sin(n*127.1+offset*19.1)*43758.5453;return z-Math.floor(z)};return hash(i)+(hash(i+1)-hash(i))*f};ctx.beginPath();for(let x=0;x<w;x++){let n=smooth(x/w*frequency*8)*amplitude;let y=h/2-(n-.5)*h*.85;if(x===0)ctx.moveTo(x,y);else ctx.lineTo(x,y)}ctx.strokeStyle='#16a994';ctx.lineWidth=3;ctx.stroke();ctx.beginPath();for(let x=0;x<w;x+=12){let y=h/2-(Math.random()-.5)*h*.85;if(x===0)ctx.moveTo(x,y);else ctx.lineTo(x,y)}ctx.strokeStyle='#e39a49';ctx.lineWidth=2;ctx.stroke();}
+</script>

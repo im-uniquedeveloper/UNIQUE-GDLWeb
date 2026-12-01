@@ -1,0 +1,234 @@
+---
+topic: stage-01-csharp/classes-objects
+minutes: 40
+description: Build classes, create independent objects, and initialize them with constructors.
+level: beginner
+---
+import Subtopic from '../../../components/Subtopic.astro';
+import Part from '../../../components/Part.astro';
+import Code from '../../../components/lesson/Code.astro';
+import Output from '../../../components/lesson/Output.astro';
+import Def from '../../../components/lesson/Def.astro';
+import Exercise from '../../../components/Exercise.astro';
+import Mistake from '../../../components/Mistake.astro';
+import Quiz from '../../../components/Quiz.astro';
+import Question from '../../../components/Question.astro';
+import Visual from '../../../components/lesson/OopFoundationsVisual.astro';
+
+<Part topic="stage-01-csharp/classes-objects" n={1} level={3}>
+<Subtopic id="stage-01-csharp/classes-objects/members" flat level={4} endCompletion={false}>
+
+<Def>A **class** describes data and behavior. An **object** is one usable instance created from that description.</Def>
+
+<Visual kind="anatomy" title="One class can create many objects" />
+
+### Class members
+
+- A **field** stores data for an object, such as a player's name or health.
+- A **method** performs behavior, such as taking damage or healing.
+- A **constructor** runs during object creation and establishes its starting state.
+- `this` means the current object. It makes it clear when a parameter and instance field share a name.
+- An **instance member** belongs to each object. A **static member** belongs to the class as a whole and is shared.
+
+<Code kind="program" title="Program.cs · define and use a Player">
+
+```csharp
+using System;
+
+class Player
+{
+    public string Name;
+    public int Health;
+    public static int CreatedCount;
+
+    public Player(string name)
+    {
+        this.Name = name;
+        Health = 100;
+        CreatedCount++;
+    }
+
+    public void TakeDamage(int amount)
+    {
+        Health -= amount;
+    }
+
+    public void Heal(int amount)
+    {
+        Health += amount;
+    }
+}
+
+class Program
+{
+    static void Main()
+    {
+        Player player = new Player("Mira");
+        player.TakeDamage(25);
+        Console.WriteLine($"{player.Name}: {player.Health} HP");
+        Console.WriteLine($"Players created: {Player.CreatedCount}");
+    }
+}
+```
+
+</Code>
+
+<Output text={`Mira: 75 HP\nPlayers created: 1`} />
+
+The constructor parameter `name` is copied into the current object's `Name` field through `this.Name`. `Health` is an instance field; `CreatedCount` is shared because it is `static`. `new Player("Mira")` creates and initializes an object.
+
+In Unity, a plain C# class can model data or a helper. A `MonoBehaviour` is a Unity-managed component with a different creation and lifecycle workflow; see the Unity note in the constructor section.
+
+<Exercise n={1} tier="warmup" title="Add a score field">Add an instance field named `Score` and a method that adds points. Create one player, call the method, and print the resulting score.</Exercise>
+<Mistake n={1} title="Confusing a class with its objects"><div slot="wrong">Treat the class declaration as though it were already one player with its own health.</div><div slot="right">The class defines the shape. Create an object with `new` before reading or changing its instance fields.</div></Mistake>
+
+</Subtopic>
+
+<Subtopic id="stage-01-csharp/classes-objects/instances" flat level={4} endCompletion={false}>
+
+<Def>An **object reference** is a value that identifies an object. Assigning that reference to another variable points both variables at the same object; it does not copy the object.</Def>
+
+<Visual kind="references" title="Two names can refer to one object" />
+
+```csharp
+Player mira = new Player("Mira");
+Player alias = mira;             // same object
+alias.Health = 60;
+
+Player rook = new Player("Rook"); // a different object
+```
+
+`mira.Health` is now `60`, because `alias` and `mira` refer to one object. `rook` has independent instance data. Access members with the dot operator, for example `rook.TakeDamage(10)`.
+
+### Null and object lifetime
+
+- `null` means a reference currently identifies no object. Accessing a member through it throws `NullReferenceException`.
+- The garbage collector may reclaim managed objects that are no longer reachable. Do not depend on the exact collection time.
+- This is a reference model, not a claim about exact stack or heap placement. Runtime storage details are implementation-dependent.
+
+<Code kind="program" title="Program.cs · independent objects and a shared reference">
+
+```csharp
+using System;
+
+class Player
+{
+    public string Name;
+    public int Health = 100;
+    public Player(string name) => Name = name;
+}
+
+class Program
+{
+    static void Main()
+    {
+        Player mira = new Player("Mira");
+        Player alias = mira;
+        Player rook = new Player("Rook");
+
+        alias.Health = 60;
+        Console.WriteLine($"{mira.Name}: {mira.Health}");
+        Console.WriteLine($"{rook.Name}: {rook.Health}");
+    }
+}
+```
+
+</Code>
+
+<Output text={`Mira: 60\nRook: 100`} />
+
+<Code kind="snippet" title="Null reference · unsafe then guarded">
+
+```csharp
+Player missing = null!;
+// Console.WriteLine(missing.Health); // throws NullReferenceException
+
+if (missing != null)
+    Console.WriteLine(missing.Health);
+```
+
+</Code>
+
+The null-forgiving `!` suppresses a nullable warning; it does not create an object or make the first access safe. Prefer initializing a valid object or checking whether a reference is null before use.
+
+<Exercise n={2} tier="warmup" title="Trace the alias">Create `first`, assign it to `second`, then change a field through `second`. Predict and verify the value read through `first`.</Exercise>
+<Mistake n={2} title="Expecting assignment to clone an object"><div slot="wrong">Assume `Player copy = original;` produces a new Player.</div><div slot="right">That assignment copies the reference. To create an independent object, call a constructor or write an explicit copy operation.</div></Mistake>
+
+</Subtopic>
+</Part>
+
+<Part topic="stage-01-csharp/classes-objects" n={2} level={3}>
+<Subtopic id="stage-01-csharp/classes-objects/constructor-chaining" flat level={4} endCompletion={false}>
+
+<Def>A **constructor** initializes an object as it is created. **Overloading** provides constructors with different parameter lists; **chaining** delegates shared setup to another constructor.</Def>
+
+<Visual kind="constructors" title="Short overload delegates shared setup with this(...)" />
+
+### Constructor choices
+
+- A **parameterless constructor** takes no arguments. If a class declares no instance constructor, C# supplies a parameterless one; declaring another constructor removes that implicit default.
+- A **parameterized constructor** accepts the starting data the object needs.
+- Overloads must differ in their parameter lists. A return type alone cannot distinguish constructors.
+- `this(...)` calls another constructor in the same class. `base(...)` calls a base-class constructor. The base constructor runs before the derived constructor body.
+- Chaining keeps default values and validation in one place instead of repeating assignments.
+
+<Code kind="program" title="Program.cs · overload and constructor chaining">
+
+```csharp
+using System;
+
+class Player
+{
+    public string Name { get; }
+    public int Health { get; }
+
+    public Player() : this("Rookie", 100) { }
+    public Player(string name) : this(name, 100) { }
+
+    public Player(string name, int health)
+    {
+        Name = name;
+        Health = health;
+    }
+}
+
+class Program
+{
+    static void Main()
+    {
+        Player a = new Player();
+        Player b = new Player("Mira");
+        Player c = new Player("Rook", 70);
+        Console.WriteLine($"{a.Name}: {a.Health}");
+        Console.WriteLine($"{b.Name}: {b.Health}");
+        Console.WriteLine($"{c.Name}: {c.Health}");
+    }
+}
+```
+
+</Code>
+
+<Output text={`Rookie: 100\nMira: 100\nRook: 70`} />
+
+The first two overloads delegate to the three-parameter constructor. Initialization happens there once. In inheritance, the `base(...)` call similarly selects a constructor in the parent class.
+
+### Unity component note
+
+Ordinary C# objects can be created with `new`. Unity creates `MonoBehaviour` components as part of its object/component system; do not use `new` to create a component. Set component state through supported fields/properties and use Unity lifecycle methods such as `Awake()` and `Start()` for initialization. A custom MonoBehaviour constructor is not the normal gameplay initialization hook.
+
+<Exercise n={3} tier="warmup" title="Add a starting-energy overload">Add an overload that accepts name and starting energy, and make the shorter overload delegate with `this(...)`. Confirm that the shared assignments appear only once.</Exercise>
+<Mistake n={3} title="Repeating constructor setup"><div slot="wrong">Copy the same default assignments into every overload.</div><div slot="right">Delegate with `this(...)` so one constructor owns the common initialization. Use `base(...)` when a derived class must initialize its base class.</div></Mistake>
+
+</Subtopic>
+</Part>
+
+## Review Questions
+
+<Quiz>
+  <Question n={1} q="What does `new Player(...)` do?" options={["Declares a class", "Creates and initializes an object", "Makes a field static"]} answer={1}>The class is the description; `new` constructs an object instance.</Question>
+  <Question n={2} q="After `Player alias = original;`, what do the variables hold?" options={["Two copies of the object", "References to the same object", "A class and an object"]} answer={1}>Class variables hold references, so changing the object through either reference is visible through the other.</Question>
+  <Question n={3} q="What does `this` refer to in an instance method or constructor?" options={["The current object", "The base class only", "A new object"]} answer={0}>`this` identifies the object whose instance member is running.</Question>
+  <Question n={4} q="What is the purpose of `this(...)` in a constructor?" options={["Call another constructor in the same class", "Create a static field", "Skip all initialization"]} answer={0}>Constructor chaining lets an overload reuse initialization from another constructor.</Question>
+</Quiz>
+
+<p class="official-reference"><strong>References:</strong> <a href="https://learn.microsoft.com/en-us/dotnet/csharp/fundamentals/types/classes">Microsoft Learn · Classes</a> · <a href="https://learn.microsoft.com/en-us/dotnet/csharp/programming-guide/classes-and-structs/constructors">Constructors</a> · <a href="https://docs.unity3d.com/6000.3/Documentation/Manual/class-MonoBehaviour.html">Unity Manual · MonoBehaviour</a></p>

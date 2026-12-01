@@ -1,0 +1,670 @@
+/* ============================================================================
+   Home page redesign demo — isolated styles.
+
+   Loaded ONLY by src/pages/home-demo.astro. Every selector is prefixed with
+   .gdl-demo (set via BaseLayout's bodyClass), so nothing here can reach the
+   live homepage or any lesson page. The site's own tokens stay authoritative
+   for the header and theme switch; the --d-* tokens below are demo-local.
+   ============================================================================ */
+
+.gdl-demo {
+  /* Demo palette — light. Teal stays the brand accent; cyan is a partner hue
+     used only in gradients, never alone for text. */
+  --d-accent: #0b7a75;
+  --d-accent-2: #0e7490;
+  --d-ink: #0a1a1f;
+  --d-ink-muted: #46585f;
+  /* Softly tinted cool grey rather than near-white: it gives the white card
+     surfaces something to sit against, so the hero reads as a card. */
+  --d-canvas: #e8eff1;
+  --d-surface: #ffffff;
+  --d-hairline: #d5e0e3;
+  --d-hairline-strong: #b4c4c9;
+  --d-glow-a: color-mix(in srgb, var(--d-accent) 16%, transparent);
+  --d-glow-b: color-mix(in srgb, var(--d-accent-2) 12%, transparent);
+  --d-grid: color-mix(in srgb, #15454f 22%, transparent);
+  --d-grid-major: color-mix(in srgb, #15454f 34%, transparent);
+  --d-frag: color-mix(in srgb, #15454f 13%, transparent);
+  --d-shadow: 0 1px 2px rgba(15, 31, 36, .05), 0 18px 40px rgba(15, 31, 36, .09);
+  /* Frame around the hero card: inner highlight, contact shadow, accent bloom. */
+  --d-hero-shadow:
+    inset 0 1px 0 rgba(255, 255, 255, .72),
+    0 0 0 1px color-mix(in srgb, var(--d-accent) 9%, transparent),
+    0 2px 6px rgba(15, 31, 36, .055),
+    0 30px 70px -28px color-mix(in srgb, var(--d-accent) 34%, transparent);
+  --d-ease: cubic-bezier(.22, 1, .36, 1);
+  --d-radius: 16px;
+
+  background: var(--d-canvas);
+  color: var(--d-ink);
+}
+
+:root[data-theme='dark'] .gdl-demo {
+  /* Deep slate canvas, a step darker than the site's --bg so the ambient glow
+     and the code panel both have somewhere to sit. */
+  --d-accent: #2dd4bf;
+  --d-accent-2: #38bdf8;
+  --d-ink: #f2f8fa;
+  --d-ink-muted: #a9bcc3;
+  --d-canvas: #070b0d;
+  --d-surface: #0d1518;
+  --d-hairline: #1b2a30;
+  --d-hairline-strong: #294049;
+  /* Dialled back from 20/16%: the glow used to wash out the hero heading. */
+  --d-glow-a: color-mix(in srgb, var(--d-accent) 17%, transparent);
+  --d-glow-b: color-mix(in srgb, var(--d-accent-2) 13%, transparent);
+  --d-grid: color-mix(in srgb, #9fe9e0 16%, transparent);
+  --d-grid-major: color-mix(in srgb, #9fe9e0 26%, transparent);
+  --d-frag: color-mix(in srgb, #9fe9e0 11%, transparent);
+  --d-shadow: 0 1px 2px rgba(0, 0, 0, .5), 0 24px 56px rgba(0, 0, 0, .45);
+  --d-hero-shadow:
+    inset 0 1px 0 rgba(255, 255, 255, .07),
+    0 0 0 1px color-mix(in srgb, var(--d-accent) 12%, transparent),
+    0 2px 10px rgba(0, 0, 0, .55),
+    0 36px 90px -34px color-mix(in srgb, var(--d-accent) 30%, transparent);
+}
+
+/* ---------------------------------------------------------------- ambient --
+   One fixed layer behind everything: two drifting colour fields, a masked
+   grid, and a vignette. Painted on a single composited element rather than
+   per-section backgrounds, and it animates transform only. */
+.gdl-demo .ambient {
+  position: fixed; inset: 0; z-index: -1; pointer-events: none;
+  background: var(--d-canvas);
+  overflow: hidden;
+}
+.gdl-demo .ambient::before {
+  content: ''; position: absolute; inset: -30%;
+  background:
+    radial-gradient(42% 42% at 22% 18%, var(--d-glow-a), transparent 70%),
+    radial-gradient(38% 38% at 80% 8%, var(--d-glow-b), transparent 70%),
+    radial-gradient(44% 40% at 62% 88%, var(--d-glow-a), transparent 72%);
+  will-change: transform;
+}
+/* Grid wrapper. Deliberately NOT transformed: it owns the fade mask, which has
+   to stay anchored to the viewport while the grid inside it parallaxes. It also
+   clips the oversized child, which is what guarantees no overflow in any
+   direction regardless of how far the parallax travels. */
+.gdl-demo .a-grid {
+  position: absolute; inset: 0; overflow: hidden;
+  /* Strongest at the top, gone by the lower third. A vertical fade reads as
+     structure behind the hero; a radial one dimmed the whole grid. */
+  mask-image: linear-gradient(to bottom, #000 0%, rgba(0, 0, 0, .78) 28%, rgba(0, 0, 0, .3) 58%, transparent 88%);
+  -webkit-mask-image: linear-gradient(to bottom, #000 0%, rgba(0, 0, 0, .78) 28%, rgba(0, 0, 0, .3) 58%, transparent 88%);
+}
+/* The grid itself. Oversized by 224px on every side: more than the 192px the
+   parallax can ever travel (it wraps on the major-grid period) plus the 16px
+   drift, so an edge can never come into view.
+     translate  = scroll parallax, written by the page script
+     transform  = slow ambient drift
+   They are separate properties, so they compose rather than overwrite. */
+.gdl-demo .a-grid::before {
+  content: ''; position: absolute; inset: -224px;
+  /* Two rhythms: a 48px minor grid plus a 192px major grid at a stronger
+     alpha. The majors survive at small sizes and on downscaled displays,
+     where a single 1px minor line anti-aliases almost to nothing. */
+  background-image:
+    linear-gradient(var(--d-grid-major) 1px, transparent 1px),
+    linear-gradient(90deg, var(--d-grid-major) 1px, transparent 1px),
+    linear-gradient(var(--d-grid) 1px, transparent 1px),
+    linear-gradient(90deg, var(--d-grid) 1px, transparent 1px);
+  background-size: 192px 192px, 192px 192px, 48px 48px, 48px 48px;
+  translate: 0 var(--d-par, 0px);
+  will-change: translate, transform;
+}
+@media (prefers-reduced-motion: no-preference) {
+  .gdl-demo .a-grid::before { animation: d-grid-drift 72s ease-in-out infinite alternate; }
+}
+@keyframes d-grid-drift {
+  from { transform: translate3d(-15px, -11px, 0); }
+  to   { transform: translate3d(15px, 11px, 0); }
+}
+
+/* ------------------------------------------------- edge code fragments ----
+   Two narrow columns pinned to the gutters, well outside the 1180px content
+   column. Very low alpha, slow vertical travel, masked top and bottom so lines
+   fade in and out rather than clipping. The list is rendered twice, so the
+   loop wraps at exactly -50% with no seam. */
+.gdl-demo .a-frags {
+  position: absolute; top: 0; bottom: 0; width: clamp(118px, 12.5vw, 200px);
+  overflow: hidden;
+  mask-image: linear-gradient(to bottom, transparent 0%, #000 15%, #000 70%, transparent 100%);
+  -webkit-mask-image: linear-gradient(to bottom, transparent 0%, #000 15%, #000 70%, transparent 100%);
+}
+.gdl-demo .a-frags.left { left: 0; }
+.gdl-demo .a-frags.right { right: 0; text-align: right; }
+.gdl-demo .a-track { padding: 0 14px; }
+.gdl-demo .a-track span {
+  display: block; margin-bottom: 18px;
+  font: 500 11.5px/1.5 var(--font-mono); letter-spacing: .01em;
+  color: var(--d-frag); white-space: nowrap; overflow: hidden; text-overflow: clip;
+}
+@media (prefers-reduced-motion: no-preference) {
+  /* Two different very slow speeds, opposite directions, so the edges never
+     look like a synchronised pair. */
+  .gdl-demo .a-frags.left .a-track { animation: d-frag-scroll 170s linear infinite; }
+  .gdl-demo .a-frags.right .a-track { animation: d-frag-scroll 215s linear infinite reverse; }
+}
+@keyframes d-frag-scroll {
+  from { transform: translateY(0); }
+  to   { transform: translateY(-50%); }
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  .gdl-demo .ambient::before { animation: d-drift 26s ease-in-out infinite alternate; }
+}
+@keyframes d-drift {
+  from { transform: translate3d(-2%, -1%, 0) scale(1); }
+  to   { transform: translate3d(2%, 2%, 0) scale(1.06); }
+}
+
+/* ----------------------------------------------------------------- header --
+   The site header is shared, so it is only restyled while the demo body class
+   is present. Links get a sliding underline instead of a static bar. */
+.gdl-demo .site-header {
+  background: color-mix(in srgb, var(--d-canvas) 82%, transparent);
+  border-bottom-color: var(--d-hairline);
+}
+.gdl-demo .nav-link {
+  position: relative;
+  transition: color .18s var(--d-ease), background .18s var(--d-ease);
+}
+.gdl-demo .nav-link::after {
+  content: ''; position: absolute; left: 10px; right: 10px; bottom: 3px; height: 2px;
+  border-radius: 2px; background: linear-gradient(90deg, var(--d-accent), var(--d-accent-2));
+  transform: scaleX(0); transform-origin: left; opacity: 0;
+  transition: transform .26s var(--d-ease), opacity .2s linear;
+}
+.gdl-demo .nav-link:hover::after,
+.gdl-demo .nav-link:focus-visible::after { transform: scaleX(1); opacity: .55; }
+.gdl-demo .nav-link[aria-current='page']::after,
+.gdl-demo .nav-link.is-active::after { transform: scaleX(1); opacity: 1; }
+.gdl-demo .nav-link[aria-current='page'] { color: var(--d-accent); }
+
+/* ------------------------------------------------------------------ shell -- */
+.gdl-demo .demo-main { max-width: 1180px; margin: 0 auto; padding: 0 24px 96px; }
+.gdl-demo .d-section { padding-top: 88px; scroll-margin-top: calc(var(--header-h) + 16px); }
+
+.gdl-demo .d-head { max-width: 62ch; margin: 0 0 28px; }
+.gdl-demo .d-kicker {
+  display: inline-flex; align-items: center; gap: 8px; margin: 0 0 10px;
+  font-size: 11px; font-weight: 700; letter-spacing: .14em; text-transform: uppercase;
+  color: var(--d-accent);
+}
+.gdl-demo .d-kicker::before {
+  content: ''; width: 18px; height: 1px;
+  background: linear-gradient(90deg, var(--d-accent), transparent);
+}
+.gdl-demo .d-head h2 {
+  margin: 0; font: 800 clamp(1.5rem, 1.1rem + 1.3vw, 2.1rem)/1.15 var(--font-display);
+  letter-spacing: -.03em; color: var(--d-ink);
+}
+.gdl-demo .d-head p { margin: 10px 0 0; font-size: 15px; line-height: 1.65; color: var(--d-ink-muted); }
+
+/* ------------------------------------------------------------------- hero --
+   The hero is a framed card. Its border is a gradient hairline (teal → cyan →
+   neutral) drawn with the two-layer background trick: layer one fills the
+   padding box with a translucent surface, layer two fills the border box with
+   the gradient, so only the 1px edge shows it. That translucent surface is also
+   what gives the headline something to sit on — previously it read straight
+   against the drifting ambient layer, which is why it looked washed out. */
+.gdl-demo .d-hero {
+  position: relative; isolation: isolate;
+  display: grid; grid-template-columns: minmax(0, 1.04fr) minmax(0, .96fr);
+  gap: 36px; align-items: center;
+  margin: 22px 0 0;
+  padding: clamp(22px, .9vw + 16px, 34px);
+  border-radius: 22px;
+  border: 1px solid transparent;
+  background:
+    /* Top is held a little more open (72%) than the bottom so the background
+       grid stays faintly legible through the head of the card. */
+    linear-gradient(170deg,
+      color-mix(in srgb, var(--d-surface) 72%, transparent) 0%,
+      color-mix(in srgb, var(--d-surface) 60%, transparent) 100%) padding-box,
+    linear-gradient(135deg,
+      color-mix(in srgb, var(--d-accent) 78%, transparent) 0%,
+      color-mix(in srgb, var(--d-accent-2) 58%, transparent) 36%,
+      var(--d-hairline-strong) 74%,
+      color-mix(in srgb, var(--d-accent) 44%, transparent) 100%) border-box;
+  backdrop-filter: blur(16px) saturate(118%);
+  box-shadow: var(--d-hero-shadow);
+}
+/* Soft top-centre highlight inside the frame. A negative z-index child paints
+   after the card's own background but before its content, so it adds depth
+   without ever sitting over the text. */
+.gdl-demo .d-hero::before {
+  content: ''; position: absolute; inset: 0; z-index: -1; pointer-events: none;
+  border-radius: inherit;
+  background: radial-gradient(120% 68% at 50% -12%,
+    color-mix(in srgb, var(--d-accent) 11%, transparent), transparent 70%);
+}
+.gdl-demo .d-eyebrow {
+  display: inline-flex; align-items: center; gap: 9px; padding: 6px 14px 6px 10px;
+  border-radius: 99px; border: 1px solid color-mix(in srgb, var(--d-accent) 28%, transparent);
+  background: color-mix(in srgb, var(--d-accent) 10%, transparent);
+  color: var(--d-accent); font-size: 11.5px; font-weight: 700; letter-spacing: .08em; text-transform: uppercase;
+}
+.gdl-demo .d-eyebrow .pulse {
+  width: 7px; height: 7px; border-radius: 50%; background: var(--d-accent); flex: none;
+}
+@media (prefers-reduced-motion: no-preference) {
+  .gdl-demo .d-eyebrow .pulse { animation: d-pulse 2.6s ease-out infinite; }
+}
+@keyframes d-pulse {
+  0%   { box-shadow: 0 0 0 0 color-mix(in srgb, var(--d-accent) 55%, transparent); }
+  70%  { box-shadow: 0 0 0 9px transparent; }
+  100% { box-shadow: 0 0 0 0 transparent; }
+}
+
+.gdl-demo .d-hero h1 {
+  margin: 14px 0 0;
+  font: 800 clamp(2rem, 1.15rem + 2.6vw, 3.05rem)/1.06 var(--font-display);
+  letter-spacing: -.035em; color: var(--d-ink); max-width: 19ch; text-wrap: balance;
+}
+/* Dark mode only: a wide, very soft shadow separates the display type from the
+   glow behind it. Excluded from the gradient span, whose text fill is
+   transparent — a text-shadow there renders as a visible blur, not a shadow. */
+:root[data-theme='dark'] .gdl-demo .d-hero h1 { text-shadow: 0 2px 30px rgba(2, 8, 10, .78); }
+:root[data-theme='dark'] .gdl-demo .d-hero h1 .grad { text-shadow: none; }
+/* Gradient only on the brand phrase; a solid colour is the fallback so the
+   words never vanish where background-clip:text is unsupported. */
+.gdl-demo .d-hero h1 .grad {
+  color: var(--d-accent);
+  background: linear-gradient(100deg, var(--d-accent), var(--d-accent-2) 70%);
+  -webkit-background-clip: text; background-clip: text;
+}
+@supports (-webkit-background-clip: text) or (background-clip: text) {
+  .gdl-demo .d-hero h1 .grad {
+    -webkit-text-fill-color: transparent;
+    /* drop-shadow follows the clipped glyph shapes; text-shadow cannot. */
+    filter: drop-shadow(0 0 22px color-mix(in srgb, var(--d-accent) 26%, transparent));
+  }
+}
+.gdl-demo .d-lede {
+  margin: 13px 0 0; max-width: 48ch; font-size: 15.5px; line-height: 1.6; color: var(--d-ink-muted);
+}
+.gdl-demo .d-cta { display: flex; flex-wrap: wrap; gap: 10px; margin: 20px 0 0; }
+
+/* buttons ------------------------------------------------------------------ */
+.gdl-demo .d-btn {
+  position: relative; display: inline-flex; align-items: center; justify-content: center; gap: 9px;
+  min-height: 48px; padding: 0 22px; border-radius: 12px; border: 1px solid transparent;
+  font: 650 15px var(--font-sans); cursor: pointer; overflow: hidden; isolation: isolate;
+  transition: transform .16s var(--d-ease), box-shadow .22s var(--d-ease),
+              border-color .2s var(--d-ease), background .2s var(--d-ease);
+}
+.gdl-demo .d-btn:hover { text-decoration: none; }
+.gdl-demo .d-btn svg { flex: none; transition: transform .22s var(--d-ease); }
+.gdl-demo .d-btn:hover svg.arrow { transform: translateX(3px); }
+/* Press feedback: small, fast, and it returns. */
+.gdl-demo .d-btn:active { transform: scale(.975); transition-duration: .06s; }
+
+.gdl-demo .d-btn.primary {
+  background: linear-gradient(135deg, var(--d-accent), var(--d-accent-2));
+  color: #04201f; font-weight: 700;
+  box-shadow: 0 1px 2px rgba(0, 0, 0, .18), 0 10px 26px color-mix(in srgb, var(--d-accent) 26%, transparent);
+}
+.gdl-demo .d-btn.primary:hover {
+  box-shadow: 0 2px 4px rgba(0, 0, 0, .2), 0 16px 36px color-mix(in srgb, var(--d-accent) 36%, transparent);
+  transform: translateY(-1px);
+}
+/* Shine sweep, hover only, transform-driven. */
+.gdl-demo .d-btn.primary::after {
+  content: ''; position: absolute; inset: 0; z-index: -1;
+  background: linear-gradient(100deg, transparent 20%, rgba(255, 255, 255, .38) 50%, transparent 80%);
+  transform: translateX(-120%);
+}
+@media (prefers-reduced-motion: no-preference) {
+  .gdl-demo .d-btn.primary:hover::after { transition: transform .72s var(--d-ease); transform: translateX(120%); }
+}
+.gdl-demo .d-btn.ghost {
+  background: color-mix(in srgb, var(--d-surface) 70%, transparent);
+  border-color: var(--d-hairline-strong); color: var(--d-ink);
+  backdrop-filter: blur(8px);
+}
+.gdl-demo .d-btn.ghost:hover {
+  border-color: var(--d-accent); color: var(--d-accent);
+  transform: translateY(-1px); box-shadow: var(--d-shadow);
+}
+.gdl-demo .d-btn:focus-visible { outline: 2px solid var(--d-accent); outline-offset: 3px; }
+
+/* hero search --------------------------------------------------------------- */
+.gdl-demo .d-search { margin: 16px 0 0; max-width: 440px; }
+.gdl-demo .d-search input {
+  height: 44px; border-radius: 11px;
+  border: 1px solid var(--d-hairline-strong);
+  background: color-mix(in srgb, var(--d-surface) 72%, transparent);
+  backdrop-filter: blur(8px);
+  transition: border-color .2s var(--d-ease), box-shadow .2s var(--d-ease);
+}
+.gdl-demo .d-search input:focus {
+  border-color: var(--d-accent);
+  box-shadow: 0 0 0 4px color-mix(in srgb, var(--d-accent) 18%, transparent);
+}
+
+/* hero art ------------------------------------------------------------------ */
+.gdl-demo .d-art { position: relative; justify-self: end; width: 100%; max-width: 420px; }
+.gdl-demo .d-art::before {
+  content: ''; position: absolute; inset: -14% -10%; pointer-events: none;
+  background: radial-gradient(closest-side, var(--d-glow-a), transparent 72%);
+}
+/* The panel is a toggle (role="button" in the markup). Its resting pose is a
+   real 3D tilt; activating it rotates to front-facing, activating again
+   returns. Two things make the rotation actually read as 3D:
+     - a near perspective (760px against a ~430px panel) so the far edge
+       foreshortens visibly, rather than the shallow 1200px it had;
+     - a transform-origin pushed to the right, so the left edge swings back
+       and the panel pivots like a screen instead of shearing in place.
+   Straightening adds translateZ, not scale: with perspective in the same
+   transform the panel grows because it genuinely moves toward the viewer. */
+.gdl-demo .d-code {
+  --d-tilt-y: -14deg;
+  --d-tilt-x: 4.5deg;
+  position: relative; border-radius: 18px; overflow: hidden;
+  background: #0a1619;
+  border: 1px solid color-mix(in srgb, var(--d-accent) 34%, transparent);
+  box-shadow: var(--d-shadow);
+  cursor: pointer;
+  transform-origin: 78% 50%;
+  transform: perspective(760px) rotateY(var(--d-tilt-y)) rotateX(var(--d-tilt-x));
+  transition: transform .8s var(--d-ease), border-color .35s var(--d-ease),
+              box-shadow .35s var(--d-ease);
+}
+.gdl-demo .d-code:focus-visible { outline: 2px solid var(--d-accent); outline-offset: 4px; }
+.gdl-demo .d-code.is-straight {
+  transform: perspective(760px) rotateY(0deg) rotateX(0deg) translateZ(16px);
+  border-color: color-mix(in srgb, var(--d-accent) 60%, transparent);
+  box-shadow: var(--d-shadow), 0 0 0 1px color-mix(in srgb, var(--d-accent) 22%, transparent);
+}
+@media (prefers-reduced-motion: no-preference) {
+  /* Hover lifts the panel but MUST NOT touch the rotation. The previous rule
+     eased the tilt from -5deg to -2.4deg on hover, so by the time the pointer
+     reached the panel it was already almost straight and the click looked like
+     it did nothing. Lift only, on a separate property. */
+  .gdl-demo .d-art:hover .d-code { translate: 0 -5px; }
+  .gdl-demo .d-code { transition: transform .8s var(--d-ease), translate .3s var(--d-ease),
+                                  border-color .35s var(--d-ease), box-shadow .35s var(--d-ease); }
+}
+.gdl-demo .d-code-bar {
+  display: flex; align-items: center; justify-content: space-between;
+  padding: 11px 15px; background: #071113; border-bottom: 1px solid rgba(255, 255, 255, .06);
+}
+.gdl-demo .d-dots { display: flex; gap: 6px; }
+.gdl-demo .d-dots i { width: 10px; height: 10px; border-radius: 50%; background: #f26d5f; }
+.gdl-demo .d-dots i:nth-child(2) { background: #f2b84b; }
+.gdl-demo .d-dots i:nth-child(3) { background: #43c98d; }
+.gdl-demo .d-file { font: 500 12px var(--font-mono); color: #83aaa6; }
+/* Discoverability for the toggle. The label text lives in CSS because the
+   panel's inner content is aria-hidden — screen readers get the role="button"
+   label and the pressed state instead. */
+.gdl-demo .d-hint {
+  display: inline-flex; align-items: center; gap: 6px;
+  font: 500 10.5px var(--font-sans); letter-spacing: .06em; text-transform: uppercase;
+  color: #74a09b; white-space: nowrap;
+}
+.gdl-demo .d-hint::after { content: 'Click to straighten'; }
+.gdl-demo .d-code.is-straight .d-hint::after { content: 'Click to tilt'; }
+.gdl-demo .d-code pre {
+  margin: 0; padding: 14px 16px; overflow-x: auto;
+  font: 12px/1.62 var(--font-mono); color: #d8e6e4;
+  font-variant-ligatures: none;
+}
+.gdl-demo .d-code .k { color: #7fd4ff; }
+.gdl-demo .d-code .t { color: #5fe0c8; }
+.gdl-demo .d-code .f { color: #ffd479; }
+.gdl-demo .d-code .n { color: #f7a46b; }
+.gdl-demo .d-code .c { color: #6f8f8c; font-style: italic; }
+.gdl-demo .d-code-foot {
+  display: flex; align-items: center; gap: 9px; padding: 10px 15px;
+  border-top: 1px solid rgba(255, 255, 255, .06); font-size: 12px; color: #9cc2be;
+}
+.gdl-demo .d-live {
+  width: 7px; height: 7px; border-radius: 50%; background: #43c98d;
+  box-shadow: 0 0 0 3px rgba(67, 201, 141, .18);
+}
+
+.gdl-demo .d-chip {
+  position: absolute; display: flex; align-items: center; gap: 8px;
+  padding: 10px 14px; border-radius: 14px;
+  background: color-mix(in srgb, var(--d-surface) 88%, transparent);
+  border: 1px solid var(--d-hairline); box-shadow: var(--d-shadow);
+  backdrop-filter: blur(10px);
+  font-size: 13px; font-weight: 600; color: var(--d-ink);
+}
+.gdl-demo .d-chip.one { left: -18px; bottom: 44px; color: var(--d-accent); }
+/* Sits clear of the code window's title bar, which it used to cover. */
+.gdl-demo .d-chip.two { right: -12px; top: 30%; }
+@media (prefers-reduced-motion: no-preference) {
+  .gdl-demo .d-chip.one { animation: d-float 7s ease-in-out infinite alternate; }
+  .gdl-demo .d-chip.two { animation: d-float 9s ease-in-out .8s infinite alternate-reverse; }
+}
+@keyframes d-float { from { translate: 0 0; } to { translate: 0 -8px; } }
+
+/* ------------------------------------------------------------------ stats -- */
+.gdl-demo .d-stats {
+  display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 14px;
+  /* Pulled in from 64px so the next section crests the fold sooner. */
+  margin: 34px 0 0; padding: 0; list-style: none;
+}
+.gdl-demo .d-stat {
+  display: flex; align-items: center; gap: 14px; padding: 18px 20px;
+  border: 1px solid var(--d-hairline); border-radius: var(--d-radius);
+  background: color-mix(in srgb, var(--d-surface) 62%, transparent);
+  backdrop-filter: blur(10px);
+  transition: border-color .22s var(--d-ease), transform .22s var(--d-ease);
+}
+.gdl-demo .d-stat:hover { border-color: color-mix(in srgb, var(--d-accent) 40%, transparent); transform: translateY(-2px); }
+.gdl-demo .d-stat .ico {
+  flex: none; width: 42px; height: 42px; border-radius: 12px; display: grid; place-items: center;
+  background: linear-gradient(135deg, color-mix(in srgb, var(--d-accent) 18%, transparent), color-mix(in srgb, var(--d-accent-2) 14%, transparent));
+  color: var(--d-accent);
+}
+.gdl-demo .d-stat b { display: block; font: 800 20px/1.2 var(--font-display); letter-spacing: -.02em; color: var(--d-ink); }
+.gdl-demo .d-stat span { font-size: 13px; color: var(--d-ink-muted); }
+
+/* ------------------------------------------------------------------ cards -- */
+.gdl-demo .d-grid { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 18px; }
+.gdl-demo .d-card {
+  position: relative; display: flex; flex-direction: column; min-width: 0;
+  padding: 24px 22px 20px; border-radius: var(--d-radius);
+  border: 1px solid var(--d-hairline);
+  background: color-mix(in srgb, var(--d-surface) 72%, transparent);
+  backdrop-filter: blur(10px);
+  color: var(--d-ink); overflow: hidden; isolation: isolate;
+  transition: transform .26s var(--d-ease), border-color .26s var(--d-ease), box-shadow .26s var(--d-ease);
+}
+/* Pointer spotlight: --mx/--my are set by the page script on pointermove.
+   Opacity-only transition, so nothing reflows. */
+.gdl-demo .d-card::before {
+  content: ''; position: absolute; inset: -1px; z-index: -1; opacity: 0;
+  background: radial-gradient(260px circle at var(--mx, 50%) var(--my, 0%),
+              color-mix(in srgb, var(--d-accent) 16%, transparent), transparent 70%);
+  transition: opacity .3s var(--d-ease);
+}
+.gdl-demo .d-card:hover, .gdl-demo .d-card:focus-visible {
+  transform: translateY(-4px); text-decoration: none;
+  border-color: color-mix(in srgb, var(--d-accent) 45%, transparent);
+  box-shadow: var(--d-shadow);
+}
+.gdl-demo .d-card:hover::before, .gdl-demo .d-card:focus-visible::before { opacity: 1; }
+.gdl-demo .d-card:focus-visible { outline: 2px solid var(--d-accent); outline-offset: 3px; }
+
+.gdl-demo .d-card-top { display: flex; align-items: center; justify-content: space-between; gap: 10px; margin-bottom: 16px; }
+.gdl-demo .d-card-ico {
+  width: 44px; height: 44px; border-radius: 13px; display: grid; place-items: center; flex: none;
+  background: linear-gradient(135deg, color-mix(in srgb, var(--d-accent) 20%, transparent), color-mix(in srgb, var(--d-accent-2) 12%, transparent));
+  border: 1px solid color-mix(in srgb, var(--d-accent) 22%, transparent);
+  color: var(--d-accent);
+  transition: transform .28s var(--d-ease), box-shadow .28s var(--d-ease);
+}
+.gdl-demo .d-card:hover .d-card-ico {
+  transform: translateY(-2px) scale(1.04);
+  box-shadow: 0 8px 22px color-mix(in srgb, var(--d-accent) 28%, transparent);
+}
+.gdl-demo .d-tag {
+  padding: 4px 10px; border-radius: 99px; font-size: 10.5px; font-weight: 700;
+  letter-spacing: .07em; text-transform: uppercase; white-space: nowrap;
+  background: color-mix(in srgb, var(--d-accent) 12%, transparent); color: var(--d-accent);
+  border: 1px solid color-mix(in srgb, var(--d-accent) 22%, transparent);
+}
+.gdl-demo .d-tag.warm {
+  background: color-mix(in srgb, var(--highlight) 14%, transparent);
+  color: var(--highlight); border-color: color-mix(in srgb, var(--highlight) 26%, transparent);
+}
+.gdl-demo .d-card h3 { margin: 0 0 8px; font: 700 17px/1.3 var(--font-display); letter-spacing: -.02em; }
+.gdl-demo .d-card p { margin: 0 0 16px; font-size: 14px; line-height: 1.6; color: var(--d-ink-muted); }
+.gdl-demo .d-meta {
+  display: flex; flex-wrap: wrap; gap: 6px 14px; margin: auto 0 14px;
+  font-size: 12px; color: var(--d-ink-muted); font-variant-numeric: tabular-nums;
+}
+.gdl-demo .d-meta span { position: relative; }
+.gdl-demo .d-meta span + span::before {
+  content: ''; position: absolute; left: -8px; top: 50%; width: 3px; height: 3px;
+  border-radius: 50%; background: var(--d-hairline-strong); transform: translateY(-50%);
+}
+/* Course progress. The live homepage styles .cc-progress in its own page-scoped
+   block, which does not load here, so the demo restyles it rather than leaving
+   it at inherited body size. The data-progress-* contract is untouched, so
+   site.ts keeps filling the bar exactly as it does on the live page. */
+.gdl-demo .cc-progress { display: block; margin: 0 0 14px; }
+.gdl-demo .cc-progress .bar {
+  display: block; height: 5px; border-radius: 99px; overflow: hidden;
+  background: color-mix(in srgb, var(--d-ink) 10%, transparent);
+}
+.gdl-demo .cc-progress .bar > span {
+  display: block; height: 100%; width: 0; border-radius: inherit;
+  background: linear-gradient(90deg, var(--d-accent), var(--d-accent-2));
+  transition: width .35s var(--d-ease);
+}
+.gdl-demo .cc-progress-text {
+  display: block; margin-top: 7px; font-size: 11.5px; color: var(--d-ink-muted);
+  font-variant-numeric: tabular-nums;
+}
+
+.gdl-demo .d-card-cta {
+  display: inline-flex; align-items: center; gap: 7px; padding-top: 14px;
+  border-top: 1px solid var(--d-hairline);
+  font-size: 13.5px; font-weight: 650; color: var(--d-accent);
+}
+.gdl-demo .d-card-cta svg { transition: transform .22s var(--d-ease); }
+.gdl-demo .d-card:hover .d-card-cta svg { transform: translateX(4px); }
+
+/* --------------------------------------------------------------- roadmap --- */
+.gdl-demo .d-rail {
+  display: grid; grid-auto-flow: column; grid-auto-columns: 210px; gap: 12px;
+  overflow-x: auto; padding: 4px 4px 18px; margin: 0 -4px; list-style: none;
+  scroll-snap-type: x proximity; overscroll-behavior-inline: contain;
+}
+.gdl-demo .d-rail > li { scroll-snap-align: start; display: flex; }
+.gdl-demo .d-stage {
+  display: flex; flex-direction: column; align-items: flex-start; gap: 8px; width: 100%; min-width: 0;
+  padding: 16px 16px 18px;
+  border: 1px solid var(--d-hairline); border-radius: 14px;
+  background: color-mix(in srgb, var(--d-surface) 62%, transparent);
+  color: var(--d-ink);
+  transition: transform .22s var(--d-ease), border-color .22s var(--d-ease);
+}
+.gdl-demo .d-stage:hover {
+  text-decoration: none; transform: translateY(-3px);
+  border-color: color-mix(in srgb, var(--track, var(--d-accent)) 50%, transparent);
+}
+.gdl-demo .d-stage:focus-visible { outline: 2px solid var(--d-accent); outline-offset: 3px; }
+.gdl-demo .d-stage-n {
+  display: inline-grid; place-items: center; min-width: 30px; height: 24px; padding: 0 8px;
+  border-radius: 7px; font: 700 12px var(--font-display);
+  background: color-mix(in srgb, var(--track, var(--d-accent)) 16%, transparent);
+  color: var(--track, var(--d-accent));
+}
+.gdl-demo .d-stage strong { font: 650 14px/1.35 var(--font-sans); }
+.gdl-demo .d-stage small { font-size: 12px; color: var(--d-ink-muted); }
+
+/* ------------------------------------------------------------------- band -- */
+.gdl-demo .d-band {
+  position: relative; margin-top: 88px; padding: 56px 40px; border-radius: 22px; overflow: hidden;
+  border: 1px solid color-mix(in srgb, var(--d-accent) 26%, transparent);
+  background:
+    radial-gradient(70% 140% at 12% 0%, color-mix(in srgb, var(--d-accent) 16%, transparent), transparent 70%),
+    radial-gradient(60% 130% at 88% 100%, color-mix(in srgb, var(--d-accent-2) 14%, transparent), transparent 70%),
+    color-mix(in srgb, var(--d-surface) 80%, transparent);
+  text-align: center;
+}
+.gdl-demo .d-band h2 {
+  margin: 0; font: 800 clamp(1.5rem, 1.1rem + 1.5vw, 2.2rem)/1.15 var(--font-display); letter-spacing: -.03em;
+}
+.gdl-demo .d-band p { margin: 12px auto 26px; max-width: 48ch; font-size: 15.5px; line-height: 1.6; color: var(--d-ink-muted); }
+.gdl-demo .d-band .d-cta { justify-content: center; margin: 0; }
+
+/* ----------------------------------------------------------------- footer -- */
+.gdl-demo .d-footer {
+  margin-top: 80px; padding: 28px 24px; border-top: 1px solid var(--d-hairline);
+  color: var(--d-ink-muted); font-size: 13.5px;
+}
+.gdl-demo .d-footer-in {
+  max-width: 1180px; margin: 0 auto; display: flex; flex-wrap: wrap; gap: 8px 28px; justify-content: space-between;
+}
+.gdl-demo .d-footer em { font-style: normal; color: var(--d-accent); }
+
+/* --------------------------------------------------------------- reveals --- */
+/* Sections hide only when motion is welcome AND the script is running, so a
+   no-JS or reduced-motion visitor always sees fully rendered content. */
+@media (prefers-reduced-motion: no-preference) {
+  .gdl-demo.js-reveal [data-reveal] { opacity: 0; transform: translateY(18px); }
+  .gdl-demo.js-reveal [data-reveal].is-in {
+    opacity: 1; transform: none;
+    transition: opacity .6s var(--d-ease), transform .6s var(--d-ease);
+    transition-delay: var(--d, 0ms);
+  }
+  /* Hero entrance runs on load, staggered, and leaves no residue. */
+  .gdl-demo [data-enter] { animation: d-rise .62s var(--d-ease) backwards; animation-delay: var(--d, 0ms); }
+}
+@keyframes d-rise { from { opacity: 0; transform: translateY(16px); } }
+
+/* ------------------------------------------------------------ responsive --- */
+@media (max-width: 1023px) {
+  .gdl-demo .d-hero { grid-template-columns: minmax(0, 1fr); gap: 28px; margin-top: 18px; }
+  .gdl-demo .d-art { justify-self: start; max-width: 480px; }
+  /* Gentler, but still unmistakably tilted — the toggle has to mean something. */
+  .gdl-demo .d-code { --d-tilt-y: -10deg; --d-tilt-x: 3deg; }
+  /* Narrower gutters leave less room beside the content column. */
+  .gdl-demo .a-frags { width: 96px; opacity: .5; }
+  .gdl-demo .d-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+}
+@media (max-width: 719px) {
+  .gdl-demo .demo-main { padding: 0 16px 72px; }
+  .gdl-demo .d-section { padding-top: 64px; }
+  /* The frame costs horizontal room, so the phone padding comes back in. */
+  .gdl-demo .d-hero { gap: 24px; margin-top: 14px; border-radius: 18px; padding: 20px 16px; }
+  .gdl-demo .d-code { --d-tilt-y: -7deg; --d-tilt-x: 2.5deg; transform-origin: 70% 50%; }
+  .gdl-demo .d-hint { display: none; }
+  /* No spare gutter at phone width, so the fragments go and the grid drifts
+     at half speed. Less paint, less battery. */
+  .gdl-demo .a-frags { display: none; }
+  .gdl-demo .a-grid::before { animation-duration: 120s; }
+  .gdl-demo .d-stats { grid-template-columns: minmax(0, 1fr); margin-top: 48px; }
+  .gdl-demo .d-grid { grid-template-columns: minmax(0, 1fr); }
+  .gdl-demo .d-band { padding: 40px 22px; margin-top: 64px; border-radius: 18px; }
+  .gdl-demo .d-btn { flex: 1 1 100%; }
+  /* At phone width the chips sit on top of the code window. Keep the one that
+     says something ("Understanding > copying"); the version chip only repeats
+     the eyebrow, so it goes. */
+  .gdl-demo .d-chip.one { left: 0; bottom: -14px; }
+  .gdl-demo .d-chip.two { display: none; }
+  .gdl-demo .d-art::before { inset: -6%; }
+}
+
+/* A final stop for anyone who asks for less motion. */
+@media (prefers-reduced-motion: reduce) {
+  .gdl-demo .ambient::before,
+  .gdl-demo .a-grid::before,
+  .gdl-demo .a-track,
+  .gdl-demo .d-chip,
+  .gdl-demo .d-eyebrow .pulse { animation: none !important; }
+  /* Static background: no drift, no parallax offset, no travelling text. */
+  .gdl-demo .a-grid::before { translate: none !important; }
+  .gdl-demo [data-reveal] { opacity: 1 !important; transform: none !important; }
+  /* The tilt is a static pose, not motion, so it stays — removing it would
+     take away the thing the toggle acts on. Only the easing goes: the panel
+     snaps between tilted and straight instead of sweeping. */
+  .gdl-demo .d-code { transition: none !important; }
+}

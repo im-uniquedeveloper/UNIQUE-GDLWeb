@@ -1,0 +1,921 @@
+/* ============================================================================
+   /home-demo V4 — background scene.
+
+   Loaded ONLY by src/pages/home-demo.astro, on top of home-demo.css. Every
+   selector is prefixed .gdl-v4, a class that page adds alongside .gdl-demo,
+   so nothing here reaches /home-game-demo, the live homepage or any lesson.
+
+   No grid. The base is a soft blue-teal gradient with slow aurora fields over
+   it. Rules the file obeys throughout:
+     - animate transform / opacity / translate only, never layout properties
+     - place every decorative piece against --v-gut, the measured space beside
+       the hero card, so it can never be forced over the content
+     - every animation sits inside a (prefers-reduced-motion: no-preference)
+       block, so `reduce` leaves a still background
+   ============================================================================ */
+
+.gdl-v4 {
+  /* Space beside the hero card, which everything decorative is centred in.
+     The card itself is 1132px wide, but 100vw includes the scrollbar while
+     the card is centred in the narrower layout width — so measuring against
+     1132 overestimates the left gutter by half a scrollbar and nudges the
+     left-hand pieces toward the card. 1160 absorbs that and leaves margin. */
+  --v-gut: max(0px, (100vw - 1160px) / 2);
+
+  /* Scene ink. Raised well above the old values — these read as deliberate
+     objects now rather than something you have to hunt for. */
+  --v-line: color-mix(in srgb, #0b7a75 62%, transparent);
+  --v-fill: color-mix(in srgb, #0b7a75 16%, transparent);
+  --v-text: color-mix(in srgb, #124a52 46%, transparent);
+  --v-glow: color-mix(in srgb, #0e7490 62%, transparent);
+  --v-dim: color-mix(in srgb, #15454f 26%, transparent);
+}
+:root[data-theme='dark'] .gdl-v4 {
+  --v-line: color-mix(in srgb, #2dd4bf 68%, transparent);
+  --v-fill: color-mix(in srgb, #2dd4bf 14%, transparent);
+  --v-text: color-mix(in srgb, #9fe9e0 42%, transparent);
+  --v-glow: color-mix(in srgb, #38bdf8 68%, transparent);
+  --v-dim: color-mix(in srgb, #9fe9e0 22%, transparent);
+}
+
+/* ------------------------------------------------------------ the sky ----
+   Base wash plus slow aurora fields. The grid that used to live here is gone
+   entirely, and no repeating pattern replaces it. */
+.gdl-v4 .ambient {
+  background: linear-gradient(168deg, #eef4f6 0%, #e4eef0 48%, #e9f2f3 100%);
+}
+:root[data-theme='dark'] .gdl-v4 .ambient {
+  background: linear-gradient(168deg, #070e12 0%, #08151b 52%, #060c0f 100%);
+}
+
+/* The drifting glow from home-demo.css still sits underneath; .v-sky adds the
+   larger, slower colour fields over it. */
+.gdl-v4 .v-sky { position: absolute; inset: 0; overflow: hidden; }
+.gdl-v4 .v-sky::before,
+.gdl-v4 .v-sky::after {
+  content: ''; position: absolute; inset: -35%;
+  /* Parallaxed by the page script on `translate`, drifting on `transform`,
+     so the two compose instead of overwriting each other. */
+  translate: 0 var(--d-par, 0px);
+  will-change: translate, transform;
+}
+.gdl-v4 .v-sky::before {
+  background:
+    radial-gradient(34% 30% at 18% 22%, color-mix(in srgb, var(--v-glow) 34%, transparent), transparent 68%),
+    radial-gradient(30% 26% at 82% 16%, color-mix(in srgb, #2dd4bf 26%, transparent), transparent 70%);
+}
+.gdl-v4 .v-sky::after {
+  background:
+    radial-gradient(40% 32% at 64% 82%, color-mix(in srgb, var(--v-glow) 26%, transparent), transparent 72%),
+    radial-gradient(26% 24% at 8% 72%, color-mix(in srgb, #2dd4bf 22%, transparent), transparent 70%);
+}
+/* Lighter hand in light mode, where the same alpha reads much stronger. */
+:root:not([data-theme='dark']) .gdl-v4 .v-sky::before { opacity: .6; }
+:root:not([data-theme='dark']) .gdl-v4 .v-sky::after { opacity: .48; }
+
+@media (prefers-reduced-motion: no-preference) {
+  .gdl-v4 .v-sky::before { animation: v-sky-a 44s ease-in-out infinite alternate; }
+  .gdl-v4 .v-sky::after  { animation: v-sky-b 58s ease-in-out infinite alternate; }
+}
+@keyframes v-sky-a {
+  from { transform: translate3d(-3%, -2%, 0) scale(1); }
+  to   { transform: translate3d(3%, 2.5%, 0) scale(1.1); }
+}
+@keyframes v-sky-b {
+  from { transform: translate3d(2.5%, 2%, 0) scale(1.08); }
+  to   { transform: translate3d(-2.5%, -2%, 0) scale(1); }
+}
+
+/* Mouse depth. One transformed wrapper, so the whole scene stays a single
+   composited layer rather than a transform per piece. */
+.gdl-v4 .v-depth {
+  position: absolute; inset: 0; pointer-events: none;
+  transform: translate3d(calc(var(--vx, 0) * 9px), calc(var(--vy, 0) * 9px), 0);
+  transition: transform .55s cubic-bezier(.22, 1, .36, 1);
+}
+.gdl-v4 .v-depth > * { position: absolute; }
+
+/* --------------------------------------------------- mini 2D platformer --
+   Centred in the left gutter. A cube hops three platforms, overshoots,
+   falls and respawns on a seamless loop. */
+.gdl-v4 .v-play {
+  width: 112px; height: 92px;
+  left: calc((var(--v-gut) - 112px) / 2);
+  top: 46%;
+}
+.gdl-v4 .v-plat {
+  position: absolute; height: 5px; border-radius: 3px;
+  background: var(--v-line);
+  box-shadow: 0 2px 10px -3px var(--v-glow);
+}
+.gdl-v4 .v-plat.p1 { left: 0; bottom: 6px; width: 34px; }
+.gdl-v4 .v-plat.p2 { left: 40px; bottom: 32px; width: 30px; }
+.gdl-v4 .v-plat.p3 { left: 76px; bottom: 58px; width: 34px; }
+.gdl-v4 .v-hop,
+.gdl-v4 .v-fall,
+.gdl-v4 .v-cube { display: block; }
+.gdl-v4 .v-hop { position: absolute; left: 11px; bottom: 11px; width: 13px; height: 13px; }
+.gdl-v4 .v-cube {
+  width: 13px; height: 13px; border-radius: 3px;
+  border: 1.6px solid var(--v-line);
+  background: var(--v-fill);
+  box-shadow: 0 0 14px -2px var(--v-glow);
+  transform-origin: 50% 100%;
+}
+@media (prefers-reduced-motion: no-preference) {
+  .gdl-v4 .v-hop  { animation: v-run 13s cubic-bezier(.4, 0, .6, 1) infinite; }
+  .gdl-v4 .v-fall { animation: v-jump 13s linear infinite; }
+  .gdl-v4 .v-cube { animation: v-squash 13s linear infinite; }
+}
+@keyframes v-run {
+  0%,   7%  { transform: translateX(0); }
+  19%       { transform: translateX(37px); }
+  25%, 32%  { transform: translateX(37px); }
+  44%       { transform: translateX(74px); }
+  50%, 58%  { transform: translateX(74px); }
+  70%, 80%  { transform: translateX(98px); }
+  81%       { transform: translateX(98px); }
+  82%, 100% { transform: translateX(0); }
+}
+@keyframes v-jump {
+  0%,  7%   { transform: translateY(0); animation-timing-function: cubic-bezier(.2,.7,.4,1); }
+  13%       { transform: translateY(-34px); animation-timing-function: cubic-bezier(.6,0,.9,.5); }
+  19%, 32%  { transform: translateY(-26px); animation-timing-function: cubic-bezier(.2,.7,.4,1); }
+  38%       { transform: translateY(-60px); animation-timing-function: cubic-bezier(.6,0,.9,.5); }
+  44%, 62%  { transform: translateY(-52px); animation-timing-function: cubic-bezier(.55,0,.9,.45); }
+  80%       { transform: translateY(42px); }
+  81%       { transform: translateY(42px); }
+  82%, 100% { transform: translateY(0); }
+}
+@keyframes v-squash {
+  0%, 18%, 30%, 43%, 75% { transform: scale(1, 1); opacity: 1; }
+  19.5%, 44.5% { transform: scale(1.32, .66); }
+  22%, 47%     { transform: scale(1, 1); }
+  81%  { opacity: 0; }
+  85%  { opacity: 0; }
+  90%, 100% { opacity: 1; transform: scale(1, 1); }
+}
+
+/* ------------------------------------------- wireframe GameObject --------
+   Centred in the right gutter: a real CSS 3D cube inside a dashed collider
+   box, with an X/Y/Z transform gizmo. */
+.gdl-v4 .v-scene {
+  width: 112px; height: 112px;
+  right: calc((var(--v-gut) - 112px) / 2);
+  top: 28%;
+  perspective: 480px;
+}
+.gdl-v4 .v-collider {
+  position: absolute; inset: 12px;
+  border: 1px dashed color-mix(in srgb, var(--v-line) 46%, transparent);
+  border-radius: 3px;
+}
+.gdl-v4 .v-cube3d {
+  position: absolute; inset: 26px;
+  transform-style: preserve-3d;
+  transform: rotateX(-22deg) rotateY(-30deg);
+}
+.gdl-v4 .v-cube3d .f {
+  position: absolute; inset: 0;
+  border: 1.2px solid var(--v-line);
+  background: var(--v-fill);
+}
+.gdl-v4 .v-cube3d .f1 { transform: rotateY(  0deg) translateZ(30px); }
+.gdl-v4 .v-cube3d .f2 { transform: rotateY(180deg) translateZ(30px); }
+.gdl-v4 .v-cube3d .f3 { transform: rotateY( 90deg) translateZ(30px); }
+.gdl-v4 .v-cube3d .f4 { transform: rotateY(-90deg) translateZ(30px); }
+.gdl-v4 .v-cube3d .f5 { transform: rotateX( 90deg) translateZ(30px); }
+.gdl-v4 .v-cube3d .f6 { transform: rotateX(-90deg) translateZ(30px); }
+.gdl-v4 .v-axes { position: absolute; inset: 0; width: 100%; height: 100%; overflow: hidden; }
+.gdl-v4 .v-axes .ax { stroke-width: 1.5; fill: none; stroke-linecap: round; }
+.gdl-v4 .v-axes .ax-x { stroke: var(--v-line); }
+.gdl-v4 .v-axes .ax-y { stroke: var(--v-glow); }
+.gdl-v4 .v-axes .ax-z { stroke: var(--v-dim); }
+.gdl-v4 .v-axes .ax-o { fill: var(--v-line); stroke: none; }
+.gdl-v4 .v-axes .ax-l {
+  fill: var(--v-text); font: 600 8.5px var(--font-mono); letter-spacing: .04em;
+}
+@media (prefers-reduced-motion: no-preference) {
+  .gdl-v4 .v-cube3d { animation: v-spin 48s linear infinite; }
+  .gdl-v4 .v-collider { animation: v-breathe 14s ease-in-out infinite alternate; }
+}
+@keyframes v-spin {
+  from { transform: rotateX(-22deg) rotateY(-30deg); }
+  to   { transform: rotateX(-22deg) rotateY(330deg); }
+}
+@keyframes v-breathe {
+  from { opacity: .55; transform: scale(.97); }
+  to   { opacity: .9; transform: scale(1.02); }
+}
+
+/* --------------------------------------------- floating Unity labels -----
+   The earlier version clamped these to the gutter and faded them with a
+   mask, which is what made them look chopped. Each label is now short
+   enough to render whole, so there is nothing to clip and no mask at all. */
+.gdl-v4 .v-frag {
+  font: 500 10px var(--font-mono); letter-spacing: .01em; white-space: nowrap;
+  color: var(--v-text); opacity: 0;
+}
+.gdl-v4 .v-frag.left  { left: 10px; }
+.gdl-v4 .v-frag.right { right: 10px; text-align: right; }
+.gdl-v4 .v-frag:nth-of-type(1) { top: 18%; }
+.gdl-v4 .v-frag:nth-of-type(2) { top: 24%; }
+.gdl-v4 .v-frag:nth-of-type(3) { top: 70%; }
+.gdl-v4 .v-frag:nth-of-type(4) { top: 62%; }
+.gdl-v4 .v-frag:nth-of-type(5) { top: 82%; }
+.gdl-v4 .v-frag:nth-of-type(6) { top: 14%; }
+.gdl-v4 .v-frag:nth-of-type(7) { top: 34%; }
+.gdl-v4 .v-frag:nth-of-type(8) { top: 86%; }
+@media (prefers-reduced-motion: no-preference) {
+  .gdl-v4 .v-frag {
+    animation: v-frag-cycle 40s ease-in-out infinite;
+    animation-delay: calc(var(--i) * -5s);
+  }
+}
+@keyframes v-frag-cycle {
+  0%, 100% { opacity: 0; transform: translate3d(-6px, 16px, 0); }
+  10%, 24% { opacity: 1; transform: translate3d(0, 0, 0); }
+  36%      { opacity: 0; transform: translate3d(6px, -18px, 0); }
+}
+/* Decorative motion stops while the tab is in the background. */
+.gdl-demo.is-away .v-depth * { animation-play-state: paused !important; }
+
+/* ----------------------------------------------------------- responsive ---
+   Thresholds are arithmetic, not taste. A piece shows only where --v-gut is
+   at least its own width plus clearance:
+     >= 1440px  (gutter >= 140px)  everything
+     >= 1260px  (gutter >=  50px)  fragments only, which are narrower
+     <  1260px                     gradient background alone
+   The gradient is always on, so no viewport loses the background itself. */
+@media (max-width: 1439px) {
+  .gdl-v4 .v-play,
+  .gdl-v4 .v-scene { display: none; }
+  .gdl-v4 .v-frag { font-size: 10.5px; }
+}
+@media (max-width: 1259px) {
+  .gdl-v4 .v-frag { display: none; }
+}
+@media (max-width: 899px) {
+  /* Phone: no pointer to parallax from, and less paint is worth more here. */
+  .gdl-v4 .v-depth { transform: none; }
+  .gdl-v4 .v-sky::after { display: none; }
+}
+
+/* ============================================================================
+   Hero code panel — hover / focus straighten.
+
+   The click toggle is gone: no script, no role="button", no aria-pressed. The
+   panel keeps its loaded tilt from home-demo.css and straightens only while
+   hovered or keyboard-focused, then eases back when the pointer or focus
+   leaves. Specificity (0,3,0) beats the (0,2,0) base rule.
+   ============================================================================ */
+
+.gdl-v4 .d-code {
+  /* Nothing to click any more. */
+  cursor: default;
+}
+
+/* Hover is gated on a real hovering pointer, so a touch device never gets
+   stuck in the straightened state after a tap. */
+@media (hover: hover) and (pointer: fine) {
+  .gdl-v4 .d-code:hover {
+    transform: perspective(760px) rotateY(0deg) rotateX(0deg) translateZ(16px);
+    border-color: color-mix(in srgb, var(--d-accent) 60%, transparent);
+    box-shadow: var(--d-shadow), 0 0 0 1px color-mix(in srgb, var(--d-accent) 22%, transparent);
+  }
+}
+/* The keyboard equivalent. Separate from the hover rule on purpose: if the two
+   were one selector list, a browser that did not understand :focus-visible
+   would drop the hover rule with it. */
+.gdl-v4 .d-code:focus-visible {
+  transform: perspective(760px) rotateY(0deg) rotateX(0deg) translateZ(16px);
+  border-color: color-mix(in srgb, var(--d-accent) 60%, transparent);
+  box-shadow: var(--d-shadow), 0 0 0 1px color-mix(in srgb, var(--d-accent) 22%, transparent);
+  outline: 2px solid var(--d-accent); outline-offset: 4px;
+}
+
+/* The hint now describes the real affordance, and disappears where hovering
+   is not possible. */
+/* The hover/front-view hint labels were removed; the tilt itself stays. */
+@media (hover: none) {
+  .gdl-v4 .d-hint { display: none; }
+}
+
+/* ============================================================================
+   "Choose your learning path" — section surface and cards.
+   ============================================================================ */
+
+.gdl-v4 #d-courses { position: relative; isolation: isolate; }
+/* A contained panel rather than a 100vw full-bleed: a full-bleed element would
+   be a scrollbar's width too wide and reintroduce horizontal overflow. This
+   reaches into the main column's 24px padding and no further. */
+.gdl-v4 #d-courses::before {
+  content: ''; position: absolute; z-index: -1; pointer-events: none;
+  inset: 52px -24px -36px; border-radius: 28px;
+  background:
+    /* geometric texture: a sparse dot matrix, not ruled lines */
+    radial-gradient(circle at 1px 1px, var(--v-dot) 1px, transparent 0) 0 0 / 22px 22px,
+    /* soft glow, top-centre */
+    radial-gradient(70% 48% at 50% 0%, var(--v-sec-glow), transparent 72%),
+    /* the section wash itself */
+    linear-gradient(170deg, var(--v-sec-a), var(--v-sec-b));
+  border: 1px solid var(--v-sec-edge);
+  box-shadow: var(--v-sec-shadow);
+}
+/* Fade the dot texture out toward the bottom so it never competes with the
+   cards sitting on it. */
+.gdl-v4 #d-courses::after {
+  content: ''; position: absolute; z-index: -1; pointer-events: none;
+  inset: 52px -24px -36px; border-radius: 28px;
+  background: linear-gradient(to bottom, transparent 40%, var(--v-sec-b) 100%);
+  opacity: .55;
+}
+
+.gdl-v4 {
+  --v-dot: color-mix(in srgb, #0b7a75 13%, transparent);
+  --v-sec-a: color-mix(in srgb, #d8e9ec 62%, transparent);
+  --v-sec-b: color-mix(in srgb, #e6f0f2 70%, transparent);
+  --v-sec-glow: color-mix(in srgb, #0e7490 11%, transparent);
+  --v-sec-edge: color-mix(in srgb, #0b7a75 15%, transparent);
+  --v-sec-shadow: 0 1px 0 rgba(255, 255, 255, .5) inset, 0 20px 50px -34px rgba(12, 54, 60, .5);
+}
+:root[data-theme='dark'] .gdl-v4 {
+  --v-dot: color-mix(in srgb, #9fe9e0 9%, transparent);
+  --v-sec-a: color-mix(in srgb, #0b1a21 72%, transparent);
+  --v-sec-b: color-mix(in srgb, #091419 76%, transparent);
+  --v-sec-glow: color-mix(in srgb, #38bdf8 10%, transparent);
+  --v-sec-edge: color-mix(in srgb, #2dd4bf 14%, transparent);
+  --v-sec-shadow: 0 1px 0 rgba(255, 255, 255, .04) inset, 0 24px 60px -36px rgba(0, 0, 0, .8);
+}
+
+/* Per-course accents. Used for the icon tile, the top hairline, the hover
+   edge and the progress fill — never for body text, so no contrast is
+   staked on them. */
+.gdl-v4 .d-card[data-course='fundamentals'] { --c: #0b7a75; }
+.gdl-v4 .d-card[data-course='dsa']          { --c: #2563eb; }
+.gdl-v4 .d-card[data-course='math']         { --c: #7c3aed; }
+.gdl-v4 .d-card[data-course='physics']      { --c: #b45309; }
+.gdl-v4 .d-card[data-course='unity']        { --c: #0369a1; }
+.gdl-v4 .d-card[data-course='career']       { --c: #047857; }
+:root[data-theme='dark'] .gdl-v4 .d-card[data-course='fundamentals'] { --c: #2dd4bf; }
+:root[data-theme='dark'] .gdl-v4 .d-card[data-course='dsa']          { --c: #60a5fa; }
+:root[data-theme='dark'] .gdl-v4 .d-card[data-course='math']         { --c: #a78bfa; }
+:root[data-theme='dark'] .gdl-v4 .d-card[data-course='physics']      { --c: #fbbf24; }
+:root[data-theme='dark'] .gdl-v4 .d-card[data-course='unity']        { --c: #38bdf8; }
+:root[data-theme='dark'] .gdl-v4 .d-card[data-course='career']       { --c: #34d399; }
+
+.gdl-v4 .d-grid { gap: 20px; }
+.gdl-v4 .d-card {
+  padding: 22px 20px 18px;
+  border-radius: 18px;
+  border-color: color-mix(in srgb, var(--c) 18%, var(--d-hairline));
+  background: color-mix(in srgb, var(--d-surface) 80%, transparent);
+  box-shadow: 0 1px 2px rgba(10, 30, 35, .04);
+  transition: transform .3s var(--d-ease), border-color .3s var(--d-ease),
+              box-shadow .3s var(--d-ease), background .3s var(--d-ease);
+}
+/* A thin accent rule along the top edge, revealed on hover. */
+.gdl-v4 .d-card::after {
+  content: ''; position: absolute; left: 18px; right: 18px; top: 0; height: 2px;
+  border-radius: 0 0 2px 2px;
+  background: linear-gradient(90deg, var(--c), color-mix(in srgb, var(--c) 10%, transparent));
+  transform: scaleX(0); transform-origin: left;
+  transition: transform .34s var(--d-ease);
+}
+/* The extra `.d-grid` is load-bearing, not decoration. The scroll-reveal rule
+   `.gdl-demo.js-reveal [data-reveal].is-in { transform: none }` scores (0,4,0)
+   and the cards carry data-reveal, so a (0,3,0) hover rule loses to it and the
+   lift silently never happened. This selector matches that weight and, coming
+   from a later stylesheet, wins — for revealed and unrevealed cards alike. */
+.gdl-v4 .d-grid .d-card:hover,
+.gdl-v4 .d-grid .d-card:focus-visible {
+  transform: translateY(-5px);
+  border-color: color-mix(in srgb, var(--c) 52%, transparent);
+  box-shadow:
+    0 2px 4px rgba(10, 30, 35, .05),
+    0 18px 38px -22px color-mix(in srgb, var(--c) 62%, transparent);
+}
+.gdl-v4 .d-card:hover::after, .gdl-v4 .d-card:focus-visible::after { transform: scaleX(1); }
+.gdl-v4 .d-card:focus-visible { outline-color: var(--c); }
+/* The shared spotlight now picks up the course accent instead of one teal. */
+.gdl-v4 .d-card::before {
+  background: radial-gradient(240px circle at var(--mx, 50%) var(--my, 0%),
+              color-mix(in srgb, var(--c) 14%, transparent), transparent 70%);
+}
+
+/* Icon tile: tints to the course accent and gives a small, contained lift and
+   turn on hover. Transform and box-shadow only. */
+.gdl-v4 .d-card-ico {
+  width: 42px; height: 42px; border-radius: 12px;
+  background: linear-gradient(140deg,
+    color-mix(in srgb, var(--c) 22%, transparent),
+    color-mix(in srgb, var(--c) 8%, transparent));
+  border-color: color-mix(in srgb, var(--c) 28%, transparent);
+  color: var(--c);
+}
+@media (prefers-reduced-motion: no-preference) {
+  .gdl-v4 .d-card:hover .d-card-ico {
+    transform: translateY(-3px) rotate(-6deg) scale(1.06);
+    box-shadow: 0 10px 22px -8px color-mix(in srgb, var(--c) 70%, transparent);
+  }
+}
+.gdl-v4 .d-tag {
+  background: color-mix(in srgb, var(--c) 11%, transparent);
+  color: color-mix(in srgb, var(--c) 86%, var(--d-ink));
+  border-color: color-mix(in srgb, var(--c) 24%, transparent);
+}
+
+/* Typography: a touch more size on the title, a looser description, and the
+   meta row as quiet pills instead of dot-separated runs. */
+.gdl-v4 .d-card h3 { margin: 0 0 7px; font-size: 17.5px; letter-spacing: -.025em; }
+.gdl-v4 .d-card p { margin: 0 0 15px; font-size: 13.5px; line-height: 1.62; }
+.gdl-v4 .d-meta { gap: 6px; margin: auto 0 13px; }
+.gdl-v4 .d-meta span {
+  padding: 3px 9px; border-radius: 7px; font-size: 11.5px; font-weight: 500;
+  background: color-mix(in srgb, var(--d-ink) 5%, transparent);
+  border: 1px solid color-mix(in srgb, var(--d-ink) 7%, transparent);
+  color: var(--d-ink-muted);
+}
+/* The pills replace the dot separators the base stylesheet drew. */
+.gdl-v4 .d-meta span + span::before { content: none; }
+
+/* Progress: a labelled row with the percentage mirrored from the bar, then a
+   slightly taller track in the course accent. */
+.gdl-v4 .cc-progress { margin: 0 0 13px; }
+.gdl-v4 .v-prog-head {
+  display: flex; align-items: baseline; justify-content: space-between;
+  gap: 8px; margin: 0 0 6px;
+}
+.gdl-v4 .v-prog-label {
+  font-size: 10.5px; font-weight: 700; letter-spacing: .1em;
+  text-transform: uppercase; color: var(--d-ink-muted);
+}
+.gdl-v4 .v-pct {
+  font: 700 12.5px var(--font-mono); font-variant-numeric: tabular-nums;
+  color: var(--d-ink-muted);
+}
+.gdl-v4 .cc-progress.is-started .v-pct { color: var(--c); }
+.gdl-v4 .cc-progress .bar {
+  height: 6px;
+  background: color-mix(in srgb, var(--d-ink) 9%, transparent);
+  box-shadow: inset 0 1px 1px rgba(10, 30, 35, .06);
+}
+.gdl-v4 .cc-progress .bar > span {
+  background: linear-gradient(90deg,
+    color-mix(in srgb, var(--c) 72%, transparent), var(--c));
+}
+.gdl-v4 .cc-progress-text { margin-top: 6px; }
+
+/* ----------------------------------------------------------- responsive ---
+   The section panel reaches into the main column's padding, which narrows at
+   the phone breakpoint, so the inset follows it. */
+@media (max-width: 719px) {
+  .gdl-v4 #d-courses::before,
+  .gdl-v4 #d-courses::after { inset: 40px -16px -28px; border-radius: 22px; }
+  .gdl-v4 .d-grid { gap: 14px; }
+}
+
+/* ============================================================================
+   "The complete roadmap" — journey carousel.
+
+   Distinct from the other two surfaces on purpose: the hero is a card on the
+   canvas, the courses sit on a dotted panel, and this is a wider slate-blue
+   band with a diagonal hatch.
+   ============================================================================ */
+
+.gdl-v4 {
+  --v-jrn-a: color-mix(in srgb, #cfe2e8 54%, transparent);
+  --v-jrn-b: color-mix(in srgb, #e2edf0 64%, transparent);
+  --v-jrn-edge: color-mix(in srgb, #0e7490 16%, transparent);
+  --v-hatch: color-mix(in srgb, #15454f 7%, transparent);
+  --v-line-idle: color-mix(in srgb, #15454f 18%, transparent);
+  --v-peek-bg: color-mix(in srgb, #f7fafb 97%, transparent);
+  /* Milestone surfaces: a soft blue-grey wash, never flat white. */
+  --v-card-a: #e7eff3;
+  --v-card-b: #dae6ec;
+  --v-card-edge: color-mix(in srgb, #24505c 22%, transparent);
+  --v-card-shadow: 0 1px 2px rgba(18, 48, 58, .06), 0 10px 22px -16px rgba(18, 48, 58, .4);
+  /* Light mode needs a saturated core, not a near-white one: pale cyan on a
+     pale surface reads as nothing. */
+  --v-run: #0bb3ab;
+  --v-run-core: #067f85;
+}
+:root[data-theme='dark'] .gdl-v4 {
+  --v-jrn-a: color-mix(in srgb, #0a1820 74%, transparent);
+  --v-jrn-b: color-mix(in srgb, #081219 78%, transparent);
+  --v-jrn-edge: color-mix(in srgb, #38bdf8 15%, transparent);
+  --v-hatch: color-mix(in srgb, #9fe9e0 5%, transparent);
+  --v-line-idle: color-mix(in srgb, #9fe9e0 16%, transparent);
+  --v-peek-bg: color-mix(in srgb, #0f1d26 97%, transparent);
+  /* Deep navy / charcoal-teal, tinted rather than grey. */
+  --v-card-a: #101e2c;
+  --v-card-b: #0a141d;
+  --v-card-edge: color-mix(in srgb, #7fd8d0 20%, transparent);
+  --v-card-shadow: 0 1px 2px rgba(0, 0, 0, .5), 0 12px 26px -18px rgba(0, 0, 0, .8);
+  --v-run: #5ef2e0;
+  --v-run-core: #ecfeff;
+}
+
+.gdl-v4 :is(#d-roadmap, #roadmap) { position: relative; isolation: isolate; }
+/* Contained panel, same reasoning as the courses section: a 100vw full-bleed
+   would be a scrollbar's width too wide and bring back horizontal overflow. */
+.gdl-v4 :is(#d-roadmap, #roadmap) { padding-top: 54px; }
+
+/* The roadmap is the last section now that the bottom CTA is gone, so the
+   page tail inherited 96px of main padding plus 80px of footer margin —
+   142px of blank below the card. Trimmed here only; the card's own inset
+   (and therefore its border and inner spacing) is untouched. */
+.gdl-v4 .demo-main { padding-bottom: 44px; }
+.gdl-v4 .d-footer { margin-top: 44px; }
+@media (max-width: 719px) {
+  .gdl-v4 .demo-main { padding-bottom: 34px; }
+  .gdl-v4 .d-footer { margin-top: 34px; }
+}
+.gdl-v4 :is(#d-roadmap, #roadmap)::before {
+  content: ''; position: absolute; z-index: -1; pointer-events: none;
+  inset: 52px -24px -34px; border-radius: 28px;
+  background:
+    /* Minimal texture only: a very soft vignette at the shoulders. The old
+       diagonal hatch competed with the connector wires, which have to be the
+       clearest lines in this section. */
+    radial-gradient(120% 100% at 50% 50%, transparent 55%, var(--v-hatch) 100%),
+    /* ambient light from both shoulders */
+    radial-gradient(38% 60% at 2% 40%, color-mix(in srgb, var(--v-jrn-edge) 70%, transparent), transparent 70%),
+    radial-gradient(38% 60% at 98% 55%, color-mix(in srgb, var(--v-jrn-edge) 55%, transparent), transparent 70%),
+    linear-gradient(172deg, var(--v-jrn-a), var(--v-jrn-b));
+  border: 1px solid var(--v-jrn-edge);
+  box-shadow: 0 1px 0 rgba(255, 255, 255, .4) inset, 0 20px 54px -36px rgba(10, 45, 55, .55);
+}
+
+/* ------------------------------------------------------------- controls -- */
+.gdl-v4 .v-car-top {
+  display: flex; align-items: center; justify-content: space-between;
+  gap: 16px; margin: 0 0 12px;
+}
+
+/* margin-left:auto keeps the arrows on the right even at phone width, where
+   the legend is hidden and space-between would otherwise pull them left. */
+.gdl-v4 .v-nav { display: flex; gap: 8px; flex: none; margin-left: auto; }
+.gdl-v4 .v-arrow {
+  width: 38px; height: 38px; display: grid; place-items: center;
+  border-radius: 11px; cursor: pointer;
+  border: 1px solid color-mix(in srgb, var(--d-accent) 26%, transparent);
+  background: color-mix(in srgb, var(--d-surface) 80%, transparent);
+  color: var(--d-accent);
+  transition: background .2s var(--d-ease), border-color .2s var(--d-ease),
+              transform .2s var(--d-ease), opacity .2s var(--d-ease);
+}
+.gdl-v4 .v-arrow:hover:not(:disabled) {
+  background: color-mix(in srgb, var(--d-accent) 14%, transparent);
+  border-color: color-mix(in srgb, var(--d-accent) 52%, transparent);
+  transform: translateY(-1px);
+}
+.gdl-v4 .v-arrow:active:not(:disabled) { transform: scale(.94); transition-duration: .06s; }
+.gdl-v4 .v-arrow:focus-visible { outline: 2px solid var(--d-accent); outline-offset: 3px; }
+.gdl-v4 .v-arrow:disabled { opacity: .34; cursor: default; }
+
+/* ------------------------------------------------------------ the snake --
+   A serpentine grid. Rows alternate direction, which the page script encodes
+   by writing --row/--col per cell for the current --cols; this file only
+   turns those into positions. Nothing scrolls horizontally: the whole
+   roadmap is read by scrolling the page. */
+.gdl-v4 .v-map { margin-top: 0; }
+
+.gdl-v4 .v-snake {
+  --cols: 5;
+  --stacked: 0;
+  --cell-w: 186px;
+  position: relative;
+  width: 100%;
+  margin: 0 auto;
+  /* height and each cell's `top` are written by the script from measured row
+     heights — a fixed pitch either overlapped the branch rows or left the
+     branch-free rows half empty. */
+}
+.gdl-v4 .v-wires { position: absolute; inset: 0; overflow: visible; pointer-events: none; }
+.gdl-v4 .v-wires .wire {
+  fill: none; stroke-width: 2; stroke-linecap: round;
+  stroke: color-mix(in srgb, var(--track, var(--d-accent)) 46%, transparent);
+  transition: stroke .22s var(--d-ease), stroke-width .22s var(--d-ease);
+}
+/* Connector emphasis: the script flags the edges touching the hovered
+   milestone, so the path into and out of it reads first. */
+.gdl-v4 .v-wires .wire[data-hot] {
+  stroke: color-mix(in srgb, var(--track, var(--d-accent)) 92%, transparent);
+  stroke-width: 2.8;
+}
+
+/* ------------------------------------------------------- travelling glow --
+   One <circle> on an <animateMotion> motion path. Exactly one marker exists
+   by construction, so there is nothing to duplicate or desynchronise, and
+   the speed is uniform because motion paths advance by arc length.
+
+   The dash-based version this replaces had a pattern period longer than the
+   path, so a second dash entered at the wrap, and its keyframes were named
+   `v-run` — the same name the hero platformer uses, which the later
+   definition silently replaced. Both problems are gone with the keyframes. */
+.gdl-v4 .v-wires .route-track { fill: none; stroke: none; }
+/* The lit segment: part of the line, with round caps so its ends fade rather
+   than stopping square. Both layers share one geometry and one duration, so
+   they travel as a single streak. */
+.gdl-v4 .v-wires .streak {
+  fill: none; stroke-linecap: round; pointer-events: none;
+  stroke-dashoffset: var(--from, 0);
+}
+/* The element is only created when motion is welcome, so this is belt and
+   braces — but it keeps the rule honest on its own terms. */
+@media (prefers-reduced-motion: no-preference) {
+  .gdl-v4 .v-wires .streak {
+    animation-name: v-streak;
+    animation-timing-function: linear;
+    animation-iteration-count: infinite;
+  }
+}
+.gdl-v4 .v-wires .streak.is-core { stroke: var(--v-run-core); stroke-width: 2.6; opacity: .95; }
+.gdl-v4 .v-wires .streak.is-halo { stroke: var(--v-run); stroke-width: 6; opacity: .5; }
+@keyframes v-streak {
+  from { stroke-dashoffset: var(--from, 0); }
+  to { stroke-dashoffset: var(--to, 0); }
+}
+
+/* The optional branch is dashed, so an elective never reads as a prerequisite. */
+.gdl-v4 .v-wires .wire.is-optional {
+  stroke-dasharray: 5 6;
+  stroke: color-mix(in srgb, var(--track, var(--d-accent)) 60%, transparent);
+}
+
+.gdl-v4 .v-nodes { list-style: none; margin: 0; padding: 0; }
+/* Columns are spread across the full width so the snake stays centred and
+   edge-aligned at any breakpoint, with no fixed pixel grid to break. */
+.gdl-v4 .v-node-cell {
+  position: absolute;
+  width: var(--cell-w);
+  left: calc((100% - var(--cell-w)) * var(--col) / max(1, (var(--cols) - 1)));
+}
+
+/* ------------------------------------------------------------ milestone --
+   Compact chips: icon, stage number, title, one meta line. */
+.gdl-v4 .v-node {
+  position: relative;            /* keeps .sr-only inside its own box */
+  display: flex; align-items: center; gap: 10px;
+  padding: 11px 13px; border-radius: 13px;
+  /* A tinted gradient surface, not the near-white page surface: these have
+     to read as milestones on a map, clearly apart from the course cards. */
+  border: 1px solid color-mix(in srgb, var(--track, var(--d-accent)) 20%, var(--v-card-edge));
+  background: linear-gradient(168deg, var(--v-card-a), var(--v-card-b));
+  box-shadow: var(--v-card-shadow);
+  color: var(--d-ink);
+  transition: transform .24s var(--d-ease), border-color .24s var(--d-ease),
+              box-shadow .24s var(--d-ease);
+}
+.gdl-v4 .v-node-ico {
+  width: 34px; height: 34px; border-radius: 10px; flex: none;
+  display: grid; place-items: center;
+  background: linear-gradient(140deg,
+    color-mix(in srgb, var(--track, var(--d-accent)) 24%, transparent),
+    color-mix(in srgb, var(--track, var(--d-accent)) 9%, transparent));
+  border: 1px solid color-mix(in srgb, var(--track, var(--d-accent)) 30%, transparent);
+  color: var(--track, var(--d-accent));
+  transition: transform .24s var(--d-ease), box-shadow .24s var(--d-ease);
+}
+.gdl-v4 .v-node-ico svg { width: 18px; height: 18px; }
+.gdl-v4 .v-node-body { display: flex; flex-direction: column; gap: 1px; min-width: 0; }
+.gdl-v4 .v-node-num {
+  font: 800 9.5px var(--font-display); letter-spacing: .1em; text-transform: uppercase;
+  color: color-mix(in srgb, var(--track, var(--d-accent)) 88%, var(--d-ink));
+}
+.gdl-v4 .v-node strong { font: 700 12.5px/1.28 var(--font-display); letter-spacing: -.012em; }
+.gdl-v4 .v-node-foot {
+  font-size: 10.5px; color: var(--d-ink-muted); font-variant-numeric: tabular-nums;
+}
+
+.gdl-v4 .v-node:hover, .gdl-v4 .v-node:focus-visible {
+  text-decoration: none; transform: translateY(-3px) scale(1.015);
+  border-color: color-mix(in srgb, var(--track, var(--d-accent)) 72%, transparent);
+  box-shadow:
+    0 2px 5px rgba(8, 26, 32, .08),
+    0 16px 30px -18px color-mix(in srgb, var(--track, var(--d-accent)) 85%, transparent),
+    0 0 0 3px color-mix(in srgb, var(--track, var(--d-accent)) 12%, transparent);
+}
+.gdl-v4 .v-node:focus-visible { outline: 2px solid var(--track, var(--d-accent)); outline-offset: 3px; }
+@media (prefers-reduced-motion: no-preference) {
+  .gdl-v4 .v-node:hover .v-node-ico {
+    transform: scale(1.08);
+    box-shadow: 0 6px 14px -6px color-mix(in srgb, var(--track, var(--d-accent)) 80%, transparent);
+  }
+}
+/* The hovered cell rides above its neighbours so its panel is never underlapped. */
+.gdl-v4 .v-node-cell:hover,
+.gdl-v4 .v-node-cell:focus-within,
+.gdl-v4 .v-node-cell.is-open { z-index: 8; }
+
+/* ------------------------------------------------------- topic preview --
+   Opens on hover or keyboard focus anywhere in the cell — which includes the
+   panel — so crossing from milestone to panel keeps it open with no timer.
+   Absolutely positioned, so opening it moves nothing and the measured wires
+   stay put. Placement (up/down, start/end, plus a clamp) is written by the
+   script from the real space available in the viewport. */
+.gdl-v4 .v-peek {
+  position: absolute; z-index: 9; width: 272px;
+  padding: 12px 13px 11px; border-radius: 14px;
+  border: 1px solid color-mix(in srgb, var(--track, var(--d-accent)) 34%, var(--d-hairline));
+  background: var(--v-peek-bg);
+  box-shadow: 0 20px 48px -18px rgba(4, 18, 24, .55), 0 2px 6px rgba(4, 18, 24, .16);
+  backdrop-filter: blur(10px);
+  /* display:none when closed, not visibility:hidden. A hidden-but-displayed
+     panel still contributes to scrollable overflow, and a 272px panel on a
+     196px cell pushed the PAGE 52px wide at tablet size. `allow-discrete`
+     plus @starting-style keeps the fade in both directions; where that is
+     unsupported the panel simply appears without the slide. */
+  display: none;
+  opacity: 0;
+  transform: translate(var(--peek-shift, 0px), 8px);
+  transition: opacity .2s var(--d-ease), transform .26s var(--d-ease),
+              display .26s allow-discrete;
+}
+/* An invisible bridge across the gap, so the pointer never leaves the cell
+   on its way to the panel. */
+.gdl-v4 .v-peek::before { content: ''; position: absolute; left: 0; right: 0; height: 14px; }
+.gdl-v4 .v-node-cell[data-vpos='down'] .v-peek { top: calc(100% + 10px); bottom: auto; }
+.gdl-v4 .v-node-cell[data-vpos='down'] .v-peek::before { top: -14px; }
+.gdl-v4 .v-node-cell[data-vpos='up'] .v-peek { bottom: calc(100% + 10px); top: auto; }
+.gdl-v4 .v-node-cell[data-vpos='up'] .v-peek::before { bottom: -14px; }
+.gdl-v4 .v-node-cell:not([data-hpos='end']) .v-peek { left: 0; right: auto; }
+.gdl-v4 .v-node-cell[data-hpos='end'] .v-peek { right: 0; left: auto; }
+
+.gdl-v4 .v-node-cell:hover .v-peek,
+.gdl-v4 .v-node-cell:focus-within .v-peek,
+.gdl-v4 .v-node-cell.is-open .v-peek {
+  display: block;
+  opacity: 1;
+  transform: translate(var(--peek-shift, 0px), 0);
+}
+@starting-style {
+  .gdl-v4 .v-node-cell:hover .v-peek,
+  .gdl-v4 .v-node-cell:focus-within .v-peek,
+  .gdl-v4 .v-node-cell.is-open .v-peek {
+    opacity: 0;
+    transform: translate(var(--peek-shift, 0px), 8px);
+  }
+}
+/* Escape sets this; cleared when the pointer or focus leaves the cell. */
+.gdl-v4 .v-node-cell[data-dismissed] .v-peek { display: none !important; }
+
+.gdl-v4 .v-peek-head {
+  display: flex; align-items: baseline; justify-content: space-between; gap: 10px;
+  margin: 0 0 8px; padding-bottom: 8px;
+  border-bottom: 1px solid color-mix(in srgb, var(--d-ink) 10%, transparent);
+}
+.gdl-v4 .v-peek-head span {
+  font: 700 12.5px/1.25 var(--font-display); letter-spacing: -.015em; color: var(--d-ink);
+}
+.gdl-v4 .v-peek-head em {
+  font-style: normal; flex: none;
+  font-size: 10px; font-weight: 600; letter-spacing: .05em; text-transform: uppercase;
+  color: color-mix(in srgb, var(--track, var(--d-accent)) 88%, var(--d-ink));
+}
+.gdl-v4 .v-peek-list {
+  list-style: none; margin: 0; padding: 0 4px 0 0;
+  display: grid; gap: 1px;
+  max-height: 190px; overflow-y: auto;      /* Stage 1 has 27 topics */
+  scrollbar-width: thin;
+}
+.gdl-v4 .v-peek-list li {
+  display: grid; grid-template-columns: 28px 1fr; gap: 6px; align-items: baseline;
+  padding: 3px 2px; font-size: 11.5px; line-height: 1.38; color: var(--d-ink);
+}
+.gdl-v4 .v-peek-list .n {
+  font: 600 10px var(--font-mono); font-variant-numeric: tabular-nums;
+  color: color-mix(in srgb, var(--track, var(--d-accent)) 82%, var(--d-ink-muted));
+}
+/* Staggered arrival. Capped at ~10 items of delay so a 27-topic stage does
+   not take two seconds to finish appearing. */
+@media (prefers-reduced-motion: no-preference) {
+  .gdl-v4 .v-node-cell:hover .v-peek-list li,
+  .gdl-v4 .v-node-cell:focus-within .v-peek-list li,
+  .gdl-v4 .v-node-cell.is-open .v-peek-list li {
+    animation: v-peek-in .26s var(--d-ease) backwards;
+    animation-delay: calc(min(var(--i), 10) * 22ms + 60ms);
+  }
+}
+@keyframes v-peek-in { from { opacity: 0; transform: translateY(5px); } }
+
+.gdl-v4 .v-peek-cta {
+  display: inline-flex; align-items: center; gap: 6px; margin-top: 9px;
+  font: 650 11.5px var(--font-sans);
+  color: color-mix(in srgb, var(--track, var(--d-accent)) 90%, var(--d-ink));
+}
+.gdl-v4 .v-peek-cta:hover { text-decoration: none; gap: 9px; }
+.gdl-v4 .v-peek-cta:focus-visible { outline: 2px solid var(--track, var(--d-accent)); outline-offset: 2px; border-radius: 5px; }
+
+/* The tap target only exists where hovering does not. */
+.gdl-v4 .v-peek-toggle { display: none; }
+
+/* ----------------------------------------------------------- responsive --
+   Fewer columns as the width drops; the snake direction and the stage order
+   are untouched because the script recomputes rows from the column count. */
+@media (max-width: 1099px) {
+  .gdl-v4 .v-snake { --cols: 3; --cell-w: 196px; }
+}
+/* Tablet: the gutters narrow, so the heavier pieces scale down and the
+   labels shrink rather than crowding the hero card. */
+@media (max-width: 1279px) {
+  .gdl-v4 .v-play { transform: scale(.85); transform-origin: left center; }
+  .gdl-v4 .v-scene { transform: scale(.85); transform-origin: right center; }
+  .gdl-v4 .v-frag { font-size: 9px; }
+}
+/* Phone: no spare width at all — decorations go, content keeps the screen. */
+@media (max-width: 899px) {
+  .gdl-v4 .v-play,
+  .gdl-v4 .v-scene,
+  .gdl-v4 .v-frag { display: none; }
+}
+@media (max-width: 839px) {
+  .gdl-v4 .v-snake { --cols: 2; --cell-w: 200px; }
+}
+/* Phone: a plain vertical timeline. No absolute grid, no SVG — a serpentine
+   shrunk to 375px would be unreadable, so the structure changes instead. */
+@media (max-width: 719px) {
+  .gdl-v4 .v-snake { --stacked: 1; height: auto !important; padding-left: 26px; }
+  .gdl-v4 .v-wires { display: none; }
+  .gdl-v4 .v-nodes { position: relative; display: flex; flex-direction: column; gap: 10px; }
+  .gdl-v4 .v-nodes::before {
+    content: ''; position: absolute; left: -15px; top: 10px; bottom: 10px; width: 2px;
+    border-radius: 2px; background: color-mix(in srgb, var(--d-accent) 26%, transparent);
+  }
+  .gdl-v4 .v-node-cell { position: relative; left: auto !important; top: auto; width: auto; }
+  .gdl-v4 .v-node-cell::before {
+    content: ''; position: absolute; left: -19px; top: 22px;
+    width: 10px; height: 10px; border-radius: 50%; box-sizing: border-box;
+    border: 2px solid var(--d-accent); background: var(--d-canvas);
+  }
+  /* Branch stages indent, so parallel and optional paths still read as
+     branches rather than as extra steps in the sequence. */
+  .gdl-v4 .v-node-cell[data-branch-of] { margin-left: 22px; }
+  .gdl-v4 .v-node strong { font-size: 14px; }
+  .gdl-v4 .v-node-foot { font-size: 11.5px; }
+
+  /* Tap to open, in flow, instead of a floating panel over a narrow column. */
+  .gdl-v4 .v-peek-toggle {
+    display: flex; align-items: center; justify-content: space-between; gap: 8px;
+    width: 100%; margin-top: 6px; padding: 8px 12px;
+    border-radius: 10px; cursor: pointer;
+    border: 1px solid color-mix(in srgb, var(--track, var(--d-accent)) 26%, transparent);
+    background: color-mix(in srgb, var(--track, var(--d-accent)) 8%, transparent);
+    color: color-mix(in srgb, var(--track, var(--d-accent)) 90%, var(--d-ink));
+    font: 650 12px var(--font-sans);
+  }
+  .gdl-v4 .v-peek-toggle svg { transition: rotate .2s var(--d-ease); }
+  .gdl-v4 .v-node-cell.is-open .v-peek-toggle svg { rotate: 180deg; }
+  .gdl-v4 .v-peek-toggle:focus-visible { outline: 2px solid var(--track, var(--d-accent)); outline-offset: 2px; }
+  .gdl-v4 .v-peek {
+    position: static; width: auto; margin-top: 8px;
+    box-shadow: none; backdrop-filter: none;
+    transform: none !important;
+  }
+  .gdl-v4 .v-peek::before { display: none; }
+  /* Hover means nothing here — only the button opens it. */
+  .gdl-v4 .v-node-cell:hover .v-peek,
+  .gdl-v4 .v-node-cell:focus-within .v-peek { display: none; }
+  .gdl-v4 .v-node-cell.is-open .v-peek { display: block; opacity: 1; }
+  .gdl-v4 .v-peek-list { max-height: none; }
+}
+
+/* The main column padding drops from 24px to 16px here, so the section
+   panel bleed has to follow it. Left at -24px it reached 8px past the
+   viewport and gave the page a horizontal scrollbar on phones. */
+@media (max-width: 719px) {
+  .gdl-v4 :is(#d-roadmap, #roadmap)::before { inset: 40px -16px -26px; border-radius: 22px; }
+}
+
+/* --------------------------------------------------------- reduced motion --
+   A still background. Everything keeps its place and its contrast; nothing
+   drifts, orbits, jumps or cycles. The hero panel and the cards still change
+   state — that is the interaction, not decoration — they simply do it
+   without easing. */
+@media (prefers-reduced-motion: reduce) {
+  .gdl-v4 .v-sky::before,
+  .gdl-v4 .v-sky::after { translate: none !important; }
+  .gdl-v4 .v-depth { transform: none !important; transition: none !important; }
+  .gdl-v4 .v-frag { opacity: .85; transform: none; }
+  .gdl-v4 .v-collider { opacity: .7; }
+  .gdl-v4 .d-card,
+  .gdl-v4 .d-card::after,
+  .gdl-v4 .d-card-ico { transition: none !important; }
+  /* No lift, no icon turn: the accent edge and border still answer the hover. */
+  .gdl-v4 .d-grid .d-card:hover,
+  .gdl-v4 .d-grid .d-card:focus-visible { transform: none; }
+  /* Roadmap: no lift and no icon pop; the accent border and the wires still
+     answer. The arrows work too — they jump instead of gliding, which the
+     script handles by passing behavior:'auto'. */
+  .gdl-v4 .v-wires .runner { display: none; }
+  .gdl-v4 .v-node,
+  .gdl-v4 .v-node-ico,
+  .gdl-v4 .v-arrow,
+  .gdl-v4 .v-scrollbar > span { transition: none !important; }
+  .gdl-v4 .v-node:hover,
+  .gdl-v4 .v-node:focus-visible { transform: none; }
+  /* The preview still opens — that is the interaction, not decoration — it
+     just appears instead of sliding. */
+  .gdl-v4 .v-peek { transition: none !important; transform: none !important; }
+}

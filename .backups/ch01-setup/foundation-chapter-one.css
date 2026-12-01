@@ -1,0 +1,80 @@
+.docs.has-classroom.foundation-chapter-one .content {
+  --measure: 68ch;
+  padding-inline: clamp(16px, 2vw, 32px);
+}
+
+.docs.has-classroom.foundation-chapter-one .content-inner {
+  max-width: none;
+}
+
+.foundation-chapter-one .subtopic-head :is(h2, h3, h4) {
+  flex: 1 1 15rem;
+  margin: 0;
+  padding: 0;
+  border: 0;
+  font-size: 1.22rem;
+  line-height: 1.35;
+}
+
+.foundation-chapter-one .subtopic-head .n {
+  color: var(--accent);
+  margin-inline-end: .5em;
+}
+
+.foundation-chapter-one .subtopic-head h2 a { color: inherit; }
+.foundation-chapter-one .subtopic-end:has(.mark-done) { margin-top: 16px; }
+.foundation-chapter-one .subtopic-end:not(:has(.mark-done)) { display: none; }
+.foundation-chapter-one .prose .exercise { padding: clamp(12px, 2vw, 20px); }
+.foundation-chapter-one .prose .subtopic :is(details, .version-note) { max-width: var(--measure); }
+.foundation-chapter-one .prose .subtopic details > summary {
+  padding-block: .55rem;
+  cursor: pointer;
+}
+
+
+.unity-hub-lesson {
+  --measure: 58ch;
+  container-type: inline-size;
+}
+
+.docs.has-classroom .unity-hub-lesson .subtopic-head h2 {
+  font-size: 1.12rem;
+}
+
+.unity-hub-lesson .prose-inner :not(pre) > code { overflow-wrap: anywhere; }
+
+.unity-hub-lesson .hub-pair {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 16px;
+  align-items: start;
+}
+
+.unity-hub-lesson .hub-pair > * { min-width: 0; }
+.unity-hub-lesson .hub-pair > figure { margin: 0; }
+.unity-hub-lesson .hub-copy > :last-child { margin-bottom: 0; }
+.unity-hub-lesson :is(.hub-copy, .exercise) :is(p, li, td),
+.unity-hub-lesson :is(figcaption, summary) {
+  white-space: normal;
+  overflow-wrap: break-word;
+  text-wrap: pretty;
+}
+
+@container (min-width: 46rem) {
+  .unity-hub-lesson .hub-pair {
+    grid-template-columns: minmax(0, 1.15fr) minmax(0, 1fr);
+    column-gap: 24px;
+  }
+}
+
+.unity-hub-lesson .hub-capture img {
+  display: block;
+  width: 100%;
+  height: auto;
+  border-radius: .6rem;
+  border: 1px solid var(--border);
+}
+
+.unity-hub-lesson .hub-capture figcaption { margin-top: .5rem; }
+.unity-hub-lesson .hub-check { margin-block: .75rem 0; }
+.unity-hub-lesson .hub-check p { margin: 0 0 .5rem; }

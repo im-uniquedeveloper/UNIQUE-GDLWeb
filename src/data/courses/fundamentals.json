@@ -132,6 +132,7 @@
       ]
     },
     "stage-00-setup/learning-habits": {
+      "optionalSubtopics": ["unity-learn"],
       "summary": "Learn from the right docs, spot outdated tutorials, and ask questions that get answered."
     },
     "stage-01-csharp/how-programs-run": {
@@ -313,48 +314,108 @@
       ]
     },
     "stage-01-csharp/value-reference": {
-      "summary": "Why copying a struct and copying a class behave differently."
+      "summary": "Understand value and reference types, how assignments and parameters copy them, and why boxing matters.",
+      "parts": [
+        { "title": "Structs, classes and memory concepts", "intro": "Compare value and reference types without relying on a stack-versus-heap shortcut.", "subtopics": ["struct-class"] },
+        { "title": "Copy semantics", "intro": "See what changes when values or object references are copied.", "subtopics": ["copy-semantics"] },
+        { "title": "Passing values and references", "intro": "Separate a type's category from how a method receives its argument.", "subtopics": ["passing"] },
+        { "title": "Boxing and unboxing", "intro": "Convert values to object when needed, and recognize avoidable boxing.", "subtopics": ["boxing"] }
+      ]
     },
     "stage-01-csharp/static": {
-      "summary": "Share data and methods across all objects, and know when that is a bad idea."
+      "summary": "Use static members for type-level behavior and avoid accidental global state between game systems.",
+      "parts": [
+        { "title": "Static fields, methods and classes", "intro": "Learn which members belong to a type and which belong to each object.", "subtopics": ["static-members"] },
+        { "title": "Choosing static without hidden coupling", "intro": "Use shared behavior deliberately and keep mutable game state easy to reason about.", "subtopics": ["static-coupling"] }
+      ]
     },
     "stage-01-csharp/enums": {
-      "summary": "Name a fixed set of options, like game states or item types."
+      "summary": "Represent a defined set of named options, such as game states, with readable and type-safe C# values.",
+      "parts": [
+        {
+          "title": "Defining and switching on enums",
+          "intro": "Give fixed choices clear names, then choose behavior from the selected value.",
+          "subtopics": ["enum-basics"]
+        },
+        {
+          "title": "[Flags] enums (Later)",
+          "intro": "Combine independent options into a single value with bit flags.",
+          "subtopics": ["flags"]
+        }
+      ],
+      "optionalSubtopics": ["flags"]
     },
     "stage-01-csharp/inheritance": {
-      "summary": "Build specialised classes on top of a base class.",
+      "summary": "Reuse shared behavior in base classes, customize it with overrides, and distinguish overriding from hiding.",
       "parts": [
         {
           "title": "Base and derived classes",
-          "intro": "Reuse a base class and extend it.",
+          "intro": "Build an IS-A relationship by putting shared behavior in a base class and extending it in derived classes.",
           "subtopics": [
             "base-derived"
           ]
         },
         {
-          "title": "Overriding and hiding",
-          "intro": "Replace inherited behaviour the right way.",
+          "title": "virtual, override, abstract and sealed",
+          "intro": "Choose whether derived classes may replace behavior, must implement it, or may not extend it further.",
           "subtopics": [
-            "virtual-override",
+            "virtual-override"
+          ]
+        },
+        {
+          "title": "Method hiding vs overriding",
+          "intro": "See how virtual dispatch differs from compile-time name hiding.",
+          "subtopics": [
             "hiding"
           ]
         }
       ]
     },
     "stage-01-csharp/polymorphism": {
-      "summary": "Treat different objects through one shared type, and check what type an object really is."
+      "summary": "Call different implementations through a shared base type, and use safe type checks only when specific behavior is needed.",
+      "parts": [
+        {
+          "title": "Treating derived objects as the base type",
+          "intro": "Use one shared contract for different objects and let virtual dispatch choose each object's behavior.",
+          "subtopics": ["base-type"]
+        },
+        {
+          "title": "is, as and pattern matching",
+          "intro": "Check an object's runtime type safely when derived-specific access is needed.",
+          "subtopics": ["type-checks"]
+        }
+      ]
     },
     "stage-01-csharp/interfaces": {
-      "summary": "Define contracts any class can implement, and compare them with abstract classes."
+      "summary": "Define reusable capabilities through interfaces, compare them with abstract classes, and use common .NET contracts.",
+      "parts": [
+        { "title": "Defining and implementing interfaces", "intro": "Describe a capability once, then let unrelated classes provide their own behavior.", "subtopics": ["implementing"] },
+        { "title": "Interfaces vs abstract classes", "intro": "Choose a contract for shared capabilities or a base class for shared state and implementation.", "subtopics": ["vs-abstract"] },
+        { "title": "IComparable<T>, IEnumerable<T> and IDisposable", "intro": "Explore three familiar contracts for sorting, iteration and deterministic cleanup.", "subtopics": ["common-interfaces"] }
+      ]
     },
     "stage-01-csharp/composition": {
-      "summary": "Build objects from small parts instead of deep class trees, the way Unity components work."
+      "summary": "Build flexible game objects from focused parts, understand Unity's component model, and keep inheritance purposeful.",
+      "parts": [
+        { "title": "Has-a vs Is-a", "intro": "Choose composition for parts an object has and inheritance for a genuine type specialization.", "subtopics": ["has-a"] },
+        { "title": "Unity's component model", "intro": "See how GameObjects combine independent components to assemble behavior.", "subtopics": ["unity-components"] },
+        { "title": "Keeping inheritance hierarchies shallow", "intro": "Reduce fragile class trees by sharing focused behavior through composition where it fits.", "subtopics": ["shallow-hierarchies"] }
+      ]
     },
     "stage-01-csharp/namespaces": {
-      "summary": "Organise code into namespaces and follow C# naming conventions."
+      "summary": "Organize C# types with namespaces, files, folders and consistent names for projects that stay understandable as they grow.",
+      "parts": [
+        { "title": "Namespaces, using directives, files and folders", "intro": "Group types logically, refer to them clearly, and give Unity project assets a predictable home.", "subtopics": ["namespace-using"] },
+        { "title": "Naming conventions", "intro": "Use consistent names that reveal the role of types, members and variables at a glance.", "subtopics": ["naming"] }
+      ]
     },
     "stage-01-csharp/generics": {
-      "summary": "Write one class or method that works with many types, like List<T>."
+      "summary": "Write reusable, type-safe code with generic methods and classes, constrain acceptable types, and recognize generics in List<T> and Unity component APIs.",
+      "parts": [
+        { "title": "Generic methods and classes", "intro": "Use type parameters to reuse the same logic with different data types safely.", "subtopics": ["generic-types"] },
+        { "title": "Generic constraints", "intro": "Restrict type arguments when generic code needs a guaranteed base type, interface or constructor.", "subtopics": ["constraints"] },
+        { "title": "Why List<T> and GetComponent<T>() are generic", "intro": "See how type parameters make familiar collection and Unity APIs reusable and strongly typed.", "subtopics": ["why-generic"] }
+      ]
     },
     "stage-01-csharp/delegates-events": {
       "summary": "Store methods in variables, and notify other code when something happens.",
@@ -379,19 +440,42 @@
       ]
     },
     "stage-01-csharp/lambdas": {
-      "summary": "Write short inline functions and avoid the classic captured-variable bug."
+      "summary": "Write concise callback functions, understand captured variables, and avoid the loop-capture pitfall.",
+      "parts": [
+        { "title": "Lambda syntax and closures", "intro": "Write inline functions and understand how they retain access to captured variables.", "subtopics": ["lambda-syntax"] },
+        { "title": "Capturing variables in loops", "intro": "See why deferred callbacks can observe a shared loop variable and how a local copy fixes it.", "subtopics": ["loop-capture"] }
+      ]
     },
     "stage-01-csharp/linq": {
-      "summary": "Filter, sort and transform collections in one readable line."
+      "summary": "Query collections with LINQ, understand when queries execute, and choose carefully for frame-sensitive Unity code.",
+      "parts": [
+        { "title": "Core LINQ operators", "intro": "Filter, project, order, find, test, count, and materialize collections.", "subtopics": ["operators"] },
+        { "title": "Deferred execution", "intro": "Distinguish describing a query from enumerating or materializing its results.", "subtopics": ["deferred"] },
+        { "title": "LINQ in per-frame code", "intro": "Weigh clarity, allocations, frequency, and measured performance in Unity.", "subtopics": ["per-frame"] }
+      ]
     },
     "stage-01-csharp/exceptions": {
-      "summary": "Catch and throw exceptions, and prefer guard clauses for expected problems."
+      "summary": "Recognize and handle failures, validate inputs, and reserve exceptions for exceptional conditions.",
+      "parts": [
+        { "title": "try, catch, finally and throw", "intro": "Follow exception flow, handle failures deliberately, and clean up resources.", "subtopics": ["try-catch"] },
+        { "title": "Common exception types", "intro": "Trace null references, invalid indexes, bad arguments and invalid object states to their causes.", "subtopics": ["common-exceptions"] },
+        { "title": "Guard clauses and exception use", "intro": "Choose ordinary validation for expected gameplay outcomes and exceptions for violated contracts or unexpected failures.", "subtopics": ["guard-clauses"] }
+      ]
     },
     "stage-01-csharp/gc": {
-      "summary": "What the garbage collector does, and why allocations cause frame-time spikes."
+      "summary": "Understand managed object lifetimes, common allocation sources and frame-time consistency in Unity.",
+      "parts": [
+        { "title": "What the garbage collector does", "intro": "Learn reachability, collection eligibility and Unity's managed versus native memory distinction.", "subtopics": ["what-gc-does"] },
+        { "title": "What allocates", "intro": "Recognize object, string, closure and boxing allocations without treating every allocation as a problem.", "subtopics": ["allocations"] },
+        { "title": "Allocations and frame time", "intro": "Relate allocation patterns to possible collection work, then use the Profiler to measure real scenes.", "subtopics": ["frame-spikes"] }
+      ]
     },
     "stage-01-csharp/iterators": {
-      "summary": "How foreach and yield return work under the hood, the basis of Unity coroutines."
+      "summary": "Understand enumerable sequences, enumerator state and how C# iterators relate to Unity coroutines.",
+      "parts": [
+        { "title": "IEnumerable and IEnumerator", "intro": "Separate a sequence that can be enumerated from the stateful object that advances through it.", "subtopics": ["ienumerator"] },
+        { "title": "yield return and Unity coroutines", "intro": "Produce values on demand, then see how Unity schedules IEnumerator routines over frames.", "subtopics": ["yield-return"] }
+      ]
     },
     "stage-01-csharp/other-features": {
       "summary": "Three handy extras: tuples, extension methods and custom equality for dictionary keys.",
@@ -420,7 +504,13 @@
       ]
     },
     "stage-01-csharp/unity-csharp-limits": {
-      "summary": "Which C# version Unity uses, and which newer features to avoid."
+      "summary": "How Unity's compiler, language version and scripting environment affect the C# features you can use.",
+      "parts": [
+        { "title": "C# language versions in Unity", "intro": "Separate the C# language version from the runtime, API profile and scripting backend.", "subtopics": ["csharp-9"] },
+        { "title": "C# 9 feature limitations", "intro": "Learn which C# 9 features Unity documents as unsupported and what to use instead.", "subtopics": ["unsupported-9"] },
+        { "title": "Records and Unity serialization", "intro": "Understand the IsExternalInit caveat and Unity's separate serialization rules.", "subtopics": ["records"] },
+        { "title": "C# 10 and later syntax", "intro": "Recognize newer syntax and rewrite it in syntax supported by Unity's documented compiler version.", "subtopics": ["no-csharp-10"] }
+      ]
     }
   }
 }

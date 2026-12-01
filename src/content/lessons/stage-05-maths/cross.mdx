@@ -1,0 +1,148 @@
+---
+topic: stage-05-maths/cross
+minutes: 30
+description: Find perpendicular vectors, understand surface normals, and use signed orientation to decide left or right.
+level: beginner
+---
+
+import Subtopic from '../../../components/Subtopic.astro';
+import Def from '../../../components/lesson/Def.astro';
+import Points from '../../../components/lesson/Points.astro';
+import Formula from '../../../components/lesson/Formula.astro';
+import Exercise from '../../../components/Exercise.astro';
+import Quiz from '../../../components/Quiz.astro';
+import Question from '../../../components/Question.astro';
+import Mistake from '../../../components/Mistake.astro';
+import Code from '../../../components/lesson/Code.astro';
+import MathOpFigure from '../../../components/lesson/MathOpFigure.astro';
+import MathVectorLab from '../../../components/lesson/MathVectorLab.astro';
+
+<Subtopic id="stage-05-maths/cross/perpendicular">
+
+<Def>The **cross product** of two 3D vectors produces a vector perpendicular to both. Its length depends on the input lengths and the angle between them.</Def>
+
+<Points>
+
+- Input order matters: `B × A = −(A × B)`.
+- Parallel or zero input vectors produce a zero result.
+- The result length is largest when the inputs are perpendicular and zero when they are parallel.
+- A surface normal points perpendicular to a surface.
+
+</Points>
+
+<Formula expr="A × B = (AyBz − AzBy, AzBx − AxBz, AxBy − AyBx)" symbols={[
+  { s: 'A, B', d: 'the two 3D input vectors' },
+  { s: '|A × B| = |A||B| sin θ', d: 'result length; θ is the angle between A and B' },
+]} />
+
+For `A = (1, 0, 0)` and `B = (0, 1, 0)`, `A × B = (0, 0, 1)`. Reversing the inputs gives `(0, 0, -1)`. Unity's `Vector3.Cross` documents the **left-hand rule** for interpreting result direction in Unity's axis convention. Use that API convention directly; do not infer a hand rule only from a broad description of coordinate handedness. [Unity 6.3 `Vector3.Cross`](https://docs.unity.com/en-us/engine/6000.3/script-reference/unityengine/vector3/cross).
+
+<MathOpFigure kind="cross" />
+
+<MathVectorLab kind="cross" title="Explore the 3D cross product" />
+
+The drawing above is an **oblique 2D projection** of a 3D calculation, not a rotatable 3D model. The readout also shows that the result's dot product with each input is zero (apart from rounding), confirming perpendicularity.
+
+### Surface normal example
+
+Given triangle points `O`, `P`, and `Q`, build two edges from the same corner: `A = P − O` and `B = Q − O`. Their cross product is perpendicular to the triangle. Swapping `A` and `B` flips the normal, so winding order affects which side it faces. Normalize the result when a unit normal is needed; if the edges are parallel, the result has no usable direction.
+
+<Code kind="unity" title="SurfaceNormal.cs">
+
+```csharp
+using UnityEngine;
+
+public class SurfaceNormal : MonoBehaviour
+{
+    [SerializeField] private Transform cornerO;
+    [SerializeField] private Transform cornerP;
+    [SerializeField] private Transform cornerQ;
+
+    private void Start()
+    {
+        Vector3 edgeA = cornerP.position - cornerO.position;
+        Vector3 edgeB = cornerQ.position - cornerO.position;
+        Vector3 normal = Vector3.Cross(edgeA, edgeB);
+
+        if (normal == Vector3.zero)
+        {
+            Debug.LogWarning("The three corners line up, so there is no normal.", this);
+            return;
+        }
+
+        Debug.DrawRay(cornerO.position, normal.normalized, Color.green, 5f);
+    }
+}
+```
+
+</Code>
+
+Swapping `edgeA` and `edgeB` in that call flips the drawn ray to the opposite face, which is the winding-order effect described above.
+
+<Mistake n={1} title="Normalising a cross product before checking it">
+<div slot="wrong">
+
+```csharp
+Vector3 n = Vector3.Cross(a, b);
+n = n.normalized;
+```
+
+</div>
+<div slot="right">
+
+```csharp
+Vector3 n = Vector3.Cross(a, b);
+if (n != Vector3.zero)
+    n = n.normalized;
+```
+
+</div>
+Parallel edges produce a zero-length cross product, and `normalized` returns `(0, 0, 0)` rather than raising an error. The surface then silently faces nowhere instead of telling you the triangle was degenerate.
+</Mistake>
+
+<Exercise n={1} tier="warmup" title="Reverse a surface normal">
+In the diagram, use `A = (1, 0, 0)` and `B = (0, 1, 0)`. Read the result, then swap the inputs by setting A to `(0, 1, 0)` and B to `(1, 0, 0)`.
+  <div slot="solution">The first result is `(0, 0, 1)`. The reversed order gives `(0, 0, -1)`: same perpendicular axis, opposite direction.</div>
+</Exercise>
+
+<Quiz>
+  <Question n={1} q="What happens to a cross product when its input order is reversed?" options={['Its direction reverses','Its direction stays identical in every case','It becomes a scalar']} answer={0}>Cross product is not commutative: reversing the inputs negates the result.</Question>
+</Quiz>
+
+</Subtopic>
+
+<Subtopic id="stage-05-maths/cross/left-right">
+
+<Def>A **2D signed orientation test** uses the sign of a scalar cross product to tell which side of a reference direction a target lies on.</Def>
+
+<Points>
+
+- In the standard 2D plane, `+X` is right and `+Y` is up.
+- Positive means the target direction is counterclockwise (left) from the reference.
+- Negative means clockwise (right).
+- Zero means collinear: same or opposite direction, so a separate dot check distinguishes those cases.
+
+</Points>
+
+<Formula expr="s = FxTy − FyTx" symbols={[
+  { s: 'F', d: 'reference direction' },
+  { s: 'T', d: 'direction to the target' },
+  { s: 's', d: 'signed Z component of F × T' },
+]} />
+
+With reference `F = (1, 0)` pointing right and target `T = (0, 1)` pointing up, `s = 1`: the target is left. If `T = (0, -1)`, `s = -1`: it is right. At exactly 180°, the cross value returns to zero; it does not mean the directions match.
+
+<MathVectorLab kind="left-right" title="Which side of the reference?" />
+
+For ground-plane directions in Unity's XZ plane, choose a consistent up axis and compute the signed component along that axis. The sign depends on the chosen reference order and axis convention; this diagram uses X-right, Y-up and the scalar `FxTy − FyTx`.
+
+<Exercise n={2} tier="apply" title="Choose a turn direction">
+Set the reference along +X. Move the target above and below the axis, then place it directly left and directly right. Describe what the sign does at each position.
+  <div slot="solution">Above/+Y gives a positive value (left); below/−Y gives a negative value (right). Directly ahead or behind is collinear and gives zero, so use the dot product to tell those two cases apart.</div>
+</Exercise>
+
+<Quiz>
+  <Question n={1} q="The signed cross value is zero. What can you safely conclude?" options={['The vectors are collinear; they may point the same or opposite ways','The vectors must point the same way','The target is definitely to the left']} answer={0}>A zero 2D cross means there is no side offset. It cannot distinguish aligned from opposite directions alone.</Question>
+</Quiz>
+
+</Subtopic>

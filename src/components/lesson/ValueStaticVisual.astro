@@ -1,0 +1,54 @@
+---
+interface Props {
+  kind: 'type-kinds' | 'memory' | 'value-copy' | 'shared-reference' | 'passing' | 'boxing' | 'unboxing' | 'static-field' | 'static-call' | 'coupling';
+  title: string;
+}
+const { kind, title } = Astro.props;
+---
+<figure class="vs-visual" aria-label={title}>
+  <figcaption><span>Concept diagram</span>{title}</figcaption>
+  {kind === 'type-kinds' && <div class="vs-row">
+    <div class="vs-card teal"><b>Value type</b><small>Variable contains the value</small><code>int score = 8</code></div><i>vs</i>
+    <div class="vs-card purple"><b>Reference type</b><small>Variable contains a reference to an object</small><code>Player p → object</code></div>
+  </div>}
+  {kind === 'memory' && <div class="vs-memory">
+    <div class="vs-zone"><b>Method frame (concept)</b><span>local variables and temporary values</span><span class="vs-note">A struct local may be here in this context.</span></div>
+    <div class="vs-arrow">↓ reference to object</div>
+    <div class="vs-zone heap"><b>Managed objects (concept)</b><span>Player object <em>contains its fields</em></span><span class="vs-note">A Vector3 field can live inside this object.</span></div>
+    <small>Illustrative model only. C# does not promise that every value is on the stack or every reference variable is on the heap.</small>
+  </div>}
+  {kind === 'value-copy' && <div class="vs-row">
+    <div class="vs-card teal"><b>original</b><code>health = 80</code></div><i>copy value →</i><div class="vs-card teal"><b>copy</b><code>health = 80</code><small>independent value</small></div>
+  </div>}
+  {kind === 'shared-reference' && <div class="vs-shared">
+    <div class="vs-row"><div class="vs-card purple"><b>playerA</b><code>reference</code></div><div class="vs-card purple"><b>playerB</b><code>copied reference</code></div></div>
+    <div class="vs-arrows"><span>↘</span><span>↙</span></div><div class="vs-card object"><b>same Player object</b><code>health = 40</code></div>
+  </div>}
+  {kind === 'passing' && <div class="vs-grid">
+    <div><b>struct by value</b><span>copy of value</span></div><div><b>class by value</b><span>copy of reference → shared object</span></div>
+    <div><b>struct with ref</b><span>method can change caller's variable</span></div><div><b>class with ref</b><span>method can reassign caller's reference</span></div>
+  </div>}
+  {kind === 'boxing' && <div class="vs-row"><div class="vs-card teal"><b>int value</b><code>score = 100</code></div><i>box</i><div class="vs-card purple"><b>object wrapper</b><code>boxedScore</code><small>contains a boxed int</small></div></div>}
+  {kind === 'unboxing' && <div class="vs-row"><div class="vs-card purple"><b>boxed object</b><code>boxedScore</code></div><i>cast + copy out</i><div class="vs-card teal"><b>int value</b><code>originalScore = 100</code></div></div>}
+  {kind === 'static-field' && <div class="vs-shared">
+    <div class="vs-row"><div class="vs-card"><b>Player A</b><small>instance score: 12</small></div><div class="vs-card"><b>Player B</b><small>instance score: 5</small></div><div class="vs-card"><b>Player C</b><small>instance score: 9</small></div></div>
+    <div class="vs-arrows"><span>↘</span><span>↓</span><span>↙</span></div><div class="vs-card object"><b>Player.ActiveCount</b><code>one shared type-level value</code></div>
+  </div>}
+  {kind === 'static-call' && <div class="vs-row"><div class="vs-card"><b>Type name</b><code>DamageRules.Calculate(...)</code><small>no object required</small></div><i>returns</i><div class="vs-card teal"><b>result</b><code>damage value</code></div></div>}
+  {kind === 'coupling' && <div class="vs-grid coupling">
+    <div><b>Hidden global dependency</b><span>Player ↘</span><span>Enemy → GameState.Score</span><span>HUD ↗</span><small>Many systems can change shared state unexpectedly.</small></div>
+    <div><b>Explicit dependency</b><span>Player → ScoreService</span><span>Enemy → ScoreService</span><span>HUD ← ScoreService</span><small>Dependencies and update paths are visible and can be replaced in tests.</small></div>
+  </div>}
+</figure>
+
+<style>
+  .vs-visual{--vline:var(--border,#d5dfda);--vsoft:var(--bg-soft,#f2f6f4);--vink:var(--text,#182620);--vmute:var(--text-muted,#65736c);margin:18px 0;padding:16px;border:1px solid var(--vline);border-radius:12px;background:var(--bg-elev,#fff);color:var(--vink);min-width:0}
+  :global([data-theme="dark"]) .vs-visual{--vline:#34453d;--vsoft:#17231f;--vink:#e5eee8;--vmute:#a8b6ad}
+  .vs-visual figcaption{display:flex;align-items:center;gap:10px;margin-bottom:14px;font-weight:700}.vs-visual figcaption span{font-size:.68rem;letter-spacing:.08em;text-transform:uppercase;color:#07897d}
+  .vs-row{display:flex;align-items:center;justify-content:center;gap:14px;flex-wrap:wrap}.vs-row>i,.vs-arrow{font-style:normal;color:var(--vmute);font-weight:650;text-align:center}
+  .vs-card{display:flex;flex-direction:column;align-items:center;gap:6px;min-width:140px;max-width:100%;padding:12px 16px;border:1px solid var(--vline);border-radius:9px;background:var(--vsoft);text-align:center}.vs-card small,.vs-grid small,.vs-memory small{color:var(--vmute);font-size:.82rem}.vs-card code{font:600 .82rem var(--font-mono,monospace);overflow-wrap:anywhere}.vs-card.teal{border-color:#0b968866;background:color-mix(in srgb,#0b9688 10%,var(--vsoft))}.vs-card.purple{border-color:#8070c766;background:color-mix(in srgb,#8070c7 10%,var(--vsoft))}.vs-card.object{width:min(100%,330px);margin:0 auto;border-color:#0b968888}
+  .vs-memory{display:grid;justify-items:center;gap:9px}.vs-zone{display:grid;gap:8px;width:min(100%,510px);padding:14px;border:1px solid var(--vline);border-radius:10px;background:var(--vsoft)}.vs-zone span{padding:8px;border-radius:6px;background:var(--bg-elev,#fff)}.vs-zone.heap{border-color:#8070c766}.vs-note{font-size:.8rem;color:var(--vmute)}
+  .vs-shared{display:grid;gap:2px;justify-items:center}.vs-arrows{display:flex;justify-content:space-around;width:min(100%,460px);height:30px;color:#0b9688;font-size:1.3rem;font-weight:700}
+  .vs-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}.vs-grid>div{display:grid;gap:7px;padding:12px;border:1px solid var(--vline);border-radius:9px;background:var(--vsoft)}.vs-grid span{padding:7px;border-radius:6px;background:var(--bg-elev,#fff);font-size:.86rem}.vs-grid.coupling>div{align-content:start}.vs-grid.coupling>div:first-child{border-color:#d66b6680}.vs-grid.coupling>div:last-child{border-color:#0b968866}
+  @media(max-width:600px){.vs-visual{padding:12px}.vs-row{gap:9px}.vs-card{min-width:min(100%,125px);padding:10px}.vs-grid{grid-template-columns:1fr}.vs-visual figcaption{align-items:flex-start;flex-direction:column;gap:5px}}
+</style>

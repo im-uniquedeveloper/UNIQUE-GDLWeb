@@ -308,7 +308,7 @@ The first is the one to reach for here: **set up your own state in `Awake`, and 
   <div slot="solution">In `Update` the camera may read last frame's position, so the Cube appears to jitter or lag by a frame. `LateUpdate` runs after every `Update`, so the camera always reads the final position for that frame.</div>
 </Exercise>
 
-<Exercise n={4} tier="stretch" title="Log the whole lifecycle">
+<Exercise n={4} tier="challenge" title="Log the whole lifecycle">
   Write one component that logs from `Awake`, `OnEnable`, `Start`, `OnDisable` and `OnDestroy`. Attach it to two Cubes, one active and one deactivated in the scene. Enter Play Mode, activate the second Cube from the Inspector, then stop.
   <div slot="hints">Include `gameObject.name` in each message so the two objects are distinguishable.</div>
   <div slot="solution">The active Cube logs Awake, OnEnable, Start at startup. The inactive one logs nothing until you activate it, and then logs all three in the same order. Stopping Play Mode logs OnDisable then OnDestroy for both.</div>

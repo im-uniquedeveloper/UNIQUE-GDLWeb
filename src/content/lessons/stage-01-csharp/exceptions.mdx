@@ -1,0 +1,443 @@
+---
+topic: stage-01-csharp/exceptions
+minutes: 50
+description: Understand exception flow, common C# failures, and when guard clauses are clearer than exception handling.
+level: beginner
+---
+import Part from '../../../components/Part.astro';
+import Subtopic from '../../../components/Subtopic.astro';
+import Code from '../../../components/lesson/Code.astro';
+import Output from '../../../components/lesson/Output.astro';
+import Def from '../../../components/lesson/Def.astro';
+import Mistake from '../../../components/Mistake.astro';
+import Quiz from '../../../components/Quiz.astro';
+import Question from '../../../components/Question.astro';
+import Visual from '../../../components/lesson/ErrorsMemoryIteratorsVisual.astro';
+
+## Start here
+
+<Def>An <strong>exception</strong> is an object that reports a problem that prevents the current operation from continuing normally. Exception handling lets code respond to a failure, clean up, or let the problem reach a caller that can make a useful decision.</Def>
+
+The runtime or a library can raise an exception, and your code can raise one with `throw`. An exception changes the execution path; catching it does not repair the cause by itself.
+
+| Problem | When it appears | Example |
+|---|---|---|
+| Compile error | Before the program can run | Misspelled identifier or invalid syntax |
+| Runtime exception | While a program is running | Reading an array at an invalid index |
+| Logic error | The program runs but gives the wrong result | Applying a discount twice |
+
+<Visual kind="exception-flow" title="An exception changes the normal execution path" />
+
+In Unity, an unhandled exception is reported in the Console with a stack trace. Use that trace to find where the failure began and which calls led there. Handling the exception can keep a recoverable operation from aborting, but fix the underlying state or input as well.
+
+<Part topic="stage-01-csharp/exceptions" n={1}>
+<Subtopic id="stage-01-csharp/exceptions/try-catch">
+
+### `try` — isolate an operation that may fail
+
+<Def>A <strong>try block</strong> contains operations that may throw an exception and for which this code has a planned response.</Def>
+
+Execution proceeds through the block until it completes or an exception leaves it. Put only the operations that belong to that recovery decision inside the `try`; a very broad block can hide which operation failed.
+
+<Code kind="snippet" title="A small try block">
+
+```csharp
+int[] scores = { 10, 20, 30 };
+
+try
+{
+    Console.WriteLine(scores[1]);
+}
+```
+
+</Code>
+
+This snippet is incomplete by itself: a `try` must have at least a `catch` or a `finally` block. The complete examples below show those forms.
+
+### `catch` — handle a failure you can recover from
+
+<Def>A <strong>catch block</strong> handles a matching exception that leaves the associated `try` block.</Def>
+
+Catch the most specific exception you can handle. When multiple handlers are present, order derived and specific exception types before broad types such as `Exception`; otherwise the broad handler can make later handlers unreachable.
+
+<Code kind="program" title="Program.cs · catch a specific exception">
+
+```csharp
+using System;
+
+int[] scores = { 10, 20, 30 };
+
+try
+{
+    Console.WriteLine(scores[5]);
+}
+catch (IndexOutOfRangeException exception)
+{
+    Console.WriteLine($"Score index is invalid: {exception.Message}");
+}
+
+Console.WriteLine("The program continued.");
+```
+
+</Code>
+
+`IndexOutOfRangeException` identifies the failure this code knows how to report. `exception.Message` provides diagnostic detail; avoid showing raw internal details to players as user-facing copy. After this handler completes, execution continues after the whole `try`/`catch` statement.
+
+<Output text={`Score index is invalid: Index was outside the bounds of the array.\nThe program continued.`} note="The exact runtime wording for exception messages can vary by runtime and locale; this is representative output." />
+
+Use a broad `catch (Exception)` only at a boundary where you can log and recover safely, or rethrow. An empty catch silently hides a failure and leaves the program in an unknown state.
+
+### `finally` — clean up when control leaves
+
+<Def>A <strong>finally block</strong> runs when control leaves its associated `try` statement after normal execution, a handled exception, or an exception propagating outward.</Def>
+
+Use it for cleanup that must happen on either path: restore a temporary busy flag or release a resource. If a type implements `IDisposable`, prefer `using` for ordinary resource ownership; the language arranges disposal even when an exception occurs. Immediate process termination can prevent `finally` from running.
+
+<Code kind="program" title="Program.cs · observe the order">
+
+```csharp
+using System;
+
+try
+{
+    Console.WriteLine("try: begin");
+    int[] values = { 4 };
+    Console.WriteLine(values[2]);
+    Console.WriteLine("try: end");
+}
+catch (IndexOutOfRangeException)
+{
+    Console.WriteLine("catch: handled an invalid index");
+}
+finally
+{
+    Console.WriteLine("finally: cleanup");
+}
+
+Console.WriteLine("after the statement");
+```
+
+</Code>
+
+The invalid access skips the remaining statements in `try`, enters the matching `catch`, then runs `finally`. If the operation succeeds, `catch` is skipped and `finally` still runs.
+
+<Output text={`try: begin\ncatch: handled an invalid index\nfinally: cleanup\nafter the statement`} />
+
+### `throw` — report a violated requirement or propagate a failure
+
+<Def>The <strong>`throw` statement</strong> raises an exception so the current operation cannot silently continue with invalid data or an unexpected failure.</Def>
+
+For a method contract, use an appropriate exception and identify the invalid parameter. `nameof(health)` keeps the parameter name aligned with refactoring.
+
+<Code kind="snippet" title="Reject an invalid argument">
+
+```csharp
+using System;
+
+public void SetHealth(int health)
+{
+    if (health < 0)
+    {
+        throw new ArgumentOutOfRangeException(
+            nameof(health),
+            "Health cannot be negative.");
+    }
+
+    // Store the value after validation.
+}
+```
+
+</Code>
+
+The guard rejects a caller that violates the method's contract. In a `catch`, use bare `throw;` to rethrow the same failure while preserving its original stack trace. `throw exception;` resets the visible throw point and makes the trace less useful.
+
+### Combined example: failure while loading a save
+
+<Code kind="program" title="Program.cs · validate, handle and clean up">
+
+```csharp
+using System;
+
+static int ReadSlot(int[] slots, int index)
+{
+    if (slots is null)
+        throw new ArgumentNullException(nameof(slots));
+    if (index < 0 || index >= slots.Length)
+        throw new ArgumentOutOfRangeException(nameof(index));
+
+    return slots[index];
+}
+
+int[] saveSlots = { 7, 12 };
+try
+{
+    Console.WriteLine($"Loaded level {ReadSlot(saveSlots, 5)}");
+}
+catch (ArgumentOutOfRangeException exception)
+{
+    Console.WriteLine($"Could not load that save slot: {exception.ParamName}");
+}
+finally
+{
+    Console.WriteLine("Finished save-slot attempt.");
+}
+```
+
+</Code>
+
+The method throws before indexing when the requested slot is outside the valid range. The caller catches only the expected invalid-slot exception and still runs its final message. In a Unity project, use this pattern around an operation that can genuinely fail, such as file access; validate ordinary gameplay choices before calling it.
+
+<Visual kind="exception-flow" title="Success, handled failure, and propagation share cleanup" />
+
+<Mistake>Do not wrap an entire `Update()` method in `try/catch` to conceal bugs. Keep exception boundaries narrow, catch only failures you can handle, and use logs or the debugger to diagnose unexpected ones.</Mistake>
+
+</Subtopic>
+</Part>
+
+<Part topic="stage-01-csharp/exceptions" n={2}>
+<Subtopic id="stage-01-csharp/exceptions/common-exceptions">
+
+### `NullReferenceException` — member access through no object
+
+<Def>A <strong>`NullReferenceException`</strong> occurs when code tries to use an instance member through a reference whose value is `null`.</Def>
+
+An unassigned field or a failed lookup can be null. Find the reference on the failing line and determine why it was not supplied; a null check can prevent the crash, but a missing required dependency may need fixing instead of silently skipping behavior.
+
+<Code kind="snippet" title="Incorrect · a missing component is used">
+
+```csharp
+Rigidbody body = GetComponent<Rigidbody>();
+body.AddForce(Vector3.up);
+```
+
+</Code>
+
+If the GameObject has no `Rigidbody`, `GetComponent<Rigidbody>()` returns null and the next line fails.
+
+<Code kind="unity" title="Correct · validate a required component">
+
+```csharp
+using UnityEngine;
+
+[RequireComponent(typeof(Rigidbody))]
+public class JumpImpulse : MonoBehaviour
+{
+    private Rigidbody _body;
+
+    private void Awake()
+    {
+        _body = GetComponent<Rigidbody>();
+        if (_body == null)
+        {
+            Debug.LogError("JumpImpulse requires a Rigidbody.", this);
+            enabled = false;
+        }
+    }
+
+    public void Jump(float impulse)
+    {
+        if (_body != null)
+            _body.AddForce(Vector3.up * impulse, ForceMode.Impulse);
+    }
+}
+```
+
+</Code>
+
+Add this component to a GameObject; Unity adds the required Rigidbody for new additions. The check still makes the failure explicit if a component is absent in an existing or damaged setup. Unity objects also have special `== null` behavior after their native object is destroyed; ordinary C# references do not have that Unity-specific destroyed-object check.
+
+<Visual kind="null-reference" title="Check the reference before using its component" />
+
+### `IndexOutOfRangeException` — an array index is outside its bounds
+
+<Def>An <strong>`IndexOutOfRangeException`</strong> is thrown when an array access uses an index that is less than zero or greater than or equal to the array length.</Def>
+
+Array indexes start at zero, so a length-three array has indexes `0`, `1`, and `2`.
+
+<Code kind="snippet" title="Incorrect · index 3 does not exist">
+
+```csharp
+int[] scores = { 10, 20, 30 };
+Console.WriteLine(scores[3]);
+```
+
+</Code>
+
+<Visual kind="array-bounds" title="Length tells you where valid array indexes end" />
+
+<Code kind="snippet" title="Correct · check before reading">
+
+```csharp
+int index = 2;
+if (index >= 0 && index < scores.Length)
+{
+    Console.WriteLine(scores[index]);
+}
+```
+
+</Code>
+
+The same bounds pattern is useful for level grids and fixed score tables. A `List<T>` has an indexer too, but an invalid list index normally throws `ArgumentOutOfRangeException`, not the array exception.
+
+### `ArgumentException` and its focused forms
+
+<Def>An <strong>`ArgumentException`</strong> reports that a caller supplied an argument the method cannot accept.</Def>
+
+Validate at the method boundary and say what is wrong. `ArgumentNullException` identifies an unwanted null argument. `ArgumentOutOfRangeException` identifies a value outside an allowed range. Both derive from `ArgumentException`.
+
+<Code kind="snippet" title="Validate a damage amount">
+
+```csharp
+using System;
+
+public static int ApplyDamage(int health, int damage)
+{
+    if (damage < 0)
+        throw new ArgumentOutOfRangeException(nameof(damage), "Damage cannot be negative.");
+
+    return Math.Max(0, health - damage);
+}
+```
+
+</Code>
+
+Here negative damage violates the method contract; health reaching zero is a normal game outcome and is handled as data. In an inventory method, validate that the requested quantity is positive. If the value comes from player input and invalidity is expected, a boolean or result value may be a better response than throwing.
+
+### `InvalidOperationException` — the object's current state disallows an action
+
+<Def>An <strong>`InvalidOperationException`</strong> indicates that an operation is not valid for the object's current state, even if the supplied arguments are valid.</Def>
+
+For example, `First()` on an empty sequence has no item to return. A collection enumerator can also become invalid when the collection is structurally changed while a `foreach` is in progress.
+
+<Code kind="snippet" title="Incorrect · do not remove during foreach">
+
+```csharp
+foreach (Enemy enemy in enemies)
+{
+    if (!enemy.IsAlive)
+        enemies.Remove(enemy); // invalidates this enumeration
+}
+```
+
+</Code>
+
+<Code kind="snippet" title="Correct · remove after collecting matches">
+
+```csharp
+List<Enemy> defeated = new List<Enemy>();
+foreach (Enemy enemy in enemies)
+{
+    if (!enemy.IsAlive)
+        defeated.Add(enemy);
+}
+
+foreach (Enemy enemy in defeated)
+    enemies.Remove(enemy);
+```
+
+</Code>
+
+For a game session, checking `if (!isRunning)` before starting is usually clearer than throwing for a routine duplicate start. Reserve `InvalidOperationException` for a method contract where the caller must not invoke an action in the current state.
+
+| Exception | Typical cause |
+|---|---|
+| `NullReferenceException` | An instance member is accessed through a null reference |
+| `IndexOutOfRangeException` | An array index is invalid |
+| `ArgumentException` | A supplied argument is unacceptable |
+| `ArgumentNullException` | A required argument is null |
+| `ArgumentOutOfRangeException` | A supplied value is outside its permitted range |
+| `InvalidOperationException` | The operation is invalid for the object's current state |
+
+<Mistake>Read the exception type and the first relevant line in the stack trace, then inspect the input and state at that point. Do not “fix” an exception by catching every type and continuing with partially updated game data.</Mistake>
+
+</Subtopic>
+</Part>
+
+<Part topic="stage-01-csharp/exceptions" n={3}>
+<Subtopic id="stage-01-csharp/exceptions/guard-clauses">
+
+### Guard clauses for expected conditions
+
+<Def>A <strong>guard clause</strong> checks a precondition near the start of a method and exits early when the main operation should not run.</Def>
+
+This keeps the successful path easy to read and makes ordinary gameplay outcomes explicit. A guard can return, provide a boolean result, or throw when it is enforcing a method contract.
+
+<Code kind="snippet" title="Skip an invalid gameplay target">
+
+```csharp
+public void Attack(Enemy target)
+{
+    if (target == null)
+        return;
+
+    if (!target.IsAlive)
+        return;
+
+    target.TakeDamage(10);
+}
+```
+
+</Code>
+
+If no target is selected or the enemy is already defeated, the attack is a normal gameplay no-op. Neither case needs an exception. In code where null means a caller bug rather than “no target selected,” throwing `ArgumentNullException` may be the better contract.
+
+### Exceptions are for exceptional failures
+
+Exceptions are appropriate when a method receives an invalid argument against its documented contract or when an operation that should usually succeed fails unexpectedly, such as opening a required save file. Do not use exceptions as a routine branch for “inventory full,” “cooldown not ready,” or “enemy out of range.” Repeatedly throwing for expected conditions costs more and obscures the normal path.
+
+<Code kind="snippet" title="Avoid · exception as a gameplay branch">
+
+```csharp
+try
+{
+    inventory.Add(item);
+}
+catch (InvalidOperationException)
+{
+    ShowInventoryFullMessage();
+}
+```
+
+</Code>
+
+<Code kind="snippet" title="Prefer · return a normal result">
+
+```csharp
+if (inventory.Count >= inventoryCapacity)
+{
+    ShowInventoryFullMessage();
+    return;
+}
+
+inventory.Add(item);
+```
+
+</Code>
+
+For reusable APIs, a `TryAdd(item, out reason)` pattern can express expected failure without exceptions. Keep exceptions for invalid call contracts and failures that the caller can meaningfully recover from.
+
+<Visual kind="guard-choice" title="Pick normal control flow or exception handling based on the situation" />
+
+<Mistake>Guard clauses and exceptions are not opposites: a guard can throw to enforce a contract. The choice is whether the condition is an expected result of gameplay or an exceptional failure of the operation.</Mistake>
+
+</Subtopic>
+</Part>
+
+## Review Questions
+
+Try these after reading all three sections. The explanations give feedback; they do not alter roadmap completion tracking.
+
+<Quiz>
+  <Question n={1} q="Which statement best describes a finally block?" options={["It runs only when a catch block handles an exception", "It normally runs as control leaves its try statement, including after normal execution", "It catches every exception automatically", "It repairs the cause of an exception"]} answer={1}>A finally block is for cleanup after normal or exceptional flow. Immediate process termination can prevent it from running.</Question>
+  <Question n={2} q="A three-element array has which valid indexes?" options={["1, 2, 3", "0, 1, 2", "0, 1, 2, 3", "Any non-negative index"]} answer={1}>Array indexes are zero-based. Length is three, so valid indexes are zero through Length minus one.</Question>
+  <Question n={3} q="Why is throw; usually preferred to throw exception; inside a catch block?" options={["It preserves the original stack trace", "It converts the exception to InvalidOperationException", "It prevents finally from running", "It restarts the try block"]} answer={0}>Bare throw rethrows the current exception while retaining the original stack information.</Question>
+  <Question n={4} q="The player presses Attack while no target is selected. What is usually clearest?" options={["Throw and catch NullReferenceException", "Use a guard clause or normal result", "Catch Exception in Update", "Call the target anyway"]} answer={1}>A missing target can be an expected gameplay condition, so ordinary control flow is usually more readable.</Question>
+  <Question n={5} q="Which exception is most specific for a negative damage parameter?" options={["ArgumentOutOfRangeException", "IndexOutOfRangeException", "NullReferenceException", "InvalidCastException"]} answer={0}>The argument exists, but its value is outside the accepted range.</Question>
+  <Question n={6} q="A List<T> is structurally changed inside its foreach loop. What may happen?" options={["The list grows automatically and enumeration restarts", "The enumerator becomes invalid and can throw InvalidOperationException", "The list becomes null", "The operation is always safe"]} answer={1}>Changing collection structure during enumeration can invalidate the enumerator. Collect changes for later or use an appropriate indexed loop.</Question>
+</Quiz>
+
+## References
+
+- [Microsoft: Exceptions and exception handling](https://learn.microsoft.com/dotnet/csharp/fundamentals/exceptions/)
+- [Microsoft: Exception handling best practices](https://learn.microsoft.com/dotnet/standard/exceptions/best-practices-for-exceptions)
+- [Unity 6.3: Null references and debugging](https://docs.unity.com/en-us/engine/6000.3/manual/debugging)

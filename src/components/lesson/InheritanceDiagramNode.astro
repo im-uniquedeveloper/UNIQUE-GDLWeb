@@ -1,0 +1,5 @@
+---
+interface Props { label: string; tone?: string }
+const { label, tone = '' } = Astro.props;
+---
+<span class:list={['node', tone]}>{label}</span>

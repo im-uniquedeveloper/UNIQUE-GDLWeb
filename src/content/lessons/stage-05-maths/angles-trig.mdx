@@ -1,0 +1,194 @@
+---
+topic: stage-05-maths/angles-trig
+minutes: 40
+description: Measure angles, aim in 2D, compare directions, and use sine and cosine to describe circular motion.
+level: beginner
+---
+
+import Subtopic from '../../../components/Subtopic.astro';
+import Def from '../../../components/lesson/Def.astro';
+import Points from '../../../components/lesson/Points.astro';
+import Formula from '../../../components/lesson/Formula.astro';
+import Exercise from '../../../components/Exercise.astro';
+import Quiz from '../../../components/Quiz.astro';
+import Question from '../../../components/Question.astro';
+import Mistake from '../../../components/Mistake.astro';
+import MathMotionLab from '../../../components/lesson/MathMotionLab.astro';
+
+<Subtopic id="stage-05-maths/angles-trig/deg-rad">
+
+<Def>Degrees and radians are two units for measuring rotation. Unity's trigonometric functions use radians, while many Transform rotation values are expressed in degrees.</Def>
+
+<Points>
+
+- One full turn is `360° = 2π` radians; a half-turn is `180° = π` radians.
+- Convert degrees to radians by multiplying by `π / 180` or `Mathf.Deg2Rad`.
+- Convert radians to degrees by multiplying by `180 / π` or `Mathf.Rad2Deg`.
+- `Mathf.Sin`, `Cos`, and `Atan2` use radians; convert when displaying or assigning degree-based angles.
+
+</Points>
+
+<Formula expr="radians = degrees × π / 180 = degrees × Mathf.Deg2Rad" symbols={[
+  { s: 'π', d: 'approximately 3.14159; half the length-to-radius ratio of a circle' },
+  { s: 'degrees', d: 'angle in degree units' },
+  { s: 'radians', d: 'angle in radian units' },
+]} />
+
+**Worked example:** `90° × π / 180 = π/2 ≈ 1.571 rad`. In the other direction, `π rad × 180/π = 180°`.
+
+<MathMotionLab kind="deg-rad" title="Rotate an angle and compare units" />
+
+Unity API reference: [`Mathf.Deg2Rad` and `Mathf.Rad2Deg`](https://docs.unity.com/en-us/engine/6000.3/script-reference/unityengine/mathf). The unit-circle relation explains why radians fit trigonometry naturally: on a unit circle, the radian angle equals the arc length.
+
+<Mistake n={1} title="Feeding degrees to a function that wants radians">
+<div slot="wrong">
+
+```csharp
+float x = Mathf.Cos(angleDeg);
+float z = Mathf.Sin(angleDeg);
+```
+
+</div>
+<div slot="right">
+
+```csharp
+float r =
+    angleDeg * Mathf.Deg2Rad;
+float x = Mathf.Cos(r);
+float z = Mathf.Sin(r);
+```
+
+</div>
+Unity reports rotations in degrees, but `Mathf.Sin`, `Mathf.Cos` and `Mathf.Tan` take radians. Passing degrees straight in still returns a number, so nothing errors — the object simply points somewhere wrong. `Mathf.Deg2Rad` and `Mathf.Rad2Deg` convert in each direction.
+</Mistake>
+
+<Exercise n={1} tier="warmup" title="Convert quarter and half turns">
+Use the slider for 90° and 180°. Write each in radians, then verify that 360° returns to the starting direction.
+  <div slot="solution">90° is π/2 ≈ 1.571 rad; 180° is π ≈ 3.142 rad; 360° is 2π ≈ 6.283 rad.</div>
+</Exercise>
+
+<Quiz>
+  <Question n={1} q="What does Mathf.Sin expect as its angle input?" options={['Radians','Degrees','A normalized value from 0 to 1']} answer={0}>Unity's Mathf trigonometric functions use radians. Convert degrees with Mathf.Deg2Rad first.</Question>
+</Quiz>
+
+</Subtopic>
+
+<Subtopic id="stage-05-maths/angles-trig/atan2">
+
+<Def>`Atan2(y, x)` finds the signed angle from the positive X direction to a 2D vector. It uses both components, so it distinguishes the vector's quadrant.</Def>
+
+<Points>
+
+- Find the direction from player to target with `targetPosition − playerPosition`.
+- Pass the vector's Y component first and X component second: `Atan2(y, x)`.
+- The result is in radians in the range `−π` to `π`; multiply by `Rad2Deg` for degrees.
+- If the two positions are identical, the direction is zero and there is no meaningful aim angle.
+
+</Points>
+
+<Formula expr="θ = atan2(targetY − playerY, targetX − playerX)" symbols={[
+  { s: 'θ', d: 'signed angle from the positive X axis' },
+  { s: 'target − player', d: 'direction vector pointing from the player to the target' },
+]} />
+
+**Worked example:** player `(2, 1)`, target `(5, 5)` gives direction `(3, 4)`. `atan2(4, 3) ≈ 0.927 rad ≈ 53.1°`. A target at `(-3, 4)` gives about `126.9°`, in the upper-left quadrant.
+
+<MathMotionLab kind="atan2" title="Aim from the player toward a target" />
+
+For a 2D sprite whose artwork faces +X, the degree result can be applied to its Z rotation. This is only the math step; pivot orientation and sprite-forward direction affect the final setup.
+
+```csharp
+Vector2 direction = target.position - transform.position;
+if (direction.sqrMagnitude > 0.0001f)
+{
+    float angle = Mathf.Atan2(direction.y, direction.x) * Mathf.Rad2Deg;
+    transform.rotation = Quaternion.Euler(0f, 0f, angle);
+}
+```
+
+Unity API: [`Mathf.Atan2(y, x)`](https://docs.unity.com/en-us/engine/6000.3/script-reference/unityengine/mathf/atan2) returns radians and handles a zero X component. It cannot supply a meaningful aim direction for a zero vector, so check for coincident positions first.
+
+<Exercise n={2} tier="apply" title="Check all four quadrants">
+Move the target around the origin. Record the angle for one point in each quadrant, then set X to zero and observe the vertical directions.
+  <div slot="solution">The angle changes sign and range according to quadrant: upper-right is positive below 90°, upper-left is positive above 90°, lower-left is negative below −90°, and lower-right is negative above −90°. On the vertical axis Atan2 returns ±90°.</div>
+</Exercise>
+
+<Quiz>
+  <Question n={1} q="Why use Atan2(y, x) instead of atan(y / x) for aiming?" options={['Atan2 uses both components to determine the correct quadrant and handles x = 0','Atan2 returns degrees directly','Atan2 ignores negative coordinates']} answer={0}>Using both coordinates preserves quadrant information and avoids dividing by zero when x is zero.</Question>
+</Quiz>
+
+</Subtopic>
+
+<Subtopic id="stage-05-maths/angles-trig/angle">
+
+<Def>`Vector3.Angle` gives the smallest unsigned angle between two directions. `Vector3.SignedAngle` also uses a reference axis to assign a sign to the turn.</Def>
+
+<Points>
+
+- `Vector3.Angle(from, to)` returns degrees from `0°` to `180°`.
+- It cannot distinguish a clockwise turn from a counterclockwise turn.
+- `Vector3.SignedAngle(from, to, axis)` returns a signed angle from `−180°` to `180°`.
+- The axis supplies the orientation used for the sign; choose vectors in the intended plane.
+- These APIs compare vector directions, not the angle at a vertex inferred from three positions. Subtract positions first when needed.
+
+</Points>
+
+<Formula expr="unsigned = Angle(A, B)     ·     signed = SignedAngle(A, B, axis)" symbols={[
+  { s: 'A, B', d: 'the two direction vectors' },
+  { s: 'axis', d: 'reference direction perpendicular to the plane of rotation' },
+]} />
+
+**Worked example:** with `A = right` and `B = up`, the unsigned angle is `90°`. In an XY plane with +Z as the reference axis, the signed turn is `+90°`; changing B to down gives `90°` unsigned and `−90°` signed.
+
+<MathMotionLab kind="angle" title="Compare unsigned and signed angles" />
+
+Unity references: [`Vector3.Angle`](https://docs.unity.com/en-us/engine/6000.3/script-reference/unityengine/vector3/angle) and [`Vector3.SignedAngle`](https://docs.unity.com/en-us/engine/6000.3/script-reference/unityengine/vector3/signedangle). `Angle` discards turn direction by design. `SignedAngle` does not choose a universal “left” by itself: the selected axis and vector order define the sign convention.
+
+<Exercise n={3} tier="apply" title="Tell left from right">
+Use the diagram with +X as the first direction and +Z as the axis. Move the second direction above and below +X. Explain why the unsigned value stays positive while the signed value changes sign.
+  <div slot="solution">Both directions are 45° from +X, so the unsigned angle is 45°. Their signed turns are +45° and −45° about the chosen +Z axis.</div>
+</Exercise>
+
+<Quiz>
+  <Question n={1} q="What additional input lets SignedAngle report a turn sign?" options={['A reference axis','The vector length','A position in screen pixels']} answer={0}>The axis defines the plane/orientation used to determine the sign.</Question>
+</Quiz>
+
+</Subtopic>
+
+<Subtopic id="stage-05-maths/angles-trig/sin-cos">
+
+<Def>Sine and cosine connect an angle to the vertical and horizontal coordinates of a point on a circle. Repeating the angle over time creates smooth periodic motion.</Def>
+
+<Points>
+
+- On a unit circle, `x = cos θ` and `y = sin θ`; multiply both by radius `r` for a larger circle.
+- A full cycle is `2π` radians or `360°`.
+- `A sin(2πft + φ)` describes an oscillation with amplitude `A`, frequency `f`, and phase `φ`.
+- Sine and cosine take radians in Unity; convert degree controls before calling `Mathf.Sin` or `Mathf.Cos`.
+
+</Points>
+
+<Formula expr="x = r cos θ     ·     y = r sin θ     ·     y(t) = A sin(2πft + φ)" symbols={[
+  { s: 'r', d: 'circle radius' },
+  { s: 'θ', d: 'angle in radians' },
+  { s: 'A', d: 'oscillation amplitude, the distance from its center to a peak' },
+  { s: 'f', d: 'frequency in cycles per second' },
+  { s: 'φ', d: 'phase offset in radians' },
+]} />
+
+**Worked example:** for a unit circle at `90° = π/2`, `cos θ = 0` and `sin θ = 1`, so the point is `(0, 1)`. With `A = 2`, `f = 0.5 Hz`, and `φ = 0`, at `t = 0.5 s` the oscillation is `2 sin(π/2) = 2`.
+
+<MathMotionLab kind="sincos" title="Rotate around a circle and trace sine/cosine" />
+
+Circular motion can drive an orbiting pickup; one-axis sine motion can bob a floating object or pulse a UI element. The animation above lets you sweep the angle and see the circle point and both curve values move together.
+
+<Exercise n={4} tier="apply" title="Predict a bobbing object's height">
+Use `y(t) = 1.5 sin(2π · 0.5 · t)` with zero phase. Find the height at `t = 0`, `0.5`, and `1` seconds.
+  <div slot="solution">The values are 0, +1.5, and 0. The frequency is half a cycle each second, so the first peak occurs at 0.5 seconds.</div>
+</Exercise>
+
+<Quiz>
+  <Question n={1} q="On a unit circle, what coordinates correspond to angle 0?" options={['(cos 0, sin 0) = (1, 0)','(0, 1)','(−1, 0)']} answer={0}>At zero radians, cosine is 1 and sine is 0, so the point starts on the positive X axis.</Question>
+</Quiz>
+
+</Subtopic>

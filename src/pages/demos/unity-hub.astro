@@ -1,0 +1,73 @@
+---
+import { getCollection } from 'astro:content';
+import DocsLayout from '../../layouts/DocsLayout.astro';
+import DemoLesson from '../../components/lesson/UnityHubDemo.mdx';
+import { getStage, topicUrl } from '../../lib/roadmap';
+import { chapterForTopic, progressGroupsForTopicId, resolveCourse } from '../../lib/courses';
+
+const stage = getStage('stage-00-setup');
+const topic = stage?.topics.find((entry) => entry.slug === 'unity-hub');
+if (!stage || !topic) throw new Error('Unity Hub demo requires its roadmap topic.');
+
+const course = chapterForTopic(topic.id)?.course;
+const lessonIds = new Set((await getCollection('lessons')).map((lesson) => lesson.data.topic));
+const classroom = course ? resolveCourse(course, lessonIds) : undefined;
+const labels = ['Install Unity 6.3 LTS', 'Platform modules', 'Create a Unity project', 'Open and upgrade projects'];
+const toc = topic.subtopics.map((sub, index) => ({
+  id: sub.slug, text: labels[index], num: sub.num, depth: 3 as const, progressId: sub.id,
+}));
+---
+<DocsLayout title="0.1 Unity Hub and Editor · Demo" currentStage={stage.id} currentTopic={topic.id}
+  toc={toc} progressGroups={progressGroupsForTopicId(topic.id)} progressLabel="subtopics"
+  classroom={classroom && { key: classroom.key, title: classroom.title, url: classroom.url, chapters: classroom.chapters }}>
+  <header class="lesson-head">
+    <p class="lesson-chapter">Foundation Chapter 01 · Layout demo</p>
+    <h1>0.1 Unity Hub and Editor</h1>
+    <p class="lede">Set up Unity 6.3 LTS and create your first project.</p>
+    <p><a href={topicUrl(stage, topic)}>Open the current lesson</a>. This demo shares its completion records.</p>
+  </header>
+  <article class="prose hub-demo">
+    <DemoLesson />
+  </article>
+</DocsLayout>
+<style>
+  .hub-demo { container-type: inline-size; }
+  .hub-demo.prose :global(.subtopic.is-flat .subtopic-head h2) {
+    flex: 1 1 16rem;
+    margin: 0;
+    padding: 0;
+    border: 0;
+    font-size: 1.12rem;
+    line-height: 1.35;
+    text-wrap: balance;
+  }
+  .hub-demo :global(.subtopic-head h2 .n) { color: var(--accent); margin-inline-end: .5em; }
+  .hub-demo :global(.demo-pair) {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr);
+    align-items: start;
+    gap: 16px;
+  }
+  .hub-demo :global(.demo-pair > *) { min-width: 0; }
+  .hub-demo :global(.demo-pair > figure) { margin: 0; }
+  .hub-demo :global(.demo-pair h3) { margin: 16px 0 8px; }
+  .hub-demo :global(.demo-pair :is(p, li, figcaption, code)) {
+    white-space: normal;
+    overflow-wrap: break-word;
+    text-wrap: pretty;
+  }
+  .hub-demo :global(.hub-capture img) {
+    display: block;
+    width: 100%;
+    height: auto;
+    border: 1px solid var(--border);
+    border-radius: .6rem;
+  }
+  .hub-demo :global(figcaption) { margin-top: .5rem; }
+  @container (min-width: 44rem) {
+    .hub-demo :global(.demo-pair) {
+      grid-template-columns: minmax(0, 1.08fr) minmax(0, 1fr);
+      gap: 24px;
+    }
+  }
+</style>

@@ -1,6 +1,6 @@
 ---
 topic: stage-04-scripting/accessing
-minutes: 28
+minutes: 34
 description: Find components and scene objects safely, then cache references instead of repeating broad searches.
 level: beginner
 ---
@@ -276,6 +276,25 @@ public class SceneColliderSearch : MonoBehaviour
 </Exercise>
 
 <Quiz><Question n={1} q="Which API searches for every matching loaded component?" options={['FindObjectsByType<T>()','GetComponent<T>()','GameObject.Find()']} answer={0}>`FindObjectsByType` returns an array of matches by type.</Question></Quiz>
+
+<Exercise n={2} tier="apply" title="Cache a lookup out of Update">
+  Call `GetComponent<Rigidbody>()` inside `Update` and run the scene. Then move the call to `Awake`, store it in a field, and run again.
+  <div slot="hints">`GetComponent` is a search, not a field read. Run it once and keep the result.</div>
+  <div slot="solution">Both versions behave identically, but the cached one searches once instead of every frame. This is the most common easy performance fix in a beginner project.</div>
+</Exercise>
+
+<Exercise n={3} tier="apply" title="Choose the right lookup">
+  For each case, pick an approach and justify it: a door that opens one specific lamp; a bullet that needs the Rigidbody on itself; a respawn script that needs the single Player in the scene.
+  <div slot="hints">Inspector field, GetComponent on self, or one scene search in Start.</div>
+  <div slot="solution">The lamp is an Inspector reference, because the relationship is fixed and should be visible. The Rigidbody is `GetComponent` on the same object, cached in `Awake`. The Player is one search in `Start` — or better, the Player registers itself with a manager.</div>
+</Exercise>
+
+<Quiz>
+  <Question n={2} q="Where should GetComponent normally be called?" options={["Once in Awake or Start, stored in a field", "Every frame in Update", "Inside OnDrawGizmos"]} answer={0}>It searches the GameObject's components, so repeating it every frame wastes work.</Question>
+  <Question n={3} q="Which is clearest when two specific objects must know each other?" options={["A serialized Inspector reference", "GameObject.Find with a name string", "SendMessage"]} answer={0}>The dependency is visible in the Inspector and survives renaming.</Question>
+  <Question n={4} q="Why avoid GameObject.Find in Update?" options={["It searches the whole scene by name on every call", "It only finds inactive objects", "It was removed in Unity 6"]} answer={0}>Name-based searching is both slow and fragile; a rename silently breaks it.</Question>
+  <Question n={5} q="Which API replaced the obsolete FindObjectOfType?" options={["FindFirstObjectByType or FindAnyObjectByType", "GetComponentInParent", "Resources.Load"]} answer={0}>Unity 6 asks you to state whether order matters, which is what the two names distinguish.</Question>
+</Quiz>
 
 </Subtopic>
 </Part>

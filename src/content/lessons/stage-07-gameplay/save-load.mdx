@@ -1,0 +1,271 @@
+---
+topic: stage-07-gameplay/save-load
+minutes: 42
+description: Store small preferences, serialize progress to files, and build safer save slots with version checks.
+level: beginner
+---
+
+import Part from '../../../components/Part.astro';
+import Subtopic from '../../../components/Subtopic.astro';
+import Def from '../../../components/lesson/Def.astro';
+import Points from '../../../components/lesson/Points.astro';
+import Mistake from '../../../components/Mistake.astro';
+import Exercise from '../../../components/Exercise.astro';
+import Quiz from '../../../components/Quiz.astro';
+import Question from '../../../components/Question.astro';
+import Code from '../../../components/lesson/Code.astro';
+import Chapter12Visual from '../../../components/lesson/Chapter12Visual.astro';
+
+<Part topic="stage-07-gameplay/save-load" n={1}>
+<Subtopic id="stage-07-gameplay/save-load/player-prefs" flat>
+
+<Def>PlayerPrefs stores small preference values between application sessions, such as volume or a display option.</Def>
+
+### Good fit and limits
+
+<Points>
+
+- Supported values include `int`, `float`, and `string`.
+- Use stable keys and provide defaults when reading.
+- PlayerPrefs is not encrypted and is not a secure place for secrets or trusted competitive progress.
+- Use a structured save file for larger or more complex game progress.
+
+</Points>
+
+**Filename:** `BasicPreferences.cs`. Attach it to a settings object, then connect a UI Button to `SaveVolume` and `LoadVolume`. Assign a 0–1 Slider.
+
+<Code kind="unity" title="BasicPreferences.cs">
+
+~~~csharp
+using UnityEngine;
+using UnityEngine.UI;
+
+public class BasicPreferences : MonoBehaviour
+{
+    private const string VolumeKey = "settings.master-volume";
+    [SerializeField] private Slider volumeSlider;
+
+    private void Start()
+    {
+        if (volumeSlider == null) return;
+        volumeSlider.SetValueWithoutNotify(PlayerPrefs.GetFloat(VolumeKey, 0.8f));
+    }
+
+    public void SaveVolume()
+    {
+        if (volumeSlider == null) return;
+        PlayerPrefs.SetFloat(VolumeKey, volumeSlider.value);
+        PlayerPrefs.Save();
+    }
+
+    public void LoadVolume()
+    {
+        if (volumeSlider == null) return;
+        volumeSlider.SetValueWithoutNotify(PlayerPrefs.GetFloat(VolumeKey, 0.8f));
+    }
+}
+~~~
+
+</Code>
+
+`SetInt`, `SetFloat`, and `SetString` pair with the corresponding `Get` methods. Calling `PlayerPrefs.Save()` writes modified preferences immediately; avoid forcing disk writes repeatedly during active gameplay.
+
+Unity 6.3 references: [PlayerPrefs API](https://docs.unity.com/en-us/engine/6000.3/script-reference/unityengine/playerprefs) · [PlayerPrefs.Save](https://docs.unity.com/en-us/engine/6000.3/script-reference/unityengine/playerprefs/save).
+
+<Exercise n={1} tier="warmup" title="Persist one settings value">
+  Move a volume Slider, save it, stop and re-enter Play Mode, and check that the saved value is restored. Then clear only your test key using `PlayerPrefs.DeleteKey` if you need a clean test.
+  <div slot="solution">The slider restores the last saved value. The key remains until changed or deleted, including between Editor Play sessions.</div>
+</Exercise>
+
+<Mistake n={1} title="Saving all game progress as PlayerPrefs keys">
+  <div slot="wrong">Dozens of unrelated values become difficult to version, validate, or manage as multiple saves.</div>
+  <div slot="right">Use PlayerPrefs for small preferences. For a level, score, inventory, or save slots, serialize a data object and write a file.</div>
+</Mistake>
+
+</Subtopic>
+</Part>
+
+<Part topic="stage-07-gameplay/save-load" n={2}>
+<Subtopic id="stage-07-gameplay/save-load/json-utility" flat>
+
+<Def>Serialization converts supported data into a storable representation. Deserialization reads that representation back into a data object.</Def>
+
+### Save flow
+
+`Runtime values → serializable data object → JSON text → file`
+
+Store only the data needed to restore progress. `JsonUtility` follows Unity serialization rules: it works with supported fields and serializable classes/structs, but ordinary dictionaries and arbitrary object graphs need another approach.
+
+**Unity 6.3 references:** [JSON serialization](https://docs.unity.com/en-us/engine/6000.3/manual/programming-environment/code-reload-serialization/script-serialization/json-serialization) · [JsonUtility.FromJson](https://docs.unity.com/en-us/engine/6000.3/script-reference/unityengine/jsonutility/fromjson).
+
+</Subtopic>
+
+<Subtopic id="stage-07-gameplay/save-load/newtonsoft" flat>
+
+### When another JSON library helps
+
+Newtonsoft JSON can be useful when a data format needs features outside `JsonUtility`'s field-based serialization model, such as dictionary-heavy or more flexible JSON processing. Treat it as an optional dependency: install a compatible package version through Package Manager and check that package's documentation and license before relying on it. Unity's package identifier is `com.unity.nuget.newtonsoft-json`; do not assume a particular version is installed in every Unity 6.3 project.
+
+For a small fixed save schema, start with `JsonUtility`. A second library adds a dependency and different serialization rules; it does not make a save format automatically safe or version compatible.
+
+</Subtopic>
+
+<Subtopic id="stage-07-gameplay/save-load/persistent-path" flat>
+
+<Def>`Application.persistentDataPath` gives a platform-specific directory intended for data that should remain available between app runs.</Def>
+
+### File storage example
+
+**Files:** `PlayerProgressData.cs` and `PlayerProgressSave.cs`. Add both scripts to the same project. Attach `PlayerProgressSave` to a GameObject, assign the player's Transform, set a test score in the Inspector, and connect Save/Load buttons to the public methods.
+
+<Code kind="unity" title="PlayerProgressData.cs">
+
+~~~csharp
+using System;
+using UnityEngine;
+
+[Serializable]
+public class PlayerProgressData
+{
+    public int version = 1;
+    public int score;
+    public Vector3 playerPosition;
+}
+~~~
+
+</Code>
+
+<Code kind="unity" title="PlayerProgressSave.cs">
+
+~~~csharp
+using System;
+using System.IO;
+using UnityEngine;
+
+public class PlayerProgressSave : MonoBehaviour
+{
+    [SerializeField] private Transform player;
+    [SerializeField] private int score;
+    private string SavePath => Path.Combine(Application.persistentDataPath, "progress.json");
+
+    public void Save()
+    {
+        if (player == null)
+        {
+            Debug.LogError("Assign the Player Transform before saving.");
+            return;
+        }
+
+        var data = new PlayerProgressData
+        {
+            version = 1,
+            score = score,
+            playerPosition = player.position
+        };
+
+        try
+        {
+            Directory.CreateDirectory(Application.persistentDataPath);
+            File.WriteAllText(SavePath, JsonUtility.ToJson(data, true));
+            Debug.Log($"Saved progress to {SavePath}");
+        }
+        catch (IOException exception)
+        {
+            Debug.LogError($"Could not save progress: {exception.Message}");
+        }
+        catch (UnauthorizedAccessException exception)
+        {
+            Debug.LogError($"Save location is not writable: {exception.Message}");
+        }
+    }
+
+    public void Load()
+    {
+        if (player == null)
+        {
+            Debug.LogError("Assign the Player Transform before loading.");
+            return;
+        }
+        if (!File.Exists(SavePath))
+        {
+            Debug.Log("No progress file yet; keep the current defaults.");
+            return;
+        }
+
+        try
+        {
+            PlayerProgressData data = JsonUtility.FromJson<PlayerProgressData>(File.ReadAllText(SavePath));
+            if (data == null || data.version != 1)
+            {
+                Debug.LogWarning("Save data is empty or uses an unsupported version.");
+                return;
+            }
+            score = data.score;
+            player.position = data.playerPosition;
+            Debug.Log($"Loaded score {score} at {player.position}");
+        }
+        catch (Exception exception)
+        {
+            Debug.LogError($"Could not read progress: {exception.Message}");
+        }
+    }
+}
+~~~
+
+</Code>
+
+`JsonUtility` converts the object; `File.WriteAllText` performs storage. The path varies by platform, so do not hard-code a desktop location. On Web builds, persistence behavior uses browser storage and should be tested in the target browser.
+
+<Mistake n={2} title="Writing a save file under Assets">
+  <div slot="wrong">The build may not be able to write there, and project assets are not a player's writable save directory.</div>
+  <div slot="right">Combine `Application.persistentDataPath` with a filename using `Path.Combine`.</div>
+</Mistake>
+
+</Subtopic>
+</Part>
+
+<Part topic="stage-07-gameplay/save-load" n={3}>
+<Subtopic id="stage-07-gameplay/save-load/robust-saves" flat>
+
+<Def>A save slot is a separate progress file. A version field helps the game detect when stored data uses an older or unsupported layout.</Def>
+
+### Safer slot rules
+
+- Use a small validated slot number, not arbitrary user text, to build filenames.
+- Check for a missing file before reading it.
+- Handle unreadable or malformed data and keep defaults when loading fails.
+- Do not overwrite a slot accidentally; show the selected slot before saving.
+- Keep a version number and write a deliberate migration if fields change.
+
+<Chapter12Visual kind="save-slots" title="Save, load, and delete separate demo slots" />
+
+### Practical save-slot setup
+
+To extend `PlayerProgressSave`, change `SavePath` to `Path.Combine(Application.persistentDataPath, $"slot-{slotNumber}.json")`, where `slotNumber` is clamped to the allowed range (for example 1–3). Always show the selected slot in the UI and use the same validated number for both Save and Load. The demo above uses browser-local storage only to illustrate the idea; it does not read or write Unity save files.
+
+### Chapter mini-project: menu, HUD, audio settings, and progress
+
+Build on the existing GameManager/state flow from Chapter 10 rather than creating a second state owner:
+
+1. **Menu/HUD:** make Canvas panels for Main Menu, HUD, Pause, and Game Over. Use the menu buttons to call the existing game-flow methods and show the matching panel.
+2. **HUD:** add a TMP score label and a health display. Update them from the gameplay system that owns score and health.
+3. **Audio:** route Music and SFX AudioSources to Mixer groups. Connect normalized sliders to `SavedMixerSettings` from 7.8.3; Save preferences with its Save button.
+4. **Progress:** add `PlayerProgressSave` to a save controller; assign the player's Transform and connect Save/Load buttons. Test a slot at a safe checkpoint.
+5. **Verify:** start from the menu, enter play, pause/resume, change volumes, save, stop Play Mode, start again, and load. Confirm that preferences restore independently from game progress.
+
+**Completion criteria:** all panel buttons work, the HUD shows the current values, audio groups respond separately, and the selected save slot restores its score/position without replacing another slot. This exercise describes Unity setup; the site does not run the Unity project.
+
+<Exercise n={3} tier="challenge" title="Keep two save slots independent">
+  Add two slot buttons or a slot selector. Save different scores in Slots 1 and 2, load each one, and confirm that deleting Slot 1 leaves Slot 2 available.
+  <div slot="hints">Use validated numeric slot IDs and include them in the filename. Do not use one shared filename for every slot.</div>
+  <div slot="solution">Each slot loads its own score and position. The filenames differ, and removing one file does not remove the other.</div>
+</Exercise>
+
+<Quiz>
+  <Question n={1} q="Which Unity API provides a platform-specific persistent save directory?" options={['Application.dataPath','Application.persistentDataPath','Application.streamingAssetsPath']} answer={1}>persistentDataPath is intended for app data that should persist between runs.</Question>
+  <Question n={2} q="What does JsonUtility do in a save workflow?" options={['Serializes supported data to/from JSON','Creates a writable directory','Encrypts the save file']} answer={0}>JsonUtility handles conversion; a file API such as File.WriteAllText does storage.</Question>
+  <Question n={3} q="Why validate a save slot before using it in a filename?" options={['To keep the slot within allowed values and avoid arbitrary paths','To make JSON faster','To make PlayerPrefs secure']} answer={0}>Use a constrained slot identifier rather than unsanitized user input.</Question>
+</Quiz>
+
+</Subtopic>
+</Part>

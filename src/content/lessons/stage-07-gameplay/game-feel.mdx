@@ -1,0 +1,312 @@
+---
+topic: stage-07-gameplay/game-feel
+minutes: 32
+description: Make actions feel responsive with a short input buffer and clear, controlled impact feedback.
+level: intermediate
+---
+
+import Part from '../../../components/Part.astro';
+import Subtopic from '../../../components/Subtopic.astro';
+import Def from '../../../components/lesson/Def.astro';
+import Points from '../../../components/lesson/Points.astro';
+import Mistake from '../../../components/Mistake.astro';
+import Exercise from '../../../components/Exercise.astro';
+import Quiz from '../../../components/Quiz.astro';
+import Question from '../../../components/Question.astro';
+import Code from '../../../components/lesson/Code.astro';
+import Chapter14Visual from '../../../components/lesson/Chapter14Visual.astro';
+
+<Part topic="stage-07-gameplay/game-feel" n={1}>
+<Subtopic id="stage-07-gameplay/game-feel/input-buffer" flat>
+
+<Def>**Game feel** is how responsive and satisfying a game feels to play. **Input buffering** remembers an action briefly, then performs it if its conditions become valid before the buffer expires.</Def>
+
+### Key points
+
+<Points>
+
+- A buffer forgives small timing gaps, such as pressing Jump just before landing.
+- Store the input and a short expiry time; consume it once when the player becomes grounded.
+- Still check gameplay rules when using the input. A buffered attack must not bypass cooldown, stun, or other restrictions.
+- **Coyote time** is different: it briefly permits an action after leaving a valid state. A buffer remembers an early action; coyote time extends a late action window.
+
+</Points>
+
+### Timing diagram
+
+`Press Jump (airborne) → remember until expiry → land while valid → execute jump`
+
+If the timer expires before landing, discard the input. The interactive demo below models this rule; it is not a Unity runtime.
+
+<Chapter14Visual kind="buffer" title="Try an early jump input buffer" />
+
+### Unity C# example
+
+**Filename:** `BufferedJump2D.cs`. This example uses Unity's Input System and a 2D physics body. The action is assumed to be enabled by the active `PlayerInput` action map; this component only subscribes and unsubscribes.
+
+<Code kind="unity" title="BufferedJump2D.cs">
+
+~~~csharp
+using UnityEngine;
+using UnityEngine.InputSystem;
+
+[RequireComponent(typeof(Rigidbody2D))]
+public class BufferedJump2D : MonoBehaviour
+{
+    [SerializeField] private InputActionReference jumpAction;
+    [SerializeField] private Transform groundCheck;
+    [SerializeField] private LayerMask groundLayers;
+    [SerializeField, Min(0f)] private float bufferSeconds = 0.15f;
+    [SerializeField, Min(0f)] private float jumpSpeed = 8f;
+    [SerializeField, Min(0.01f)] private float groundRadius = 0.12f;
+    [SerializeField] private bool bufferingEnabled = true;
+
+    private Rigidbody2D body;
+    private bool isGrounded;
+    private bool jumpQueued;
+    private float bufferRemaining;
+
+    private void Awake()
+    {
+        body = GetComponent<Rigidbody2D>();
+    }
+
+    private void OnEnable()
+    {
+        if (jumpAction != null)
+            jumpAction.action.performed += OnJumpPerformed;
+    }
+
+    private void OnDisable()
+    {
+        if (jumpAction != null)
+            jumpAction.action.performed -= OnJumpPerformed;
+        jumpQueued = false;
+        bufferRemaining = 0f;
+    }
+
+    private void Update()
+    {
+        if (groundCheck != null)
+        {
+            isGrounded = Physics2D.OverlapCircle(
+                groundCheck.position,
+                groundRadius,
+                groundLayers) != null;
+        }
+
+        if (bufferRemaining > 0f)
+        {
+            bufferRemaining -= Time.deltaTime;
+            if (bufferRemaining <= 0f)
+                jumpQueued = false;
+        }
+    }
+
+    private void FixedUpdate()
+    {
+        if (!isGrounded || !jumpQueued)
+            return;
+
+        body.linearVelocity = new Vector2(body.linearVelocity.x, jumpSpeed);
+        jumpQueued = false;
+        bufferRemaining = 0f;
+        isGrounded = false;
+    }
+
+    private void OnJumpPerformed(InputAction.CallbackContext context)
+    {
+        jumpQueued = false;
+        bufferRemaining = 0f;
+
+        if (!bufferingEnabled && !isGrounded)
+            return;
+
+        jumpQueued = true;
+        if (bufferingEnabled)
+            bufferRemaining = bufferSeconds;
+    }
+}
+~~~
+
+</Code>
+
+**Unity setup:** create a 2D player with a Dynamic `Rigidbody2D` and a `Collider2D`. Add a child `GroundCheck` at the feet. Put ground colliders on a dedicated layer and assign that layer to `groundLayers`; do not include the player's own layer. Create a Button-type Jump action, bind it to Space or a gamepad button, assign its `InputActionReference`, and let `PlayerInput` enable the map.
+
+**Expected result:** with buffering enabled, a press shortly before landing triggers a jump on the first fixed physics step after the ground check detects contact. Set `bufferingEnabled` off to compare; an airborne press is discarded. This script does not implement coyote time or a complete player controller.
+
+Unity references: [Input System in Unity 6.3](https://docs.unity.com/en-us/engine/6000.3/manual/input) · [InputActionReference API](https://docs.unity.cn/Packages/com.unity.inputsystem@1.14/api/UnityEngine.InputSystem.InputActionReference.html) · [Rigidbody2D overview](https://docs.unity.com/en-us/engine/6000.3/manual/unity2d/2d-physics/rigidbody-2d) · [Rigidbody2D API](https://docs.unity.com/en-us/engine/6000.3/script-reference/unityengine/rigidbody2d).
+
+<Mistake n={1} title="Buffering without rechecking conditions">
+  <div slot="wrong">Run a remembered attack even though the player is stunned or the ability is on cooldown.</div>
+  <div slot="right">Treat the buffer as remembered intent, then validate grounded state, cooldown, and other rules when consuming it.</div>
+</Mistake>
+
+<Exercise n={1} tier="apply" title="Compare buffered and immediate jumping">
+  Set up the player and ground check. Test jumping while grounded, then press Jump shortly before landing with buffering on and off. Change the buffer window and observe when the input expires.
+  <div slot="hints">Check the ground layer mask, the GroundCheck position, and that the active Input Action Map is enabled.</div>
+  <div slot="solution">With buffering on, an input still inside the time window is consumed after the ground check becomes true. With buffering off, an airborne press is ignored.</div>
+</Exercise>
+
+<Quiz>
+  <Question n={1} q="How is input buffering different from coyote time?" options={['Buffering remembers an early input; coyote time extends a short post-grounded action window','They are two names for the same feature','Coyote time stores input in an InputAction asset']} answer={0}>Buffering stores an action the player pressed early. Coyote time temporarily preserves permission to act after leaving a valid state.</Question>
+</Quiz>
+
+</Subtopic>
+</Part>
+
+<Part topic="stage-07-gameplay/game-feel" n={2}>
+<Subtopic id="stage-07-gameplay/game-feel/hit-stop" flat>
+
+<Def>**Hit-stop** briefly pauses or slows gameplay to emphasize an impact. **Screen shake** and a short **visual flash** add visible feedback, but should remain controlled and comfortable.</Def>
+
+### Feedback layers
+
+<Points>
+
+- Use a short hit-stop for a strong event, not every tiny collision.
+- Keep gameplay feedback distinct: an impact animation, a sound, a flash, or a camera response can each communicate something.
+- Restore the time scale you found before the pause. Avoid overwriting a different slow-motion or pause system.
+- Offer reduced-motion support and avoid intense flashes or large camera movement.
+
+</Points>
+
+`Damage event → short time pause + camera impulse + sprite/UI feedback`
+
+<Chapter14Visual kind="feedback" title="Compare restrained impact feedback" />
+
+### Unity C# example: brief hit-stop
+
+**Filename:** `HitStopEffect.cs`. Put it on an active gameplay effects object and call `Play()` once when a meaningful hit occurs. The component ignores a request if the game is already paused, and restores the prior time scale when disabled.
+
+<Code kind="unity" title="HitStopEffect.cs">
+
+~~~csharp
+using System.Collections;
+using UnityEngine;
+
+public class HitStopEffect : MonoBehaviour
+{
+    [SerializeField, Min(0.01f)] private float duration = 0.08f;
+
+    private Coroutine routine;
+    private float previousTimeScale = 1f;
+
+    public void Play()
+    {
+        if (Time.timeScale <= 0f)
+            return;
+
+        if (routine != null)
+        {
+            StopCoroutine(routine);
+            Time.timeScale = previousTimeScale;
+            routine = null;
+        }
+
+        previousTimeScale = Time.timeScale;
+        routine = StartCoroutine(FreezeBriefly());
+    }
+
+    private IEnumerator FreezeBriefly()
+    {
+        Time.timeScale = 0f;
+        yield return new WaitForSecondsRealtime(duration);
+        Time.timeScale = previousTimeScale;
+        routine = null;
+    }
+
+    private void OnDisable()
+    {
+        if (routine == null)
+            return;
+
+        StopCoroutine(routine);
+        routine = null;
+        Time.timeScale = previousTimeScale;
+    }
+}
+~~~
+
+</Code>
+
+**Setup and expected result:** attach to a persistent active object such as `GameplayFeedback`. Assign a hit event to call `Play()` (for example, a UnityEvent or the existing combat event). On a hit, scaled gameplay pauses for the configured real-time duration, then returns to its previous time scale. `WaitForSecondsRealtime` lets the coroutine continue while scaled time is zero. If a separate pause system can begin during hit-stop, coordinate these systems through one owner rather than letting both write `Time.timeScale`.
+
+### Sprite flash and Cinemachine shake
+
+For a 2D sprite, a small `SpriteRenderer.color` flash can be restored with a `WaitForSecondsRealtime` coroutine. Preserve and restore the original color; avoid repeatedly instantiating materials just to tint a mesh.
+
+**Filename:** `SpriteFlash.cs`. Attach it to a GameObject with a `SpriteRenderer`, then call `Flash()` when the object takes damage.
+
+<Code kind="unity" title="SpriteFlash.cs">
+~~~csharp
+using System.Collections;
+using UnityEngine;
+
+[RequireComponent(typeof(SpriteRenderer))]
+public class SpriteFlash : MonoBehaviour
+{
+    [SerializeField] private Color flashColor = Color.white;
+    [SerializeField, Min(0.01f)] private float duration = 0.08f;
+
+    private SpriteRenderer spriteRenderer;
+    private Coroutine flashRoutine;
+    private Color originalColor;
+
+    private void Awake()
+    {
+        spriteRenderer = GetComponent<SpriteRenderer>();
+        originalColor = spriteRenderer.color;
+    }
+
+    public void Flash()
+    {
+        if (flashRoutine != null)
+            StopCoroutine(flashRoutine);
+
+        spriteRenderer.color = originalColor;
+        flashRoutine = StartCoroutine(FlashRoutine());
+    }
+
+    private IEnumerator FlashRoutine()
+    {
+        spriteRenderer.color = flashColor;
+        yield return new WaitForSecondsRealtime(duration);
+        spriteRenderer.color = originalColor;
+        flashRoutine = null;
+    }
+
+    private void OnDisable()
+    {
+        if (flashRoutine != null)
+            StopCoroutine(flashRoutine);
+
+        flashRoutine = null;
+        if (spriteRenderer != null)
+            spriteRenderer.color = originalColor;
+    }
+}
+~~~
+</Code>
+
+**Setup and expected result:** save as `SpriteFlash.cs`, attach it to a visible sprite with a `SpriteRenderer`, and invoke `Flash()` from a damage event. The sprite briefly changes to the chosen flash color and returns to its color before the effect. Because the wait uses real time, it completes while `Time.timeScale` is zero.
+
+For camera shake, reuse the **Cinemachine 3 Impulse Source** and **Impulse Listener** from [Camera Systems](../cameras/) rather than adding a second camera driver. A listener is required for a source signal to affect a Cinemachine camera. See [Cinemachine Impulse Sources](https://docs.unity.cn/Packages/com.unity.cinemachine@3.1/manual/CinemachineImpulseSourceOverview.html) and [Impulse Listener API](https://docs.unity.cn/Packages/com.unity.cinemachine@3.1/api/Unity.Cinemachine.CinemachineImpulseListener.html).
+
+<Mistake n={2} title="Setting timeScale back to one unconditionally">
+  <div slot="wrong">Always restore `Time.timeScale = 1`, even if another feature had already set a slow-motion value.</div>
+  <div slot="right">Remember the previous time scale and coordinate overlapping pause effects through a shared game-time owner.</div>
+</Mistake>
+
+<Exercise n={2} tier="challenge" title="Add gentle feedback to one arena hit">
+  Connect one damage event to `HitStopEffect.Play()`, a Cinemachine Impulse Source/Listener pair, and a brief sprite flash. Add a reduced-motion setting that disables shake and flash.
+  <div slot="hints">Use one impact event to trigger all effects. Keep hit-stop short and make sure the time scale returns when the component is disabled.</div>
+  <div slot="solution">A valid hit briefly pauses scaled gameplay, emits a camera impulse, and flashes the target. With reduced motion enabled, the game still communicates the hit through non-motion feedback such as sound or UI.</div>
+</Exercise>
+
+<Quiz>
+  <Question n={1} q="Why does the hit-stop coroutine use WaitForSecondsRealtime?" options={['It continues waiting while Time.timeScale is zero','It makes physics run faster','It automatically restores the prior time scale']} answer={0}>Scaled waits stop advancing at a time scale of zero, so this short pause uses unscaled real time and explicitly restores the saved value.</Question>
+</Quiz>
+
+</Subtopic>
+</Part>

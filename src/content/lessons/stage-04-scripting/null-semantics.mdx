@@ -1,6 +1,6 @@
 ---
 topic: stage-04-scripting/null-semantics
-minutes: 30
+minutes: 34
 description: Understand UnityEngine.Object fake-null behavior, choose safe null checks, and debug missing Inspector references.
 level: beginner
 ---
@@ -224,6 +224,25 @@ public class SafeTargetReporter : MonoBehaviour
 <Quiz><Question n={1} q="Which check recognizes Unity's destroyed-object null state?" options={['target == null','ReferenceEquals(target, null)','target ?? fallback']} answer={0}>Unity overloads `==` for UnityEngine.Object. ReferenceEquals and `??` use managed-reference null behavior.</Question></Quiz>
 
 <p class="api-refs">Unity 6.3 reference: <a href="https://docs.unity.com/en-us/engine/6000.3/script-reference/unityengine/object" target="_blank" rel="noopener">UnityEngine.Object equality and detached references</a>.</p>
+
+<Exercise n={2} tier="apply" title="See the fake null">
+  Destroy a GameObject in `Start`, then on a later frame log both `target == null` and `ReferenceEquals(target, null)` for the same field.
+  <div slot="hints">Use a coroutine or a frame counter so the checks run after the destruction has been processed.</div>
+  <div slot="solution">`target == null` is true, because Unity overloads `==` to report a destroyed object as null. `ReferenceEquals` is false, because the C# reference still points at a managed wrapper. That gap is the whole topic.</div>
+</Exercise>
+
+<Exercise n={3} tier="apply" title="Break the null-coalescing operator">
+  Write `var t = target ?? fallback;` where `target` is a destroyed object, and log which one you got.
+  <div slot="hints">`??` and `?.` use plain C# reference checks and ignore Unity's overload.</div>
+  <div slot="solution">You get the destroyed `target`, not the fallback, because the reference is not really null. Use an explicit `if (target == null)` for UnityEngine.Object fields.</div>
+</Exercise>
+
+<Quiz>
+  <Question n={2} q="What does Unity's == overload report for a destroyed object?" options={["null, even though the C# reference still exists", "The original object", "A compile error"]} answer={0}>The managed wrapper survives; Unity reports it as null so your checks behave as expected.</Question>
+  <Question n={3} q="Why avoid ?. and ?? on UnityEngine.Object fields?" options={["They bypass Unity's overload and treat a destroyed object as valid", "They are slower", "They do not compile in Unity"]} answer={0}>Use an explicit == null comparison instead.</Question>
+  <Question n={4} q="An Inspector field reads Missing. What does that mean?" options={["It pointed at an object or asset that no longer exists", "The field is private", "The script has not compiled"]} answer={0}>Missing is a broken link; None means nothing was ever assigned.</Question>
+  <Question n={5} q="What should you check first on a NullReferenceException from a serialized field?" options={["Whether it was assigned in the Inspector for that instance", "Whether the scene is in the build", "Whether the field is static"]} answer={0}>Each component instance holds its own value, so one prefab instance can be unassigned while others are fine.</Question>
+</Quiz>
 
 </Subtopic>
 </Part>

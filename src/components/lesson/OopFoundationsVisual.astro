@@ -1,0 +1,76 @@
+---
+interface Props { kind: 'anatomy' | 'references' | 'constructors' | 'access' | 'properties'; title: string }
+const { kind, title } = Astro.props;
+const descriptions: Record<Props['kind'], string> = {
+  anatomy: 'A class is a blueprint containing fields, constructors and methods. Each object stores its own instance fields.',
+  references: 'Two variables can point to the same object. Reassigning a reference does not make a copy.',
+  constructors: 'A constructor selected by its parameter list can delegate shared setup to another constructor with this.',
+  access: 'Access modifiers control which code can name a member, including same class, derived types and same assembly.',
+  properties: 'A property getter reads a value; a setter can validate an incoming value before updating private state.',
+};
+---
+<figure class:list={['oop-foundations-visual', `is-${kind}`]} role="img" aria-label={`${title}. ${descriptions[kind]}`}>
+  <figcaption>{title}</figcaption>
+  {kind === 'anatomy' && <div class="anatomy-grid" aria-hidden="true">
+    <div class="class-blueprint"><b>class Player</b><span><small>Fields</small>name · health</span><span><small>Constructor</small>Player(name)</span><span><small>Methods</small>TakeDamage() · Heal()</span></div>
+    <div class="blueprint-arrow">creates ↓</div>
+    <div class="instances"><span><b>playerA</b><small>"Mira" · 80 HP</small></span><span><b>playerB</b><small>"Rook" · 100 HP</small></span></div>
+  </div>}
+  {kind === 'references' && <div class="reference-model" aria-hidden="true">
+    <div class="reference-vars"><span>first</span><span>alias</span><span>second</span></div>
+    <div class="reference-arrows"><i>↘</i><i>↙</i><i>↘</i></div>
+    <div class="object-boxes"><span><b>Player object A</b><small>health = 60</small></span><span><b>Player object B</b><small>health = 100</small></span></div>
+    <p>first and alias refer to A · second refers to an independent object</p>
+  </div>}
+  {kind === 'constructors' && <div class="constructor-flow" aria-hidden="true">
+    <span>Player("Mira")<small>short overload</small></span><b>this("Mira", 100) ↓</b><span>Player(name, health)<small>assign fields once</small></span><b>↓</b><strong>initialized Player object</strong>
+  </div>}
+  {kind === 'access' && <div class="access-model" aria-hidden="true">
+    <div class="encapsulated"><b>Player class</b><span class="public">public · callers can use</span><span class="protected">protected · class + derived code</span><span class="internal">internal · same assembly</span><span class="private">private · this class only</span></div>
+    <div class="access-callers"><span>Other class<br/><small>public · internal</small></span><span>Derived class<br/><small>public · protected · internal*</small></span><span>Other assembly<br/><small>public only*</small></span></div>
+    <small class="access-note">* Subject to the containing type being accessible; protected-internal and private-protected add combined rules.</small>
+  </div>}
+  {kind === 'properties' && <div class="property-flow" aria-hidden="true">
+    <span>new health value</span><b>→</b><span>set accessor</span><b>→</b><span>validate range<br/><small>0 to maxHealth</small></span><b>→</b><strong>private field updated</strong>
+    <p>Getter returns the controlled value · private set limits who can assign it</p>
+  </div>}
+</figure>
+<style>
+  .oop-foundations-visual { margin: 15px 0 20px; padding: clamp(14px, 2vw, 20px); border: 1px solid var(--border); border-radius: 12px; background: var(--bg-soft); color: var(--text); }
+  .oop-foundations-visual figcaption { margin: 0 0 14px; font-size: .92rem; font-weight: 750; }
+  .anatomy-grid { display: grid; grid-template-columns: minmax(0,1fr) 90px minmax(0,1fr); align-items: center; gap: 12px; }
+  .class-blueprint, .instances > span, .object-boxes > span, .constructor-flow > span, .constructor-flow > strong, .encapsulated, .access-callers > span, .property-flow > span, .property-flow > strong { display: grid; gap: 7px; padding: 12px; border: 1px solid var(--border); border-radius: 9px; background: var(--bg-elev); }
+  .class-blueprint > b, .constructor-flow > strong, .property-flow > strong { color: var(--accent); }
+  .class-blueprint span, .instances > span, .object-boxes > span { font: 600 .82rem/1.4 var(--font-mono); }
+  .class-blueprint small, .instances small, .object-boxes small, .constructor-flow small, .property-flow small, .access-callers small { color: var(--text-muted); font: 500 .72rem/1.4 var(--font-sans); }
+  .class-blueprint span { display: flex; justify-content: space-between; flex-wrap: wrap; }
+  .blueprint-arrow { color: var(--accent); text-align: center; font-size: .78rem; font-weight: 700; }
+  .instances, .object-boxes { display: grid; grid-template-columns: repeat(2,minmax(0,1fr)); gap: 8px; }
+  .instances > span { border-color: color-mix(in srgb, var(--accent) 40%, var(--border)); }
+  .reference-model { display: grid; justify-items: center; gap: 8px; }
+  .reference-vars, .reference-arrows { display: flex; justify-content: center; gap: clamp(16px, 8vw, 80px); width: 100%; }
+  .reference-vars span { min-width: 76px; padding: 6px 10px; border-radius: 6px; background: var(--bg-elev); border: 1px solid var(--border); text-align: center; font: 700 .78rem var(--font-mono); }
+  .reference-arrows { color: var(--accent); font-size: 1.35rem; line-height: .9; }
+  .reference-arrows i { font-style: normal; }
+  .object-boxes { width: min(100%,560px); }
+  .object-boxes > span { min-height: 66px; border-color: color-mix(in srgb, var(--accent) 40%, var(--border)); }
+  .reference-model p, .property-flow p { margin: 4px 0 0; color: var(--text-muted); font-size: .76rem; text-align: center; }
+  .constructor-flow { display: grid; justify-items: center; gap: 8px; }
+  .constructor-flow > span, .constructor-flow > strong { width: min(100%,410px); text-align: center; font: 700 .8rem/1.4 var(--font-mono); }
+  .constructor-flow > b { color: var(--accent); font-size: .75rem; }
+  .access-model { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; align-items: center; }
+  .encapsulated { gap: 6px; }
+  .encapsulated > span { padding: 6px 8px; border-radius: 5px; font: 650 .75rem/1.35 var(--font-mono); }
+  .public { background: color-mix(in srgb, #36b796 14%, transparent); }
+  .protected { background: color-mix(in srgb, #48a8d2 14%, transparent); }
+  .internal { background: color-mix(in srgb, #d0a746 16%, transparent); }
+  .private { background: color-mix(in srgb, #db7b68 15%, transparent); }
+  .access-callers { display: grid; gap: 7px; }
+  .access-callers > span { display: block; padding: 8px; text-align: center; font-size: .78rem; }
+  .access-note { grid-column: 1 / -1; color: var(--text-muted); font-size: .7rem; }
+  .property-flow { display: flex; align-items: center; justify-content: center; flex-wrap: wrap; gap: 8px; }
+  .property-flow > span, .property-flow > strong { min-width: 112px; text-align: center; font-size: .76rem; }
+  .property-flow > b { color: var(--accent); }
+  .property-flow p { flex-basis: 100%; }
+  @media (max-width: 680px) { .anatomy-grid { grid-template-columns: 1fr; } .blueprint-arrow { transform: rotate(90deg); } .instances, .object-boxes { grid-template-columns: 1fr; width: 100%; } .reference-vars, .reference-arrows { gap: 16px; } .access-model { grid-template-columns: 1fr; } .access-note { grid-column: auto; } }
+</style>

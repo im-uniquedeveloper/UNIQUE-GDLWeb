@@ -1,0 +1,85 @@
+---
+interface Props {
+  kind: 'overview' | 'public' | 'private' | 'protected' | 'internal' | 'inspector';
+  title: string;
+}
+const { kind, title } = Astro.props;
+const description: Record<Props['kind'], string> = {
+  overview: 'Access modifiers set a boundary around class members. Code can use a member only when its access rule and containing type allow it.',
+  public: 'A public member is reachable from any code that can access the containing type, including code in another assembly.',
+  private: 'A private member is usable within its containing type. Outside code must use a public method or property instead.',
+  protected: 'A protected member is usable by the containing type and permitted derived types, but not by unrelated code.',
+  internal: 'An internal member is reachable by code compiled into the same assembly, regardless of namespace or folder.',
+  inspector: 'Unity shows supported public fields and supported private fields marked SerializeField. Ordinary C sharp properties are not Inspector fields by default.',
+};
+---
+<figure class={"access-modifier-figure is-" + kind} role="img" aria-label={title + ". " + description[kind]}>
+  <figcaption>{title}</figcaption>
+  {kind === 'overview' && <div class="access-overview" aria-hidden="true">
+    <div class="access-member"><b>Class member</b><code>health</code></div>
+    <b class="access-arrow">→</b>
+    <div class="access-rule"><b>Access modifier</b><span>Who may use it?</span></div>
+    <b class="access-arrow">→</b>
+    <div class="access-verdict"><span class="allowed">Allowed caller</span><span class="blocked">Restricted caller</span></div>
+  </div>}
+  {kind === 'public' && <div class="access-diagram public-diagram" aria-hidden="true">
+    <div class="access-type"><b>public class Player</b><span class="member-chip">public int Score</span></div>
+    <div class="access-callers"><span>Same assembly <strong>✓ allowed</strong></span><span>Other assembly <strong>✓ allowed</strong></span></div>
+    <p>Both callers must still be able to access the <code>Player</code> type itself.</p>
+  </div>}
+  {kind === 'private' && <div class="access-diagram private-diagram" aria-hidden="true">
+    <div class="private-class"><b>class Player</b><span class="member-chip">private int health</span><span class="member-chip public-chip">public int GetHealth()</span><small>Player methods can read health.</small></div>
+    <div class="access-callers"><span>Player.TakeDamage()<strong>✓ allowed</strong></span><span>Unrelated HUD script<strong>✕ direct access blocked</strong><small>Call GetHealth() instead.</small></span></div>
+  </div>}
+  {kind === 'protected' && <div class="access-diagram protected-diagram" aria-hidden="true">
+    <div class="base-type"><b>Enemy</b><span class="member-chip">protected health</span></div>
+    <div class="access-callers"><span class="derived-type">Boss : Enemy<strong>✓ allowed in derived code</strong><small>Use inherited health for boss behavior.</small></span><span>Shop / HUD<strong>✕ unrelated code blocked</strong></span></div>
+  </div>}
+  {kind === 'internal' && <div class="assembly-boundary" aria-hidden="true">
+    <section class="assembly-box"><b>Assembly A · Game.Runtime.dll</b><span>LevelRules</span><span>EnemySpawner</span><small>internal members are available within this assembly</small></section>
+    <b class="assembly-arrow">↔</b>
+    <section class="assembly-box external-assembly"><b>Assembly B · UI.dll</b><span>HUD</span><small>internal members in Assembly A are not visible here</small></section>
+    <p>Namespaces and folders organize names and files; they do not define this boundary. An assembly is the compiled unit.</p>
+  </div>}
+  {kind === 'inspector' && <div class="inspector-model" aria-hidden="true">
+    <div class="field-samples"><span><code>public int maxHealth;</code><b>Serialized field</b></span><span><code>private int currentHealth;</code><b class="not-visible">Not shown by default</b></span><span><code>[SerializeField] private int startHealth;</code><b>Serialized field</b></span><span><code>public int Health &#123; get; &#125;</code><b class="not-visible">Property · not a field</b></span></div>
+    <div class="inspector-panel"><b>Inspector · Player Health</b><span>Max Health&nbsp; <strong>100</strong></span><span>Start Health&nbsp; <strong>80</strong></span><small>Illustrative diagram · not an Editor screenshot</small></div>
+  </div>}
+</figure>
+<style>
+  .access-modifier-figure { margin: 14px 0 18px; padding: clamp(13px, 2vw, 18px); border: 1px solid var(--border); border-radius: 11px; background: var(--bg-soft); color: var(--text); }
+  .access-modifier-figure figcaption { margin: 0 0 12px; font-size: .9rem; font-weight: 750; }
+  .access-overview, .access-diagram, .assembly-boundary, .inspector-model { display: grid; grid-template-columns: repeat(3,minmax(0,1fr)); align-items: center; gap: 10px; }
+  .access-member, .access-rule, .access-verdict, .access-type, .private-class, .base-type, .access-callers > span, .assembly-box, .inspector-panel, .field-samples > span { display: grid; gap: 6px; min-width: 0; padding: 10px; border: 1px solid var(--border); border-radius: 8px; background: var(--bg-elev); }
+  .access-modifier-figure b { font-size: .78rem; }
+  .access-modifier-figure code, .member-chip { font: 600 .7rem/1.45 var(--font-mono); overflow-wrap: anywhere; }
+  .access-member code, .member-chip { display: block; padding: 6px; border-radius: 5px; background: color-mix(in srgb, var(--accent) 12%, transparent); }
+  .access-rule, .access-verdict { font-size: .75rem; text-align: center; }
+  .access-rule span, .access-verdict span, .access-modifier-figure small, .assembly-boundary p { color: var(--text-muted); font-size: .7rem; line-height: 1.4; }
+  .access-arrow, .assembly-arrow { color: var(--accent); text-align: center; }
+  .access-overview { grid-template-columns: minmax(0,1fr) 22px minmax(0,1fr) 22px minmax(0,1fr); }
+  .access-verdict .allowed, .access-callers strong { color: #219774; }
+  .access-verdict .blocked, .not-visible { color: #c36d5c; }
+  .access-diagram { grid-template-columns: minmax(0,1fr) minmax(0,1.2fr); align-items: stretch; }
+  .access-callers { display: grid; gap: 7px; }
+  .access-callers > span { grid-template-columns: 1fr auto; align-items: center; font-size: .72rem; }
+  .access-callers > span > small { grid-column: 1 / -1; }
+  .public-diagram .access-type { border-color: color-mix(in srgb, #219774 38%, var(--border)); }
+  .private-diagram .private-class { border-color: color-mix(in srgb, #c36d5c 42%, var(--border)); }
+  .public-chip { background: color-mix(in srgb, #219774 12%, transparent); }
+  .access-diagram p { grid-column: 1 / -1; margin: 0; color: var(--text-muted); font-size: .7rem; }
+  .assembly-boundary { grid-template-columns: minmax(0,1.2fr) 28px minmax(0,.8fr); }
+  .assembly-box { align-content: start; min-height: 120px; border: 2px solid color-mix(in srgb, var(--accent) 48%, var(--border)); }
+  .assembly-box > span { padding: 5px 7px; border-radius: 5px; background: var(--bg-soft); font: 650 .72rem var(--font-mono); }
+  .external-assembly { border-style: dashed; border-color: var(--border-strong); }
+  .assembly-arrow { font-size: 1.1rem; }
+  .assembly-boundary p { grid-column: 1 / -1; margin: 0; }
+  .inspector-model { grid-template-columns: minmax(0,1.25fr) minmax(0,.75fr); align-items: stretch; }
+  .field-samples { display: grid; gap: 6px; }
+  .field-samples > span { grid-template-columns: 1fr auto; align-items: center; }
+  .field-samples b { font-size: .67rem; text-align: right; }
+  .inspector-panel { align-content: start; border-color: color-mix(in srgb, var(--accent) 38%, var(--border)); }
+  .inspector-panel > span { display: flex; justify-content: space-between; gap: 8px; padding: 6px; border-radius: 5px; background: var(--bg-soft); font-size: .7rem; }
+  .inspector-panel > small { margin-top: auto; }
+  @media (max-width: 680px) { .access-overview { grid-template-columns: 1fr; } .access-arrow { transform: rotate(90deg); } .access-diagram, .assembly-boundary, .inspector-model { grid-template-columns: 1fr; } .assembly-arrow { transform: rotate(90deg); } .assembly-boundary p { grid-column: auto; } .field-samples > span { grid-template-columns: 1fr; } .field-samples b { text-align: left; } }
+</style>

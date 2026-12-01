@@ -1,0 +1,356 @@
+---
+topic: stage-01-csharp/polymorphism
+minutes: 30
+description: Use a shared base type for different runtime objects, then safely test types when specialized access is necessary.
+level: beginner
+---
+import Part from '../../../components/Part.astro';
+import Subtopic from '../../../components/Subtopic.astro';
+import Code from '../../../components/lesson/Code.astro';
+import Output from '../../../components/lesson/Output.astro';
+import Def from '../../../components/lesson/Def.astro';
+import Mistake from '../../../components/Mistake.astro';
+import Quiz from '../../../components/Quiz.astro';
+import Question from '../../../components/Question.astro';
+import Visual from '../../../components/lesson/InheritancePolymorphismVisual.astro';
+
+<Part topic="stage-01-csharp/polymorphism" n={1}>
+<Subtopic id="stage-01-csharp/polymorphism/base-type">
+
+<Def><strong>Polymorphism</strong> lets objects of different derived types be used through one shared base type or interface. When a virtual method is called, the object's runtime type selects the implementation.</Def>
+
+### Declared type and actual object
+
+The **declared type** is the type written for a variable, such as `Enemy`. The **runtime type** is the concrete object currently referenced, such as `Zombie`. A derived object can be implicitly upcast to a base reference, but that reference exposes only members available through its declared type. Overridden virtual methods still dispatch to the runtime object's implementation.
+
+<Visual kind="polymorphism" title="A base reference points to a derived object and calls its override" />
+
+<Code kind="program" title="Program.cs · different enemies share one contract">
+
+```csharp
+using System;
+
+public abstract class Enemy
+{
+    public abstract void Attack();
+}
+
+public class Zombie : Enemy
+{
+    public override void Attack() { Console.WriteLine("Zombie bites"); }
+}
+
+public class Skeleton : Enemy
+{
+    public override void Attack() { Console.WriteLine("Skeleton shoots an arrow"); }
+}
+
+class Program
+{
+    static void Main()
+    {
+        Enemy enemy1 = new Zombie();
+        Enemy enemy2 = new Skeleton();
+        enemy1.Attack();
+        enemy2.Attack();
+    }
+}
+```
+
+</Code>
+
+<Output text="Zombie bites" />
+<Output text="Skeleton shoots an arrow" />
+
+Both variables are declared as `Enemy`, but each refers to a different concrete object. `Attack()` is abstract on the base and overridden by each runtime type, so the matching behavior runs. Derived-only members are not directly accessible from an `Enemy` reference without a type check or cast.
+
+### One loop for a polymorphic collection
+
+<Code kind="program" title="Program.cs · process every enemy uniformly">
+
+```csharp
+using System;
+using System.Collections.Generic;
+
+public abstract class Enemy
+{
+    public abstract void Attack();
+}
+
+public class Zombie : Enemy
+{
+    public override void Attack() { Console.WriteLine("Zombie bites"); }
+}
+
+public class Skeleton : Enemy
+{
+    public override void Attack() { Console.WriteLine("Skeleton shoots an arrow"); }
+}
+
+class Program
+{
+    static void Main()
+    {
+        List<Enemy> enemies = new List<Enemy>
+        {
+            new Zombie(),
+            new Skeleton()
+        };
+
+        foreach (Enemy enemy in enemies)
+        {
+            enemy.Attack();
+        }
+    }
+}
+```
+
+</Code>
+
+<Output text="Zombie bites" />
+<Output text="Skeleton shoots an arrow" />
+<Visual kind="collection" title="A base-typed list dispatches each call to its object's override" />
+
+One loop uses the shared `Enemy.Attack()` contract; it does not need a separate type check for every enemy. This keeps the loop open to new enemy types that implement the contract.
+
+**Unity use:** The same pattern works for weapon attacks, damage reactions, character abilities, or interactable objects when each type shares a real contract. A manager can call a shared method while each component supplies its own implementation.
+
+<Code kind="unity" title="EnemyBehaviour.cs · Unity components through a base type">
+
+```csharp
+using UnityEngine;
+
+public abstract class EnemyBehaviour : MonoBehaviour
+{
+    public abstract void Attack();
+}
+
+public class ZombieBehaviour : EnemyBehaviour
+{
+    public override void Attack()
+    {
+        Debug.Log("Zombie bites");
+    }
+}
+
+public class SkeletonBehaviour : EnemyBehaviour
+{
+    public override void Attack()
+    {
+        Debug.Log("Skeleton shoots an arrow");
+    }
+}
+
+public class EnemyWave : MonoBehaviour
+{
+    [SerializeField] private EnemyBehaviour[] enemies;
+
+    public void AttackAll()
+    {
+        foreach (EnemyBehaviour enemy in enemies)
+        {
+            if (enemy != null) enemy.Attack();
+        }
+    }
+}
+```
+
+</Code>
+
+Put `EnemyWave` on a manager GameObject, create other GameObjects with the concrete zombie or skeleton components, then assign those components into the array in the Inspector. The array uses a shared component type while each element references a real Unity-created component. Do not use `new ZombieBehaviour()`; let Unity create components and assign or retrieve them through supported component APIs.
+
+**Try it:** Add a third concrete enemy type with a different `Attack()` implementation. Put it in the list or Inspector array without changing the loop.
+
+<Mistake>Polymorphism is not only a base variable pointing at a derived object. The flexible behavior comes from a shared contract, commonly a virtual or abstract member, whose implementation can vary by runtime type.</Mistake>
+
+</Subtopic>
+</Part>
+
+<Part topic="stage-01-csharp/polymorphism" n={2}>
+<Subtopic id="stage-01-csharp/polymorphism/type-checks">
+
+### Casting: upcast and downcast
+
+An **upcast** converts a derived reference to a base type and is implicit because every derived object is also a base object. A **downcast** asks for a more specific type. The runtime object must actually be compatible; an invalid explicit reference cast throws `InvalidCastException`.
+
+<Visual kind="type-check" title="Type checks help decide whether a derived-specific cast is safe" />
+
+### `is` — check compatibility
+
+<Def>The <strong>`is` operator</strong> checks whether a non-null runtime value is compatible with a type or pattern, returning `true` or `false`.</Def>
+
+`value is Zombie` checks the type relationship. `value is Zombie zombie` checks it and declares a typed variable in the successful branch. `null is Zombie` is false.
+
+<Code kind="program" title="Program.cs · use a type pattern when Zombie-specific access is needed">
+
+```csharp
+using System;
+
+public class Enemy { }
+public class Zombie : Enemy
+{
+    public void Bite() { Console.WriteLine("Zombie bite"); }
+}
+public class Skeleton : Enemy { }
+
+class Program
+{
+    static void Main()
+    {
+        Enemy enemy = new Zombie();
+
+        Console.WriteLine(enemy is Enemy);
+        Console.WriteLine(enemy is Zombie);
+        Console.WriteLine(enemy is Skeleton);
+
+        if (enemy is Zombie zombie)
+        {
+            zombie.Bite();
+        }
+    }
+}
+```
+
+</Code>
+
+<Output text="True" />
+<Output text="True" />
+<Output text="False" />
+<Output text="Zombie bite" />
+
+The variable `enemy` has declared type `Enemy`, but its runtime object is `Zombie`. The pattern introduces `zombie` only in the branch where the check succeeds, so its `Bite()` method is available there.
+
+### `as` — attempt a supported conversion
+
+<Def>The <strong>`as` operator</strong> attempts a compatible reference or nullable value-type conversion. It returns `null` instead of throwing when the conversion is incompatible, so check the result before using it.</Def>
+
+`as` does not perform arbitrary conversions between unrelated numeric types. Use a numeric conversion or parsing method for that. For most type-specific branches, `is` with a pattern variable is shorter because it tests and declares in one step.
+
+<Code kind="program" title="Program.cs · successful and unsuccessful as conversions">
+
+```csharp
+using System;
+
+public class Enemy { }
+public class Zombie : Enemy { }
+public class Skeleton : Enemy { }
+
+class Program
+{
+    static void Main()
+    {
+        Enemy enemy = new Zombie();
+        Zombie zombie = enemy as Zombie;
+        Skeleton skeleton = enemy as Skeleton;
+
+        Console.WriteLine(zombie != null);
+        Console.WriteLine(skeleton == null);
+    }
+}
+```
+
+</Code>
+
+<Output text="True" />
+<Output text="True" />
+
+The first conversion succeeds and returns the same object as a `Zombie` reference. The second is incompatible, so it returns `null`; check before using `skeleton`.
+
+### Explicit cast — use only when compatibility is known
+
+<Code kind="snippet" title="An incompatible explicit cast can throw">
+
+```csharp
+Enemy enemy = new Zombie();
+Zombie zombie = (Zombie)enemy;       // succeeds
+Skeleton skeleton = (Skeleton)enemy; // throws InvalidCastException at runtime
+```
+
+</Code>
+
+The assignment to `skeleton` is intentionally shown as an unsafe example and is not executed in the successful console program above. A failed conversion from a non-null object to an incompatible reference type causes `InvalidCastException`. Test with `is`, use `as` and check for null, or use a polymorphic base method if type-specific access is not actually needed.
+
+### Pattern matching
+
+Pattern matching combines a type check with a typed variable, avoiding a separate cast. A `switch` can also branch on the runtime type when several specialized cases are genuinely required.
+
+<Code kind="program" title="Program.cs · switch on specialized enemy behavior">
+
+```csharp
+using System;
+
+public class Enemy { }
+public class Zombie : Enemy
+{
+    public void Bite() { Console.WriteLine("Zombie bite"); }
+}
+public class Skeleton : Enemy
+{
+    public void Shoot() { Console.WriteLine("Skeleton arrow"); }
+}
+
+class Program
+{
+    static void Describe(Enemy enemy)
+    {
+        switch (enemy)
+        {
+            case Zombie zombie:
+                zombie.Bite();
+                break;
+            case Skeleton skeleton:
+                skeleton.Shoot();
+                break;
+            case null:
+                Console.WriteLine("No enemy");
+                break;
+            default:
+                Console.WriteLine("Other enemy");
+                break;
+        }
+    }
+
+    static void Main()
+    {
+        Describe(new Skeleton());
+    }
+}
+```
+
+</Code>
+
+<Output text="Skeleton arrow" />
+
+In `case Skeleton skeleton`, C# tests the runtime type and introduces a variable of type `Skeleton` for that branch. Cases are checked in order, and `default` handles other non-null enemies. This type-specific switch is useful when the specialized member is genuinely needed; it should not replace a common overridden method for ordinary shared behavior.
+
+| Technique | What it does | Failure behavior |
+|---|---|---|
+| Explicit cast, `(Zombie)enemy` | Attempts a requested conversion. | May throw `InvalidCastException` for an incompatible non-null object. |
+| `enemy is Zombie` | Tests runtime compatibility. | Returns `false` when incompatible or null. |
+| `enemy as Zombie` | Attempts a supported reference conversion. | Returns `null` when incompatible. |
+| `enemy is Zombie zombie` | Tests and declares a typed variable for the successful branch. | Branch is skipped when the check fails. |
+
+**Unity use:** A type pattern can be useful for an exceptional component with unique interaction data. For routine attacks or damage handling, prefer virtual/abstract methods so callers do not need a growing chain of type checks.
+
+<Mistake>Do not downcast just because an object happens to be stored as a base type. If callers only need shared behavior, call the base contract polymorphically instead.</Mistake>
+
+</Subtopic>
+</Part>
+
+## Review Questions
+
+<Quiz>
+<Question n={1} q="What does a base-type variable refer to in `Enemy e = new Zombie();`?" options={["A Zombie object viewed through the Enemy type", "An Enemy object that changes class", "A copy of the Zombie class"]} answer={0}>The runtime object is Zombie; the declared reference type is Enemy.</Question>
+<Question n={2} q="Why can `enemy.Attack()` call a Zombie override when enemy is declared Enemy?" options={["Virtual dispatch uses the runtime object type", "The compiler changes the variable's declared type", "Every method is virtual automatically"]} answer={0}>An override of a virtual or abstract member is selected for the actual object's runtime type.</Question>
+<Question n={3} q="What is the benefit of `List<Enemy>` with overridden `Attack()` methods?" options={["One loop can invoke each object's implementation", "It converts every enemy into the base class", "It removes the need for objects"]} answer={0}>The shared contract lets a single loop call distinct overrides without type-specific branches.</Question>
+<Question n={4} q="What can an incompatible explicit reference cast do?" options={["Throw InvalidCastException", "Return false", "Return null automatically"]} answer={0}>An explicit cast of an incompatible non-null object can throw at runtime.</Question>
+<Question n={5} q="What does `enemy is Zombie zombie` do?" options={["Checks type and declares a Zombie variable for the successful branch", "Converts enemy no matter what", "Creates a new Zombie object"]} answer={0}>The pattern combines a runtime type test with a branch-scoped typed variable.</Question>
+<Question n={6} q="When does `enemy as Zombie` return null?" options={["When the reference is null or not compatible with Zombie", "Only when Zombie is abstract", "When the cast succeeds"]} answer={0}>An unsuccessful supported reference conversion returns null instead of throwing.</Question>
+<Question n={7} q="When should you prefer a virtual base method over repeated type checks?" options={["When each derived type can implement the same shared operation", "Whenever an object has any derived type", "Only when there are exactly two subclasses"]} answer={0}>A shared virtual contract centralizes dispatch and avoids a growing type-check chain.</Question>
+<Question n={8} q="Should a Unity MonoBehaviour component be created with `new`?" options={["No; let Unity create it and assign or retrieve the component", "Yes, if the class is abstract", "Only inside a foreach loop"]} answer={0}>Unity owns component creation and lifecycle; use the Editor or supported APIs such as AddComponent and GetComponent.</Question>
+</Quiz>
+
+### Further reading
+
+- [Microsoft Learn: Polymorphism](https://learn.microsoft.com/en-us/dotnet/csharp/fundamentals/object-oriented/polymorphism)
+- [Microsoft Learn: Type-testing operators, casts and patterns](https://learn.microsoft.com/en-us/dotnet/csharp/language-reference/operators/type-testing-and-cast)

@@ -1,0 +1,30 @@
+---
+interface Props { name: string; caption: string; highlight?: [number, number, number, number] }
+const { name, caption, highlight } = Astro.props;
+const captures = import.meta.glob<{ default: ImageMetadata }>('../../assets/unity-hub/*.png', { eager: true });
+const capture = captures[`../../assets/unity-hub/${name}.png`]?.default;
+---
+{capture && (
+  <figure class="hub-capture">
+    <a class="capture-link" href={capture.src} aria-label={`View full size: ${caption}`}>
+      <img src={capture.src} width={capture.width} height={capture.height} alt={caption} loading="lazy" decoding="async" />
+      {highlight && <span class="capture-highlight" aria-hidden="true" style={`left:${highlight[0]}%;top:${highlight[1]}%;width:${highlight[2]}%;height:${highlight[3]}%`} />}
+    </a>
+    <figcaption>
+      {caption}
+      <br />
+      <a href="https://physcripting.github.io/posts/unity-chapter-1/">Poopalasingam Sivakumar, PhyScripting</a>
+      · <a href="https://creativecommons.org/licenses/by/4.0/">CC BY 4.0</a>{highlight && ' · Highlight added'}
+    </figcaption>
+  </figure>
+)}
+<style>
+  .capture-link { position: relative; display: block; }
+  .capture-highlight {
+    position: absolute;
+    pointer-events: none;
+    border: 2px solid #5eead4;
+    border-radius: .25rem;
+    box-shadow: 0 0 0 1px #102e30;
+  }
+</style>

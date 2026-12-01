@@ -1,0 +1,440 @@
+---
+topic: stage-01-csharp/inheritance
+minutes: 40
+description: Share common behavior through base classes, customize virtual behavior, and understand method hiding.
+level: beginner
+---
+import Part from '../../../components/Part.astro';
+import Subtopic from '../../../components/Subtopic.astro';
+import Code from '../../../components/lesson/Code.astro';
+import Output from '../../../components/lesson/Output.astro';
+import Def from '../../../components/lesson/Def.astro';
+import Mistake from '../../../components/Mistake.astro';
+import Quiz from '../../../components/Quiz.astro';
+import Question from '../../../components/Question.astro';
+import Visual from '../../../components/lesson/InheritancePolymorphismVisual.astro';
+
+<Part topic="stage-01-csharp/inheritance" n={1}>
+<Subtopic id="stage-01-csharp/inheritance/base-derived">
+
+<Def><strong>Inheritance</strong> lets a derived class reuse accessible members from a base class and add or specialize behavior. It is useful when the derived type truly “is a” more specific version of the base type.</Def>
+
+### Base class
+
+A **base class** defines shared data or operations. For example, `Character` can own health and damage behavior common to players and enemies.
+
+### Derived class
+
+A **derived class** declares its base after a colon (`:`). It inherits accessible members, then can add its own fields and methods. A `Player` IS-A `Character`; a `Boss` IS-A `Enemy` if the game model makes that relationship accurate.
+
+<Visual kind="hierarchy" title="A simple character hierarchy and its IS-A relationships" />
+
+<Code kind="program" title="Program.cs · a derived Player reuses Character">
+
+```csharp
+using System;
+
+public class Character
+{
+    protected int health = 100;
+
+    public void TakeDamage(int damage)
+    {
+        health -= damage;
+    }
+
+    public void ShowHealth()
+    {
+        Console.WriteLine($"Health: {health}");
+    }
+}
+
+public class Player : Character
+{
+    public void Jump()
+    {
+        Console.WriteLine("Player jumps");
+    }
+}
+
+class Program
+{
+    static void Main()
+    {
+        Player player = new Player();
+        player.TakeDamage(25);
+        player.ShowHealth();
+        player.Jump();
+    }
+}
+```
+
+</Code>
+
+<Output text="Health: 75" />
+<Output text="Player jumps" />
+
+`Player : Character` declares inheritance. `health` is `protected`, so `Player` code can access it while unrelated callers cannot. Public inherited methods can be called on a `Player`. The object starts with `health` set to 100, then `TakeDamage(25)` changes it to 75.
+
+### The `base` keyword
+
+Inside derived code, `base.Member` explicitly refers to the base implementation. A derived constructor can call a base constructor with `: base(arguments)`. The base constructor runs before the derived constructor body.
+
+<Code kind="program" title="Program.cs · initialize base data first">
+
+```csharp
+using System;
+
+public class Character
+{
+    public string Name { get; }
+
+    public Character(string name)
+    {
+        Name = name;
+        Console.WriteLine("Character initialized");
+    }
+
+    public virtual void Introduce()
+    {
+        Console.WriteLine($"I am {Name}");
+    }
+}
+
+public class Player : Character
+{
+    public Player(string name) : base(name)
+    {
+        Console.WriteLine("Player initialized");
+    }
+
+    public override void Introduce()
+    {
+        base.Introduce();
+        Console.WriteLine("I am ready to play");
+    }
+}
+
+class Program
+{
+    static void Main()
+    {
+        Player player = new Player("Mira");
+        player.Introduce();
+    }
+}
+```
+
+</Code>
+
+<Output text="Character initialized" />
+<Output text="Player initialized" />
+<Output text="I am Mira" />
+<Output text="I am ready to play" />
+
+The `base(name)` call selects the matching base constructor. The base part of the object is initialized first. `base.Introduce()` then reuses the base method before the derived class adds its own message.
+
+### Unity connection
+
+Unity's `MonoBehaviour` inherits through Unity's component class hierarchy. Your scripts can also inherit from your own base class, such as a common `Enemy` component. Each C# class can directly inherit from only one class, but it may implement multiple interfaces. Prefer composition when a deep class tree would force unrelated objects into the same “is-a” relationship.
+
+In ordinary C#, `new Player()` creates an object. Unity components are different: Unity creates and manages `MonoBehaviour` components. Do not use `new` to create a component; add it to a GameObject or retrieve it with a Unity component API.
+
+**Try it:** Add an `Enemy : Character` class with an `Alert()` method. Create a derived instance, call `TakeDamage()`, and check that its inherited health behavior is shared.
+
+<Mistake>Inheritance is not simply a way to reuse any convenient code. Use it only when the derived type is a valid kind of the base type and the inherited contract makes sense.</Mistake>
+
+</Subtopic>
+</Part>
+
+<Part topic="stage-01-csharp/inheritance" n={2}>
+<Subtopic id="stage-01-csharp/inheritance/virtual-override">
+
+### `virtual` — provide a default that may change
+
+<Def>A <strong>`virtual` method</strong> has a base implementation that a derived class is allowed to replace with `override`.</Def>
+
+Declare a method `virtual` when the base behavior is useful by default but subclasses may need a specialized response. Methods are not virtual unless declared so.
+
+<Code kind="program" title="Program.cs · the base provides a default attack">
+
+```csharp
+using System;
+
+public class Character
+{
+    public virtual void Attack()
+    {
+        Console.WriteLine("A basic character attack");
+    }
+}
+
+class Program
+{
+    static void Main()
+    {
+        Character character = new Character();
+        character.Attack();
+    }
+}
+```
+
+</Code>
+
+<Output text="A basic character attack" />
+<Visual kind="virtual" title="A virtual member supplies a default implementation" />
+
+**Unity use:** A base `Enemy` component might provide a default response or shared setup. Make a method virtual only when subclasses are expected to vary that behavior.
+
+### `override` — replace inherited virtual behavior
+
+<Def><strong>`override`</strong> supplies a derived implementation for an inherited `virtual`, `abstract`, or already overridden member. Calls through a base reference still select the most-derived override for the actual object.</Def>
+
+<Code kind="program" title="Program.cs · three character types attack differently">
+
+```csharp
+using System;
+
+public class Character
+{
+    public virtual void Attack() { Console.WriteLine("Basic attack"); }
+}
+
+public class Player : Character
+{
+    public override void Attack() { Console.WriteLine("Player swings a sword"); }
+}
+
+public class Enemy : Character
+{
+    public override void Attack() { Console.WriteLine("Enemy claws"); }
+}
+
+public class Boss : Enemy
+{
+    public override void Attack()
+    {
+        base.Attack();
+        Console.WriteLine("Boss follows with a slam");
+    }
+}
+
+class Program
+{
+    static void Main()
+    {
+        Character[] fighters = { new Player(), new Enemy(), new Boss() };
+        foreach (Character fighter in fighters) fighter.Attack();
+    }
+}
+```
+
+</Code>
+
+<Output text="Player swings a sword" />
+<Output text="Enemy claws" />
+<Output text="Enemy claws" />
+<Output text="Boss follows with a slam" />
+<Visual kind="override" title="Runtime dispatch chooses the matching override" />
+
+The array stores each value through the common `Character` type. The runtime object picks which override runs. `Boss` calls `base.Attack()` to reuse `Enemy` behavior, then extends it.
+
+**Unity use:** Overridden attack, hit-reaction, or interaction methods can give different enemy components specialized behavior while a manager handles them through one base type.
+
+### `abstract` — require derived behavior
+
+<Def>An <strong>abstract class</strong> is an incomplete base type that cannot be instantiated directly. An <strong>abstract method</strong> declares an operation without a body; a concrete derived class must override any inherited abstract member it has not implemented.</Def>
+
+An abstract class can also contain ordinary fields and implemented methods. Unlike a virtual method, an abstract method has no default behavior to inherit.
+
+<Code kind="program" title="Program.cs · each weapon defines its own attack">
+
+```csharp
+using System;
+
+public abstract class Weapon
+{
+    public abstract void Attack();
+
+    public void Equip()
+    {
+        Console.WriteLine("Weapon equipped");
+    }
+}
+
+public class Sword : Weapon
+{
+    public override void Attack() { Console.WriteLine("Sword attack"); }
+}
+
+public class Bow : Weapon
+{
+    public override void Attack() { Console.WriteLine("Arrow attack"); }
+}
+
+class Program
+{
+    static void Main()
+    {
+        Weapon weapon = new Sword();
+        weapon.Equip();
+        weapon.Attack();
+    }
+}
+```
+
+</Code>
+
+<Output text="Weapon equipped" />
+<Output text="Sword attack" />
+<Visual kind="abstract" title="An abstract contract is implemented by concrete weapons" />
+
+`Weapon` captures what all weapons can do, while `Sword` and `Bow` choose how `Attack()` works. `new Weapon()` is not allowed, but a `Weapon` variable can refer to a `Sword` object.
+
+**Unity use:** An abstract `Weapon` component can define shared behavior and require each concrete weapon component to implement an attack. Unity can attach concrete scripts, not the abstract base itself.
+
+### `sealed` — stop inheritance or further overrides
+
+<Def><strong>`sealed`</strong> prevents another class from inheriting a class, or prevents a further override when applied to an overridden member.</Def>
+
+Seal a class when it is intentionally not an extension point. Seal an override when a derived class has finalized behavior that subclasses must not replace.
+
+<Code kind="snippet" title="A sealed class cannot be extended">
+
+```csharp
+public sealed class SaveFileFormat
+{
+    public string Extension { get; } = ".save";
+}
+
+// This would not compile:
+// public class CustomSaveFormat : SaveFileFormat { }
+```
+
+</Code>
+
+<Code kind="snippet" title="A sealed override closes one virtual branch">
+
+```csharp
+public class Enemy
+{
+    public virtual void Retreat() { }
+}
+
+public class Boss : Enemy
+{
+    public sealed override void Retreat() { /* boss retreat behavior */ }
+}
+
+// A class derived from Boss cannot override Retreat again.
+```
+
+</Code>
+
+<Visual kind="sealed" title="Sealing closes the chosen extension point" />
+
+**Unity use:** A sealed gameplay utility or final behavior leaf can communicate that it is not intended for further subclassing. Do not seal types just to prevent all future reuse without a design reason.
+
+| Keyword | Main purpose |
+|---|---|
+| `virtual` | Allows an inherited member to be overridden and provides a default body. |
+| `override` | Replaces an inherited virtual or abstract implementation. |
+| `abstract` | Defines an incomplete type or member that needs a concrete implementation. |
+| `sealed` | Prevents class inheritance or another override. |
+
+<Mistake>An `override` needs a compatible inherited `virtual` or `abstract` member. A `sealed` class cannot also be `abstract`, because one forbids inheritance while the other requires it.</Mistake>
+
+</Subtopic>
+</Part>
+
+<Part topic="stage-01-csharp/inheritance" n={3}>
+<Subtopic id="stage-01-csharp/inheritance/hiding">
+
+### Overriding — runtime object selects behavior
+
+Overriding works with `virtual` and `override`. When a virtual method is called, the actual object's runtime type determines which override runs, even if the variable is declared as the base type.
+
+### Hiding — derived member uses the same name
+
+Method hiding declares a new same-named member, commonly with the `new` keyword. It does not replace the base virtual slot. For ordinary non-virtual hidden calls, the variable's compile-time type selects the member. Use hiding deliberately and rarely; accidental hiding can make behavior surprising.
+
+<Code kind="program" title="Program.cs · compare override and hiding">
+
+```csharp
+using System;
+
+public class Character
+{
+    public virtual void Attack() { Console.WriteLine("Character attack"); }
+}
+
+public class Player : Character
+{
+    public override void Attack() { Console.WriteLine("Player attack"); }
+}
+
+public class Enemy : Character
+{
+    public new void Attack() { Console.WriteLine("Enemy attack"); }
+}
+
+class Program
+{
+    static void Main()
+    {
+        Character playerAsCharacter = new Player();
+        Character enemyAsCharacter = new Enemy();
+        Enemy enemy = new Enemy();
+
+        playerAsCharacter.Attack();
+        enemyAsCharacter.Attack();
+        enemy.Attack();
+    }
+}
+```
+
+</Code>
+
+<Output text="Player attack" />
+<Output text="Character attack" />
+<Output text="Enemy attack" />
+
+The `Player` call is virtual dispatch, so its override runs through `Character`. `Enemy.Attack()` hides the virtual method instead of overriding it: through a `Character` reference the base implementation is selected, while through an `Enemy` reference the hidden member is selected.
+
+<Visual kind="hiding" title="Overriding follows runtime type; hiding follows the visible reference member" />
+
+| Behavior | Overriding (`virtual` + `override`) | Hiding (`new`) |
+|---|---|---|
+| Member selected | Runtime virtual dispatch | Compile-time reference type for ordinary calls |
+| Base reference to derived object | Calls derived override | Calls base member |
+| Typical intent | Specialize a polymorphic contract | Deliberately introduce a separate same-named member |
+| Main risk | Override may not preserve expected base behavior | Calls differ when the reference type changes |
+
+Neither is method overloading: overloads have the same name but different parameter lists within the same type's accessible members.
+
+**Unity use:** Override a virtual base `OnAttack`-style gameplay method for genuinely polymorphic behavior. Use `new` only when intentionally hiding an inherited name; often a clearer distinct method name is safer.
+
+<Mistake>Do not assume every same-named method is an override. Without `override`, virtual dispatch is not extended; without `new`, the compiler may warn that a member hides an inherited one.</Mistake>
+
+</Subtopic>
+</Part>
+
+## Review Questions
+
+<Quiz>
+<Question n={1} q="What does `Player : Character` mean?" options={["Player inherits from Character", "Character inherits from Player", "Player contains an instance field named Character"]} answer={0}>The colon declares a class inheritance relationship. A Player is a kind of Character.</Question>
+<Question n={2} q="When does a base constructor run for a derived object?" options={["Before the derived constructor body", "After all derived methods run", "Only when base is used as a method name"]} answer={0}>The base portion is initialized before the derived constructor body.</Question>
+<Question n={3} q="What does `virtual` allow?" options={["A derived class may override a member", "The class can be instantiated without new", "The member becomes static"]} answer={0}>A virtual member supplies a default implementation that derived types may replace.</Question>
+<Question n={4} q="Which method can be overridden?" options={["An inherited virtual or abstract member", "Any inherited private method", "Any member with matching text"]} answer={0}>The base member must be eligible for overriding and the signature must match.</Question>
+<Question n={5} q="Can you create an abstract class directly with `new`?" options={["No", "Yes, if it has a constructor", "Only through a base variable"]} answer={0}>An abstract class is incomplete by design; create a concrete derived object instead.</Question>
+<Question n={6} q="What does `sealed override` prevent?" options={["Further derived classes from overriding that member", "Calling the method", "The class from inheriting its base"]} answer={0}>The override may still be called, but cannot be overridden again.</Question>
+<Question n={7} q="In the hiding example, what runs for `Character c = new Enemy(); c.Attack();`?" options={["Character.Attack", "Enemy.Attack", "Both methods automatically"]} answer={0}>Enemy used `new`, so the ordinary call through a Character reference selects Character's member.</Question>
+<Question n={8} q="How does method hiding differ from method overloading?" options={["Hiding reuses an inherited name; overloading uses distinct parameter lists", "They are the same feature", "Overloading only occurs across base classes"]} answer={0}>Hiding concerns an inherited member name; overloading distinguishes signatures by parameter lists.</Question>
+</Quiz>
+
+### Further reading
+
+- [Microsoft Learn: Inheritance](https://learn.microsoft.com/en-us/dotnet/csharp/fundamentals/object-oriented/inheritance)
+- [Microsoft Learn: Polymorphism and virtual methods](https://learn.microsoft.com/en-us/dotnet/csharp/fundamentals/object-oriented/polymorphism)
+- [Microsoft Learn: Abstract and sealed classes and members](https://learn.microsoft.com/en-us/dotnet/csharp/programming-guide/classes-and-structs/abstract-and-sealed-classes-and-class-members)
+- [Microsoft Learn: Versioning with `override` and `new`](https://learn.microsoft.com/en-us/dotnet/csharp/programming-guide/classes-and-structs/versioning-with-the-override-and-new-keywords)

@@ -1,0 +1,267 @@
+---
+topic: stage-01-csharp/gc
+minutes: 45
+description: Learn how managed objects become collectible, where allocations can come from, and how to investigate frame-time spikes in Unity.
+level: beginner
+---
+import Part from '../../../components/Part.astro';
+import Subtopic from '../../../components/Subtopic.astro';
+import Code from '../../../components/lesson/Code.astro';
+import Output from '../../../components/lesson/Output.astro';
+import Def from '../../../components/lesson/Def.astro';
+import Mistake from '../../../components/Mistake.astro';
+import Quiz from '../../../components/Quiz.astro';
+import Question from '../../../components/Question.astro';
+import Visual from '../../../components/lesson/ErrorsMemoryIteratorsVisual.astro';
+
+## Start here
+
+<Def><strong>Memory management</strong> is how a program obtains space for data, keeps it available while needed, and releases or reuses it afterward.</Def>
+
+Unity has managed C# memory and native engine memory. C# reference objects such as lists are managed; engine resources such as textures and native-side Unity objects have native memory too. Their lifetimes are related, but the C# garbage collector does not replace Unity's object-lifetime APIs.
+
+| Term | Beginner meaning |
+|---|---|
+| Allocation | Reserving memory for new data or an object |
+| Reachable | A live reference can still lead to the object |
+| Garbage collection (GC) | Runtime work that reclaims unreachable managed objects |
+| Frame time | Time used to produce one frame |
+
+Use the Profiler to find allocations and long frames before optimizing. A small allocation is not automatically a problem; frequency, lifetime, workload, platform, and measured frame behavior matter.
+
+<Part topic="stage-01-csharp/gc" n={1}>
+<Subtopic id="stage-01-csharp/gc/what-gc-does">
+
+### What the garbage collector does
+
+<Def>The <strong>garbage collector</strong> (GC) automatically reclaims managed objects that are no longer reachable by the running program.</Def>
+
+When C# creates a managed object, references let the program find it. The collector starts from live references (roots), follows references to other objects, and treats unreferenced objects as eligible to reclaim. It may reclaim them later; losing one variable reference does not immediately delete the object.
+
+<Code kind="snippet" title="One reference disappears">
+
+```csharp
+Player player = new Player();
+Player backup = player;
+
+player = null;
+// The Player object is still reachable through backup.
+```
+
+</Code>
+
+Only the `player` reference is cleared. `backup` still reaches the same object, so it is not garbage. If every live path to it goes away, it becomes eligible for collection. Cycles do not keep objects alive by themselves if no live root can reach them; a long-lived event publisher or collection can keep a reference reachable.
+
+<Visual kind="gc-lifecycle" title="A managed object can be reclaimed after it becomes unreachable" />
+<Visual kind="reachability" title="Collection follows reachability, not just one variable" />
+<Visual kind="memory-domains" title="Managed and native memory have different lifetime tools" />
+
+### Managed objects and Unity native objects
+
+Managed C# objects are governed by the scripting runtime's GC. Unity objects can also own or correspond to native engine resources. Call `Destroy(gameObject)` to ask Unity to destroy a GameObject or component; clearing a C# reference is not a substitute. Conversely, `Destroy` does not mean every related managed allocation is instantly reclaimed.
+
+Incremental GC, when enabled for the target, divides some collection work into smaller slices to reduce a single long interruption. It does not make allocations free or guarantee a hitch-free frame; profile the target build and Unity's actual configuration. Do not assume Unity uses every behavior of a current desktop .NET runtime.
+
+<Mistake>Value types are not “always on the stack,” and reference-type variables are not all “on the heap.” A struct field may live inside a heap object, and storage details depend on context and implementation. Think first about copies, references, ownership and lifetime.</Mistake>
+
+</Subtopic>
+</Part>
+
+<Part topic="stage-01-csharp/gc" n={2}>
+<Subtopic id="stage-01-csharp/gc/allocations">
+
+### 1. Object and collection creation
+
+<Def>An <strong>allocation</strong> reserves memory for data that needs storage. Creating reference-type instances and collections commonly creates managed heap allocations.</Def>
+
+```csharp
+Player player = new Player();
+List<int> scores = new List<int>();
+```
+
+Arrays and many collection instances are reference types too. Repeatedly creating short-lived objects can add work for the collector, but allocation cost varies. The `new` keyword by itself does not prove a managed heap allocation: creating a value type can behave differently depending on where and how it is used.
+
+<Visual kind="allocation-sources" title="Patterns worth checking in performance-sensitive code" />
+
+### 2. Strings and formatted text
+
+<Def>A <strong>string</strong> is immutable: operations that produce changed text return a string value rather than editing the existing string object.</Def>
+
+Concatenation, interpolation, and formatting can create temporary string data. Some compilers and runtimes can optimize certain expressions, so do not assume every interpolation allocates. Rebuilding UI text every `Update()` can still become a repeated cost when the value rarely changes.
+
+<Code kind="snippet" title="Only rebuild the score label when the score changes">
+
+```csharp
+using UnityEngine;
+using UnityEngine.UI;
+
+public class ScoreLabel : MonoBehaviour
+{
+    [SerializeField] private Text label;
+    private int _score;
+
+    public void SetScore(int score)
+    {
+        if (_score == score)
+            return;
+
+        _score = score;
+        label.text = $"Score: {_score}";
+    }
+}
+```
+
+</Code>
+
+This old-style `UnityEngine.UI.Text` example is compatible with the built-in UI API; a project using TextMeshPro would assign its TMP text component instead. The important idea is to update the display when its data changes, not to construct the same label every frame.
+
+For repeated, incremental text construction, `StringBuilder` can be useful. For one short label, interpolation is usually clearer; profile before making code harder to maintain.
+
+### 3. Capturing lambdas and closures
+
+<Def>A <strong>closure</strong> is a function together with the captured variables it uses from its surrounding scope.</Def>
+
+This query captures `minimumHealth`, may involve a delegate and captured storage, and `FindAll` creates a new result list. Those are three different things to consider, not one guaranteed allocation count. Exact behavior depends on compiler, runtime and expression.
+
+<Code kind="snippet" title="A capturing query builds a result list">
+
+```csharp
+int minimumHealth = 50;
+List<Enemy> toughEnemies = enemies.FindAll(
+    enemy => enemy.Health >= minimumHealth);
+```
+
+</Code>
+
+The lambda refers to a local outside its body, so it captures that value. A non-capturing lambda does not need captured local storage, though delegate and API behavior can still vary. For frequent gameplay work, reuse a destination or write a clear loop if profiling shows the result list is costly.
+
+### 4. Boxing value types
+
+<Def><strong>Boxing</strong> converts a value type to `object` or a compatible interface reference by wrapping a copy in a reference representation; this generally allocates managed memory.</Def>
+
+<Code kind="snippet" title="An integer boxed as object">
+
+```csharp
+int score = 100;
+object boxedScore = score; // boxing conversion
+int restoredScore = (int)boxedScore; // unboxing conversion
+```
+
+</Code>
+
+The boxed object contains a copy of `score`. Assigning a new value to `score` later does not change that boxed copy. Generic collections such as `List<int>` store integer elements through a typed API and avoid the boxing that a non-generic collection like `ArrayList` commonly causes when storing integers as `object`.
+
+| Source | Example to inspect | Possible approach |
+|---|---|---|
+| Object | New short-lived objects in a hot loop | Reuse data where ownership is clear |
+| String | Rebuilding identical text every frame | Update only when content changes |
+| Closure / delegate | Capturing callback created repeatedly | Reuse callbacks or avoid unnecessary captures |
+| Boxing | Value passed through `object` or non-generic APIs | Keep code generic and typed |
+
+<Visual kind="allocation-reuse" title="Reusing data can help when it fits the ownership model" />
+
+These are investigation clues, not a performance verdict. For details on captured lambdas, use the earlier [Lambdas and closures lesson](/learn/stage-01-csharp/lambdas/); for boxing and generic collections, revisit [Value types vs reference types](/learn/stage-01-csharp/value-reference/) and [Generics](/learn/stage-01-csharp/generics/).
+
+<Mistake>Do not optimize every allocation away. Pooling, caching, and custom builders add state and ownership rules. Apply them when profiling identifies a meaningful issue.</Mistake>
+
+</Subtopic>
+</Part>
+
+<Part topic="stage-01-csharp/gc" n={3}>
+<Subtopic id="stage-01-csharp/gc/frame-spikes">
+
+### Frame time and spikes
+
+<Def>A <strong>frame-time spike</strong> is an individual frame that takes much longer than nearby frames. A stable frame interval often matters more to feel than average FPS alone.</Def>
+
+At 60 frames per second, the target interval is about `1000 ÷ 60 ≈ 16.67 ms`. If a frame exceeds the available budget, the game can appear to hitch. Frequent managed allocations add memory pressure; collection work can contribute to a longer frame, but an allocation does not automatically trigger a collection immediately.
+
+| Target rate | Approximate frame budget |
+|---|---:|
+| 30 FPS | 33.33 ms |
+| 60 FPS | 16.67 ms |
+| 120 FPS | 8.33 ms |
+| 144 FPS | 6.94 ms |
+
+<Visual kind="frame-time" title="An occasional longer frame can feel like a hitch" />
+
+### Reduce repeated work when measurement supports it
+
+This example creates a new list each frame:
+
+<Code kind="snippet" title="Before · a temporary list is constructed repeatedly">
+
+```csharp
+private void Update()
+{
+    List<int> temporaryScores = new List<int>();
+    temporaryScores.Add(100);
+    temporaryScores.Add(200);
+}
+```
+
+</Code>
+
+If the list is only scratch storage and can be owned by this component, reuse it:
+
+<Code kind="unity" title="After · reuse an owned collection">
+
+```csharp
+using System.Collections.Generic;
+using UnityEngine;
+
+public class ScoreScratchpad : MonoBehaviour
+{
+    private readonly List<int> _temporaryScores = new List<int>(16);
+
+    private void Update()
+    {
+        _temporaryScores.Clear();
+        _temporaryScores.Add(100);
+        _temporaryScores.Add(200);
+    }
+}
+```
+
+</Code>
+
+`Clear()` removes elements but keeps the list's capacity for reuse; adding more elements than that capacity may grow its backing storage. A cached list should have one clear owner and should not be shared while another operation expects its contents to remain stable.
+
+Other options include reusing arrays, avoiding repeated boxing or needless text construction, avoiding callbacks that capture values on a hot path, pooling suitable objects, and responding to events instead of polling unnecessarily. These are tools, not rules to apply blindly.
+
+### Find evidence in Unity's Profiler
+
+<Def>The <strong>Unity Profiler</strong> records performance data so you can identify the frames and code areas that deserve attention.</Def>
+
+For Unity 6.3, use **Window → Analysis → Profiler**, collect a representative capture, select a frame, and inspect the **CPU Usage** module. In Hierarchy, review the `GC Alloc` column for the selected thread; Timeline can show allocation samples across threads. Use full call stacks for `GC.Alloc` when you need attribution. Deep Profiling can add overhead, so avoid using it as your only measurement.
+
+For a better comparison, capture a development build on the target device, repeat the same scene and action, then compare frames before and after one change. Editor measurements can include Editor-only activity. The Memory Profiler module offers a high-level view; the separate Memory Profiler package can provide detailed snapshots.
+
+<Visual kind="profiler-workflow" title="Use repeated, comparable Profiler captures to guide a change" />
+
+No Unity Editor runtime is available in this workspace, so no profiler capture or benchmark was produced. Do not infer a numeric gain from the code examples; test a representative build for the target platform.
+
+<Mistake>GC Alloc is the managed bytes allocated for the inspected frame/thread context; it is not a direct measurement of frame time. Confirm whether an allocation is frequent and whether it matters before changing the design.</Mistake>
+
+</Subtopic>
+</Part>
+
+## Review Questions
+
+Use these after the lesson. Performance questions are conceptual; no benchmark values are implied.
+
+<Quiz>
+  <Question n={1} q="What happens when one local reference is set to null but another live variable still points to the same object?" options={["The object is destroyed immediately", "The object remains reachable through the other reference", "The GC must collect it in that statement", "The native Unity object is destroyed"]} answer={1}>An object remains reachable while any live reference path can still reach it.</Question>
+  <Question n={2} q="Which statement about Unity's Destroy(gameObject) is correct?" options={["It is the same as setting a C# variable to null", "It asks Unity to destroy an engine object; it does not instantly collect all managed data", "It runs a full managed collection immediately", "It frees every native resource used by the scene immediately"]} answer={1}>Unity's object lifecycle and managed garbage collection are related but distinct mechanisms.</Question>
+  <Question n={3} q="Why can FindAll be relevant to allocation profiling?" options={["It always boxes every element", "It creates a result list, and a capturing predicate may also need captured state", "It always creates exactly two allocations", "It forces garbage collection"]} answer={1}>Consider the result collection separately from potential delegate or capture storage; exact allocation behavior varies.</Question>
+  <Question n={4} q="Does every string interpolation necessarily allocate at runtime?" options={["Yes, on every compiler and runtime", "No; behavior can depend on the expression, compiler and runtime", "Only inside Unity Update", "Never"]} answer={1}>Treat interpolation as a possible source to profile, not a universal allocation guarantee.</Question>
+  <Question n={5} q="What does Unity's CPU Usage Profiler GC Alloc data help you investigate?" options={["Bytes allocated in the selected frame/thread context", "The exact frame time caused by each allocation", "The amount of GPU memory used by textures", "The exact time the next collection will happen"]} answer={0}>GC Alloc is allocation data. Use timing samples to separately investigate frame cost.</Question>
+  <Question n={6} q="At a 60 FPS target, what is the approximate time budget for one frame?" options={["16.67 ms", "60 ms", "100 ms", "1 ms exactly"]} answer={0}>One second divided by sixty frames is approximately 16.67 milliseconds per frame.</Question>
+  <Question n={7} q="When should a learner introduce pooling or caching?" options={["For every object in every project", "After profiling shows repeated work matters and ownership is understood", "Only when average FPS is below 60", "Before writing any gameplay code"]} answer={1}>Profile first, then choose a technique that fits the object's lifetime and ownership.</Question>
+</Quiz>
+
+## References
+
+- [Unity 6.3: Garbage collector overview](https://docs.unity.com/en-us/engine/6000.3/manual/analysis/performance-memory/managed-memory/garbage-collector)
+- [Unity 6.3: Track garbage collection allocations](https://docs.unity.com/en-us/engine/6000.3/manual/analysis/performance-memory/managed-memory/track-garbage-collection)
+- [Unity 6.3: CPU Usage Profiler module](https://docs.unity.com/en-us/engine/6000.3/manual/analysis/profiler/visualizing-data/cpu/introduction)

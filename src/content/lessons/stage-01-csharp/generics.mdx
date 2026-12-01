@@ -1,0 +1,441 @@
+---
+topic: stage-01-csharp/generics
+minutes: 40
+description: Build reusable, type-safe methods and classes, constrain their type arguments, and recognize generics in C# collections and Unity component APIs.
+level: beginner
+---
+import Part from '../../../components/Part.astro';
+import Subtopic from '../../../components/Subtopic.astro';
+import Code from '../../../components/lesson/Code.astro';
+import Output from '../../../components/lesson/Output.astro';
+import Def from '../../../components/lesson/Def.astro';
+import Mistake from '../../../components/Mistake.astro';
+import Quiz from '../../../components/Quiz.astro';
+import Question from '../../../components/Question.astro';
+import Visual from '../../../components/lesson/OrganizationGenericsVisual.astro';
+
+<Part topic="stage-01-csharp/generics" n={1}>
+<Subtopic id="stage-01-csharp/generics/generic-types">
+
+<Def><strong>Generics</strong> let a method or type use a type parameter as a placeholder. At a call site, a type argument supplies the concrete type, so one reusable definition can work with many types while keeping compile-time type checking.</Def>
+
+### Why use generics?
+
+- Reuse the same logic instead of writing nearly identical versions for `int`, `string`, `Player`, and `Enemy`.
+- Keep values strongly typed: a `List<string>` accepts strings, and reading an item returns a string without a cast.
+- Let the compiler catch incompatible values before the program runs.
+- Generics appear throughout C# and Unity APIs, including `List<T>`, `Dictionary<TKey, TValue>`, and `GetComponent<T>()`.
+
+`T` in a declaration is a **type parameter**. `int` in `ItemStorage<int>` is a **type argument**. The name `T` is convention; a descriptive name such as `TItem` can make a larger declaration clearer.
+
+<Visual kind="generic" title="One generic definition, several type arguments" />
+
+### Generic methods
+
+<Def>A <strong>generic method</strong> declares one or more type parameters and uses them in its parameters, return type, or body.</Def>
+
+<Visual kind="method" title="Generic method: type inferred or specified at the call" />
+
+In `GetValue<T>`, the return type and parameter both use `T`. The method returns the same value without needing a separate method for every data type.
+
+<Code kind="program" title="Program.cs · generic method and type inference">
+
+```csharp
+using System;
+
+class Program
+{
+    static T GetValue<T>(T value)
+    {
+        return value;
+    }
+
+    static void Main()
+    {
+        int score = GetValue<int>(100);
+        string playerName = GetValue<string>("Player");
+        float speed = GetValue(5.5f);
+
+        Console.WriteLine(score);
+        Console.WriteLine(playerName);
+        Console.WriteLine(speed);
+    }
+}
+```
+
+</Code>
+
+<Output text="100" />
+<Output text="Player" />
+<Output text="5.5" />
+
+`GetValue<int>(100)` supplies `int` explicitly. The string call supplies `string`. For `GetValue(5.5f)`, the compiler infers `float` from the argument. Inference is convenient when the arguments provide enough information; an explicit type argument can improve clarity or be needed when it cannot be inferred.
+
+### Generic classes
+
+<Def>A <strong>generic class</strong> declares a type parameter that its fields, properties, constructors, or methods can use. Each constructed type, such as `ItemStorage<int>`, fixes that parameter for the instance.</Def>
+
+<Visual kind="genericclass" title="Constructed types reuse ItemStorage<T>" />
+
+<Code kind="snippet" title="ItemStorage.cs · generic class">
+
+```csharp
+public class ItemStorage<T>
+{
+    private T _item;
+
+    public ItemStorage(T item)
+    {
+        _item = item;
+    }
+
+    public T GetItem()
+    {
+        return _item;
+    }
+}
+```
+
+</Code>
+
+The constructor accepts the chosen `T`; `_item` stores that type; `GetItem` returns the same type. One class definition can now store an integer score or a player name without converting through `object`.
+
+<Code kind="program" title="Program.cs · construct generic class instances">
+
+```csharp
+using System;
+
+class Program
+{
+    static void Main()
+    {
+        ItemStorage<int> scoreStorage = new ItemStorage<int>(100);
+        ItemStorage<string> nameStorage = new ItemStorage<string>("Player");
+
+        Console.WriteLine(scoreStorage.GetItem());
+        Console.WriteLine(nameStorage.GetItem());
+    }
+}
+```
+
+</Code>
+
+<Output text="100" />
+<Output text="Player" />
+
+`ItemStorage<int>` and `ItemStorage<string>` are distinct constructed types based on the same generic class. The compiler prevents retrieving the integer storage as a string.
+
+### Multiple type parameters
+
+Some types need more than one type parameter. `Pair<TKey, TValue>` models a key and a value; `Dictionary<TKey, TValue>` uses the same two-role idea for key-value lookup.
+
+<Code kind="snippet" title="Pair.cs · two type parameters">
+
+```csharp
+public class Pair<TKey, TValue>
+{
+    public TKey Key { get; set; }
+    public TValue Value { get; set; }
+}
+
+Pair<int, string> spawnPoint = new Pair<int, string>
+{
+    Key = 3,
+    Value = "Forest"
+};
+```
+
+</Code>
+
+### Generic versus duplicated methods
+
+If two methods perform the same operation on different types, a generic method can remove duplication. Generics are useful when the operation genuinely makes sense for each type; they do not make unrelated behaviors interchangeable.
+
+| Separate implementations | One generic definition |
+|---|---|
+| `EchoInt(int)` and `EchoString(string)` repeat the same logic | `Echo<T>(T value)` expresses that logic once |
+| A new type may need another copy | The compiler checks each type argument and use |
+| Changes must be repeated | One implementation is maintained |
+
+<Mistake n={1} title="Do not add generics just to make code look reusable">Use a generic parameter when the same operation and type relationship apply to multiple types. If behavior differs by type, separate methods or a capability contract may be clearer.</Mistake>
+
+</Subtopic>
+</Part>
+
+<Part topic="stage-01-csharp/generics" n={2}>
+<Subtopic id="stage-01-csharp/generics/constraints">
+
+<Def>A <strong>generic constraint</strong> is a rule after `where` that limits which types can be supplied for a type parameter. It also tells the compiler which members or construction operations generic code may safely use.</Def>
+
+Without a constraint, code can use only operations valid for every possible `T`, such as storing or returning a `T`. A constraint turns a required capability into a compile-time promise: incompatible type arguments are rejected before execution.
+
+<Visual kind="constraints" title="A constraint guarantees a capability to generic code" />
+
+### `where T : class` — reference types
+
+This constraint accepts reference types such as classes and interfaces, and disallows value types such as `int` and `Vector3`. It is useful when a generic API models an optional object reference or intentionally needs reference-type behavior.
+
+<Code kind="snippet" title="Reference-type constraint">
+
+```csharp
+public class Selection<T> where T : class
+{
+    public T Selected { get; set; }
+}
+
+Selection<string> name = new Selection<string>(); // allowed
+// Selection<int> score = new Selection<int>();   // compile-time error
+```
+
+</Code>
+
+### `where T : struct` — non-nullable value types
+
+This constraint accepts non-nullable value types such as `int`, `float`, enums, and custom structs. It does not accept classes or nullable value types such as `int?`.
+
+<Code kind="snippet" title="Value-type constraint">
+
+```csharp
+public static T DefaultValue<T>() where T : struct
+{
+    return default(T);
+}
+
+int score = DefaultValue<int>();
+// string name = DefaultValue<string>(); // compile-time error
+```
+
+</Code>
+
+### `where T : BaseClass` — a base class or derived type
+
+The type argument must be the named base class or derive from it. Generic code can use the base-class members available to `T`.
+
+<Code kind="snippet" title="Constrain to an enemy family">
+
+```csharp
+public class Enemy
+{
+    public int Health { get; set; }
+}
+
+public class Boss : Enemy
+{
+    public int Phase { get; set; }
+}
+
+public static int ReadHealth<T>(T enemy) where T : Enemy
+{
+    return enemy.Health;
+}
+```
+
+</Code>
+
+`ReadHealth<Boss>(boss)` is valid because `Boss` derives from `Enemy`. The method relies only on the base member, `Health`.
+
+### `where T : IInterface` — an implemented capability
+
+An interface constraint guarantees that every accepted type provides that interface’s members. This is a useful way to write code against a gameplay capability instead of a specific class.
+
+<Code kind="snippet" title="ApplyDamage.cs · interface constraint">
+
+```csharp
+public interface IDamageable
+{
+    void TakeDamage(int damage);
+}
+
+public static void ApplyDamage<T>(T target, int damage)
+    where T : IDamageable
+{
+    target.TakeDamage(damage);
+}
+```
+
+</Code>
+
+Because `T` must implement `IDamageable`, the compiler permits the call to `TakeDamage`. A type without that capability cannot be passed.
+
+### `where T : new()` — public parameterless construction
+
+This constraint permits generic code to call `new T()`. The supplied type must be concrete and provide an accessible public parameterless constructor (value types also satisfy the constraint).
+
+<Code kind="snippet" title="CreateItem.cs · constructor constraint">
+
+```csharp
+public static T CreateItem<T>() where T : new()
+{
+    return new T();
+}
+
+public class Potion
+{
+    public Potion() { }
+}
+```
+
+</Code>
+
+Use this only when the type’s default construction is meaningful. Do **not** use `new T()` or `new` to create a Unity `MonoBehaviour`; Unity components are created and managed through Unity APIs such as `AddComponent` and `Instantiate`.
+
+### Combine compatible constraints
+
+One parameter can have several constraints. The ordering is: one primary constraint (`class`, `struct`, or a base class), then interface constraints, and `new()` last. `class` and `struct` are alternatives, not a combination.
+
+<Code kind="syntax" title="Constraint ordering">
+
+```csharp
+public static T CreateDamageable<T>()
+    where T : class, IDamageable, new()
+{
+    return new T();
+}
+```
+
+</Code>
+
+Here `T` must be a reference type, implement `IDamageable`, and expose a public parameterless constructor. Do not apply this example to Unity components.
+
+### Constraint summary
+
+| Constraint | What it permits |
+|---|---|
+| `where T : class` | Reference-type arguments |
+| `where T : struct` | Non-nullable value-type arguments |
+| `where T : BaseClass` | The base class or a compatible derived class |
+| `where T : IInterface` | Types implementing that interface |
+| `where T : new()` | Types generic code can create with a public parameterless constructor |
+
+<Mistake n={2} title="A constraint is not a conversion">`where T : Enemy` does not convert an unrelated object into an `Enemy`. It rejects incompatible type arguments and guarantees members defined by the stated constraint.</Mistake>
+
+</Subtopic>
+</Part>
+
+<Part topic="stage-01-csharp/generics" n={3}>
+<Subtopic id="stage-01-csharp/generics/why-generic">
+
+### `List<T>`: a collection with a known element type
+
+<Def>In `List<T>`, the type argument `T` specifies what element type the list stores and returns. The same collection API works with many element types while the compiler checks each use.</Def>
+
+Examples include `List<int>` for scores, `List<string>` for player names, and `List<GameObject>` for references to Unity objects. A `List<Enemy>` likewise stores `Enemy` values or compatible derived instances.
+
+<Visual kind="list" title="The element type travels with the collection" />
+
+<Code kind="snippet" title="Typed lists in C# and Unity">
+
+```csharp
+using System.Collections.Generic;
+using UnityEngine;
+
+List<int> scores = new List<int>();
+List<string> playerNames = new List<string>();
+List<GameObject> enemies = new List<GameObject>();
+
+scores.Add(900);
+playerNames.Add("Ari");
+enemies.Add(gameObject);
+// scores.Add("high"); // compile-time error: string is not an int
+```
+
+</Code>
+
+The element type rules out an incompatible value at compile time, and reading an element returns the declared type rather than `object` that must be cast. Generic collections can also avoid the boxing required by non-generic collections such as `ArrayList` when storing value types such as `int`; this is one benefit, not a guarantee that every generic operation is faster.
+
+### `GetComponent<T>()`: request a typed Unity component
+
+<Def>`GetComponent<T>()` searches the same GameObject for a component compatible with `T` and returns a typed reference, or `null` when no match is found. It looks up an existing component; it does not add or create one.</Def>
+
+The type argument says what component you want: `GetComponent<Rigidbody>()`, `GetComponent<Collider>()`, or `GetComponent<Health>()`. The result can be assigned directly to that component type without casting.
+
+<Visual kind="component" title="A generic lookup returns a typed component reference" />
+
+### Cache a component reference
+
+Put this script in `PlayerController.cs`, attach it to the same GameObject as a `Rigidbody`, and leave the Inspector reference to the component on that object. `Awake` stores the lookup result once for later use.
+
+<Code kind="unity" title="PlayerController.cs · cache a Rigidbody">
+
+```csharp
+using UnityEngine;
+
+public class PlayerController : MonoBehaviour
+{
+    private Rigidbody _rigidbody;
+
+    private void Awake()
+    {
+        _rigidbody = GetComponent<Rigidbody>();
+
+        if (_rigidbody == null)
+        {
+            Debug.LogError("Rigidbody component is missing.", this);
+        }
+    }
+}
+```
+
+</Code>
+
+`GetComponent<Rigidbody>()` supplies `Rigidbody` as `T`. The lookup searches the GameObject that owns this `MonoBehaviour`; the returned reference points to its matching component. If there is no match, the field remains null and the error is logged. Caching is useful when a script uses the component repeatedly. Add the Rigidbody to the same GameObject, or deliberately change the lookup design if the component lives elsewhere.
+
+### `TryGetComponent<T>()`: check whether the lookup succeeded
+
+`TryGetComponent<T>` provides a Boolean result and writes the component to its `out` parameter when found. Use it when the missing-component case is an expected branch.
+
+<Code kind="unity" title="TryGetComponent.cs · branch on availability">
+
+```csharp
+using UnityEngine;
+
+public class OptionalPhysics : MonoBehaviour
+{
+    private void Awake()
+    {
+        if (TryGetComponent<Rigidbody>(out Rigidbody body))
+        {
+            Debug.Log("Rigidbody found.", body);
+        }
+        else
+        {
+            Debug.Log("This object has no Rigidbody.", this);
+        }
+    }
+}
+```
+
+</Code>
+
+The condition is true when Unity finds a matching component; `body` then holds the typed reference. This is a Unity API example and has not been run in the Unity Editor here.
+
+### Why these APIs use generics
+
+| API | What `T` describes |
+|---|---|
+| `List<T>` | The list’s element type |
+| `GetComponent<T>()` | The requested component type |
+| `TryGetComponent<T>()` | The requested component type returned through `out` |
+| `Dictionary<TKey, TValue>` | The key type and the value type |
+
+Generics make these APIs reusable while preserving useful type information at the call site. For list indexing, adding, removing, and capacity behavior, revisit the Arrays and `List<T>` lesson.
+
+<Mistake n={3} title="A generic lookup does not add a component">If `GetComponent<Rigidbody>()` returns null, add or locate the component using the appropriate Unity workflow. The generic method only searches the current GameObject.</Mistake>
+
+</Subtopic>
+</Part>
+
+## Review Questions
+
+<Quiz>
+<Question n={1} q="In `Box<int>`, what is `T` in the declaration `Box<T>` and what is `int`?" options={["T is a type parameter; int is a type argument", "T is a value; int is a method", "Both are namespaces"]} answer={0}>The parameter is the placeholder in the generic definition; the argument fills it for a constructed type.</Question>
+<Question n={2} q="What does the compiler infer in `GetValue(5.5f)`?" options={["T is float", "T is always object", "No type can be inferred"]} answer={0}>The argument is a float, so it supplies enough information for type inference.</Question>
+<Question n={3} q="Why is `ItemStorage<int>` useful?" options={["It reuses one class definition and keeps the stored and returned value typed as int", "It converts every value into a string", "It disables compile-time checking"]} answer={0}>The type argument is used consistently by the generic class.</Question>
+<Question n={4} q="What does `where T : IDamageable` guarantee?" options={["T provides the IDamageable contract", "T is any Unity component", "T is automatically instantiated"]} answer={0}>The generic method may call members promised by that interface.</Question>
+<Question n={5} q="Which type can satisfy `where T : struct`?" options={["int", "string", "GameObject"]} answer={0}>`int` is a non-nullable value type; the other examples are reference types.</Question>
+<Question n={6} q="What does `where T : new()` allow generic code to do?" options={["Call `new T()` for an eligible type with a public parameterless constructor", "Create any MonoBehaviour component with `new`", "Convert null into an object"]} answer={0}>Unity components must be created through Unity’s component lifecycle APIs, not this generic construction pattern.</Question>
+<Question n={7} q="What does the `T` in `List<Enemy>` determine?" options={["The element type accepted and returned by the list", "The number of list slots", "The GameObject searched"]} answer={0}>The generic argument gives the collection a specific element type.</Question>
+<Question n={8} q="What does `GetComponent<Rigidbody>()` do?" options={["Searches this GameObject for a Rigidbody and returns it or null", "Adds a Rigidbody to the object", "Searches every scene object and returns a list"]} answer={0}>It searches the component’s own GameObject for a matching component.</Question>
+<Question n={9} q="When does `TryGetComponent<T>` return true?" options={["When a matching component is found and assigned to the out variable", "Whenever T is a class", "When Unity adds the component"]} answer={0}>The Boolean reports success, and the out parameter receives the component reference.</Question>
+<Question n={10} q="What is one benefit of `List<int>` compared with an untyped collection?" options={["The compiler checks that inserted values are compatible with int", "It accepts every type without conversion", "It guarantees every operation is faster"]} answer={0}>Generic element types provide compile-time checking; avoid blanket performance claims.</Question>
+</Quiz>

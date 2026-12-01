@@ -1,0 +1,114 @@
+---
+interface Props { kind: 'anchors' | 'gallery' | 'layout' | 'menu' | 'navigation' | 'audio-variation' | 'mixer' | 'save-slots'; title: string }
+const { kind, title } = Astro.props;
+---
+<section class="ch12-demo" data-ch12-demo={kind} aria-label={title}>
+  <header><span class="demo-tag">Browser learning simulation</span><h4>{title}</h4></header>
+  {kind === 'anchors' && <>
+    <div class="demo-controls"><label>Anchor preset <select data-anchor><option value="top-left">Top left</option><option value="top-right">Top right</option><option value="stretch">Stretch</option><option value="center">Center</option></select></label><label>Canvas shape <select data-screen><option value="wide">Wide</option><option value="phone">Phone</option></select></label><button type="button" data-reset>Reset</button></div>
+    <div class="canvas-preview" data-canvas-preview><div class="panel-preview" data-panel-preview>UI Panel</div></div>
+    <p class="demo-status" data-status aria-live="polite">Anchors determine how the panel is placed as the parent changes size.</p>
+  </>}
+  {kind === 'gallery' && <>
+    <div class="demo-controls"><label>Choose a control <select data-gallery><option>Button</option><option>Toggle</option><option>Slider</option><option>Dropdown</option><option>Input Field</option><option>Scroll View</option></select></label><button type="button" data-reset>Reset</button></div>
+    <div class="gallery-card"><strong data-gallery-title>Button</strong><p data-gallery-copy>A selectable control that invokes a response when activated.</p><div class="gallery-control" data-gallery-preview><button type="button">Play</button></div></div>
+  </>}
+  {kind === 'layout' && <>
+    <div class="demo-controls"><div role="group" aria-label="Layout direction"><button type="button" data-layout="horizontal" aria-pressed="true">Horizontal</button><button type="button" data-layout="vertical" aria-pressed="false">Vertical</button><button type="button" data-layout="grid" aria-pressed="false">Grid</button></div><label>Spacing <input data-spacing type="range" min="4" max="28" value="12" /></label><button type="button" data-reset>Reset</button></div>
+    <div class="layout-preview horizontal" data-layout-preview><span>Play</span><span>Settings</span><span>Quit</span></div><p class="demo-status" data-status aria-live="polite">A layout group positions its child RectTransforms according to its layout rules.</p>
+  </>}
+  {kind === 'menu' && <>
+    <div class="demo-controls" role="group" aria-label="Select simulated screen"><button type="button" data-screen-name="Main Menu" aria-pressed="true">Main Menu</button><button type="button" data-screen-name="Gameplay" aria-pressed="false">Gameplay</button><button type="button" data-screen-name="Pause" aria-pressed="false">Pause</button><button type="button" data-screen-name="Game Over" aria-pressed="false">Game Over</button><button type="button" data-reset>Reset</button></div>
+    <div class="menu-preview"><span class="menu-screen-name" data-active-screen>Main Menu</span><div class="mini-hud"><span>♥ 100</span><span>Score 0250</span></div><p data-menu-copy>Choose Play to begin. This panel represents one active screen in a simple UI flow.</p></div>
+  </>}
+  {kind === 'navigation' && <>
+    <p>Use <kbd>Tab</kbd> / <kbd>Shift</kbd>+<kbd>Tab</kbd> to move selection; press <kbd>Enter</kbd> or <kbd>Space</kbd> to activate.</p>
+    <div class="demo-controls"><button type="button" data-nav-step="-1" aria-label="Previous menu item">Previous</button><button type="button" data-nav-item aria-pressed="true">Play</button><button type="button" data-nav-step="1" aria-label="Next menu item">Next</button><button type="button" data-reset>Reset</button></div>
+    <p class="demo-status" data-status aria-live="polite">Selected: Play</p><p class="demo-note">This demo uses site buttons to illustrate focus. Unity navigation depends on its EventSystem, input module, selectable neighbors, and current selection.</p>
+  </>}
+  {kind === 'audio-variation' && <>
+    <div class="demo-controls"><label>Pitch variation <input data-audio-range type="range" min="0" max="35" value="12" /> <output data-audio-value>±0.12</output></label><label><input data-loop type="checkbox" /> Loop source</label><button type="button" data-play>Simulate playback</button><button type="button" data-reset>Reset</button></div>
+    <div class="audio-visual" data-audio-visual><span>Clip A</span><span>Clip B</span><span>Clip C</span></div><p class="demo-status" data-status aria-live="polite">Illustrative only: Unity pitch changes playback rate and pitch together.</p>
+  </>}
+  {kind === 'mixer' && <>
+    <div class="mixer-controls"><label>Music <input data-volume="music" type="range" min="0" max="100" value="75" /><output data-volume-out="music">75%</output></label><label>SFX <input data-volume="sfx" type="range" min="0" max="100" value="80" /><output data-volume-out="sfx">80%</output></label></div>
+    <div class="demo-controls"><button type="button" data-save>Save settings</button><button type="button" data-restore>Restore saved</button><button type="button" data-reset>Reset</button></div><p class="demo-status" data-status aria-live="polite">Unsaved preview values. Save stores them only in this browser demo.</p>
+  </>}
+  {kind === 'save-slots' && <>
+    <div class="demo-controls"><label>Slot <select data-slot><option value="1">Slot 1</option><option value="2">Slot 2</option><option value="3">Slot 3</option></select></label><label>Score <input data-score type="number" value="120" min="0" /></label></div>
+    <div class="demo-controls"><button type="button" data-slot-action="save">Save</button><button type="button" data-slot-action="load">Load</button><button type="button" data-slot-action="delete">Delete</button><button type="button" data-reset>Reset</button></div>
+    <p class="demo-status" data-status aria-live="polite">No save selected. This browser simulation does not write Unity files.</p>
+  </>}
+</section>
+
+<script>
+  document.querySelectorAll<HTMLElement>('[data-ch12-demo]').forEach((root) => {
+    const status = root.querySelector<HTMLElement>('[data-status]');
+    const reset = () => {
+      const anchor = root.querySelector<HTMLSelectElement>('[data-anchor]'); if (anchor) anchor.value = 'top-left';
+      const screen = root.querySelector<HTMLSelectElement>('[data-screen]'); if (screen) screen.value = 'wide';
+      root.querySelector('[data-canvas-preview]')?.classList.remove('phone');
+      const panel = root.querySelector<HTMLElement>('[data-panel-preview]'); if (panel) panel.dataset.anchor = 'top-left';
+      const layout = root.querySelector<HTMLElement>('[data-layout-preview]'); if (layout) layout.className = 'layout-preview horizontal';
+      if (layout) layout.style.gap = '12px';
+      const spacing = root.querySelector<HTMLInputElement>('[data-spacing]'); if (spacing) spacing.value = '12';
+      root.querySelectorAll<HTMLButtonElement>('[data-layout]').forEach((b) => b.setAttribute('aria-pressed', String(b.dataset.layout === 'horizontal')));
+      root.querySelectorAll<HTMLButtonElement>('[data-screen-name]').forEach((b) => b.setAttribute('aria-pressed', String(b.dataset.screenName === 'Main Menu')));
+      const active = root.querySelector<HTMLElement>('[data-active-screen]'); if (active) active.textContent = 'Main Menu';
+      const menuCopy = root.querySelector<HTMLElement>('[data-menu-copy]'); if (menuCopy) menuCopy.textContent = 'Choose Play to begin. This panel represents one active screen in a simple UI flow.';
+      const name = root.querySelector<HTMLElement>('[data-gallery-title]'); if (name) name.textContent = 'Button';
+      const gallery = root.querySelector<HTMLSelectElement>('[data-gallery]'); if (gallery) gallery.value = 'Button';
+      const galleryCopy = root.querySelector<HTMLElement>('[data-gallery-copy]'); if (galleryCopy) galleryCopy.textContent = 'A selectable control that invokes a response when activated.';
+      const galleryPreview = root.querySelector<HTMLElement>('[data-gallery-preview]'); if (galleryPreview) galleryPreview.innerHTML = '<button type="button">Play</button>';
+      const slider = root.querySelector<HTMLInputElement>('[data-audio-range]'); if (slider) slider.value = '12';
+      const audioOut = root.querySelector<HTMLOutputElement>('[data-audio-value]'); if (audioOut) audioOut.value = '±0.12';
+      const loop = root.querySelector<HTMLInputElement>('[data-loop]'); if (loop) loop.checked = false;
+      root.querySelectorAll<HTMLInputElement>('[data-volume]').forEach((el) => el.value = el.dataset.volume === 'music' ? '75' : '80');
+      root.querySelectorAll<HTMLInputElement>('[data-volume]').forEach((el) => { const o=root.querySelector<HTMLOutputElement>(`[data-volume-out="${el.dataset.volume}"]`); if(o) o.value=`${el.value}%`; });
+      const slot=root.querySelector<HTMLSelectElement>('[data-slot]'); if(slot) slot.value='1'; const score=root.querySelector<HTMLInputElement>('[data-score]'); if(score) score.value='120';
+      navIndex = 0;
+      const nav=root.querySelector<HTMLElement>('[data-nav-item]'); if(nav) nav.textContent='Play';
+      if (status) status.textContent = 'Simulation reset.';
+    };
+    root.querySelectorAll<HTMLButtonElement>('[data-reset]').forEach((b) => b.addEventListener('click', reset));
+    root.querySelector<HTMLSelectElement>('[data-anchor]')?.addEventListener('change', (e) => {
+      const mode=(e.currentTarget as HTMLSelectElement).value; const panel=root.querySelector<HTMLElement>('[data-panel-preview]');
+      if(panel) panel.dataset.anchor=mode; if(status) status.textContent=mode==='stretch'?'Stretch anchors keep offsets from multiple parent edges.':`The panel is anchored to ${mode.replace('-', ' ')}; resizing changes its relationship to the parent.`;
+    });
+    root.querySelector<HTMLSelectElement>('[data-screen]')?.addEventListener('change', (e) => root.querySelector('[data-canvas-preview]')?.classList.toggle('phone',(e.currentTarget as HTMLSelectElement).value==='phone'));
+    root.querySelector<HTMLSelectElement>('[data-gallery]')?.addEventListener('change', (e) => {
+      const value=(e.currentTarget as HTMLSelectElement).value; const title=root.querySelector<HTMLElement>('[data-gallery-title]'); const copy=root.querySelector<HTMLElement>('[data-gallery-copy]'); const preview=root.querySelector<HTMLElement>('[data-gallery-preview]');
+      const explanations:Record<string,string>={Button:'A selectable control that invokes a response when activated.',Toggle:'A control for switching a Boolean option on or off.',Slider:'A control for choosing a numeric value in a configured range.',Dropdown:'A control for selecting one item from a list.', 'Input Field':'A control for entering text, commonly TMP_InputField.', 'Scroll View':'A masked viewport that reveals a larger content area as it scrolls.'};
+      if(title) title.textContent=value; if(copy) copy.textContent=explanations[value]??''; if(preview) preview.innerHTML=value==='Button'?'<button type="button">Play</button>':value==='Toggle'?'<label><input type="checkbox"> Fullscreen</label>':value==='Slider'?'<input aria-label="Preview value" type="range">':value==='Dropdown'?'<select aria-label="Preview choice"><option>Low</option><option>High</option></select>':value==='Input Field'?'<input aria-label="Preview text" placeholder="Player name">':'<div class="scroll-sample">Level 1<br>Level 2<br>Level 3<br>Level 4</div>';
+    });
+    root.querySelectorAll<HTMLButtonElement>('[data-layout]').forEach((b) => b.addEventListener('click', () => {
+      root.querySelectorAll<HTMLButtonElement>('[data-layout]').forEach((x) => x.setAttribute('aria-pressed',String(x===b)));
+      const preview=root.querySelector<HTMLElement>('[data-layout-preview]'); if(preview) preview.className=`layout-preview ${b.dataset.layout}`;
+    }));
+    root.querySelector<HTMLInputElement>('[data-spacing]')?.addEventListener('input', (e) => { const p=root.querySelector<HTMLElement>('[data-layout-preview]'); if(p) p.style.gap=`${(e.currentTarget as HTMLInputElement).value}px`; });
+    root.querySelectorAll<HTMLButtonElement>('[data-screen-name]').forEach((b) => b.addEventListener('click', () => {
+      root.querySelectorAll<HTMLButtonElement>('[data-screen-name]').forEach((x) => x.setAttribute('aria-pressed',String(x===b)));
+      const active=root.querySelector<HTMLElement>('[data-active-screen]'); if(active) active.textContent=b.dataset.screenName??'';
+      const copy=root.querySelector<HTMLElement>('[data-menu-copy]'); if(copy) copy.textContent=`${b.dataset.screenName} panel is active; other panels would be hidden or disabled in the scene.`;
+    }));
+    const navItems=['Play','Settings','Quit']; let navIndex=0;
+    root.querySelectorAll<HTMLButtonElement>('[data-nav-step]').forEach((b) => b.addEventListener('click', () => { navIndex=(navIndex+Number(b.dataset.navStep!)+navItems.length)%navItems.length; const item=root.querySelector<HTMLElement>('[data-nav-item]'); if(item) item.textContent=navItems[navIndex]; if(status) status.textContent=`Selected: ${navItems[navIndex]}`; }));
+    root.querySelector<HTMLInputElement>('[data-audio-range]')?.addEventListener('input',(e)=>{ const val=Number((e.currentTarget as HTMLInputElement).value)/100; const out=root.querySelector<HTMLOutputElement>('[data-audio-value]'); if(out) out.value=`±${val.toFixed(2)}`; });
+    root.querySelector<HTMLButtonElement>('[data-play]')?.addEventListener('click',()=>{ if(status) status.textContent='Playback request simulated. Choose clips and use PlayOneShot for overlapping effects in Unity.'; });
+    root.querySelectorAll<HTMLInputElement>('[data-volume]').forEach((el)=>el.addEventListener('input',()=>{const o=root.querySelector<HTMLOutputElement>(`[data-volume-out="${el.dataset.volume}"]`); if(o) o.value=`${el.value}%`; if(status) status.textContent='Unsaved preview values.';}));
+    root.querySelector<HTMLButtonElement>('[data-save]')?.addEventListener('click',()=>{ root.dataset.saved=JSON.stringify(Array.from(root.querySelectorAll<HTMLInputElement>('[data-volume]')).map(x=>x.value)); if(status) status.textContent='Saved for this demo session.'; });
+    root.querySelector<HTMLButtonElement>('[data-restore]')?.addEventListener('click',()=>{ try { const values=JSON.parse(root.dataset.saved??'[75,80]') as string[]; root.querySelectorAll<HTMLInputElement>('[data-volume]').forEach((x,i)=>{x.value=values[i]??'75';root.querySelector<HTMLOutputElement>(`[data-volume-out="${x.dataset.volume}"]`)!.value=`${x.value}%`;}); if(status) status.textContent='Restored the simulated saved values.'; } catch { if(status) status.textContent='No saved values available.'; } });
+    root.querySelectorAll<HTMLButtonElement>('[data-slot-action]').forEach((b)=>b.addEventListener('click',()=>{const slot=root.querySelector<HTMLSelectElement>('[data-slot]')?.value??'1'; const score=root.querySelector<HTMLInputElement>('[data-score]')?.value??'0'; const key=`chapter12-save-slot-${slot}`; if(b.dataset.slotAction==='save'){try{localStorage.setItem(key,score);if(status)status.textContent=`Slot ${slot} saved with score ${score}. (Browser demo only.)`;}catch{if(status)status.textContent='Browser storage is unavailable.';}} else if(b.dataset.slotAction==='load'){const saved=localStorage.getItem(key);if(saved!==null){if(root.querySelector<HTMLInputElement>('[data-score]'))root.querySelector<HTMLInputElement>('[data-score]')!.value=saved;if(status)status.textContent=`Loaded score ${saved} from Slot ${slot}.`;}else if(status)status.textContent=`Slot ${slot} is empty.`;} else {localStorage.removeItem(key);if(status)status.textContent=`Slot ${slot} deleted from this browser demo.`;}}));
+  });
+</script>
+
+<style>
+  .ch12-demo{--demo-bg:var(--surface-2,#f2f6f4);--demo-border:var(--line,#d5dfda);--demo-ink:var(--text,#182620);border:1px solid var(--demo-border);border-radius:12px;padding:16px;margin:16px 0;background:var(--surface,#fff);color:var(--demo-ink);min-width:0}
+  :global([data-theme="dark"]) .ch12-demo{--demo-bg:#17231f;--demo-border:#34453d;--demo-ink:#e5eee8}
+  .ch12-demo header{display:flex;gap:10px;align-items:center;flex-wrap:wrap;margin-bottom:12px}.ch12-demo h4{margin:0;font-size:1rem}.demo-tag{font-size:.68rem;text-transform:uppercase;letter-spacing:.05em;color:#087f73;border:1px solid currentColor;border-radius:999px;padding:3px 8px}
+  .demo-controls,.mixer-controls{display:flex;gap:10px;align-items:center;flex-wrap:wrap;margin:10px 0}.demo-controls label,.mixer-controls label{display:inline-flex;gap:8px;align-items:center;flex-wrap:wrap}.ch12-demo button,.ch12-demo select,.ch12-demo input{font:inherit}.ch12-demo button,.ch12-demo select{border:1px solid var(--demo-border);border-radius:7px;padding:6px 10px;background:var(--demo-bg);color:inherit}.ch12-demo button{cursor:pointer}.ch12-demo button:focus-visible,.ch12-demo select:focus-visible,.ch12-demo input:focus-visible{outline:2px solid #11a99b;outline-offset:2px}.ch12-demo [aria-pressed="true"]{border-color:#0b9688;background:#0b96881c}
+  .canvas-preview{position:relative;width:min(100%,620px);height:220px;margin:12px auto;background:linear-gradient(135deg,#102d40,#177788);border:2px solid #577b8b;border-radius:10px;overflow:hidden;transition:width .18s ease}.canvas-preview.phone{width:min(100%,260px)}.panel-preview{position:absolute;left:12px;top:12px;width:140px;height:58px;display:grid;place-items:center;border-radius:8px;background:#e4fbf5;color:#123b36;font-weight:700}.panel-preview[data-anchor="top-right"]{left:auto;right:12px}.panel-preview[data-anchor="stretch"]{left:12px;right:12px;width:auto}.panel-preview[data-anchor="center"]{left:50%;top:50%;transform:translate(-50%,-50%)}
+  .demo-status,.demo-note{padding:9px 11px;background:var(--demo-bg);border-radius:7px;font-size:.9rem}.gallery-card,.menu-preview{background:var(--demo-bg);padding:14px;border-radius:9px}.gallery-card p{margin:8px 0}.gallery-control{min-height:45px;display:flex;align-items:center}.scroll-sample{max-height:74px;overflow:auto;border:1px solid var(--demo-border);padding:8px;width:160px}.layout-preview{display:flex;gap:12px;min-height:72px;padding:12px;background:var(--demo-bg);border-radius:8px;align-items:center}.layout-preview.vertical{flex-direction:column;align-items:flex-start}.layout-preview.grid{display:grid;grid-template-columns:repeat(2,minmax(70px,120px))}.layout-preview span{padding:8px 12px;background:#0b96881c;border:1px solid #0b968855;border-radius:6px}.menu-preview{position:relative;min-height:138px;display:grid;place-items:center;text-align:center}.menu-screen-name{font-size:1.15rem;font-weight:700}.mini-hud{position:absolute;top:10px;left:10px;right:10px;display:flex;justify-content:space-between;font-size:.8rem;color:#087f73}.audio-visual{display:flex;gap:10px;flex-wrap:wrap}.audio-visual span{padding:9px 14px;border-radius:8px;background:var(--demo-bg);border:1px solid var(--demo-border)}.mixer-controls label{flex:1;min-width:220px}.mixer-controls input{flex:1;min-width:100px}.ch12-demo kbd{border:1px solid var(--demo-border);border-radius:4px;padding:1px 5px;background:var(--demo-bg)}
+  @media(prefers-reduced-motion:reduce){.canvas-preview{transition:none}}
+  @media(max-width:600px){.ch12-demo{padding:12px}.canvas-preview{height:180px}.demo-controls>*{max-width:100%}.mixer-controls{display:grid}.layout-preview{flex-wrap:wrap}}
+</style>

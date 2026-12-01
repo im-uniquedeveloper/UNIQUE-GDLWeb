@@ -1,0 +1,228 @@
+---
+topic: stage-00-setup/git
+minutes: 60
+description: Practice Git and version control a Unity project.
+level: beginner
+---
+import Part from '../../../components/Part.astro';
+import Subtopic from '../../../components/Subtopic.astro';
+import GitWorkflow from '../../../components/lesson/FoundationGitWorkflow.astro';
+import GitDiagrams from '../../../components/lesson/FoundationGitDiagrams.astro';
+import Quiz from '../../../components/Quiz.astro';
+import Question from '../../../components/Question.astro';
+
+<Part topic="stage-00-setup/git" n={1} level={3}>
+
+<Subtopic id="stage-00-setup/git/core-git" flat level={4} endCompletion={false}>
+
+<div class="git-pair">
+<div class="git-copy">
+
+**Git** records project snapshots. The files you edit, the changes you stage, and the commits in your local repository are separate steps.
+
+- **Working directory:** current files and edits.
+- **Staging area:** the exact changes prepared for the next commit.
+- **Local repository:** saved commits on your computer.
+
+</div>
+<GitDiagrams mode="workflow" />
+</div>
+
+In a **disposable practice folder**, create `notes.txt` with one line. If Git requests an identity, set `user.name` and `user.email` for this practice repository before committing.
+
+```bash
+git init -b main
+git status
+git add notes.txt
+git diff --cached
+git commit -m "Add practice notes"
+git log --oneline
+```
+
+Edit `notes.txt` again and run `git diff` to inspect unstaged changes. `git diff --cached` reviews staged changes. **Expected:** the new edit is not included in the previous commit. Check status before staging so you know what the next snapshot contains.
+
+<GitWorkflow mode="stage" />
+
+</Subtopic>
+
+<Subtopic id="stage-00-setup/git/remotes" flat level={4} endCompletion={false}>
+
+<div class="git-pair">
+<div class="git-copy">
+
+**Git** is the version-control tool. **GitHub** hosts repositories for collaboration. A remote is a named connection, commonly called `origin`.
+
+- `clone` creates a local copy.
+- `push` uploads local commits.
+- `fetch` retrieves remote history without integrating it.
+- `pull` fetches and integrates remote changes.
+
+</div>
+<figure class="git-reference">
+  <img src="/images/foundation/github-https-clone.png" alt="Official GitHub Docs screenshot with the repository Code menu open and the HTTPS clone URL visible" loading="lazy" decoding="async" />
+  <figcaption>GitHub’s Code menu and HTTPS clone option. Screenshot from GitHub Docs, licensed CC BY 4.0. <a href="https://docs.github.com/en/repositories/creating-and-managing-repositories/cloning-a-repository">Source</a>.</figcaption>
+</figure>
+</div>
+
+<GitDiagrams mode="remote" />
+
+| Command | What it does |
+| --- | --- |
+| `git clone URL` | Copies a remote repository locally and normally configures `origin`. |
+| `git fetch origin` | Downloads remote history without changing the current branch or working files. |
+| `git pull --ff-only` | Fetches, then advances the branch only when it can fast-forward. |
+| `git push -u origin main` | Uploads local `main` and sets its upstream when accepted. |
+
+**Practice in a disposable repository**
+
+1. Create a GitHub practice repository with a README. Open **Code**, choose **HTTPS**, and copy its URL.
+2. Run `git clone URL`, then `git remote -v` to check the destination.
+3. Edit the README, stage and commit it, then push. Confirm the new change appears on GitHub.
+4. In a second clone, fetch after a change is pushed. Inspect history, then pull and compare the working file.
+
+For an existing local project and an empty remote, add the connection with `git remote add origin URL`.
+
+**Expected:** GitHub shows the committed change. If a push is rejected because histories diverged, fetch and inspect before deciding how to integrate them. Do not force-push a beginner practice repository.
+
+Read [GitHub’s cloning guide](https://docs.github.com/en/repositories/creating-and-managing-repositories/cloning-a-repository) and [Git remotes](https://git-scm.com/book/en/v2/Git-Basics-Working-with-Remotes).
+
+</Subtopic>
+
+<Subtopic id="stage-00-setup/git/branches" flat level={4} endCompletion={false}>
+
+**A branch** is a movable name for a commit. Branches let you work on a change before integrating it into `main`.
+
+<div class="git-pair">
+<div class="git-copy">
+
+1. Start from a clean `main` and run `git switch -c feature/jump` to create and switch to a branch.
+2. Edit `notes.txt`, stage the edit, and commit it on the feature branch.
+3. Switch back with `git switch main`. The feature change is not in `main` yet.
+4. Run `git merge feature/jump` to integrate it. If `main` has not advanced, Git may fast-forward instead of creating a merge commit.
+
+</div>
+<figure class="git-reference">
+  <img src="/images/foundation/github-desktop-branches.png" alt="Official GitHub Desktop screenshot showing a branch selector with a feature branch available" loading="lazy" decoding="async" />
+  <figcaption>Branch selection in GitHub Desktop. Screenshot from GitHub Docs, licensed CC BY 4.0. <a href="https://docs.github.com/en/desktop/making-changes-in-a-branch/managing-branches-in-github-desktop">Source</a>.</figcaption>
+</figure>
+</div>
+
+<GitWorkflow mode="branch" />
+
+To practice a merge conflict, create two branches from the same commit and edit the same line differently. Merge, inspect `git status`, choose the intended text, remove conflict markers, stage, and commit. Use `git merge --abort` to cancel an in-progress conflicted merge. Start from a clean repository; unrelated uncommitted changes make conflicts harder to understand.
+
+</Subtopic>
+
+</Part>
+
+<Part topic="stage-00-setup/git" n={2} level={3}>
+
+<Subtopic id="stage-00-setup/git/gitignore" flat level={4} endCompletion={false}>
+
+**A `.gitignore` file** tells Git which matching **untracked** files to leave out of ordinary staging. Put it at the repository root.
+
+```text
+/[Ll]ibrary/
+/[Tt]emp/
+/[Oo]bj/
+/[Ll]ogs/
+/[Uu]ser[Ss]ettings/
+```
+
+<GitDiagrams mode="unity-folders" />
+
+For a real project, start with GitHub’s maintained [Unity `.gitignore` template](https://github.com/github/gitignore/blob/main/Unity.gitignore). The sample above is only a short subset.
+
+**Practice:** Add the rules in a disposable Unity project. Run `git check-ignore Library/example` and review `git status --short`. Keep `Assets`, `Packages`, and `ProjectSettings` under version control, including their relevant `.meta` files.
+
+**Expected:** `Library` matches the ignore rule. A rule does not remove files already tracked by Git; inspect tracked files separately before changing the index.
+
+</Subtopic>
+
+<Subtopic id="stage-00-setup/git/meta-files" flat level={4} endCompletion={false}>
+
+Unity creates a neighboring `.meta` file for an asset. It stores the asset’s **GUID** and import settings; scenes and prefabs use that stable identifier to refer to the asset.
+
+<GitDiagrams mode="meta-guid" />
+
+**Practice:** In a sandbox, assign a material to a cube. Rename the material inside Unity’s Project window and confirm the cube still references it. Unity moves the `.meta` file with the asset, preserving its GUID.
+
+If you move or rename an asset outside Unity, move or rename its `.meta` file with it. Without the original metadata, Unity can generate a new GUID and existing scene or prefab references can break. Restore the original `.meta` from history rather than accepting a replacement. [Unity 6.3 asset metadata](https://docs.unity3d.com/6000.3/Documentation/Manual/AssetMetadata.html).
+
+</Subtopic>
+
+<Subtopic id="stage-00-setup/git/serialization-settings" flat level={4} endCompletion={false}>
+
+Use Unity’s project settings so teammates can see metadata files and review supported serialized text assets in Git.
+
+<div class="git-pair">
+<div class="git-copy">
+
+1. Open **Edit → Project Settings → Version Control** and set **Mode** to **Visible Meta Files**.
+2. Open **Edit → Project Settings → Editor → Asset Serialization** and set **Mode** to **Force Text**.
+3. Save a new test scene and inspect its scene file and matching `.meta` file in the project folder.
+
+**Visible Meta Files** makes metadata available to version-control workflows. **Force Text** writes supported serialized assets in a text format that Git can compare. It does not turn PNG, audio, or other binary source files into text.
+
+</div>
+<GitDiagrams mode="unity-settings" />
+</div>
+
+**Expected:** the scene file contains readable serialized text and its `.meta` file remains alongside it. Coordinate setting changes with teammates to avoid unrelated serialization diffs. See the [Unity Editor settings reference](https://docs.unity3d.com/6000.3/Documentation/Manual/class-EditorManager.html).
+
+</Subtopic>
+
+<Subtopic id="stage-00-setup/git/lfs" flat level={4} endCompletion={false}>
+
+**Git LFS** keeps small pointer files in Git while storing the corresponding large binary content through an LFS-enabled remote. It is useful for selected large assets, but not required for every project.
+
+<GitDiagrams mode="lfs" />
+
+In an isolated repository with Git LFS installed, choose a pattern that matches a large asset type you actually use:
+
+```bash
+git lfs install
+git lfs track "*.psd"
+git add .gitattributes
+git add Assets/Example.psd
+git lfs ls-files
+```
+
+Replace the example path with your test asset. Commit `.gitattributes` with the tracked asset. Each teammate needs Git LFS installed and access to the remote’s LFS service. Check hosting storage, bandwidth, and file-size limits before adopting it. Adding a tracking rule does not convert existing repository history. [GitHub’s Git LFS setup guide](https://docs.github.com/en/repositories/working-with-files/managing-large-files/configuring-git-large-file-storage).
+
+</Subtopic>
+
+</Part>
+
+<Part topic="stage-00-setup/git" n={3} level={3}>
+
+<Subtopic id="stage-00-setup/git/commit-messages" flat level={4} endCompletion={false}>
+
+A useful commit groups a focused change and names what it accomplishes. Review the staged changes before you record them.
+
+| Vague | Specific |
+| --- | --- |
+| `Changes` | `Add player jump mechanic` |
+| `Fix stuff` | `Fix camera follow jitter` |
+| `Update project` | `Configure URP renderer settings` |
+
+**Practice:** Edit two unrelated files in a disposable repository. Stage one, inspect `git diff --cached`, and commit it with a short, specific subject. Check `git log --oneline`, then commit the second change separately.
+
+**Expected:** each commit describes the staged change it contains. A commit called “Fix camera follow jitter” should not include unrelated input or asset changes.
+
+</Subtopic>
+
+</Part>
+
+## Review Questions
+
+<Quiz>
+  <Question n={1} q="Which command shows the changes that are staged for the next commit?" options={["git diff --cached", "git diff", "git log --oneline"]} answer={0}>`git diff --cached` compares the staged snapshot with the current commit. Plain `git diff` shows unstaged changes.</Question>
+  <Question n={2} q="Which command downloads remote history without integrating it into your current branch?" options={["git pull", "git fetch", "git push"]} answer={1}>`git fetch` retrieves remote commits and references but does not integrate them into the checked-out branch.</Question>
+  <Question n={3} q="Does switching branches merge their commits?" options={["Yes, every switch merges branches", "No; switching checks out a branch, while merge integrates history", "Only when the branch is called main"]} answer={1}>`git switch` checks out a branch. `git merge` integrates one branch’s history into another.</Question>
+  <Question n={4} q="Should a Unity team normally commit the Library folder?" options={["Yes; it contains all source assets", "Normally no; Unity regenerates it", "Only when using GitHub"]} answer={1}>`Library` is generated by Unity and normally belongs in `.gitignore`.</Question>
+  <Question n={5} q="Why does renaming an asset inside Unity usually preserve its scene references?" options={["Unity keeps the asset’s GUID with its .meta file", "Git rewrites every scene automatically", "The file name is the scene reference"]} answer={0}>Unity moves the matching `.meta` file with the asset, preserving its GUID.</Question>
+  <Question n={6} q="Does Force Text replace the need to commit .meta files?" options={["Yes; Force Text stores GUIDs in every file", "No; text serialization and metadata files have different roles", "Only for prefabs"]} answer={1}>Force Text affects supported serialized assets. `.meta` files hold asset GUIDs and import settings.</Question>
+  <Question n={7} q="Which file stores Git LFS tracking patterns for a repository?" options={[".gitattributes", ".gitignore", "ProjectVersion.txt"]} answer={0}>`git lfs track` writes tracking patterns to `.gitattributes`, which should be committed.</Question>
+  <Question n={8} q="Which changes should you inspect just before committing?" options={["All files that exist in the project folder", "The staged changes shown by git diff --cached", "Only files listed by git log"]} answer={1}>Review the staged snapshot. It is the content that the next commit will record.</Question>
+</Quiz>

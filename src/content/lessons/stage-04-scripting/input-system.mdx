@@ -1,0 +1,426 @@
+---
+topic: stage-04-scripting/input-system
+minutes: 52
+description: Set up Unity's Input System, define actions and bindings, read player input, switch devices, and explore rebinding.
+level: beginner
+---
+
+import Part from '../../../components/Part.astro';
+import Subtopic from '../../../components/Subtopic.astro';
+import Def from '../../../components/lesson/Def.astro';
+import Points from '../../../components/lesson/Points.astro';
+import Code from '../../../components/lesson/Code.astro';
+import Mistake from '../../../components/Mistake.astro';
+import Exercise from '../../../components/Exercise.astro';
+import Quiz from '../../../components/Quiz.astro';
+import Question from '../../../components/Question.astro';
+
+<Part topic="stage-04-scripting/input-system" n={1}>
+<Subtopic id="stage-04-scripting/input-system/install" flat>
+
+<Def>The Input System is Unity's package-based system for connecting player intent, such as Move or Jump, to different input devices.</Def>
+
+<Points title="Key points">
+
+- Check **Window → Package Management → Package Manager** to see whether **Input System** is installed; project templates can differ.
+- **Active Input Handling** chooses the old Input Manager, the Input System package, or both during a migration.
+- Changing the setting requires an Editor restart.
+
+</Points>
+
+<div class="flow-visual" role="img" aria-label="Open Package Manager, confirm the Input System package, choose Active Input Handling in Player settings, restart the Editor, then create an Input Actions asset."><span>Package Manager</span><b>→</b><span>Active Input Handling</span><b>→</b><span>Restart Editor</span><b>→</b><span>Input Actions</span></div>
+
+### Try it in Unity
+
+1. Open **Window → Package Management → Package Manager** and select **In Project**.
+2. Find **Input System**. If missing, choose **Unity Registry**, select it, and install a compatible version.
+3. Open **Edit → Project Settings → Player → Other Settings → Active Input Handling**.
+4. Select **Input System Package (New)** for a new-system project, or **Both** while migrating, then restart if prompted.
+
+**Expected result:** Unity can process Input System actions. Any scripts using the old `UnityEngine.Input` API require the legacy backend to remain enabled.
+
+<Mistake n={1} title="Changing the backend but skipping the restart">
+  <div slot="wrong">Keep working after changing Active Input Handling and assume the new backend is already running.</div>
+  <div slot="right">Restart Unity when prompted; the setting change does not take effect until then.</div>
+</Mistake>
+
+<p class="version-note"><strong>Unity 2022.3 note:</strong> existing projects commonly add Input System through Package Manager. Unity 6.3 also uses the package; a template might already include it, so verify the installed package rather than assuming either state.</p>
+
+</Subtopic>
+
+<Subtopic id="stage-04-scripting/input-system/active-handling" flat>
+
+<Def>Active Input Handling selects which input backend a project can use. Choosing both is useful when old and new input code must run side by side during migration.</Def>
+
+| Setting | Use it when… |
+|---|---|
+| Input Manager (Old) | The project depends on `UnityEngine.Input` only. |
+| Input System Package (New) | The project uses Input Actions / `UnityEngine.InputSystem`. |
+| Both | You are migrating or maintaining code that uses both APIs. |
+
+The **Both** setting does not automatically convert old input code into actions. Plan which system each script uses and avoid reading both systems for the same control unless you intend to.
+
+### Try it in Unity
+
+Make a small copy or version-control checkpoint before changing the setting. Switch to **Both**, restart, and run one legacy-input scene and one Input Actions scene.
+
+**Expected result:** Existing old-input code and new Input System code can both receive input. This is a compatibility bridge, not a migration plan by itself.
+
+<Mistake n={2} title="Assuming installed means active">
+  <div slot="wrong">Install the package and assume the new backend is enabled in Player settings.</div>
+  <div slot="right">Verify both package presence and **Active Input Handling**; they are separate setup steps.</div>
+</Mistake>
+
+</Subtopic>
+</Part>
+
+<Part topic="stage-04-scripting/input-system" n={2}>
+<Subtopic id="stage-04-scripting/input-system/actions" flat>
+
+<Def>An Input Action names what the player wants to do; a binding connects that action to a control such as W, a gamepad stick, or a touchscreen.</Def>
+
+<figure class="unity-shot">
+  <img src="/images/unity-course/input-actions-map.svg" alt="Educational flow diagram connecting keyboard, gamepad, and touch controls through Move and Jump actions into Gameplay and UI action maps and then to C# code." loading="lazy" width="960" height="310" />
+  <figcaption>Teaching diagram — actions describe intent, bindings connect controls, and maps group actions by context.</figcaption>
+</figure>
+
+<Points title="Key points">
+
+- An `.inputactions` **Action Asset** contains maps; a map contains actions; actions contain bindings.
+- Use a `2D Vector` composite for WASD: four key bindings combine into one `Vector2` value.
+- Actions can have multiple bindings, so the same Move intent can support keyboard and gamepad.
+- Actions in a map or asset need to be enabled before they process input, unless managed through project-wide actions or PlayerInput.
+
+</Points>
+
+### Make a basic Move action
+
+1. In the Project window, choose **Create → Input Actions** and name it `GameplayActions`.
+2. Open the asset and add a **Gameplay** Action Map.
+3. Add a **Move** action. Set **Action Type** to **Value** and **Control Type** to **Vector2**.
+4. Add a **2D Vector** composite binding and assign W/A/S/D to Up/Left/Down/Right.
+5. Add another binding such as `<Gamepad>/leftStick`, then save the asset.
+
+**Expected result:** The Move action can return a two-axis value from either configured control.
+
+<Mistake n={3} title="Binding hardware directly into every gameplay script">
+  <div slot="wrong">Write separate keyboard and gamepad checks throughout the movement code.</div>
+  <div slot="right">Read a named action such as Move, then let bindings map different devices to it.</div>
+</Mistake>
+
+</Subtopic>
+
+<Subtopic id="stage-04-scripting/input-system/project-wide" flat>
+
+<Def>Project-wide actions are one Input Actions asset assigned in Input System Package settings. They can be accessed through `InputSystem.actions` without assigning that asset to each script.</Def>
+
+### Set up project-wide actions
+
+Open **Edit → Project Settings → Input System Package**. Assign an action asset or choose the option to create the default project-wide asset. The project-wide asset is preloaded and its actions are enabled by default.
+
+<Code kind="unity" title="ReadProjectMove.cs">
+
+```csharp
+using UnityEngine;
+using UnityEngine.InputSystem;
+
+public class ReadProjectMove : MonoBehaviour
+{
+    private InputAction move;
+
+    private void Awake()
+    {
+        move = InputSystem.actions.FindAction("Move", throwIfNotFound: true);
+    }
+
+    private void Update()
+    {
+        Vector2 direction = move.ReadValue<Vector2>();
+        Debug.Log(direction);
+    }
+}
+```
+
+</Code>
+
+This example assumes a project-wide asset contains an enabled action named `Move`. For a larger script, cache the action reference rather than looking it up on every frame.
+
+### Try it in Unity
+
+Assign an action asset as project-wide, confirm it has a `Move` action, attach `ReadProjectMove.cs` to an active object, then press Play and move a bound device.
+
+**Expected result:** The Console shows a `Vector2` value that changes with the Move control.
+
+<Mistake n={4} title="Assuming every action asset is project-wide">
+  <div slot="wrong">Use `InputSystem.actions` to look up an asset that was only created in the Project window.</div>
+  <div slot="right">Assign the asset in Input System Package settings, or reference the asset/action explicitly in your component.</div>
+</Mistake>
+
+</Subtopic>
+</Part>
+
+<Part topic="stage-04-scripting/input-system" n={3}>
+<Subtopic id="stage-04-scripting/input-system/reading" flat>
+
+<Def>Read an Input Action by polling its current value or by responding to its callbacks. Choose based on whether you need a continuing value or a moment-specific event.</Def>
+
+<Points title="Key points">
+
+- `ReadValue<Vector2>()` is suitable for continuous Move or Look input.
+- `performed` runs when an action performs; `canceled` reports that an action stops or returns to its default, depending on its action type and interactions.
+- Enable actions when needed and unsubscribe from callbacks when the component is disabled.
+
+</Points>
+
+<Code kind="unity" title="MoveByAction.cs">
+
+```csharp
+using UnityEngine;
+using UnityEngine.InputSystem;
+
+public class MoveByAction : MonoBehaviour
+{
+    [SerializeField] private InputActionReference moveAction;
+    [SerializeField] private float speed = 4f;
+
+    private void OnEnable() => moveAction.action.Enable();
+    private void OnDisable() => moveAction.action.Disable();
+
+    private void Update()
+    {
+        Vector2 move = moveAction.action.ReadValue<Vector2>();
+        Vector3 direction = new Vector3(move.x, 0f, move.y);
+        transform.position += direction * speed * Time.deltaTime;
+    }
+}
+```
+
+</Code>
+
+**Setup:** Create a `Move` Value/Vector2 action with WASD composite or stick binding. Attach this script to a Cube and assign the action in **Move Action**. This minimal example enables/disables that action directly; if several components share it, coordinate ownership or use a map/PlayerInput instead.
+
+**Expected result:** The Cube moves on the XZ plane while a bound stick or keyboard composite has a nonzero value.
+
+<Mistake n={5} title="Forgetting to enable an action">
+  <div slot="wrong">Create an InputAction and expect it to read input while disabled.</div>
+  <div slot="right">Enable the action or its map, or configure a PlayerInput/project-wide workflow that manages it.</div>
+</Mistake>
+
+</Subtopic>
+
+<Subtopic id="stage-04-scripting/input-system/player-input" flat>
+
+<Def>`PlayerInput` connects an action asset, a player's devices, and notification methods. It is a convenient component for ordinary player setup and can also support local multiplayer workflows.</Def>
+
+<Points title="Notification behaviors">
+
+- **Send Messages:** calls matching methods on the same GameObject, such as `OnJump` for an action named Jump.
+- **Broadcast Messages:** sends those messages down the GameObject hierarchy.
+- **Invoke Unity Events:** lets you connect action events in the Inspector.
+- **Invoke CSharp Events:** subscribe to C# events in code.
+
+</Points>
+
+### Try it in Unity
+
+Add **Player Input** to a player object, assign an Action Asset, set a Default Map, and choose **Invoke Unity Events** or **Send Messages**. For Send Messages, place the receiving script on the same GameObject.
+
+**Expected result:** Pressing a bound control invokes the matching response. Device pairing and automatic control-scheme switching depend on the configured actions and number of active PlayerInput components.
+
+<Mistake n={6} title="Using an action method name that does not match">
+  <div slot="wrong">Name a Send Messages callback `Jumped` and expect an action named Jump to call it.</div>
+  <div slot="right">For Send Messages, use the expected `On` + action-name method convention, or connect the event explicitly in the Inspector.</div>
+</Mistake>
+
+</Subtopic>
+
+<Subtopic id="stage-04-scripting/input-system/generated-class" flat>
+
+<Def>A generated C# wrapper gives named, type-safe access to actions and maps from an `.inputactions` asset. It avoids repeating string lookups such as `FindAction("Move")`.</Def>
+
+### Generate the wrapper
+
+Select the `.inputactions` asset and enable **Generate C# Class** in its Inspector, then choose **Apply**. Unity creates a `.cs` wrapper from the configured action names; if the asset changes, regenerate the wrapper.
+
+<Code kind="snippet" title="Generated wrapper pattern" lines={false}>
+
+```csharp
+// Example shape; the generated class and map names come from your asset.
+private GameplayActions controls;
+
+private void OnEnable()
+{
+    controls ??= new GameplayActions();
+    controls.Gameplay.Enable();
+}
+
+private void OnDisable() => controls.Gameplay.Disable();
+```
+
+</Code>
+
+The example assumes Unity generated a class named `GameplayActions` and a map named `Gameplay`. Use the names shown by your generated file; they are not universal.
+
+### Try it in Unity
+
+Enable class generation, apply, and inspect the generated script in the Project window. Use the generated map/action properties in a component and enable/disable the map with that component.
+
+**Expected result:** Your script can access generated members for the actions in the asset. Reimport the asset or apply its Inspector changes to regenerate after edits.
+
+<Mistake n={7} title="Copying generated names from another asset">
+  <div slot="wrong">Assume every project creates `PlayerControls.Gameplay`.</div>
+  <div slot="right">Use the class, namespace, and map names configured for your own Input Actions asset.</div>
+</Mistake>
+
+</Subtopic>
+
+<Subtopic id="stage-04-scripting/input-system/enable-maps" flat>
+
+<Def>An Action Map groups actions that make sense in one context, such as Gameplay or UI. Enable the active context and disable the other map when the player changes modes.</Def>
+
+<div class="flow-visual" role="img" aria-label="Gameplay map enabled while playing; on opening a menu, disable Gameplay and enable UI; close the menu to switch back."><span>Gameplay enabled</span><b>→ menu opens</b><span>UI enabled</span><b>→ menu closes</b><span>Gameplay enabled</span></div>
+
+<Code kind="unity" title="MapSwitcher.cs">
+
+```csharp
+using UnityEngine;
+using UnityEngine.InputSystem;
+
+public class MapSwitcher : MonoBehaviour
+{
+    [SerializeField] private PlayerInput playerInput;
+
+    public void OpenMenu()
+    {
+        playerInput.SwitchCurrentActionMap("UI");
+    }
+
+    public void CloseMenu()
+    {
+        playerInput.SwitchCurrentActionMap("Gameplay");
+    }
+}
+```
+
+</Code>
+
+### Try it in Unity
+
+Create `Gameplay` and `UI` maps in the asset, assign it to PlayerInput, and set the default map to Gameplay. Connect `OpenMenu` and `CloseMenu` to your menu controls or UI events.
+
+**Expected result:** Only the selected current map is managed by `SwitchCurrentActionMap`; gameplay controls stop responding while UI actions are active.
+
+<Mistake n={8} title="Leaving overlapping maps enabled">
+  <div slot="wrong">Enable Gameplay and UI simultaneously without intending both contexts to respond.</div>
+  <div slot="right">Use PlayerInput map switching or explicitly disable the previous map as you activate the next one.</div>
+</Mistake>
+
+</Subtopic>
+</Part>
+
+<Part topic="stage-04-scripting/input-system" n={4}>
+<Subtopic id="stage-04-scripting/input-system/control-schemes" flat>
+
+<Def>A Control Scheme groups bindings for a device setup, such as Keyboard&Mouse or Gamepad. Bindings let an action respond to the controls chosen for that scheme.</Def>
+
+| Device | Example input | Typical use |
+|---|---|---|
+| Keyboard and mouse | WASD, mouse delta | Desktop movement and aiming |
+| Gamepad | Left stick, buttons | Console or controller play |
+| Touchscreen | Touch controls | Mobile play |
+
+Control schemes and binding groups help PlayerInput pair devices and select suitable bindings. Touch controls usually also need an on-screen control or UI setup; choosing a scheme alone does not draw buttons on screen.
+
+### Try it in Unity
+
+In the Input Actions editor, add `Keyboard&Mouse` and `Gamepad` control schemes. Set device requirements and assign each binding to the intended group. Run the project and check the active scheme through PlayerInput when switching devices.
+
+**Expected result:** Actions remain the same while the matching device scheme selects appropriate bindings.
+
+<Mistake n={9} title="Adding schemes without grouping bindings">
+  <div slot="wrong">Create named control schemes but leave every binding in the same group.</div>
+  <div slot="right">Assign device bindings to the correct groups and set device requirements for each scheme.</div>
+</Mistake>
+
+</Subtopic>
+
+<Subtopic id="stage-04-scripting/input-system/legacy-input" flat>
+
+<Def>The legacy Input Manager is Unity's older input API, including calls such as `Input.GetAxis`. Learn to recognize it in older tutorials, but use Input Actions for new projects.</Def>
+
+<Points title="Recognize the difference">
+
+- Legacy sample: `Input.GetAxis("Horizontal")` reads a named legacy axis.
+- Input System sample: an action named Move can be bound to keyboard, gamepad, or other devices.
+- If Active Input Handling is **Input System Package (New)** only, legacy `UnityEngine.Input` calls are unavailable.
+- Unity 2022.3 and Unity 6.3 both support the package; the setting and project template state may differ, so check the project.
+
+</Points>
+
+<Mistake n={10} title="Mixing tutorials without checking their backend">
+  <div slot="wrong">Paste an `Input.GetAxis` example into a project configured for the new package only.</div>
+  <div slot="right">Identify whether the code uses `UnityEngine.Input` or `UnityEngine.InputSystem`, then enable the matching backend or rewrite the input using actions.</div>
+</Mistake>
+
+</Subtopic>
+</Part>
+
+<Part topic="stage-04-scripting/input-system" n={5}>
+<Subtopic id="stage-04-scripting/input-system/rebinding" flat>
+
+<Def>Interactive rebinding lets a player choose a new control for an action while the game is running. It is an optional advanced feature; first make fixed bindings work reliably.</Def>
+
+<Points title="Remember">
+
+- The Input System provides a rebinding operation that listens for a control and applies a binding override.
+- Rebinding usually needs UI for starting, canceling, and displaying the selected control.
+- Decide how to save overrides if they must persist between play sessions.
+- Unity's Input System package includes a **Rebinding UI** sample to study.
+
+</Points>
+
+<div class="flow-visual" role="img" aria-label="Choose an action, start listening for a new control, capture a control input, apply a binding override, and save the player's preference if persistence is needed."><span>Select action</span><b>→</b><span>Listen</span><b>→</b><span>Capture control</span><b>→</b><span>Apply override</span><b>→</b><span>Save if needed</span></div>
+
+### Explore in Unity
+
+Open **Window → Package Management → Package Manager**, select the Input System package, and find the **Rebinding UI** sample. Import it into a practice project and inspect its cancel and save behavior before adapting it.
+
+**Expected result:** You can trace how a UI starts a rebind operation, displays the chosen control, and applies an override. The sample is a starting point, not a complete settings screen for every game.
+
+<Mistake n={11} title="Starting rebinding without a cancel path">
+  <div slot="wrong">Leave the player stuck waiting for input after they change their mind.</div>
+  <div slot="right">Provide a cancel action, feedback, and cleanup/disposal for the rebinding operation.</div>
+</Mistake>
+
+<Exercise n={1} tier="apply" title="Create a cross-device Move action">
+  Create a `Gameplay` map with a `Move` Vector2 action. Add a WASD composite and a gamepad left-stick binding, then use the action in a Cube movement script.
+  <div slot="hints">For the composite, choose `2D Vector` and assign each direction part. Check the action's Control Type is Vector2.</div>
+  <div slot="solution">The same Move action should report keyboard direction values or stick values; your movement script does not need to branch on device type.</div>
+</Exercise>
+
+### Practice
+
+<Exercise n={2} tier="apply" title="Read the same action two ways">
+  Using your `Move` action, drive a Cube first by polling `action.ReadValue<Vector2>()` in `Update`, then by subscribing to the action's `performed` and `canceled` callbacks.
+  <div slot="hints">Polling suits continuous values such as movement; callbacks suit one-off events such as Jump.</div>
+  <div slot="solution">Both move the Cube. Polling reads the current value every frame, which is natural for a stick. The callback version runs only when the value changes, which is the right shape for a button press.</div>
+</Exercise>
+
+<Exercise n={3} tier="apply" title="Switch action maps">
+  Add a `UI` map with a `Cancel` action beside your `Gameplay` map. Disable `Gameplay` and enable `UI` when a pause key is pressed, then swap back.
+  <div slot="hints">Maps are enabled and disabled independently, and a disabled map reports nothing.</div>
+  <div slot="solution">While `UI` is active the movement keys do nothing, which is exactly what a pause menu needs. This is the standard way to stop gameplay input without scattering boolean flags through your scripts.</div>
+</Exercise>
+
+<Quiz>
+  <Question n={1} q="Your project throws InvalidOperationException on Input.GetKeyDown. What is wrong?" options={["Active Input Handling is set to Input System Package (New)", "The script is not attached", "The Input System package is missing"]} answer={0}>Set it to Both, or read input through the Input System instead.</Question>
+  <Question n={2} q="Which Control Type suits a WASD and left-stick movement action?" options={["Vector2", "Button", "Axis"]} answer={0}>A 2D Vector composite gives keyboard keys the same shape as a stick.</Question>
+  <Question n={3} q="What does an Action Map group?" options={["Related actions you can enable or disable together", "All bindings for one device", "The key icons shown in your UI"]} answer={0}>Gameplay and UI maps are the common split.</Question>
+  <Question n={4} q="What is the right way to handle a Jump button?" options={["The action's performed callback", "Polling ReadValue every frame", "Checking the keyboard directly"]} answer={0}>Callbacks fire on the transition, so a press is handled once.</Question>
+  <Question n={5} q="What does a Control Scheme describe?" options={["Which device set a binding belongs to, such as Keyboard and Mouse or Gamepad", "The order actions run in", "The rebinding UI layout"]} answer={0}>Schemes let one set of actions serve several device combinations.</Question>
+</Quiz>
+
+</Subtopic>
+</Part>
+
+<p class="official-refs">Official references: Unity 6.3 <a href="https://docs.unity.com/en-us/engine/6000.3/manual/" target="_blank" rel="noopener">Unity Manual</a>; Input System package documentation (version shown by the package docs selector): <a href="https://docs.unity3d.com/Packages/com.unity.inputsystem@1.17/manual/Installation.html" target="_blank" rel="noopener">Installation</a> · <a href="https://docs.unity3d.com/Packages/com.unity.inputsystem@1.17/manual/Actions.html" target="_blank" rel="noopener">Actions</a> · <a href="https://docs.unity3d.com/Packages/com.unity.inputsystem@1.17/manual/ProjectWideActions.html" target="_blank" rel="noopener">Project-wide Actions</a> · <a href="https://docs.unity3d.com/Packages/com.unity.inputsystem@1.17/manual/PlayerInput.html" target="_blank" rel="noopener">PlayerInput</a> · <a href="https://docs.unity3d.com/Packages/com.unity.inputsystem@1.17/manual/ActionBindings.html" target="_blank" rel="noopener">Bindings and interactive rebinding</a> · <a href="https://docs.unity3d.com/Packages/com.unity.inputsystem@1.17/manual/ActionAssets.html" target="_blank" rel="noopener">Action Assets and C# generation</a>.</p>

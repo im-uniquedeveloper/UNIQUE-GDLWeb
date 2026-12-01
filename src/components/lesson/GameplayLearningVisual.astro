@@ -1,0 +1,96 @@
+---
+interface Props { kind: 'states' | 'pause' | 'loading' | 'scenes' | 'shared-data'; title: string }
+const { kind, title } = Astro.props;
+---
+<section class="glv" data-gameplay-visual={kind} aria-label={title}>
+  <div class="glv-head"><span>Browser learning model · not a live Unity project</span><button type="button" data-reset>Reset</button></div>
+  {kind === 'states' && <>
+    <div class="state-graph" aria-label="Game state transitions">
+      {['Main Menu', 'Playing', 'Paused', 'Game Over'].map((state) => <button type="button" data-state={state} aria-pressed={state === 'Main Menu' ? 'true' : 'false'}>{state}</button>)}
+    </div>
+    <p class="glv-readout" aria-live="polite" data-message>Current state: Main Menu. Choose a valid transition.</p>
+    <div class="glv-actions" role="group" aria-label="Allowed state transitions"></div>
+  </>}
+  {kind === 'pause' && <>
+    <div class="pause-stage"><div class="pause-object" data-object>●</div><div class="pause-menu" data-menu hidden>PAUSED</div></div>
+    <label class="glv-control">Time scale <input type="range" data-scale min="0" max="1" step="0.25" value="1" /><output data-scale-value>1.00</output></label>
+    <p class="glv-readout" aria-live="polite" data-pause-message>Scaled gameplay is running. This is an illustrative time model.</p>
+  </>}
+  {kind === 'loading' && <>
+    <div class="load-route"><span>Main Menu</span><b aria-hidden="true">→</b><span data-load-stage>Waiting</span><b aria-hidden="true">→</b><span>Gameplay</span></div>
+    <progress max="100" value="0" data-load-progress aria-label="Simulated loading progress"></progress>
+    <p class="glv-readout" aria-live="polite" data-load-message>Start the browser simulation. The progress is illustrative, not a Unity measurement.</p>
+    <div class="glv-actions"><button type="button" data-load-start>Start loading</button><button type="button" data-load-activate disabled>Activate scene</button></div>
+  </>}
+  {kind === 'scenes' && <>
+    <div class="scene-controls"><button type="button" data-load="Gameplay">Load Gameplay additively</button><button type="button" data-load="UI">Load UI additively</button></div>
+    <ul class="scene-stack" data-scenes aria-label="Loaded scenes"><li data-scene="Bootstrap"><strong>Bootstrap</strong><button type="button" data-active="Bootstrap" aria-pressed="true">Active</button><button type="button" data-unload="Bootstrap" disabled>Unload</button></li></ul>
+    <p class="glv-readout" aria-live="polite" data-scene-message>Bootstrap is loaded and active. Loading and setting active are separate actions.</p>
+  </>}
+  {kind === 'shared-data' && <>
+    <div class="data-grid"><div class="data-card"><strong>WeaponData asset · shared</strong><label>Damage <input type="range" data-damage min="5" max="50" step="5" value="20" /><output data-damage-value>20</output></label></div><div class="data-card"><strong>Player runtime copy</strong><label>Ammo <input type="range" data-ammo="Player" min="0" max="30" step="1" value="12" /><output data-ammo-value="Player">12</output></label></div><div class="data-card"><strong>Enemy runtime copy</strong><label>Ammo <input type="range" data-ammo="Enemy" min="0" max="30" step="1" value="8" /><output data-ammo-value="Enemy">8</output></label></div></div>
+    <p class="glv-readout" aria-live="polite" data-data-message>Both weapons read the same damage configuration; their runtime ammo values are independent in this model.</p>
+  </>}
+</section>
+<script>
+  document.querySelectorAll<HTMLElement>('[data-gameplay-visual]').forEach((root) => {
+    const kind = root.dataset.gameplayVisual;
+    const reset = root.querySelector<HTMLButtonElement>('[data-reset]');
+    if (kind === 'states') {
+      let current = 'Main Menu';
+      const transitions: Record<string, string[]> = { 'Main Menu': ['Playing'], Playing: ['Paused', 'Game Over'], Paused: ['Playing', 'Game Over'], 'Game Over': ['Main Menu'] };
+      const render = () => {
+        root.querySelectorAll<HTMLButtonElement>('[data-state]').forEach((button) => button.setAttribute('aria-pressed', String(button.dataset.state === current)));
+        root.querySelector('[data-message]')!.textContent = `Current state: ${current}. Choose a valid transition.`;
+        const actions = root.querySelector<HTMLElement>('.glv-actions')!; actions.replaceChildren();
+        transitions[current].forEach((next) => { const button = document.createElement('button'); button.type = 'button'; button.textContent = `Go to ${next}`; button.addEventListener('click', () => { current = next; render(); }); actions.append(button); });
+      };
+      root.addEventListener('click', (event) => {
+        const state = (event.target as HTMLElement).closest<HTMLButtonElement>('[data-state]')?.dataset.state;
+        if (state && transitions[current].includes(state)) { current = state; render(); }
+      });
+      reset?.addEventListener('click', () => { current = 'Main Menu'; render(); }); render();
+    }
+    if (kind === 'pause') {
+      const scale = root.querySelector<HTMLInputElement>('[data-scale]')!; let x = 6; let timer: number | undefined;
+      const paint = () => { root.querySelector<HTMLElement>('[data-scale-value]')!.textContent = Number(scale.value).toFixed(2); root.querySelector<HTMLElement>('[data-menu]')!.hidden = Number(scale.value) > 0; root.querySelector('[data-pause-message]')!.textContent = Number(scale.value) === 0 ? 'Scaled gameplay is paused; unscaled time and correctly configured UI can continue.' : `Scaled gameplay is running at time scale ${Number(scale.value).toFixed(2)}.`; };
+      const reduceMotion = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+      const animate = () => { if (!reduceMotion && Number(scale.value) > 0) { x = x >= 94 ? 6 : x + Number(scale.value) * 0.25; root.querySelector<HTMLElement>('[data-object]')!.style.left = `${x}%`; } timer = requestAnimationFrame(animate); };
+      scale.addEventListener('input', paint); reset?.addEventListener('click', () => { cancelAnimationFrame(timer ?? 0); scale.value = '1'; x = 6; root.querySelector<HTMLElement>('[data-object]')!.style.left = '6%'; paint(); timer = requestAnimationFrame(animate); }); paint(); timer = requestAnimationFrame(animate);
+    }
+    if (kind === 'scenes') {
+      const list = root.querySelector<HTMLElement>('[data-scenes]')!;
+      const message = root.querySelector<HTMLElement>('[data-scene-message]')!;
+      const update = () => { list.querySelectorAll<HTMLLIElement>('[data-scene]').forEach((row) => { const name = row.dataset.scene!; const active = row.querySelector<HTMLButtonElement>('[data-active]')!; active.setAttribute('aria-pressed', String(active.dataset.active === root.dataset.activeScene)); row.querySelector<HTMLButtonElement>('[data-unload]')!.disabled = name === 'Bootstrap' || name === root.dataset.activeScene; }); };
+      root.addEventListener('click', (event) => { const target = (event.target as HTMLElement).closest<HTMLButtonElement>('button'); if (!target) return;
+        if (target.dataset.load) { const name = target.dataset.load; if (!list.querySelector(`[data-scene="${name}"]`)) { const row = document.createElement('li'); row.dataset.scene = name; row.innerHTML = `<strong>${name}</strong><button type="button" data-active="${name}" aria-pressed="false">Set active</button><button type="button" data-unload="${name}">Unload</button>`; list.append(row); message.textContent = `${name} loaded additively. It is loaded but not active until you select Set active.`; } else message.textContent = `${name} is already loaded in the simulation.`; }
+        if (target.dataset.active) { root.dataset.activeScene = target.dataset.active; message.textContent = `${target.dataset.active} is now the active scene. Loaded scenes remain loaded.`; }
+        if (target.dataset.unload && !target.disabled) { const name = target.dataset.unload; list.querySelector(`[data-scene="${name}"]`)?.remove(); message.textContent = `${name} unloaded. The active scene cannot be unloaded in this model.`; }
+        update();
+      });
+      reset?.addEventListener('click', () => { list.innerHTML = '<li data-scene="Bootstrap"><strong>Bootstrap</strong><button type="button" data-active="Bootstrap" aria-pressed="true">Active</button><button type="button" data-unload="Bootstrap" disabled>Unload</button></li>'; root.dataset.activeScene = 'Bootstrap'; message.textContent = 'Bootstrap is loaded and active. Loading and setting active are separate actions.'; update(); });
+      root.dataset.activeScene = 'Bootstrap'; update();
+    }
+    if (kind === 'loading') {
+      const progress = root.querySelector<HTMLProgressElement>('[data-load-progress]')!;
+      const message = root.querySelector<HTMLElement>('[data-load-message]')!;
+      const stage = root.querySelector<HTMLElement>('[data-load-stage]')!;
+      const activate = root.querySelector<HTMLButtonElement>('[data-load-activate]')!;
+      let amount = 0, interval: number | undefined;
+      const paint = () => { progress.value = amount; root.querySelector<HTMLButtonElement>('[data-load-start]')!.disabled = amount > 0; activate.disabled = amount < 90 || amount >= 100; stage.textContent = amount === 0 ? 'Waiting' : amount < 90 ? 'Loading' : amount < 100 ? 'Ready · 0.9' : 'Activated'; };
+      root.querySelector('[data-load-start]')?.addEventListener('click', () => { amount = 0; interval = window.setInterval(() => { amount = Math.min(90, amount + 10); paint(); if (amount === 90) { window.clearInterval(interval); message.textContent = 'Ready to activate. In Unity, allowSceneActivation = false holds progress at 0.9 until activation is allowed.'; } }, 120); message.textContent = 'Simulated loading in progress. This browser animation is not a Unity loading measurement.'; paint(); });
+      activate.addEventListener('click', () => { amount = 100; paint(); message.textContent = 'The simulated scene is activated. Unity activation resumes the AsyncOperation and its queue.'; });
+      reset?.addEventListener('click', () => { window.clearInterval(interval); amount = 0; message.textContent = 'Start the browser simulation. The progress is illustrative, not a Unity measurement.'; paint(); }); paint();
+    }
+    if (kind === 'shared-data') {
+      const damage = root.querySelector<HTMLInputElement>('[data-damage]')!;
+      const paint = () => { root.querySelector<HTMLElement>('[data-damage-value]')!.textContent = damage.value; root.querySelector('[data-data-message]')!.textContent = `Both weapons read shared damage ${damage.value}; Player ammo is ${root.querySelector<HTMLInputElement>('[data-ammo="Player"]')!.value} and Enemy ammo is ${root.querySelector<HTMLInputElement>('[data-ammo="Enemy"]')!.value}.`; };
+      damage.addEventListener('input', paint); root.querySelectorAll<HTMLInputElement>('[data-ammo]').forEach((input) => input.addEventListener('input', () => { root.querySelector<HTMLElement>(`[data-ammo-value="${input.dataset.ammo}"]`)!.textContent = input.value; paint(); }));
+      reset?.addEventListener('click', () => { damage.value = '20'; root.querySelector<HTMLInputElement>('[data-ammo="Player"]')!.value = '12'; root.querySelector<HTMLInputElement>('[data-ammo="Enemy"]')!.value = '8'; root.querySelectorAll<HTMLElement>('[data-ammo-value]').forEach((out) => out.textContent = out.dataset.ammoValue === 'Player' ? '12' : '8'); paint(); }); paint();
+    }
+  });
+</script>
+<style>
+  .glv{margin:1rem 0 1.4rem;padding:1rem;border:1px solid var(--border);border-radius:12px;background:var(--bg-elev);color:var(--text)}.glv-head{display:flex;justify-content:space-between;gap:.8rem;align-items:center;color:var(--accent);font-size:.7rem;font-weight:750;letter-spacing:.06em;text-transform:uppercase}.glv button{border:1px solid var(--border);border-radius:7px;padding:.45rem .65rem;background:var(--bg-soft);color:var(--text);font:600 .8rem var(--font-sans);cursor:pointer}.glv button:focus-visible,.glv input:focus-visible{outline:2px solid var(--accent);outline-offset:2px}.glv button:disabled{opacity:.5;cursor:not-allowed}.state-graph,.glv-actions,.scene-controls{display:flex;flex-wrap:wrap;justify-content:center;align-items:center;gap:.5rem;margin:1rem 0}.state-graph [aria-pressed=true]{border-color:var(--accent);background:var(--accent-soft);color:var(--accent)}.glv-readout{margin:.6rem 0 0!important;padding:.7rem .8rem;background:var(--bg-soft);border-radius:8px;color:var(--text-muted);font-size:.84rem;line-height:1.5}.pause-stage{position:relative;height:100px;margin:1rem 0;padding:.75rem;border-radius:8px;background:linear-gradient(180deg,var(--bg-soft),var(--bg));overflow:hidden}.pause-object{position:absolute;left:6%;top:36%;color:var(--accent);font-size:1.8rem}.pause-menu{position:absolute;inset:0;place-items:center;background:#101a19d9;color:#fff;font-weight:800;letter-spacing:.12em}.pause-menu:not([hidden]){display:grid}.glv-control,.data-card label{display:grid;grid-template-columns:auto 1fr 3rem;align-items:center;gap:.7rem;font-size:.82rem}.glv input{accent-color:var(--accent);min-width:0}.glv output{font:600 .8rem var(--font-mono);color:var(--accent)}.load-route{display:flex;justify-content:center;align-items:center;gap:.65rem;flex-wrap:wrap;margin:1rem 0;color:var(--text-muted);font-size:.82rem}.load-route span{padding:.5rem .7rem;border:1px solid var(--border);border-radius:7px;background:var(--bg-soft)}.load-route b{color:var(--accent)}.glv progress{width:100%;height:.8rem;accent-color:var(--accent)}.scene-stack{display:grid;gap:.4rem;padding:0;list-style:none}.scene-stack li{display:grid;grid-template-columns:1fr auto auto;align-items:center;gap:.5rem;padding:.6rem;border:1px solid var(--border);border-radius:8px;background:var(--bg-soft)}.scene-stack [aria-pressed=true]{color:var(--accent);border-color:var(--accent)}.scene-stack button:disabled{opacity:.45;cursor:not-allowed}.data-grid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:.6rem;margin:1rem 0}.data-card{display:grid;gap:.8rem;padding:.8rem;border:1px solid var(--border);border-radius:8px;background:var(--bg-soft)}.data-card strong{font-size:.8rem}.data-card label{grid-template-columns:1fr 4rem auto;font-size:.76rem}.glv [data-reset]{font-size:.72rem}@media(max-width:650px){.glv{padding:.75rem}.data-grid{grid-template-columns:1fr}.scene-stack li{grid-template-columns:1fr auto}.scene-stack li strong{grid-column:1/-1}.state-graph{gap:.35rem}}
+  @media(prefers-reduced-motion:reduce){.glv *{scroll-behavior:auto!important;transition:none!important;animation:none!important}}
+</style>

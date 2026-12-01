@@ -1,0 +1,387 @@
+---
+topic: stage-06-physics/queries
+minutes: 45
+description: Use ray, shape, overlap, layer, and trigger-filtered physics queries in 2D and 3D.
+level: beginner
+---
+import Subtopic from '../../../components/Subtopic.astro';
+import Mistake from '../../../components/Mistake.astro';
+import Exercise from '../../../components/Exercise.astro';
+import Quiz from '../../../components/Quiz.astro';
+import Question from '../../../components/Question.astro';
+import Concept from '../../../components/lesson/Concept.astro';
+import Def from '../../../components/lesson/Def.astro';
+import Points from '../../../components/lesson/Points.astro';
+import Code from '../../../components/lesson/Code.astro';
+import ChapterNav from '../../../components/lesson/ChapterNav.astro';
+import PhysicsQueriesLab from '../../../components/lesson/PhysicsQueriesLab.astro';
+
+<ChapterNav groups={[{label:"Overview",ids:["overview"]},{label:"3D raycasts",ids:["raycast"]},{label:"3D shapes",ids:["shape-casts"]},{label:"2D queries",ids:["queries-2d"]},{label:"Masks & triggers",ids:["layer-mask","query-triggers"]},{label:"Later: allocations",ids:["non-alloc"]},{label:"Practice",ids:["practice","quick-check","official-docs"]}]} />
+
+## Overview
+
+Unity 6.3 LTS · A physics query asks the physics world a question at a chosen moment. Unlike collision callbacks, a query is initiated by your code and returns a result.
+
+<Subtopic id="stage-06-physics/queries/raycast" flat level={4}>
+
+### Raycast and RaycastAll
+
+<Concept title="Ask what lies along a line">
+<Def>A raycast tests whether a line segment from an origin in a direction intersects colliders within a maximum distance.</Def>
+<Points>
+
+- A single `Physics.Raycast` reports whether it hit and can return the closest hit.
+- `RaycastHit` includes data such as the collider, point, normal, and distance.
+- `Physics.RaycastAll` returns all hits, but result order is undefined; sort by distance if order matters.
+- Raycasts are explicit queries, often used for aiming, interaction, visibility checks, and ground probes.
+- Choose a layer mask and trigger policy to avoid irrelevant hits.
+
+</Points>
+</Concept>
+
+<figure aria-label="A ray begins at an origin, travels in a direction for a bounded distance, and hits a collider at a point with a surface normal.">
+  <p><strong>Origin</strong> ─────────→ <strong>Hit point</strong> ───→ <strong>Max distance</strong></p>
+  <p>Hit data: point · normal · distance · collider</p>
+</figure>
+
+<PhysicsQueriesLab mode="ray" title="Ray query model" />
+
+**RaycastExample.cs** casts once at startup to avoid flooding the Console. Attach it to an object aimed along its local +Z axis; place a Collider in front, assign its layer, and choose the same layer in the Inspector. The hit is logged once when Play begins.
+
+<Code kind="unity" title="RaycastExample.cs" lang="C#">
+```csharp
+using UnityEngine;
+
+public class RaycastExample : MonoBehaviour
+{
+    [SerializeField, Min(0.1f)] private float maxDistance = 10f;
+    [SerializeField] private LayerMask targetLayers;
+
+    private void Start()
+    {
+        Vector3 origin = transform.position;
+        Vector3 direction = transform.forward;
+
+        if (Physics.Raycast(origin, direction, out RaycastHit hit,
+                maxDistance, targetLayers, QueryTriggerInteraction.Ignore))
+        {
+            Debug.DrawLine(origin, hit.point, Color.green, 5f);
+            Debug.Log($"Hit {hit.collider.name} at {hit.distance:F2} units; " +
+                      $"normal {hit.normal}.", hit.collider);
+        }
+        else
+        {
+            Debug.DrawRay(origin, direction * maxDistance, Color.red, 5f);
+            Debug.Log("No collider found in range.", this);
+        }
+    }
+}
+```
+</Code>
+
+`Physics.RaycastAll` is useful when every intersected collider matters, such as piercing projectiles. Its result ordering is unspecified. A ray beginning inside a collider may not report that collider as a hit, so choose the origin carefully.
+
+<Mistake title="Treating a ray as a physical object">A raycast does not push or stop a Rigidbody. It only reports query results; use colliders and Rigidbody simulation for physical response.</Mistake>
+
+<Exercise title="Make an interaction ray">
+
+Place a ray origin at a camera or player, add a target Collider, and cast toward it with a limited range. **Expected:** the Console identifies the target when it is on an included layer and within range. Move it behind another collider and compare single-hit with all-hit results.
+
+</Exercise>
+
+</Subtopic>
+
+<Subtopic id="stage-06-physics/queries/shape-casts" flat level={4}>
+
+### Shape Casts and Overlap Queries (3D)
+
+<Concept title="Move a volume or inspect a volume">
+<Def>A shape cast sweeps a volume through space; an overlap query checks a volume at one position.</Def>
+<Points>
+
+- `Physics.SphereCast` sweeps a sphere; `Physics.BoxCast` sweeps an oriented box.
+- `Physics.OverlapSphere` finds colliders currently overlapping a sphere-shaped region.
+- A cast includes a direction and distance; an overlap query has a region but no travel direction.
+- Use shape casts for a wider clearance or ground probe and overlaps for nearby-area checks such as explosion targets.
+- These queries do not apply forces or create collision response by themselves.
+
+</Points>
+</Concept>
+
+<PhysicsQueriesLab mode="shape" title="Cast versus overlap model" />
+
+The diagram separates **swept volume** from **stationary overlap**. Its geometry is a teaching schematic, not a guarantee of Unity's exact hit set.
+
+<Code kind="unity" title="SphereProbe.cs" lang="C#">
+```csharp
+using UnityEngine;
+
+public class SphereProbe : MonoBehaviour
+{
+    [SerializeField, Min(0.01f)] private float radius = 0.4f;
+    [SerializeField, Min(0.01f)] private float distance = 2f;
+    [SerializeField] private LayerMask groundLayers;
+
+    private void Update()
+    {
+        Vector3 origin = transform.position;
+        Vector3 direction = Vector3.down;
+        bool hitSomething = Physics.SphereCast(origin, radius, direction,
+            out RaycastHit hit, distance, groundLayers,
+            QueryTriggerInteraction.Ignore);
+
+        Debug.DrawRay(origin, direction * distance,
+            hitSomething ? Color.green : Color.yellow);
+
+        if (hitSomething)
+            Debug.DrawRay(hit.point, hit.normal * 0.5f, Color.cyan);
+    }
+}
+```
+</Code>
+
+**Setup:** Save as `SphereProbe.cs`, attach to a GameObject positioned above a floor Collider, include the floor's layer in `groundLayers`. The Scene view shows a probe ray and (on hit) a normal. `SphereCast` sweeps a sphere with the given radius along the direction; for explosion-area queries, use `Physics.OverlapSphere(center, radius, layerMask)` instead.
+
+<Mistake title="Using a cast when you need a region check">A cast answers “what will this shape encounter along its path?” An overlap answers “what is already inside this region?” Match the query to the question.</Mistake>
+
+<Exercise title="Probe clearance before moving">
+
+Compare a ray and a SphereCast above a floor. Adjust the sphere radius and note which nearby edges are detected. Then use OverlapSphere to find colliders around a fixed explosion center. **Expected:** cast queries consider a path; overlap queries consider only the selected region at that instant.
+
+</Exercise>
+
+</Subtopic>
+
+<Subtopic id="stage-06-physics/queries/queries-2d" flat level={4}>
+
+### Physics2D Raycast and OverlapCircle
+
+<Concept title="Query the 2D physics world">
+<Def>2D queries test `Collider2D` shapes in the Physics 2D world using 2D positions and directions.</Def>
+<Points>
+
+- `Physics2D.Raycast` returns a `RaycastHit2D` result for the first hit.
+- `Physics2D.OverlapCircle` checks for a collider at a 2D point and radius.
+- Supply a layer mask when the query should only consider selected layers.
+- 2D query results and filtering belong to Physics 2D; don't pass 3D Collider/Rigidbody types.
+
+</Points>
+</Concept>
+
+<figure aria-label="A 2D ray and a stationary overlap circle query 2D collider shapes in the XY plane.">
+  <p>Physics2D XY plane: <strong>Ray →</strong> Collider2D</p>
+  <p>Stationary query region: <strong>OverlapCircle</strong> around the chosen point</p>
+</figure>
+
+<Code kind="unity" title="Physics2DQueryDemo.cs" lang="C#">
+```csharp
+using UnityEngine;
+
+public class Physics2DQueryDemo : MonoBehaviour
+{
+    [SerializeField] private LayerMask targetLayers;
+    [SerializeField, Min(0.1f)] private float rayDistance = 8f;
+    [SerializeField, Min(0.1f)] private float overlapRadius = 2f;
+
+    private void Start()
+    {
+        Vector2 origin = transform.position;
+        Vector2 direction = transform.right;
+        RaycastHit2D hit = Physics2D.Raycast(origin, direction,
+            rayDistance, targetLayers);
+
+        if (hit.collider != null)
+            Debug.Log($"2D ray hit {hit.collider.name} at {hit.distance:F2}.", hit.collider);
+
+        Collider2D nearby = Physics2D.OverlapCircle(origin,
+            overlapRadius, targetLayers);
+        Debug.Log(nearby != null
+            ? $"Overlap found {nearby.name}."
+            : "Overlap found no collider.", this);
+    }
+}
+```
+</Code>
+
+Attach to a 2D scene object with a `Collider2D` target in front and on an included layer. The first ray result and one overlapping collider are logged once at Play. To collect multiple overlap results, use an appropriate multi-result query and handle its result capacity.
+
+<Mistake title="Combining Physics2D and Physics">A 3D query does not detect `Collider2D`, and a 2D query does not detect `Collider`. Keep the scene and API family consistent.</Mistake>
+
+<Exercise title="Find nearby 2D pickups">
+
+Create two 2D pickup colliders on a `Pickup` layer. Use `Physics2D.OverlapCircle` around the player and select the Pickup layer. Move one pickup outside the radius. **Expected:** only a pickup overlapping the circle is returned.
+
+</Exercise>
+
+</Subtopic>
+
+<Subtopic id="stage-06-physics/queries/layer-mask" flat level={4}>
+
+### Layer Masks
+
+<Concept title="Filter a query by layer">
+<Def>A `LayerMask` is a bitmask that tells a physics query which GameObject layers to consider.</Def>
+<Points>
+
+- Use an Inspector `LayerMask` field for a designer-configurable choice.
+- `LayerMask.GetMask("Enemy")` builds a mask from layer names.
+- `1 << layerIndex` sets the bit for one layer. Combine layers with bitwise OR (`|`).
+- `LayerMask.NameToLayer` returns `-1` when the name does not exist; validate before shifting.
+- A layer mask filters a query. It is not a GameObject layer ID or a rendering material.
+
+</Points>
+</Concept>
+
+<PhysicsQueriesLab mode="mask" title="LayerMask bit model" />
+
+**Bit example:** if `Enemy` is layer 8, `1 << 8` is a mask with bit 8 enabled. The browser view shows a few selected bits, not Unity's full 32-bit Inspector representation.
+
+<Code kind="unity" title="EnemyMaskExample.cs" lang="C#">
+```csharp
+using UnityEngine;
+
+public class EnemyMaskExample : MonoBehaviour
+{
+    private void Start()
+    {
+        LayerMask enemyMask = LayerMask.GetMask("Enemy");
+        int enemyLayer = LayerMask.NameToLayer("Enemy");
+
+        if (enemyLayer < 0)
+        {
+            Debug.LogError("Create the Enemy layer first.", this);
+            return;
+        }
+
+        int oneLayerMask = 1 << enemyLayer;
+        Debug.Log($"Named mask: {enemyMask.value}; bit mask: {oneLayerMask}", this);
+    }
+}
+```
+</Code>
+
+To select more than one layer, use `LayerMask.GetMask("Enemy", "Destructible")` or combine valid bit masks. Assign the GameObjects to those layers in the Inspector. The `LayerMask` field on `RaycastExample` is a convenient alternative to hard-coding names.
+
+<Mistake title="Passing the layer number as a mask">A layer index such as 8 is not the mask for layer 8. Use `1 << 8` or `LayerMask.GetMask` to set the correct bit.</Mistake>
+
+<Exercise title="Filter to enemies only">
+
+Create an Enemy layer, put one target on it and another on Default. Configure a ray query to include only Enemy. **Expected:** moving the Default object into the ray does not make it a result.
+
+</Exercise>
+
+</Subtopic>
+
+<Subtopic id="stage-06-physics/queries/query-triggers" flat level={4}>
+
+### Trigger Filtering
+
+<Concept title="Decide whether a query sees trigger colliders">
+<Def>`QueryTriggerInteraction` controls how an individual 3D physics query treats trigger colliders.</Def>
+<Points>
+
+- `UseGlobal` follows `Physics.queriesHitTriggers`.
+- `Ignore` excludes trigger colliders from that query.
+- `Collide` includes trigger colliders even if the global setting is off.
+- A query's explicit setting makes behavior clearer when it should differ from project defaults.
+- Physics 2D has its own `Physics2D.queriesHitTriggers` setting for ray queries. Overloads that accept `ContactFilter2D` can use its `useTriggers` filter; do not copy the 3D enum parameter into `Physics2D` calls.
+
+</Points>
+</Concept>
+
+| 3D option | Meaning |
+|---|---|
+| `UseGlobal` | Use `Physics.queriesHitTriggers`. |
+| `Ignore` | Do not report trigger colliders. |
+| `Collide` | Allow trigger colliders to be query hits. |
+
+<PhysicsQueriesLab mode="trigger" title="Trigger query filter model" />
+
+The `RaycastExample` above passes `QueryTriggerInteraction.Ignore`, so nearby trigger volumes do not intercept its target ray. Use `Collide` for a query intentionally checking an interaction volume. In 2D, the global setting is `Physics2D.queriesHitTriggers`; overloads accepting `ContactFilter2D` can set `useTriggers` for their results.
+
+<Mistake title="Assuming every ray sees triggers the same way">The global `Physics.queriesHitTriggers` setting can be overridden per 3D query. Check the call's final argument when results differ from expectations.</Mistake>
+
+<Exercise title="Compare global and explicit filtering">
+
+Place a trigger collider before a solid collider. Cast once with `UseGlobal`, then with `Ignore`, and then with `Collide`. **Expected:** explicit options select whether the trigger can be reported independent of the global default.
+
+</Exercise>
+
+</Subtopic>
+
+<Subtopic id="stage-06-physics/queries/non-alloc" flat level={4}>
+
+### Later: Allocation-Aware Physics Queries
+
+<Concept title="Use a caller-provided result buffer">
+<Def>A non-allocating query writes results into an array you already allocated instead of creating a new result array for each call.</Def>
+<Points>
+
+- Consider this only after profiling shows query-result allocations matter in a frequently run system.
+- `Physics.RaycastNonAlloc` returns how many hits were written to the supplied buffer.
+- If the buffer fills, not every possible hit is guaranteed to be present; returned ordering is undefined.
+- Reuse a buffer and process only indices below the returned count.
+- Non-allocating does not mean free of CPU cost, and it is a 3D example here.
+
+</Points>
+</Concept>
+
+<Code kind="unity" title="RaycastBufferExample.cs" lang="C#">
+```csharp
+using UnityEngine;
+
+public class RaycastBufferExample : MonoBehaviour
+{
+    private readonly RaycastHit[] results = new RaycastHit[8];
+    [SerializeField] private float maxDistance = 20f;
+    [SerializeField] private LayerMask layers;
+
+    private void Start()
+    {
+        int count = Physics.RaycastNonAlloc(transform.position,
+            transform.forward, results, maxDistance, layers,
+            QueryTriggerInteraction.Ignore);
+
+        for (int i = 0; i < count; i++)
+            Debug.Log($"Hit {results[i].collider.name} at {results[i].distance:F2}.", this);
+
+        if (count == results.Length)
+            Debug.LogWarning("Result buffer filled; increase capacity if all hits matter.", this);
+    }
+}
+```
+</Code>
+
+This startup example demonstrates a reusable buffer; it is not a recommendation to optimize before measuring. `RaycastNonAlloc` is documented in Unity 6.3. Choose a capacity that suits the use case and decide what to do if it fills.
+
+<Mistake title="Treating a full buffer as all hits">A returned count equal to the buffer length means it may have filled before every hit was stored. Do not assume those hits are the nearest or sorted.</Mistake>
+
+</Subtopic>
+
+## Practice
+
+<Exercise title="Build a filtered interaction probe">
+
+Create a 3D ray from a player, include only an Interactable layer, and choose whether trigger colliders should count. Add a second shape query to check a nearby radius. **Success check:** explain the origin, direction, distance, mask, and trigger policy used by each query; test targets outside range and on excluded layers.
+
+</Exercise>
+
+## Quick check
+
+<Quiz>
+<Question n={1} q="Which query checks a line and can return the closest hit?" options={["Physics.Raycast", "Physics.OverlapSphere", "Physics.IgnoreLayerCollision"]} answer={0}>Raycast tests along a ray and its single-hit overload returns the closest hit.</Question>
+<Question n={2} q="Are RaycastAll results guaranteed to be sorted by distance?" options={["No", "Yes, always", "Only in the Editor"]} answer={0}>Unity documents the all-hit result order as undefined.</Question>
+<Question n={3} q="Which query checks a stationary 3D sphere region?" options={["Physics.OverlapSphere", "Physics.SphereCast", "Physics.Raycast"]} answer={0}>OverlapSphere checks a region at one position; SphereCast sweeps a sphere through a path.</Question>
+<Question n={4} q="What happens when a non-alloc query fills its result buffer?" options={["Not all hits are guaranteed to be present", "Unity grows the array automatically", "The results become distance-sorted"]} answer={0}>A fixed caller-provided buffer can cap the returned set.</Question>
+</Quiz>
+
+## Official docs
+
+- [Physics.Raycast — Unity 6.3](https://docs.unity3d.com/6000.3/Documentation/ScriptReference/Physics.Raycast.html) · [Physics.RaycastAll — Unity 6.3](https://docs.unity3d.com/6000.3/Documentation/ScriptReference/Physics.RaycastAll.html)
+- [Physics.SphereCast — Unity 6.3](https://docs.unity3d.com/6000.3/Documentation/ScriptReference/Physics.SphereCast.html) · [Physics.BoxCast — Unity 6.3](https://docs.unity3d.com/6000.3/Documentation/ScriptReference/Physics.BoxCast.html) · [Physics.OverlapSphere — Unity 6.3](https://docs.unity3d.com/6000.3/Documentation/ScriptReference/Physics.OverlapSphere.html)
+- [Physics2D.Raycast — Unity 6.3](https://docs.unity3d.com/6000.3/Documentation/ScriptReference/Physics2D.Raycast.html) · [Physics2D.OverlapCircle — Unity 6.3](https://docs.unity3d.com/6000.3/Documentation/ScriptReference/Physics2D.OverlapCircle.html)
+- [LayerMask.GetMask — Unity 6.3](https://docs.unity3d.com/6000.3/Documentation/ScriptReference/LayerMask.GetMask.html) · [LayerMask.NameToLayer — Unity 6.3](https://docs.unity3d.com/6000.3/Documentation/ScriptReference/LayerMask.NameToLayer.html)
+- [QueryTriggerInteraction — Unity 6.3](https://docs.unity3d.com/6000.3/Documentation/ScriptReference/QueryTriggerInteraction.html) · [Physics.queriesHitTriggers — Unity 6.3](https://docs.unity3d.com/6000.3/Documentation/ScriptReference/Physics-queriesHitTriggers.html)
+- [Physics2D.queriesHitTriggers — Unity 6.3](https://docs.unity3d.com/6000.3/Documentation/ScriptReference/Physics2D-queriesHitTriggers.html) · [ContactFilter2D.useTriggers — Unity 6.3](https://docs.unity3d.com/6000.3/Documentation/ScriptReference/ContactFilter2D-useTriggers.html)
+- [Physics.RaycastNonAlloc — Unity 6.3](https://docs.unity3d.com/6000.3/Documentation/ScriptReference/Physics.RaycastNonAlloc.html)
+

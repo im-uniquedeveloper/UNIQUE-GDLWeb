@@ -1,0 +1,171 @@
+---
+topic: stage-00-setup/unity-hub
+minutes: 30
+description: Install Unity 6.3 LTS and manage your first project.
+level: beginner
+---
+import Subtopic from '../../../components/Subtopic.astro';
+import HubCapture from '../../../components/lesson/UnityHubCapture.astro';
+import Workflow from '../../../components/lesson/UnityHubWorkflow.astro';
+import Def from '../../../components/lesson/Def.astro';
+import Points from '../../../components/lesson/Points.astro';
+import Exercise from '../../../components/Exercise.astro';
+
+<Subtopic id="stage-00-setup/unity-hub/install-lts" flat level={2} endCompletion={false}>
+
+<div class="hub-pair">
+<div class="hub-copy">
+
+<Def>
+
+**Unity Hub** manages Editor versions, projects, and modules.
+
+**Unity Editor** is where you build and test your game.
+
+</Def>
+
+### Install and verify
+
+1. [Install Unity Hub](https://docs.unity.com/en-us/hub/install-hub-win-mac) and sign in.
+2. If prompted, activate your Unity license.
+3. Check free space and the install location under **Settings → Installs**.
+4. Select **Install Editor** in the **Installs** tab.
+5. Choose **Unity 6.3 LTS**. Look in **Archive** if it is missing.
+6. Verify that the installed version starts with **6000.3**.
+
+**Download stalled?** Check Hub’s Downloads activity and your free disk space.
+
+[Unity Hub reference](https://docs.unity.com/en-us/hub/add-editor)
+
+</div>
+
+<HubCapture name="install-lts" caption="Unity Hub Installs. Select Install Editor to begin. The installed row shows Unity 6.3 LTS (6000.3.11f1)." highlight={[87.4,19,11.3,9.2]} />
+
+</div>
+
+<details class="hub-check"><summary>Quick check: Does installing Hub also install the Editor?</summary><p>No. The Editor is a separate installation managed through Hub.</p></details>
+
+</Subtopic>
+
+<Subtopic id="stage-00-setup/unity-hub/platform-modules" flat level={2} endCompletion={false}>
+
+<div class="hub-pair">
+<div class="hub-copy">
+
+<Def>
+
+Build support adds tools for producing a player for a target platform.
+
+</Def>
+
+| Target | What to install |
+| --- | --- |
+| Web | **Web Build Support** in Unity 6.3. Look for **WebGL** in Unity 2022.3. |
+| Android | **Android Build Support**, **Android SDK & NDK Tools**, and **OpenJDK**. |
+| Desktop | Add support for your target OS or scripting backend as needed. |
+
+[Unity Hub reference](https://docs.unity.com/en-us/hub/add-modules)
+
+</div>
+
+<Workflow caption="Educational diagram · Match build support to your target" steps={["Choose a target","Select its module","Install for this Editor","Check Build Profiles"]} />
+
+</div>
+
+<Exercise n={1} tier="warmup" title="Check Web Build Support">
+
+1. In Hub, open **Installs** and find the intended Editor version.
+2. Choose **Manage → Manage modules**. Select Web support if you plan to build for browsers.
+3. After installation, look for Web in **File → Build Profiles**.
+
+**If module management is missing:** Check that the Editor installation is intact and that Hub can list modules for its version.
+
+</Exercise>
+
+<details class="hub-check"><summary>Quick check: Does adding Web support to one Editor version add it to all versions?</summary><p>No. Modules belong to a specific Editor installation.</p></details>
+
+</Subtopic>
+
+<Subtopic id="stage-00-setup/unity-hub/urp-templates" flat level={2} endCompletion={false}>
+
+<div class="hub-pair">
+<div class="hub-copy">
+
+<Def>
+
+Both Universal templates use the **Universal Render Pipeline (URP)**.
+
+</Def>
+
+| Template | Starting point |
+| --- | --- |
+| Universal 2D | 2D Renderer and a project configured for 2D workflows |
+| Universal 3D | 3D-oriented URP defaults |
+
+<Points title="Choose a template">
+
+- Either template can contain 2D and 3D assets. Choose based on the defaults you want.
+
+</Points>
+
+### Create a practice project
+
+1. Open **Projects → New project** in Hub.
+2. Select Editor **6000.3.x** and a Universal template.
+3. Enter **SetupSandbox** and choose a writable location.
+4. Select **Create project**.
+5. Check the pipeline under **Project Settings → Graphics**.
+6. Check **Quality** for a pipeline override.
+
+- **Expected:** The new project opens with URP.
+- **Template missing?** Check the selected Editor and Hub’s template filters.
+
+[Unity Hub reference](https://docs.unity.com/en-us/hub/project-create)
+
+</div>
+
+<HubCapture name="urp-templates" caption="Unity Hub New project with Editor 6000.3.11f1 selected. Universal 2D and Universal 3D are under Core." highlight={[33.5,57.6,48,28]} />
+
+</div>
+
+<details class="hub-check"><summary>Quick check: Can a Universal 3D project contain sprites?</summary><p>Yes. The template supplies defaults rather than restricting asset types.</p></details>
+
+</Subtopic>
+
+<Subtopic id="stage-00-setup/unity-hub/upgrading" flat level={2} endCompletion={false}>
+
+<div class="hub-pair">
+<div class="hub-copy">
+
+<Def>
+
+Use the same Editor version as your teammates. An upgrade can rewrite project files and change package behavior.
+
+</Def>
+
+### Open or upgrade a project
+
+1. In **Projects → Add → Add project from disk**, select the folder containing **Assets**, **Packages**, and **ProjectSettings**.
+2. Find the saved Editor version in `ProjectVersion.txt` under `ProjectSettings`.
+3. Open the project with that version. Install it first if needed.
+4. For an upgrade, back up the project and work on a copy.
+5. Choose the target **Editor version** on the copy’s project row.
+6. Check the Console, key scenes, Play Mode, and a test build.
+
+**Practice:** Check **SetupSandbox** against the Hub version column. No upgrade is required.
+
+> **Unexpected upgrade prompt?** Cancel and check the Editor version.
+>
+> **Need to roll back?** Restore the backup. Opening upgraded files in an older Editor is unreliable.
+
+[Unity Hub reference](https://docs.unity.com/en-us/hub/project-manage)
+
+</div>
+
+<Workflow caption="Educational diagram · Upgrade a backed-up copy" steps={["Check saved version","Back up the project","Open the copy","Test before switching"]} />
+
+</div>
+
+<details class="hub-check"><summary>Quick check: Which copy should you open first during a risky upgrade?</summary><p>A backed-up test copy.</p></details>
+
+</Subtopic>

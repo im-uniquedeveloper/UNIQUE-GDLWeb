@@ -1,0 +1,158 @@
+---
+topic: stage-06-physics/tools-cost
+minutes: 35
+description: Inspect real collision shapes with Unity’s Physics Debugger and use Profiler evidence to reason about physics CPU work.
+level: beginner
+---
+import Subtopic from '../../../components/Subtopic.astro';
+import Mistake from '../../../components/Mistake.astro';
+import Exercise from '../../../components/Exercise.astro';
+import Quiz from '../../../components/Quiz.astro';
+import Question from '../../../components/Question.astro';
+import Concept from '../../../components/lesson/Concept.astro';
+import Def from '../../../components/lesson/Def.astro';
+import Points from '../../../components/lesson/Points.astro';
+import ChapterNav from '../../../components/lesson/ChapterNav.astro';
+import PhysicsMovementToolsVisual from '../../../components/lesson/PhysicsMovementToolsVisual.astro';
+
+<ChapterNav groups={[{label:"Physics Debugger",ids:["physics-debugger"]},{label:"CPU cost and profiling",ids:["physics-cost"]},{label:"Later: joints",ids:["joints"]},{label:"Practice and sources",ids:["practice","quick-check","official-docs"]}]} />
+
+## Overview
+
+Unity 6.3 LTS · Find physics problems by inspecting actual collision shapes, then use profiling data to decide whether physics work needs optimization.
+
+<Subtopic id="stage-06-physics/tools-cost/physics-debugger" flat level={4}>
+
+### The Physics Debugger
+
+<Concept title="See physics shapes and activity">
+<Def>The Physics Debugger is an Editor tool that visualizes supported 3D physics shapes, contacts, and queries in the Scene view.</Def>
+<Points>
+
+- Open **Window → Analysis → Physics Debugger**. The Scene view shows a debug panel when the window is open.
+- Use its filtering controls to choose which bodies and colliders appear, then its rendering controls to adjust how they display.
+- The **Contacts** and **Queries** tabs provide visualization settings for those physics interactions.
+- The visualization helps compare a rendered mesh with its actual collider and inspect physics activity; it does not change physics behavior.
+- A Collider’s own Inspector gizmo is useful for one selected object. The Physics Debugger provides broader scene filtering and physics data.
+
+</Points>
+</Concept>
+
+<PhysicsMovementToolsVisual mode="debug" title="Rendered scene versus collider outlines" />
+
+The green and yellow outlines in the model represent capsule, box, and trigger boundaries. Toggle the deliberately oversized player collider to see how an invisible boundary can make a character stop before its visible mesh reaches a wall. This is a lesson diagram, not a screenshot or connection to the Unity Editor.
+
+### Practical Editor workflow
+
+1. Create a small scene with a floor, a capsule player, a wall, and a trigger volume. Ensure each has the intended Collider component.
+2. Select **Window → Analysis → Physics Debugger** and keep the Scene view visible.
+3. In the Physics Debugger, enable collision geometry and filter the view to the objects you are investigating. Names and controls are documented in the Unity 6.3 Physics Debug window reference.
+4. Compare each outline with its rendered mesh. Select the player and check the Collider’s size and center in the Inspector.
+5. Move the trigger and wall in the Scene view. Confirm the debug shapes follow the physics objects.
+6. Restore the original collider dimensions and save the scene.
+
+**Diagnose:** If a character falls through the floor, inspect whether the floor has the correct 3D Collider, whether the character’s collider is enabled and positioned correctly, and whether the Rigidbody/body setup is compatible. For “unexpected collision” reports, check the actual collider extents, trigger status, and layer collision rules.
+
+> **2D distinction:** The Physics Debugger documented here is Unity’s built-in **3D** physics visualization. For 2D scenes, inspect `Collider2D` shapes using the 2D Scene view’s Gizmos and the relevant Physics 2D tooling/settings. 2D and 3D use separate physics systems; do not expect the 3D debugger to visualize 2D contacts.
+
+<Mistake title="Assuming the render mesh is the collider">A detailed model may use a simple capsule, box, or compound collider. Judge contact behavior by the collider boundary shown by physics tools, not only by the visible mesh.</Mistake>
+
+<Exercise n={1} tier="warmup" title="Find a collider mismatch">
+
+In the sample scene, make the player capsule collider wider than the rendered model, then inspect it in the Physics Debugger. Restore the intended size. **Expected:** the debug boundary reveals why contact occurs earlier than the visible model suggests.
+
+</Exercise>
+
+</Subtopic>
+
+<Subtopic id="stage-06-physics/tools-cost/physics-cost" flat level={4}>
+
+### Physics CPU cost basics
+
+<Concept title="Measure before optimizing">
+<Def>Physics CPU cost is the processor work Unity spends simulating bodies, resolving contacts, and answering physics queries.</Def>
+<Points>
+
+- Cost depends on the scene, device, collider types, active interactions, simulation settings, and other game work; no fixed object count guarantees a problem.
+- The broadphase finds plausible nearby pairs; the narrowphase checks candidate pairs more precisely. Many potential interactions or complex shapes can add work.
+- Active dynamic bodies generally need more ongoing simulation than sleeping bodies. A sleeping body can wake when an interaction requires it.
+- Smaller fixed timesteps schedule more simulation steps per second. They may improve temporal resolution, but they also increase work; avoid changing them by guesswork.
+- Frequent physics queries, unnecessary callbacks, and irrelevant layer interactions can add workload.
+- Prefer fitting primitive or compound colliders when appropriate, but profile before replacing a collider solely for performance.
+
+</Points>
+</Concept>
+
+<PhysicsMovementToolsVisual mode="cost" title="Explore physics workload factors" />
+
+The controls list conditions to investigate; they do **not** calculate milliseconds, frame rate, or a CPU score. In a real project, open **Window → Analysis → Profiler**, select the **Physics** module to inspect physics activity, and use **CPU Usage** to investigate markers and simulation calls. Profiler categories such as active dynamic bodies and contacts are useful context, but they are not a one-to-one count of all GameObjects.
+
+### A repeatable profiling workflow
+
+1. Make a small baseline scene and record its behavior with the Profiler attached to the Editor or, preferably, a development build on the target device.
+2. Capture several seconds after warm-up. Select a representative slow frame rather than relying on a single fluctuating sample.
+3. Inspect the Physics module’s chart and details. In CPU Usage, look for physics processing or simulation work in the selected frame.
+4. Change **one factor only**—for example, disable a group of irrelevant dynamic bodies or reduce repeated query frequency.
+5. Repeat the capture under the same conditions. Compare the same Profiler metrics and retain the change only if it helps without unacceptable behavior changes.
+6. Test on the target platform. Editor overhead and different hardware can produce different results.
+
+Common candidates include hundreds of simultaneously active bodies, unnecessarily detailed collision geometry, repeated scene-wide queries, very small fixed timesteps, or keeping physical interactions enabled when they are not needed. None is automatically a bottleneck: use evidence.
+
+<Mistake title="Optimizing from a guess">A large number of bodies or a Mesh Collider alone does not prove a performance issue. Profile a representative scene, identify costly work, change one variable, and measure again.</Mistake>
+
+<Exercise n={2} tier="apply" title="Compare two physics captures">
+
+Create a test scene with several falling cubes and a floor. Capture a baseline in the Profiler. Then disable a group of cubes or simplify one collider setup and capture again using the same device and test duration. **Expected:** you learn how to compare actual Physics and CPU Usage data; there is no required numerical result because hardware and scene details differ.
+
+<div slot="hints">Let the scene warm up, record the same amount of time, and inspect a similar representative frame. Do not change the fixed timestep and collider complexity at the same time.</div>
+
+</Exercise>
+
+<Quiz>
+  <Question n={1} q="What is the primary use of Unity’s 3D Physics Debugger?" options={["To change Rigidbody behavior automatically", "To visualize supported physics shapes and activity in the Scene view", "To measure the final build’s exact FPS"]} answer={1}>It provides physics visualizations in the Scene view; it does not automatically alter behavior or replace performance profiling.</Question>
+  <Question n={2} q="Which approach gives useful evidence about a possible physics bottleneck?" options={["Assume 100 bodies are always too many", "Capture a repeatable Profiler baseline and compare one controlled change", "Lower every physics setting at once"]} answer={1}>Repeatable profiling helps identify whether the changed factor matters in the measured project.</Question>
+  <Question n={3} q="Why can a smaller fixed timestep increase physics CPU work?" options={["It schedules more physics steps per simulated second", "It disables sleeping", "It removes the broadphase"]} answer={0}>A shorter interval means more simulation updates over the same amount of game time.</Question>
+</Quiz>
+
+</Subtopic>
+
+<Subtopic id="stage-06-physics/tools-cost/joints" flat level={4} trackProgress={false}>
+
+### Later: Joints and Effectors
+
+<Concept title="Connect bodies or shape a 2D force area">
+<Def>A joint constrains how Rigidbody objects move relative to one another. A 2D Effector applies a defined physical influence to nearby 2D bodies or surfaces.</Def>
+<Points>
+
+- A Hinge Joint can model a swinging door; a configurable joint can constrain connected bodies in several ways.
+- 2D joints connect `Rigidbody2D` objects using planar motion rules.
+- A Surface Effector 2D can drive motion along a surface; an Area Effector 2D applies configured forces in an area; a Buoyancy Effector 2D models buoyant behavior in a 2D region.
+- Joints and effectors are optional follow-on topics here; this short preview does not add another roadmap item.
+
+</Points>
+</Concept>
+
+<figure class="joint-preview" aria-label="Two Rigidbody bodies linked by a hinge joint, and a separate two-dimensional area effector region applying a directional force.">
+  <svg viewBox="0 0 660 150" role="img" aria-labelledby="joint-title joint-desc">
+    <title id="joint-title">Joint connection and 2D Effector region</title><desc id="joint-desc">A fixed anchor joins a door-like Rigidbody through a hinge. Separately, arrows inside a 2D area indicate an Effector's influence on a body.</desc>
+    <rect x="10" y="10" width="310" height="130" rx="12" fill="none" stroke="currentColor" opacity=".28"/><text x="26" y="32" fill="currentColor" font-size="14" font-weight="700">3D joint · constrained connection</text>
+    <circle cx="90" cy="76" r="9" fill="#39ad96"/><path d="M90 76 L210 76" stroke="#39ad96" stroke-width="5"/><circle cx="90" cy="76" r="19" fill="none" stroke="#39ad96" stroke-dasharray="4 4"/><rect x="205" y="52" width="38" height="48" rx="4" fill="#5a9bc3"/><text x="36" y="121" fill="currentColor" font-size="12">Anchor · Hinge Joint · Door body</text>
+    <rect x="340" y="10" width="310" height="130" rx="12" fill="none" stroke="currentColor" opacity=".28"/><text x="356" y="32" fill="currentColor" font-size="14" font-weight="700">2D Effector · region influence</text>
+    <rect x="366" y="49" width="250" height="70" rx="8" fill="#e1bb4930" stroke="#d5a83f" stroke-dasharray="5 4"/><path d="M390 78h55m-8-8 8 8-8 8M478 95h55m-8-8 8 8-8 8" stroke="#d5a83f" stroke-width="3" fill="none"/><circle cx="580" cy="81" r="15" fill="#5a9bc3"/><text x="377" y="132" fill="currentColor" font-size="11">Concept sketch: the real result depends on Effector and Rigidbody2D settings.</text>
+  </svg>
+</figure>
+
+**Try later:** build a door from a Rigidbody and a fixed anchor, add a Hinge Joint, and tune its angle limits. For 2D effectors, make a separate 2D scene with `Rigidbody2D` and matching 2D Collider components. Do not mix 2D and 3D physics components.
+
+</Subtopic>
+
+### Official Unity 6.3 documentation
+
+- [Physics Debug window reference](https://docs.unity3d.com/6000.3/Documentation/Manual/PhysicsDebugVisualization.html)
+- [Physics Profiler module](https://docs.unity3d.com/6000.3/Documentation/Manual/ProfilerPhysics.html)
+- [Optimize the physics system for CPU usage](https://docs.unity3d.com/6000.3/Documentation/Manual/physics-optimization-cpu.html)
+- [Set fixed timestep to optimize physics simulation frequency](https://docs.unity3d.com/6000.3/Documentation/Manual/physics-optimization-cpu-frequency.html)
+- [3D Joints](https://docs.unity3d.com/6000.3/Documentation/Manual/Joints.html)
+- [Surface Effector 2D](https://docs.unity.com/en-us/engine/6000.3/manual/unity2d/2d-physics/effectors-2d/surface-effector-2d-reference)
+- [Area Effector 2D](https://docs.unity.com/en-us/engine/6000.3/manual/unity2d/2d-physics/effectors-2d/area-effector-2d-reference)
+- [Buoyancy Effector 2D](https://docs.unity.com/en-us/engine/6000.3/manual/unity2d/2d-physics/effectors-2d/buoyancy-effector-2d-reference)

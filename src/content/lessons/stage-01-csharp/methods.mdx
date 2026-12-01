@@ -1,0 +1,248 @@
+---
+topic: stage-01-csharp/methods
+minutes: 55
+description: Package reusable behavior with parameters, return values and clear method signatures.
+level: beginner
+---
+import Subtopic from '../../../components/Subtopic.astro';
+import Code from '../../../components/lesson/Code.astro';
+import Output from '../../../components/lesson/Output.astro';
+import Def from '../../../components/lesson/Def.astro';
+import Exercise from '../../../components/Exercise.astro';
+import Mistake from '../../../components/Mistake.astro';
+import Quiz from '../../../components/Quiz.astro';
+import Question from '../../../components/Question.astro';
+import Visual from '../../../components/lesson/CSharpFlowMethodsVisual.astro';
+import Part from '../../../components/Part.astro';
+
+<Part topic="stage-01-csharp/methods" n={1} level={3}>
+<Subtopic id="stage-01-csharp/methods/params-returns" flat level={4} endCompletion={false}>
+
+<Def>A **method** is a named block of code that performs a task. A method call runs that block and may provide input through parameters and a result through a return value.</Def>
+
+<Visual title="Method call: arguments in, result back" kind="method" labels={['Call: CalculateDamage(12, 3)', 'Parameters: baseDamage, bonus', 'Body calculates 15', 'Return 15 to caller']} />
+
+| Part | Purpose |
+|---|---|
+| Access modifier | Controls where the member can be called, for example `public` or `private`. |
+| Return type | Type of result, or `void` when no value is returned. |
+| Method name | Describes the action, commonly in PascalCase. |
+| Parameters | Named inputs in the declaration. |
+| Arguments | Actual values passed by a call. |
+| Body | Statements between braces. |
+
+<Code kind="program" title="Program.cs · declare, call and return">
+
+```csharp
+static int CalculateDamage(int baseDamage, int bonus)
+{
+    return baseDamage + bonus;
+}
+
+static void ShowResult(int damage)
+{
+    Console.WriteLine($"Damage: {damage}");
+}
+
+int result = CalculateDamage(12, 3);
+ShowResult(result);
+```
+
+</Code>
+
+<Output text="Damage: 15" />
+
+The declaration has parameters named `baseDamage` and `bonus`; the call supplies arguments `12` and `3`. A `void` method does work without returning a value. In Unity, methods keep behaviors reusable: `TakeDamage(amount)` can update health, while a method that returns `CanOpenDoor()` can report a decision to its caller.
+
+<Exercise n={1} tier="warmup" title="Return a heal amount">Write `CalculateHeal(int current, int amount)` so it returns the sum, then call it with 40 and 15 and print the returned value.</Exercise>
+<Mistake n={1} title="Confusing a parameter with an argument"><div slot="wrong">Calling a method's declaration inputs “arguments” and the call-site values “parameters.”</div><div slot="right">Parameters are the named placeholders in the method declaration. Arguments are values or expressions supplied by a call.</div></Mistake>
+
+</Subtopic>
+
+<Subtopic id="stage-01-csharp/methods/overloading" flat level={4} endCompletion={false}>
+
+<Def>**Overloading** gives methods the same name but different parameter lists. Optional parameters provide a default value, and named arguments label values at the call site.</Def>
+
+<Visual title="A call is matched to a method signature" kind="overload" />
+
+<Code kind="program" title="Program.cs · overloads and named arguments">
+
+```csharp
+class Program
+{
+    static int Add(int a, int b) => a + b;
+    static int Add(int a, int b, int c) => a + b + c;
+
+    static string Describe(string item, int count = 1)
+        => $"{count} × {item}";
+
+    static void Main()
+    {
+        Console.WriteLine(Add(2, 3));
+        Console.WriteLine(Add(2, 3, 4));
+        Console.WriteLine(Describe("Potion"));
+        Console.WriteLine(Describe(count: 3, item: "Key"));
+    }
+}
+```
+
+</Code>
+
+<Output text={`5\n9\n1 × Potion\n3 × Key`} />
+
+| Choice | Example | What the compiler uses |
+|---|---|---|
+| Overload | `Add(2, 3)` / `Add(2, 3, 4)` | Compatible parameter count and types. |
+| Positional call | `Describe("Potion", 3)` | Argument order. |
+| Named call | `Describe(count: 3, item: "Key")` | Parameter names; names may make calls clearer. |
+| Optional value | `count = 1` | Default when caller omits that argument. |
+
+Changing only a method's return type does **not** create a valid overload. Overload signatures need a different parameter list. In Unity, optional values can suit a small helper such as spawning one item with a default count; avoid many confusing overloads when one clearly named method is easier to read.
+
+<Exercise n={2} tier="warmup" title="Add an optional count">Give `SpawnEnemy` an optional count parameter defaulting to 1. Call it once with the default and once with a named count of 3.</Exercise>
+<Mistake n={2} title="Overloads that differ only by result"><div slot="wrong">Declare two methods with the same name and parameter types but different return types.</div><div slot="right">C# selects an overload from the method name and argument list; the return type alone cannot distinguish the declaration.</div></Mistake>
+
+</Subtopic>
+
+<Subtopic id="stage-01-csharp/methods/ref-out-in" flat level={4} endCompletion={false}>
+
+<Def>Parameter modifiers change whether a method receives a value copy or accesses a caller variable by reference. They express behavior; they are not automatic performance improvements.</Def>
+
+<Visual title="Value and reference parameter behavior" kind="parameter" labels={['Caller owns variable', 'Value: method receives a copy', 'ref / out: method can write caller variable', 'in: method reads through a read-only reference']} />
+
+| Modifier | Caller requirement | Method behavior |
+|---|---|---|
+| `ref` | Variable must already be initialized; caller writes `ref`. | Reads and may change the caller variable. |
+| `out` | Caller can pass an uninitialized variable with `out`. | Must assign it before returning normally. |
+| `in` | Caller passes an initialized variable; `in` may be written explicitly. | Read-only reference parameter. |
+
+<Code kind="program" title="Program.cs · ref, out and in">
+
+```csharp
+static void AddBonus(ref int score, int bonus) => score += bonus;
+
+static bool TryGetLevel(string name, out int level)
+{
+    level = name == "Forest" ? 2 : 0;
+    return level > 0;
+}
+
+static int ReadScore(in int score) => score;
+
+int score = 10;
+AddBonus(ref score, 5);
+bool found = TryGetLevel("Forest", out int level);
+Console.WriteLine($"{ReadScore(in score)}, {found}, {level}");
+```
+
+</Code>
+
+<Output text="15, True, 2" />
+
+The `ref` call and declaration both use `ref`; the input must exist first. `out` appears at both ends and the method assigns `level` on every normal path. `in` prevents reassignment through that parameter, but the compiler may create a temporary for some arguments; use it for clear intent, not an assumed speed gain. For most beginner gameplay methods, ordinary value parameters are simpler.
+
+<Exercise n={3} tier="warmup" title="Parse a safe level number">Create a `TryParseLevel` method with an `out int level`. Assign it on every path, return whether parsing succeeded, and print both the Boolean result and level.</Exercise>
+<Mistake n={3} title="Using ref/out when a return value is clearer"><div slot="wrong">Add modifiers to every method parameter in case passing by reference is faster.</div><div slot="right">Prefer ordinary parameters and a return value unless the method genuinely needs to update a caller variable or provide multiple outputs.</div></Mistake>
+
+</Subtopic>
+
+ </Part>
+<Part topic="stage-01-csharp/methods" n={2} level={3}>
+<Subtopic id="stage-01-csharp/methods/scope" flat level={4} endCompletion={false}>
+
+<Def>**Scope** is where a variable name is accessible in code. **Lifetime** is how long its storage or referenced object remains available; these ideas are related but not identical.</Def>
+
+<Visual title="Names are visible in their containing scopes" kind="scope" labels={['Class scope: fields and methods', 'Method scope: parameters and local variables', 'Nested block scope: local variable', 'Leave block → block-local name cannot be used here']} />
+
+Class-level fields can be used by instance methods of that class. Method parameters and local variables are available within their method; a local declared in a nested block is not available after that block. A compiler error such as “name does not exist in the current context” often points to scope, spelling, or declaration order.
+
+<Code kind="program" title="Program.cs · fields, parameters and local scope">
+
+```csharp
+class Program
+{
+    static void Main() => new Player().ApplyDamage(120);
+}
+
+class Player
+{
+    private int health = 100; // class scope: instance state
+
+    public void ApplyDamage(int amount) // method scope: parameter
+    {
+        int nextHealth = health - amount; // method local
+        if (nextHealth < 0)
+        {
+            int excess = -nextHealth; // nested block local
+            Console.WriteLine($"Overkill: {excess}");
+        }
+
+        health = Math.Max(0, nextHealth);
+        Console.WriteLine(health);
+    }
+}
+```
+
+</Code>
+
+<Output text={`Overkill: 20\n0`} />
+
+When the method ends, its local names are no longer accessible. That does not mean every object referenced by a local variable is immediately destroyed: object lifetime depends on references and garbage collection. In Unity, a component field such as `health` persists as object state between method calls, while a temporary local calculation does not.
+
+<Exercise n={4} tier="warmup" title="Find the scope error">Declare an integer inside an `if` block, then try to print it after the block. Explain why the compiler rejects the second use and move the print to a valid scope.</Exercise>
+<Mistake n={4} title="Treating scope as object lifetime"><div slot="wrong">Assuming an object is destroyed as soon as the local variable that referred to it leaves scope.</div><div slot="right">The variable name becomes unavailable, but a referenced object may remain alive while other references exist.</div></Mistake>
+
+</Subtopic>
+
+<Subtopic id="stage-01-csharp/methods/expression-bodied" flat level={4} endCompletion={false}>
+
+<Def>An **expression-bodied member** uses `=>` to return or assign one expression. It is a compact form for a simple method, property, or accessor.</Def>
+
+<Visual title="Same calculation, two readable forms" kind="expression" />
+
+<Code kind="snippet" title="Traditional and expression-bodied members">
+
+```csharp
+static int Double(int value)
+{
+    return value * 2;
+}
+
+static int DoubleCompact(int value) => value * 2;
+
+public int Health { get; private set; }
+public bool IsAlive => Health > 0;
+```
+
+</Code>
+
+<Output text="Double(6) returns 12 in either form." />
+
+Both `Double` methods return the same result for a given input. An expression-bodied member does not automatically move an object or trigger a Unity action; it only expresses that member's one expression. Use the concise form for a straightforward calculation or read-only property. Keep a block body when it needs several steps, branching, or comments that clarify behavior.
+
+<Code kind="snippet" title="Unity use · simple read-only property">
+
+```csharp
+public float NormalizedHealth =>
+    maxHealth <= 0 ? 0f : (float)health / maxHealth;
+```
+
+</Code>
+
+<Exercise n={5} tier="warmup" title="Simplify a small method">Rewrite a method that returns `score + bonus` as an expression-bodied method. Keep its name, parameter types, and return type unchanged.</Exercise>
+<Mistake n={5} title="Compressing complex logic"><div slot="wrong">Put several nested conditional decisions into one hard-to-scan expression-bodied member.</div><div slot="right">Prefer a block body when it makes multi-step logic easier to read. Concision is useful only when it preserves clarity.</div></Mistake>
+
+</Subtopic>
+ </Part>
+
+## Review Questions
+
+<Quiz>
+  <Question n={1} q="In `int total = Add(2, 3)`, what are 2 and 3?" options={["Parameters", "Arguments", "Return types"]} answer={1}>They are argument values passed to the method's parameters.</Question>
+  <Question n={2} q="Can two overloads differ only by return type?" options={["Yes", "No"]} answer={1}>C# does not use return type alone to select an overload.</Question>
+  <Question n={3} q="Which modifier requires the method to assign the parameter before normal return?" options={["ref", "out", "in"]} answer={1}>An `out` parameter must be assigned by the called method.</Question>
+  <Question n={4} q="Does a local variable going out of scope prove its referenced object was destroyed?" options={["Yes", "No"]} answer={1}>The local name is inaccessible, but the object may still be referenced elsewhere.</Question>
+  <Question n={5} q="When is `=>` usually clearest?" options={["For any long method", "For one simple expression", "Only for Unity callbacks"]} answer={1}>Expression-bodied syntax is most readable for a single clear expression.</Question>
+</Quiz>
+
+<p class="official-reference"><strong>References:</strong> <a href="https://learn.microsoft.com/en-us/dotnet/csharp/methods">Microsoft Learn · Methods</a> · <a href="https://learn.microsoft.com/en-us/dotnet/csharp/programming-guide/classes-and-structs/named-and-optional-arguments">Named and optional arguments</a> · <a href="https://learn.microsoft.com/en-us/dotnet/csharp/language-reference/keywords/method-parameters">Method parameters and modifiers</a> · <a href="https://learn.microsoft.com/en-us/dotnet/csharp/programming-guide/statements-expressions-operators/expression-bodied-members">Expression-bodied members</a></p>

@@ -1,0 +1,42 @@
+---
+type Kind = 'hierarchy' | 'constructors' | 'virtual' | 'override' | 'abstract' | 'sealed' | 'hiding' | 'polymorphism' | 'collection' | 'type-check';
+interface Props { kind: Kind; title: string }
+import Node from './InheritanceDiagramNode.astro';
+const { kind, title } = Astro.props;
+const descriptions: Record<Kind,string> = {
+  hierarchy: 'Character is a base type. Player and Enemy derive from Character; Boss derives from Enemy.',
+  constructors: 'A derived object initializes the base portion first, then runs its own constructor body.',
+  virtual: 'A base virtual method supplies a default that a derived class may override.',
+  override: 'A call through a base reference runs the override for the runtime object type.',
+  abstract: 'An abstract base type sets a required operation; concrete derived types implement it.',
+  sealed: 'A sealed class blocks further inheritance; a sealed override blocks later overrides.',
+  hiding: 'Override dispatch follows runtime type, while a hidden member call ordinarily follows reference type.',
+  polymorphism: 'Base-typed references can refer to different derived runtime objects, and virtual dispatch chooses behavior.',
+  collection: 'One base-typed collection can store distinct derived objects and invoke their overridden behavior.',
+  'type-check': 'is safely tests compatibility, as returns null on an incompatible reference conversion, and an explicit cast can throw.',
+};
+---
+<figure class:list={['inheritance-visual', `is-${kind}`]} role="img" aria-label={`${title}. ${descriptions[kind]}`}>
+  <figcaption>{title}</figcaption>
+  {kind === 'hierarchy' && <div class="tree">
+    <Node label="Character" tone="base"/><span class="stem">↓ inherited members</span>
+    <div class="children"><Node label="Player" tone="derived"/><Node label="Enemy" tone="derived"/></div>
+    <div class="boss-branch"><Node label="Enemy" tone="muted"/><span class="stem">↓</span><Node label="Boss" tone="derived"/></div>
+    <small>Player IS-A Character · Boss IS-A Enemy IS-A Character</small>
+  </div>}
+  {kind === 'constructors' && <div class="flow"><Node label="new Player(&quot;Mira&quot;)" tone="base"/><b>→</b><Node label="Character(name) runs first"/><b>→</b><Node label="Player constructor body" tone="derived"/><b>→</b><Node label="ready Player object" tone="result"/></div>}
+  {kind === 'virtual' && <div class="flow"><Node label="Character.Attack()" tone="base"/><b>virtual · default action</b><Node label="derived class may override" tone="derived"/></div>}
+  {kind === 'override' && <div class="dispatch"><Node label="Character reference" tone="base"/><b>calls Attack()</b><span class="down">↓ runtime dispatch</span><div class="children"><Node label="Player.Attack()" tone="derived"/><Node label="Enemy.Attack()" tone="derived"/><Node label="Boss.Attack()" tone="derived"/></div></div>}
+  {kind === 'abstract' && <div class="dispatch"><Node label="abstract Weapon" tone="base"/><b>Attack() required · cannot instantiate</b><span class="down">↓ concrete implementations</span><div class="children"><Node label="Sword.Attack()" tone="derived"/><Node label="Bow.Attack()" tone="derived"/></div></div>}
+  {kind === 'sealed' && <div class="sealed-grid"><div><Node label="sealed class FinalBoss" tone="sealed"/><span class="stop">⛔ no derived class</span></div><div><Node label="sealed override Attack()" tone="sealed"/><span class="stop">⛔ no later override</span></div></div>}
+  {kind === 'hiding' && <div class="compare"><section><b>Override · runtime dispatch</b><Node label="Character c = new Player()"/><Node label="c.Attack() → Player.Attack()" tone="result"/></section><section><b>new hiding · reference type</b><Node label="Character c = new Enemy()"/><Node label="c.Attack() → Character.Attack()"/><Node label="Enemy e = new Enemy()"/><Node label="e.Attack() → Enemy.Attack()" tone="result"/></section></div>}
+  {kind === 'polymorphism' && <div class="dispatch"><Node label="declared type: Enemy" tone="base"/><Node label="actual object: Zombie" tone="derived"/><b>enemy.Attack()</b><span class="down">↓ virtual dispatch</span><Node label="Zombie.Attack() runs" tone="result"/></div>}
+  {kind === 'collection' && <div class="collection-flow"><div class="list-box"><b>List&lt;Enemy&gt;</b><Node label="Zombie object"/><Node label="Skeleton object"/></div><b>foreach (Enemy e)</b><b>e.Attack()</b><span class="down">↓ each object's override</span><div class="children"><Node label="Zombie bites" tone="result"/><Node label="Skeleton shoots" tone="result"/></div></div>}
+  {kind === 'type-check' && <div class="compare"><section><b>Reference conversion</b><Node label="(Enemy) value" tone="base"/><span>Compatible? yes → reference<br/>No → InvalidCastException</span></section><section><b>Safe type tests</b><Node label="value is Zombie z" tone="derived"/><span>True → z is typed<br/>as Zombie → object or null</span></section></div>}
+</figure>
+<style>
+  .inheritance-visual{margin:1.2rem 0;padding:clamp(13px,2vw,18px);border:1px solid var(--border);border-radius:12px;background:var(--bg-soft);color:var(--text);min-width:0}
+  figcaption{font-size:.92rem;font-weight:750;margin:0 0 .8rem}.node{display:inline-flex;justify-content:center;align-items:center;min-width:90px;max-width:100%;padding:.55rem .75rem;border:1px solid var(--border);border-radius:9px;background:var(--bg-elev);text-align:center;font:650 .82rem/1.4 var(--font-mono);overflow-wrap:anywhere}
+  .base{border-color:color-mix(in srgb,var(--accent) 55%,var(--border));color:var(--accent)}.derived{border-color:color-mix(in srgb,var(--accent) 30%,var(--border))}.muted{color:var(--text-muted)}.result{border-color:var(--accent);font-weight:750}.sealed{border-color:#cb7668;color:#bd6055}.stem,.down{color:var(--accent);font-size:.78rem;font-weight:700;text-align:center}.tree,.dispatch,.collection-flow{display:grid;justify-items:center;gap:.55rem}.children{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:.55rem;width:min(100%,650px)}.tree .children{grid-template-columns:repeat(2,minmax(0,1fr))}.boss-branch{display:flex;align-items:center;justify-content:center;gap:.45rem;flex-wrap:wrap}.tree small{color:var(--text-muted);text-align:center}.flow{display:flex;align-items:center;justify-content:center;gap:.55rem;flex-wrap:wrap}.flow>b{color:var(--accent);font-size:.78rem;text-align:center}.sealed-grid,.compare{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:.65rem}.sealed-grid>div,.compare section{display:grid;justify-items:center;align-content:start;gap:.6rem;padding:.75rem;border:1px solid var(--border);border-radius:10px;background:var(--bg-elev);text-align:center}.stop{font-size:.78rem;color:var(--text-muted)}.compare section>b{font-size:.8rem}.compare section>span:not(.node){font-size:.78rem;color:var(--text-muted);line-height:1.5}.list-box{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:.45rem;padding:.7rem;border:1px solid var(--border);border-radius:10px;background:var(--bg-elev);width:min(100%,520px)}.list-box>b{grid-column:1/-1;color:var(--accent)}
+  @media(max-width:600px){.children{grid-template-columns:1fr;width:100%}.tree .children{grid-template-columns:1fr}.sealed-grid,.compare{grid-template-columns:1fr}.flow{flex-direction:column}.flow>b{transform:rotate(90deg)}}
+</style>

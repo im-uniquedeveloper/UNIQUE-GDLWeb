@@ -1,0 +1,166 @@
+---
+topic: stage-04-scripting/transform-movement
+minutes: 24
+description: Move and rotate objects with Transform, use object-relative directions, and update Vector3 position values safely.
+level: beginner
+---
+
+import Part from '../../../components/Part.astro';
+import Subtopic from '../../../components/Subtopic.astro';
+import Def from '../../../components/lesson/Def.astro';
+import Points from '../../../components/lesson/Points.astro';
+import Code from '../../../components/lesson/Code.astro';
+import Mistake from '../../../components/Mistake.astro';
+
+<Part topic="stage-04-scripting/transform-movement" n={1}>
+<Subtopic id="stage-04-scripting/transform-movement/translate-rotate" flat>
+
+<Def>A Transform stores a GameObject's position, rotation, and scale. Change its position to move it, or use `Translate` and `Rotate` to apply movement and rotation.</Def>
+
+<Points title="Key points">
+
+- `transform.position` is a **world-space position**; assign a complete `Vector3`.
+- `Translate` adds a movement offset. Its default is relative to the object's local axes; pass `Space.World` for world axes.
+- `Rotate` applies a rotation in degrees. Choose local or world axes when the distinction matters.
+- Multiply per-second movement by `Time.deltaTime` in `Update`.
+
+</Points>
+
+<figure class="unity-shot">
+  <img src="/images/unity-course/transform-movement-map.svg" alt="Educational diagram of a Transform on a rotated object, showing world axes, local forward/right/up axes, and a note that position is a Vector3 value." loading="lazy" />
+  <figcaption>Teaching diagram: world axes stay fixed while a rotated object's local axes turn with it.</figcaption>
+</figure>
+
+### Move and rotate at a steady rate
+
+<Code kind="unity" title="Mover.cs">
+
+```csharp
+using UnityEngine;
+
+public class Mover : MonoBehaviour
+{
+    [SerializeField] private float speed = 3f;
+    [SerializeField] private float turnSpeed = 90f;
+
+    private void Update()
+    {
+        transform.Translate(Vector3.forward * speed * Time.deltaTime);
+        transform.Rotate(Vector3.up, turnSpeed * Time.deltaTime, Space.World);
+    }
+}
+```
+
+</Code>
+
+`Translate` moves along this object's local forward direction. The example rotates around the fixed world-up axis; both speeds are expressed per second.
+
+### Try it in Unity
+
+1. Create a Cube and save the script as `Mover.cs`.
+2. Attach it to the Cube and leave **Speed** at `3` and **Turn Speed** at `90`.
+3. Press Play and watch the Scene or Game view.
+
+**Expected result:** The Cube moves forward while turning smoothly. Changing its starting rotation changes which direction its local forward points.
+
+<Mistake n={1} title="Moving by a fixed amount each frame">
+  <div slot="wrong">Call `Translate(Vector3.forward * 0.1f)` every `Update` and expect the same speed on every computer.</div>
+  <div slot="right">Multiply a rate by `Time.deltaTime` so the distance is based on elapsed time, not the number of rendered frames.</div>
+</Mistake>
+
+</Subtopic>
+</Part>
+
+<Part topic="stage-04-scripting/transform-movement" n={2}>
+<Subtopic id="stage-04-scripting/transform-movement/directions" flat>
+
+<Def>`forward`, `right`, and `up` are directions attached to a Transform. They help movement follow the object's facing instead of fixed world directions.</Def>
+
+<Points title="Key points">
+
+- `transform.forward`, `.right`, and `.up` are normalized **world-space** directions based on the Transform's rotation.
+- `Vector3.forward`, `.right`, and `.up` are fixed world-axis directions: `(0,0,1)`, `(1,0,0)`, and `(0,1,0)`.
+- Use `TransformDirection` to convert a direction; unlike point conversion, it does not include position or scale.
+
+</Points>
+
+<figure class="unity-shot">
+  <img src="/images/unity-course/transform-movement-map.svg" alt="A rotated object with red right, green up, and blue forward local-direction arrows beside fixed world X and Y axes." loading="lazy" />
+  <figcaption>Compare the fixed grid axes with the arrows attached to the rotated object.</figcaption>
+</figure>
+
+<Code kind="unity" title="LocalDirections.cs">
+
+```csharp
+using UnityEngine;
+
+public class LocalDirections : MonoBehaviour
+{
+    [SerializeField] private float speed = 4f;
+
+    private void Update()
+    {
+        float forwardInput = Input.GetAxis("Vertical");
+        transform.position += transform.forward * forwardInput * speed * Time.deltaTime;
+    }
+}
+```
+
+</Code>
+
+This short example uses the legacy Input Manager's `Vertical` axis. For new projects, use the Input System lesson (4.9); the direction calculation is the same.
+
+### Try it in Unity
+
+1. Attach `LocalDirections.cs` to a Cube.
+2. Rotate the Cube in the Inspector so its blue Z axis points diagonally.
+3. Press Play and use the configured Vertical axis (usually W/S or the arrow keys with legacy input enabled).
+
+**Expected result:** The Cube moves along its rotated blue axis. Replacing `transform.forward` with `Vector3.forward` would move along world Z instead.
+
+<Mistake n={2} title="Confusing local and world directions">
+  <div slot="wrong">Use `Vector3.forward` when you want movement to follow the object's facing.</div>
+  <div slot="right">Use `transform.forward` for the object's rotated forward direction; use `Vector3.forward` for fixed world +Z.</div>
+</Mistake>
+
+</Subtopic>
+
+<Subtopic id="stage-04-scripting/transform-movement/position-struct" flat>
+
+<Def>`Transform.position` returns a `Vector3` value. Because `Vector3` is a struct, change a copy and assign the whole value back.</Def>
+
+<div class="flow-visual" role="img" aria-label="Read Transform position into a Vector3 variable, change the variable's x field, then assign the complete Vector3 back to Transform position."><span>Read position</span><b>→</b><span>Change copy.x</span><b>→</b><span>Assign full Vector3</span></div>
+
+<Code kind="unity" title="SetPositionX.cs">
+
+```csharp
+using UnityEngine;
+
+public class SetPositionX : MonoBehaviour
+{
+    private void Start()
+    {
+        Vector3 nextPosition = transform.position;
+        nextPosition.x = 4f;
+        transform.position = nextPosition;
+    }
+}
+```
+
+</Code>
+
+### Try it in Unity
+
+Attach the script to a Cube, press Play, and inspect its Transform Position.
+
+**Expected result:** The Cube's world X position becomes `4`; its Y and Z values are preserved.
+
+<Mistake n={3} title="Assigning a field on a temporary value">
+  <div slot="wrong">Write `transform.position.x = 4f;`.</div>
+  <div slot="right">Store the returned `Vector3`, edit the local copy, and assign it back to `transform.position`.</div>
+</Mistake>
+
+</Subtopic>
+</Part>
+
+<p class="official-refs">Unity 6.3 references: <a href="https://docs.unity3d.com/6000.3/Documentation/ScriptReference/Transform.Translate.html" target="_blank" rel="noopener">Transform.Translate</a> · <a href="https://docs.unity3d.com/6000.3/Documentation/ScriptReference/Transform.Rotate.html" target="_blank" rel="noopener">Transform.Rotate</a> · <a href="https://docs.unity3d.com/6000.3/Documentation/ScriptReference/Transform-forward.html" target="_blank" rel="noopener">Transform.forward</a> · <a href="https://docs.unity3d.com/6000.3/Documentation/ScriptReference/Transform.TransformDirection.html" target="_blank" rel="noopener">Transform.TransformDirection</a>.</p>

@@ -1,0 +1,93 @@
+---
+topic: stage-00-setup/learning-habits
+minutes: 30
+description: Find reliable Unity answers, adapt tutorials carefully, and report reproducible problems.
+level: beginner
+---
+import Subtopic from '../../../components/Subtopic.astro';
+import Workflow from '../../../components/lesson/FoundationWorkflow.astro';
+import Quiz from '../../../components/Quiz.astro';
+import Question from '../../../components/Question.astro';
+
+<Subtopic id="stage-00-setup/learning-habits/doc-versions" flat level={2} endCompletion={false}>
+
+**Unity’s documentation** explains Editor workflows and APIs for a particular version. The Manual covers concepts and workflows; the Scripting API documents types, methods, parameters, and return values.
+
+<div class="habits-pair">
+<div>
+
+1. State the question you need answered.
+2. Select the documentation for your Editor and package version.
+3. Check the signature, parameter types, return value, and example.
+4. Test the idea in a small sandbox project.
+
+**Worked check:** `Vector3.Distance(a, b)` takes two `Vector3` positions and returns a `float`. For `(0, 0, 0)` and `(3, 4, 0)`, the distance is `5`.
+
+</div>
+<Workflow caption="Verify a Unity answer" steps={["Question", "Versioned Manual or API", "Check signature and example", "Test in a sandbox"]} />
+</div>
+
+**Practice:** Open the [Unity 6.3 Manual](https://docs.unity3d.com/6000.3/Documentation/Manual/index.html) and [Vector3.Distance API](https://docs.unity3d.com/6000.3/Documentation/ScriptReference/Vector3.Distance.html). Identify the inputs and return type, predict the example result, then verify it in a small script.
+
+**Important:** Packages have their own versioned documentation. Confirm that a page matches the package installed in your project.
+
+</Subtopic>
+
+<Subtopic id="stage-00-setup/learning-habits/outdated-tutorials" flat level={2} endCompletion={false}>
+
+An older tutorial can still teach a useful idea, even when its API names, Editor menus, render pipeline, or input setup differ from your project.
+
+| Tutorial clue | What to verify |
+| --- | --- |
+| `Rigidbody.velocity` in Unity 2022.3 | Unity 6.3 uses `Rigidbody.linearVelocity` |
+| **File → Build Settings** | Unity 6.3 uses **File → Build Profiles** |
+| Built-in pipeline shader or material | Check whether the project uses URP and needs a compatible shader |
+| `Input.GetAxis` | Check Active Input Handling; an Input System-only project needs configured actions |
+
+<Workflow caption="Adapt a tutorial to your project" steps={["Check Editor and package versions", "Check pipeline and input setup", "Compare the API or menu", "Adapt and test"]} />
+
+**Practice:** Choose an older Unity tutorial. Record its Editor version, render pipeline, and input system. Find one step that must change and one underlying concept that still applies. Compare the [2022.3 velocity API](https://docs.unity3d.com/2022.3/Documentation/ScriptReference/Rigidbody-velocity.html) with the [Unity 6.3 linearVelocity API](https://docs.unity3d.com/6000.3/Documentation/ScriptReference/Rigidbody-linearVelocity.html).
+
+**Common mistake:** Installing the Input System package does not automatically convert code that uses the legacy Input Manager. Check project settings, actions, and bindings.
+
+</Subtopic>
+
+<Subtopic id="stage-00-setup/learning-habits/good-questions" flat level={2} endCompletion={false}>
+
+A **reproducible technical question** gives another developer enough detail to see the same problem and investigate it.
+
+<Workflow caption="Prepare a useful Unity question" steps={["Reproduce the issue", "Record expected and actual", "Include version and error", "Share minimal steps and code"]} />
+
+**Before:** “My player won’t move. Help!”
+
+**After:** “In Unity 6000.3.x, pressing W in Play Mode should move my capsule forward, but it stays still. In a new scene, I added a capsule and attached `Mover.cs`. The Console has no errors, and the Move action reads zero in the Input debugger. I checked that W is bound. Here is the input method and the component’s relevant Inspector settings.”
+
+Include:
+
+- Exact Unity and relevant package versions.
+- Expected behavior and what actually happened.
+- Exact Console error text, or say that there are no errors.
+- Minimal reproduction steps, relevant code, and Inspector settings.
+- What you already tried.
+
+**Practice:** Rewrite a question from your sandbox using this checklist. Another learner should be able to reproduce it without receiving your whole project. Share Console errors as searchable text, and remove account details, credentials, and other secrets from screenshots or logs.
+
+</Subtopic>
+
+<Subtopic id="stage-00-setup/learning-habits/unity-learn" flat level={2} trackProgress={false} endCompletion={false}>
+
+Unity Learn offers guided practice. **Unity Essentials** introduces the Editor and basic workflows; **Junior Programmer** is a practical next step for building and debugging scripts.
+
+Choose an exercise, rebuild it without following the video, and note one step you can now do independently. Check the Editor version and project template before starting.
+
+[Unity Essentials](https://learn.unity.com/pathway/unity-essentials) · [Junior Programmer](https://learn.unity.com/pathway/junior-programmer)
+
+</Subtopic>
+
+## Review Questions
+
+<Quiz>
+  <Question n={1} q="Where should you check a method's return type for your installed Unity version?" options={["The matching Scripting API page", "A tutorial title alone", "The Game view"]} answer={0}>The Scripting API shows signatures, parameter types, and return values. Match its version to your Editor and installed package.</Question>
+  <Question n={2} q="A tutorial uses Input.GetAxis, but your project is configured for the Input System only. What should you do?" options={["Install the package and expect the old call to convert", "Check the project input configuration and adapt the code to configured actions", "Remove all input bindings"]} answer={1}>The package does not automatically translate legacy code. Verify Active Input Handling and configure an Input Action.</Question>
+  <Question n={3} q="What makes a bug report useful to another developer?" options={["A short title only", "Unity version, expected and actual behavior, exact error, and minimal reproduction", "The entire project folder every time"]} answer={1}>These details let someone reproduce the issue and focus on the relevant code and settings.</Question>
+</Quiz>

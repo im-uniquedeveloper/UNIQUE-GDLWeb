@@ -1,0 +1,190 @@
+---
+topic: stage-01-csharp/arrays-lists
+minutes: 45
+description: Store game data in arrays and lists, and change collections safely.
+level: beginner
+---
+import Subtopic from '../../../components/Subtopic.astro';
+import Part from '../../../components/Part.astro';
+import Code from '../../../components/lesson/Code.astro';
+import Output from '../../../components/lesson/Output.astro';
+import Def from '../../../components/lesson/Def.astro';
+import Exercise from '../../../components/Exercise.astro';
+import Mistake from '../../../components/Mistake.astro';
+import Quiz from '../../../components/Quiz.astro';
+import Question from '../../../components/Question.astro';
+import Visual from '../../../components/lesson/CollectionsDebugVisual.astro';
+
+<Part topic="stage-01-csharp/arrays-lists" n={1} level={3}>
+<Subtopic id="stage-01-csharp/arrays-lists/arrays" flat level={4}>
+
+<Def>An **array** stores a fixed number of values of one element type. Its indexes start at zero, so an array of length `n` has valid indexes `0` through `n - 1`.</Def>
+
+<Visual kind="arrays" title="Three array shapes and their indexes" />
+
+| Shape | Declaration | Example use |
+|---|---|---|
+| Single-dimensional | `int[] scores` | A sequence of scores or enemy references. |
+| Rectangular 2D | `int[,] tiles` | A grid with equal row lengths. |
+| Jagged | `int[][] rounds` | Rows that can have different lengths. |
+
+<Code kind="program" title="Program.cs · array forms and iteration">
+
+```csharp
+int[] scores = { 12, 8, 20 };
+scores[1] = 10;
+Console.WriteLine($"Score 0: {scores[0]}, length: {scores.Length}");
+
+int[,] grid = { { 1, 2 }, { 3, 4 } };
+Console.WriteLine($"Grid [1,0]: {grid[1, 0]}");
+
+int[][] rounds = new int[2][];
+rounds[0] = new int[] { 2, 4, 6 };
+rounds[1] = new int[] { 1 };
+Console.WriteLine($"Round 0 enemies: {rounds[0].Length}");
+
+foreach (int score in scores)
+    Console.WriteLine(score);
+```
+
+</Code>
+
+<Output text={`Score 0: 12, length: 3\nGrid [1,0]: 3\nRound 0 enemies: 3\n12\n10\n20`} />
+
+`int[,]` uses one index for each dimension, here `[row, column]`. `int[][]` is an array whose elements are separate arrays; each row must be created before using it. Arrays do not grow or shrink after creation. In Unity, use arrays for a fixed set of spawn points, player score slots, or level configuration known to have a set size.
+
+<Exercise n={1} tier="warmup" title="Read a grid value">Create a 2-by-3 integer grid and print the value at row 1, column 2. Then explain which index is the row and which is the column.</Exercise>
+<Mistake n={1} title="Using Length as the last index"><div slot="wrong">Read `scores[scores.Length]` to get the final score.</div><div slot="right">The final valid index is `scores.Length - 1`. Accessing `Length` itself is out of range.</div></Mistake>
+
+</Subtopic>
+</Part>
+
+<Part topic="stage-01-csharp/arrays-lists" n={2} level={3}>
+<Subtopic id="stage-01-csharp/arrays-lists/list-basics" flat level={4}>
+
+<Def>A **`List<T>`** is an ordered collection that can grow or shrink as you add and remove elements. `T` is a type parameter: for example, `List<string>` stores strings.</Def>
+
+<Visual kind="list" title="A list's items, Count and available Capacity" />
+
+| Member | Purpose and key detail |
+|---|---|
+| `Add(item)` | Adds at the end. |
+| `Insert(index, item)` | Inserts before that index; valid indexes are `0` through `Count`. |
+| `Remove(item)` | Removes the first matching item; returns whether one was found. |
+| `RemoveAt(index)` | Removes the item at an index; the index must be valid. |
+| `Contains(item)` | Returns `true` if a matching item exists. |
+| `Clear()` | Removes all items. |
+| `Count` | Number of elements currently in the list. |
+| `Capacity` | Number of elements the current storage can hold before it needs to grow. Always at least `Count`. |
+
+<Code kind="program" title="Program.cs · list operations">
+
+```csharp
+using System.Collections.Generic;
+
+var inventory = new List<string>(4) { "Key", "Potion" };
+inventory.Add("Map");
+inventory.Insert(1, "Coin");
+Console.WriteLine(string.Join(", ", inventory));
+
+inventory.Remove("Coin");
+inventory.RemoveAt(0);
+Console.WriteLine($"Contains Potion: {inventory.Contains("Potion")}");
+Console.WriteLine($"Count: {inventory.Count}; Capacity: {inventory.Capacity}");
+
+foreach (string item in inventory)
+    Console.WriteLine(item);
+
+inventory.Clear();
+Console.WriteLine($"After Clear: {inventory.Count}");
+```
+
+</Code>
+
+<Output text={`Key, Coin, Potion, Map\nContains Potion: True\nCount: 2; Capacity: 4\nPotion\nMap\nAfter Clear: 0`} />
+
+Capacity is an implementation-managed amount and may vary with runtime details; do not rely on a particular growth step. Use `for` when you need indexes or removal by position, and `foreach` when you only need to read each element.
+
+| Array | `List<T>` |
+|---|---|
+| Fixed length after creation. | Count changes with `Add`, `Remove`, and `Clear`. |
+| Use `Length`. | Use `Count`; `Capacity` describes reserved internal storage. |
+| Good for a known fixed set. | Good for active enemies, collected items, weapons, or spawned objects that change during play. |
+
+In Unity, a `List<GameObject>` can track active enemies, while a `List<ItemData>` can represent an inventory. Use `using System.Collections.Generic;` and ensure the element type matches what the list stores.
+
+<Exercise n={2} tier="warmup" title="Update a weapon list">Create a `List<string>` with two weapons. Insert a third at index 1, remove one by name, then print the remaining items and `Count`.</Exercise>
+<Mistake n={2} title="Confusing Count and Capacity"><div slot="wrong">Loop to `Capacity` and assume every storage slot contains an item.</div><div slot="right">Loop to `Count` or use `foreach`. Capacity may be larger than the number of actual elements.</div></Mistake>
+
+</Subtopic>
+
+<Subtopic id="stage-01-csharp/arrays-lists/foreach-modify" flat level={4}>
+
+<Def>`foreach` reads each item through an enumerator. For `List<T>`, structurally adding or removing elements during that enumeration invalidates the enumerator and typically throws `InvalidOperationException`.</Def>
+
+<Visual kind="remove" title="Keep the source collection stable during foreach" />
+
+This restriction concerns changing the **collection structure**. If a list contains references to objects, changing a property on one of those objects does not itself add or remove a list element. Mutating a value-type copy also does not update the value stored in the collection.
+
+<Code kind="snippet" title="Incorrect · removes from the active enumeration">
+
+```csharp
+foreach (Enemy enemy in activeEnemies)
+{
+    if (enemy.IsDefeated)
+        activeEnemies.Remove(enemy); // invalidates the active List enumerator
+}
+```
+
+</Code>
+
+The exact exception text and line information depend on the runtime. The failure can occur when the enumerator advances after the collection version changes. To remove by index, iterate backward so shifting later items cannot skip an unvisited earlier index:
+
+<Code kind="snippet" title="Safe · reverse index loop">
+
+```csharp
+for (int i = activeEnemies.Count - 1; i >= 0; i--)
+{
+    if (activeEnemies[i].IsDefeated)
+        activeEnemies.RemoveAt(i);
+}
+```
+
+</Code>
+
+If the rule is simple, `RemoveAll` is concise. If the decision needs a separate pass, collect items first and remove them after enumeration. A snapshot is useful when the original list must be changed while iterating over a copy; add `using System.Linq;` for `ToList()`.
+
+<Code kind="snippet" title="Other safe options">
+
+```csharp
+activeEnemies.RemoveAll(enemy => enemy.IsDefeated);
+
+var defeated = new List<Enemy>();
+foreach (Enemy enemy in activeEnemies)
+    if (enemy.IsDefeated) defeated.Add(enemy);
+foreach (Enemy enemy in defeated)
+    activeEnemies.Remove(enemy);
+
+foreach (Enemy enemy in activeEnemies.ToList())
+    if (enemy.IsDefeated) activeEnemies.Remove(enemy);
+```
+
+</Code>
+
+<Exercise n={3} tier="warmup" title="Clean up expired pickups">Given `List<Pickup> pickups`, remove expired pickups using a reverse `for` loop or `RemoveAll`. Check that no valid pickup is removed and the remaining list can still be enumerated.</Exercise>
+<Mistake n={3} title="Assuming foreach forbids all object changes"><div slot="wrong">Conclude that an object's fields can never be changed while it appears in a foreach list.</div><div slot="right">Do not structurally modify the enumerated collection. For reference-type elements, updating an object's property is different from adding or removing a list item.</div></Mistake>
+
+</Subtopic>
+</Part>
+
+## Review Questions
+
+<Quiz>
+  <Question n={1} q="What is the last valid index in an array with Length 5?" options={["4", "5", "6"]} answer={0}>Indexes start at zero, so the last index is `Length - 1`, which is 4.</Question>
+  <Question n={2} q="What does List<T>.Count report?" options={["Current element count", "Storage capacity", "Maximum possible list length"]} answer={0}>Count is the number of elements currently in the list.</Question>
+  <Question n={3} q="Which property may be larger than Count?" options={["Length", "Capacity", "Index"]} answer={1}>Capacity describes how many elements current storage can hold before it grows.</Question>
+  <Question n={4} q="What is the usual result of removing from a List<T> during its foreach enumeration?" options={["It always succeeds", "The enumerator is invalidated and an InvalidOperationException is typically thrown", "The list becomes an array"]} answer={1}>Structural modification invalidates the active list enumerator.</Question>
+  <Question n={5} q="Why is a reverse index loop useful for removing matching elements?" options={["Removing a later index does not shift earlier indexes", "It makes indexes start at one", "It prevents the list from shrinking"]} answer={0}>Removing at index `i` shifts only later positions, which have already been checked by the backward loop.</Question>
+</Quiz>
+
+<p class="official-reference"><strong>References:</strong> <a href="https://learn.microsoft.com/en-us/dotnet/csharp/language-reference/builtin-types/arrays">Microsoft Learn · Arrays</a> · <a href="https://learn.microsoft.com/en-us/dotnet/api/system.collections.generic.list-1">List&lt;T&gt; API</a> · <a href="https://learn.microsoft.com/en-us/dotnet/fundamentals/runtime-libraries/system-invalidoperationexception">InvalidOperationException and modifying collections during enumeration</a></p>

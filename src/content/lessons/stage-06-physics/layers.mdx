@@ -1,0 +1,112 @@
+---
+topic: stage-06-physics/layers
+minutes: 25
+description: Filter 2D and 3D physics interactions with Unity layers and collision matrices.
+level: beginner
+---
+import Subtopic from '../../../components/Subtopic.astro';
+import Mistake from '../../../components/Mistake.astro';
+import Exercise from '../../../components/Exercise.astro';
+import Quiz from '../../../components/Quiz.astro';
+import Question from '../../../components/Question.astro';
+import Concept from '../../../components/lesson/Concept.astro';
+import Def from '../../../components/lesson/Def.astro';
+import Points from '../../../components/lesson/Points.astro';
+import Code from '../../../components/lesson/Code.astro';
+import ChapterNav from '../../../components/lesson/ChapterNav.astro';
+import PhysicsQueriesLab from '../../../components/lesson/PhysicsQueriesLab.astro';
+
+<ChapterNav groups={[{label:"Overview",ids:["overview"]},{label:"Collision matrix",ids:["collision-matrix"]},{label:"Practice",ids:["practice","quick-check","official-docs"]}]} />
+
+## Overview
+
+Unity 6.3 LTS · Layers label GameObjects so rendering and physics systems can filter them. Here we focus on the separate 3D and 2D physics collision matrices.
+
+<Subtopic id="stage-06-physics/layers/collision-matrix" flat level={4}>
+
+### Layer Collision Matrix
+
+<Concept title="Choose which layers interact">
+<Def>The Layer Collision Matrix controls which pairs of layers can physically interact in a physics system.</Def>
+<Points>
+
+- GameObject layers are assigned in the Inspector's **Layer** menu.
+- 3D Physics and Physics 2D have separate collision matrices and settings.
+- A disabled pair prevents collisions between those layers in that physics system; it does not change camera visibility.
+- Camera **Culling Mask** determines which layers a camera renders. It is a different filter.
+- `Physics.IgnoreLayerCollision` and `Physics2D.IgnoreLayerCollision` change pair behavior at runtime; use settings for project-wide defaults.
+
+</Points>
+</Concept>
+
+<figure aria-label="A symmetrical teaching matrix shows Player, Enemy, Ground, and Projectile layer pairs. A checked pair is allowed to interact.">
+  <table><thead><tr><th>Layer pair</th><th>Player</th><th>Enemy</th><th>Ground</th><th>Projectile</th></tr></thead><tbody><tr><th>Player</th><td>—</td><td>↔</td><td>↔</td><td>↔</td></tr><tr><th>Enemy</th><td>↔</td><td>—</td><td>↔</td><td>↔</td></tr><tr><th>Ground</th><td>↔</td><td>↔</td><td>—</td><td>↔</td></tr><tr><th>Projectile</th><td>↔</td><td>↔</td><td>↔</td><td>—</td></tr></tbody></table>
+</figure>
+
+<PhysicsQueriesLab mode="matrix" title="Layer collision matrix model" />
+
+This is a browser model; changing a checkbox does not modify a Unity project. The symmetric matrix represents pair filtering. Other settings, such as enabled colliders and physics body setup, still determine whether a physical interaction can occur.
+
+**Editor workflow:**
+
+1. Add named layers from the GameObject **Layer** dropdown's layer settings.
+2. Assign each object its intended layer.
+3. Open **Edit → Project Settings → Physics** to inspect the 3D matrix.
+4. Open **Edit → Project Settings → Physics 2D** for the separate 2D matrix.
+5. Toggle only the pair you intend to change, then test in Play Mode.
+
+<Code kind="unity" title="IgnoreEnemyProjectileCollision.cs" lang="C#">
+```csharp
+using UnityEngine;
+
+public class IgnoreEnemyProjectileCollision : MonoBehaviour
+{
+    private void Awake()
+    {
+        int projectileLayer = LayerMask.NameToLayer("PlayerProjectile");
+        int enemyLayer = LayerMask.NameToLayer("Enemy");
+
+        if (projectileLayer < 0 || enemyLayer < 0)
+        {
+            Debug.LogError("Create PlayerProjectile and Enemy layers first.", this);
+            enabled = false;
+            return;
+        }
+
+        Physics.IgnoreLayerCollision(projectileLayer, enemyLayer);
+    }
+}
+```
+</Code>
+
+Attach this script to a scene object that remains active and ensure the layer names exist. It disables 3D collision between the entire layer pair for the runtime session. For 2D, use `Physics2D.IgnoreLayerCollision` instead. Changing layer collision settings can affect trigger state; use it deliberately and test the resulting callbacks.
+
+<Mistake title="Using the camera mask to fix physics">Removing a layer from a Camera Culling Mask hides it from that camera; it does not turn off collisions. Change the correct physics matrix instead.</Mistake>
+
+<Exercise title="Ignore friendly projectiles">
+
+Create `Player`, `Enemy`, and `PlayerProjectile` layers. Assign a projectile and enemy, then disable only that pair in the relevant matrix. **Expected:** the projectile no longer physically interacts with enemies; test other intended pairs such as projectile ↔ environment separately.
+
+</Exercise>
+
+<Quiz>
+<Question n={1} q="Where are 3D and 2D layer collision settings configured?" options={["In separate Physics and Physics 2D settings", "Only in Camera Culling Mask", "On each Renderer"]} answer={0}>Unity maintains distinct 3D and 2D physics systems and matrices.</Question>
+<Question n={2} q="Does excluding a layer from a camera's Culling Mask disable its collisions?" options={["No", "Yes", "Only for triggers"]} answer={0}>Culling controls rendering; physics collision filtering is separate.</Question>
+<Question n={3} q="Which API applies to 2D layer-pair collisions?" options={["Physics2D.IgnoreLayerCollision", "Physics.IgnoreLayerCollision", "Camera.IgnoreLayerCollision"]} answer={0}>Use the API associated with the 2D physics system.</Question>
+</Quiz>
+
+</Subtopic>
+
+## Practice
+
+<Exercise title="Build a small collision matrix plan">
+
+Write down the intended pairs for Player, Enemy, Ground, and Projectile before toggling settings. Verify player ↔ ground remains enabled and decide whether projectiles should hit their owner, enemies, and walls. Test each pair in the matching 2D or 3D system.
+
+</Exercise>
+
+## Official docs
+
+- [Layer-based collision — Unity Manual](https://docs.unity3d.com/6000.3/Documentation/Manual/LayerBasedCollision.html)
+- [Physics.IgnoreLayerCollision — Unity 6.3](https://docs.unity3d.com/6000.3/Documentation/ScriptReference/Physics.IgnoreLayerCollision.html) · [Physics2D.IgnoreLayerCollision — Unity 6.3](https://docs.unity3d.com/6000.3/Documentation/ScriptReference/Physics2D.IgnoreLayerCollision.html)
+

@@ -1,0 +1,320 @@
+---
+topic: stage-08-ai/advanced-ai
+minutes: 25
+description: Know when a state machine stops scaling, and what behaviour trees, utility AI and GOAP offer instead.
+level: intermediate
+---
+import Callout from '../../../components/Callout.astro';
+import Subtopic from '../../../components/Subtopic.astro';
+import Part from '../../../components/Part.astro';
+import Mistake from '../../../components/Mistake.astro';
+import Exercise from '../../../components/Exercise.astro';
+import Quiz from '../../../components/Quiz.astro';
+import Question from '../../../components/Question.astro';
+import Concept from '../../../components/lesson/Concept.astro';
+import Def from '../../../components/lesson/Def.astro';
+import Points from '../../../components/lesson/Points.astro';
+import Why from '../../../components/lesson/Why.astro';
+import Code from '../../../components/lesson/Code.astro';
+import Output from '../../../components/lesson/Output.astro';
+import ChapterNav from '../../../components/lesson/ChapterNav.astro';
+
+<ChapterNav groups={[
+  { label: "Overview", ids: ["what-youll-learn"] },
+  { label: "Concepts", ids: ["learn-it-step-by-step"] },
+  { label: "C# Example", ids: ["complete-program"] },
+  { label: "Practice", ids: ["common-mistakes", "practice-exercises", "quick-check"] },
+  { label: "Recap", ids: ["recap", "official-docs"] },
+]} />
+
+<Callout type="later">
+This topic is marked **Later**. It is an orientation, not an implementation guide: enough to recognise each approach, judge whether your game needs one, and know what to read next. A junior role rarely requires any of it — a well-built state machine from 8.6 covers most enemies in most games.
+</Callout>
+
+## What you'll learn
+
+- **The limit:** the specific way a state machine stops scaling, and how to recognise it.
+- **Behaviour trees:** priority-ordered trees of small tasks, re-evaluated each tick.
+- **Utility AI:** every action scores itself, and the highest score wins.
+- **GOAP:** declare a goal, and let a planner search for the sequence of actions that reaches it.
+
+## Learn it step by step
+
+<Part topic="stage-08-ai/advanced-ai" n={1} level={3}>
+
+<Subtopic id="stage-08-ai/advanced-ai/bt-utility" flat level={4}>
+
+<Concept title="Where state machines run out">
+
+<Def>A state machine's cost is in its **transitions**, and transitions grow roughly with the square of the states.</Def>
+
+<Points>
+
+- Adding "flee when hurt" to six states means asking, in each of them, whether to flee.
+- Behaviour that should apply everywhere has to be written everywhere.
+- The warning sign is copy-pasted transition conditions across several states.
+
+</Points>
+
+| States | Possible transitions |
+|---|---|
+| 3 | 6 |
+| 6 | 30 |
+| 10 | 90 |
+
+<Why>You do not need all of them, which is why real machines stay manageable for a long time. But when every new behaviour touches five existing states, the structure is working against you rather than for you.</Why>
+
+</Concept>
+
+<Concept title="Behaviour trees">
+
+<Def>A behaviour tree is a tree of tasks, re-walked from the root each tick. Each task reports **success**, **failure** or **running**.</Def>
+
+```text
+Selector  (first child that succeeds)
+├─ Sequence  "fight"            ← tried first: highest priority
+│   ├─ Condition: can see player
+│   ├─ Condition: health > 30%
+│   └─ Action: attack
+├─ Sequence  "retreat"
+│   ├─ Condition: health <= 30%
+│   └─ Action: run to cover
+└─ Action: patrol               ← fallback when nothing above applies
+```
+
+<Points>
+
+- A **Selector** tries children in order until one succeeds — an "or".
+- A **Sequence** runs children in order until one fails — an "and".
+- Priority is **position**: higher in the tree means more important.
+
+</Points>
+
+| Compared with an FSM | Behaviour tree |
+|---|---|
+| Transitions | Implicit: the tree is re-evaluated each tick |
+| Adding a high-priority behaviour | Add one branch near the top; nothing else changes |
+| Reuse | Subtrees are shared between enemy types |
+| Cost | Walking the tree every tick, and more machinery to build |
+
+<Why>This is the direct answer to the FSM problem. "Flee when hurt" is one branch placed above the others — no existing state has to know it exists.</Why>
+
+</Concept>
+
+<Concept title="Utility AI">
+
+<Def>In utility AI every action scores itself from the current world state, and the agent performs whichever scores highest.</Def>
+
+<Code kind="snippet">
+
+```csharp
+// Each action answers one question: how good is this, right now, 0 to 1?
+float ScoreAttack()  => CanSeeEnemy() ? Health * Mathf.Clamp01(1f - DistanceToEnemy / 10f) : 0f;
+float ScoreHeal()    => 1f - Health;                       // worse health, stronger urge
+float ScorePatrol()  => 0.1f;                              // always a weak fallback
+```
+
+</Code>
+
+<Points>
+
+- No transitions at all: behaviour emerges from comparing numbers.
+- It handles "it depends" well — low health *and* a close enemy *and* no cover.
+- Tuning curves is the whole job, and the result is harder to predict than a tree.
+
+</Points>
+
+<Callout type="unity">
+Utility AI is what makes simulation games feel alive — a character weighing hunger against tiredness against a social need. For a guard patrolling a corridor, it is far more machinery than the problem deserves.
+</Callout>
+
+</Concept>
+
+<Concept title="GOAP">
+
+<Def>Goal-Oriented Action Planning gives each action preconditions and effects, then **searches** for a sequence that reaches the goal.</Def>
+
+```text
+Goal:   enemy dead
+Actions:  Attack      needs: weapon in hand
+          PickUpAxe   needs: axe nearby     gives: weapon in hand
+          GoToAxe     needs: axe exists     gives: axe nearby
+
+Planner finds:  GoToAxe → PickUpAxe → Attack
+```
+
+<Points>
+
+- You declare *what is possible*; the planner works out *what to do*.
+- The search is A\* over world states rather than positions — the same algorithm as 8.4.
+- When the world changes, it replans, which produces behaviour nobody explicitly wrote.
+
+</Points>
+
+<Why>That is both the appeal and the risk. GOAP agents improvise, and when one does something strange there is no single branch to look at — you debug a plan, not a line of code.</Why>
+
+</Concept>
+
+<Concept title="Choosing">
+
+| Approach | Best when | Cost |
+|---|---|---|
+| **FSM** (8.6) | A handful of clear, distinct behaviours | Transitions grow quickly |
+| **Behaviour tree** | Many behaviours with clear priorities | More machinery; tick cost |
+| **Utility AI** | Competing needs with no fixed priority | Hard to predict and tune |
+| **GOAP** | Agents that must improvise with items and tools | Planning cost; hard to debug |
+
+<Points>
+
+- Start with an FSM. Most shipped enemies are one.
+- Move to a behaviour tree when priorities keep being re-expressed in every state.
+- Reach for utility or GOAP only when the game is genuinely about the AI.
+- Mixing is normal: a behaviour tree whose leaves are small state machines is a common shape.
+
+</Points>
+
+<Callout type="later">
+Unity has a Behavior package (formerly Behavior Designer) with a visual graph editor, and there are several mature asset-store options. If you decide you need a behaviour tree, use one of those before writing your own — the editor is most of the value.
+</Callout>
+
+</Concept>
+
+</Subtopic>
+</Part>
+
+## Complete program
+
+<Code kind="program" title="UtilityChoice.cs">
+
+```csharp
+using System;
+using System.Collections.Generic;
+
+class Program
+{
+    class Action
+    {
+        public string Name;
+        public Func<World, float> Score;
+    }
+
+    class World
+    {
+        public float Health = 1f;        // 0 to 1
+        public float EnemyDistance = 99f;
+        public bool EnemyVisible;
+    }
+
+    static Action Best(List<Action> actions, World world)
+    {
+        Action best = null;
+        float bestScore = float.MinValue;
+
+        foreach (Action action in actions)
+        {
+            float score = action.Score(world);
+
+            if (score > bestScore)
+            {
+                bestScore = score;
+                best = action;
+            }
+        }
+
+        return best;
+    }
+
+    static void Main()
+    {
+        List<Action> actions = new List<Action>
+        {
+            new Action { Name = "Patrol", Score = w => 0.1f },
+            new Action { Name = "Attack", Score = w =>
+                w.EnemyVisible ? w.Health * Math.Clamp(1f - w.EnemyDistance / 10f, 0f, 1f) : 0f },
+            new Action { Name = "Heal",   Score = w => 1f - w.Health },
+        };
+
+        World calm = new World();
+        Console.WriteLine(Best(actions, calm).Name);
+
+        World fight = new World { Health = 0.9f, EnemyDistance = 3f, EnemyVisible = true };
+        Console.WriteLine(Best(actions, fight).Name);
+
+        World hurt = new World { Health = 0.2f, EnemyDistance = 3f, EnemyVisible = true };
+        Console.WriteLine(Best(actions, hurt).Name);
+    }
+}
+```
+
+</Code>
+
+<Output text={`Patrol
+Attack
+Heal`} note="No transitions were written. The behaviour changes because the numbers changed — which is utility AI in miniature." />
+
+## Common mistakes
+
+<Mistake n={1} title="Reaching for a behaviour tree too early">
+  <div slot="wrong">Build a tree framework for an enemy with three behaviours.</div>
+  <div slot="right">Use a state machine. A tree costs real machinery, and three states need none of it.</div>
+</Mistake>
+
+<Mistake n={2} title="Writing your own tree framework">
+  <div slot="wrong">Spend a fortnight on node types, a tick scheduler and a graph editor.</div>
+  <div slot="right">Use Unity's Behavior package or an established asset. The visual editor is most of the benefit, and it is the part that takes longest to build.</div>
+</Mistake>
+
+<Mistake n={3} title="Utility scores on different scales">
+  <div slot="wrong">One action returns 0–1 and another returns 0–100.</div>
+  <div slot="right">Normalise every score to the same range, then weight deliberately. Otherwise one action silently wins everything.</div>
+</Mistake>
+
+<Mistake n={4} title="Expecting GOAP to be debuggable like a switch">
+  <div slot="wrong">Adopt GOAP for a game that needs predictable, authored enemy behaviour.</div>
+  <div slot="right">Use GOAP when improvisation is the point. If a designer must be able to say exactly what an enemy will do, a tree or a machine is the better fit.</div>
+</Mistake>
+
+## Practice exercises
+
+<Exercise n={1} tier="warmup" title="Count the transitions">
+  Take your 8.6 enemy and add "flee when health is below 30%". Count how many existing states you had to edit.
+  <div slot="hints">Every state that could be interrupted by fleeing needs the condition.</div>
+  <div slot="solution">Usually three or four. In a behaviour tree it would be one branch added near the top, with nothing else touched — that difference is the entire argument for trees.</div>
+</Exercise>
+
+<Exercise n={2} tier="apply" title="Score three actions">
+  Write scoring functions for patrol, attack and heal, then print the winner for several world states.
+  <div slot="hints">Keep every score in 0–1 so they are comparable.</div>
+  <div slot="solution">Healing wins at low health, attacking wins when an enemy is close and health is good, and patrol wins when nothing else applies. You never wrote a transition — the ordering fell out of the numbers.</div>
+</Exercise>
+
+<Exercise n={3} tier="challenge" title="Plan a sequence by hand">
+  Write down three actions with preconditions and effects, and trace by hand how a planner would reach "enemy dead" from an empty-handed start.
+  <div slot="hints">Work backwards from the goal: what action gives it, and what does that action need?</div>
+  <div slot="solution">Backwards chaining gives GoToAxe → PickUpAxe → Attack. Doing it by hand shows why the search is A* over world states, and why adding one more item multiplies the states to explore.</div>
+</Exercise>
+
+## Quick check
+
+<Quiz>
+  <Question n={1} q="What grows fastest as a state machine gains states?" options={['The number of transitions', 'Memory use', 'Tick cost']} answer={0}>Behaviour that applies everywhere has to be expressed in every state.</Question>
+  <Question n={2} q="In a behaviour tree, what does a Selector do?" options={['Tries children in order until one succeeds', 'Runs every child', 'Picks at random']} answer={0}>A Sequence is the opposite: it runs children until one fails.</Question>
+  <Question n={3} q="How is priority expressed in a behaviour tree?" options={['By position in the tree', 'By a numeric weight', 'By a transition table']} answer={0}>Higher in the tree means tried earlier.</Question>
+  <Question n={4} q="How does utility AI choose an action?" options={['Every action scores itself and the highest wins', 'A tree is walked', 'A planner searches']} answer={0}>No transitions are written; behaviour emerges from the numbers.</Question>
+  <Question n={5} q="What does GOAP search over?" options={['World states, using A*', 'Positions on a grid', 'Animation clips']} answer={0}>Actions have preconditions and effects, and the planner chains them.</Question>
+  <Question n={6} q="Which should you reach for first for a typical enemy?" options={['A finite state machine', 'GOAP', 'Utility AI']} answer={0}>Most shipped enemies are state machines; move on only when transitions become the problem.</Question>
+</Quiz>
+
+## Recap
+
+- A state machine's **transitions** are what stop scaling; the warning sign is the same condition copied across states.
+- **Behaviour trees** make priority positional: a new high-priority behaviour is one branch near the top.
+- **Utility AI** replaces transitions with scores, which suits competing needs and is harder to predict.
+- **GOAP** declares actions with preconditions and effects and plans a sequence with A\* over world states.
+- Start with an FSM, move up only when the problem demands it, and use an existing framework rather than writing one.
+
+## Official docs
+
+- [Unity — Behavior package](https://docs.unity3d.com/Packages/com.unity.behavior@latest)
+- [Unity — NavMesh and agents](https://docs.unity.com/en-us/engine/6000.3/manual/navigation-overview)
+- [Unity Learn — AI pathways](https://learn.unity.com/)

@@ -1,0 +1,260 @@
+---
+topic: stage-01-csharp/lambdas
+minutes: 30
+description: Write concise inline functions with lambdas, understand captured variables, and avoid the deferred loop-variable pitfall.
+level: beginner
+---
+import Part from '../../../components/Part.astro';
+import Subtopic from '../../../components/Subtopic.astro';
+import Code from '../../../components/lesson/Code.astro';
+import Output from '../../../components/lesson/Output.astro';
+import Def from '../../../components/lesson/Def.astro';
+import Mistake from '../../../components/Mistake.astro';
+import Quiz from '../../../components/Quiz.astro';
+import Question from '../../../components/Question.astro';
+import Visual from '../../../components/lesson/DelegatesLambdasLinqVisual.astro';
+
+<Part topic="stage-01-csharp/lambdas" n={1}>
+<Subtopic id="stage-01-csharp/lambdas/lambda-syntax">
+
+<Def>A <strong>lambda expression</strong> is a concise function expression that can be assigned to a compatible delegate or expression type. It is often useful for short callbacks and collection operations.</Def>
+
+### Lambda syntax
+
+The `=>` operator separates the parameter list from the body. The compiler can infer parameter types from the delegate’s expected signature.
+
+<Visual kind="lambda" title="Lambda anatomy: parameters, arrow, body" />
+
+### No parameters: a statement body
+
+<Code kind="program" title="Program.cs · callback with no parameters">
+
+```csharp
+using System;
+
+class Program
+{
+    static void Main()
+    {
+        Action greet = () => Console.WriteLine("Hello");
+        greet();
+    }
+}
+```
+
+</Code>
+
+<Output text="Hello" />
+
+The empty parentheses mean there are no inputs. The body is one statement, so it can be written as an expression-bodied lambda.
+
+### One parameter: return an expression
+
+<Code kind="program" title="Program.cs · square a number">
+
+```csharp
+using System;
+
+class Program
+{
+    static void Main()
+    {
+        Func<int, int> square = number => number * number;
+        Console.WriteLine(square(5));
+    }
+}
+```
+
+</Code>
+
+<Output text="25" />
+
+The delegate supplies the input type `int`, so `number` is inferred as an integer. The expression result is returned automatically. Parentheses around a single inferred parameter are optional.
+
+### Multiple parameters and statement bodies
+
+Use parentheses when there are multiple parameters. A statement body uses braces; if it returns a value, use `return` explicitly.
+
+<Code kind="program" title="Program.cs · add values with a two-parameter lambda">
+
+```csharp
+using System;
+
+class Program
+{
+    static void Main()
+    {
+        Func<int, int, int> add = (a, b) => a + b;
+        Console.WriteLine(add(4, 6));
+
+        Func<int, int> healthAfterDamage = damage =>
+        {
+            int health = 100;
+            return health - damage;
+        };
+        Console.WriteLine(healthAfterDamage(25));
+    }
+}
+```
+
+</Code>
+
+<Output text="10" />
+<Output text="75" />
+
+Explicit parameter types can be written when needed, such as `(int a, int b) => a + b`, but they usually are inferred from the target delegate. A lambda can omit a return value for `Action`, or return a value compatible with `Func`.
+
+### Named method or lambda?
+
+These forms can express the same callback. Use a named method when behavior is reused, has a meaningful name, or needs to be unsubscribed later. A short lambda works well when behavior is local and obvious at the call site.
+
+<Code kind="snippet" title="Equivalent callback shapes">
+
+```csharp
+static int Double(int value) => value * 2;
+
+Func<int, int> named = Double;
+Func<int, int> lambda = value => value * 2;
+```
+
+</Code>
+
+### Closures: a lambda uses surrounding variables
+
+<Def>A <strong>closure</strong> is a function together with the surrounding variables it uses. A lambda captures a variable so it can read that variable when the lambda runs.</Def>
+
+<Visual kind="closure" title="The lambda reads the captured multiplier when called" />
+
+<Code kind="program" title="Program.cs · captured value changes before the next call">
+
+```csharp
+using System;
+
+class Program
+{
+    static void Main()
+    {
+        int multiplier = 2;
+        Func<int, int> calculate = number => number * multiplier;
+
+        Console.WriteLine(calculate(5));
+        multiplier = 3;
+        Console.WriteLine(calculate(5));
+    }
+}
+```
+
+</Code>
+
+<Output text="10" />
+<Output text="15" />
+
+The lambda captures the variable, not a frozen copy of its initial value. When invoked the second time it reads the current value, `3`. Captured state can remain available after the method that created the lambda returns; do not rely on a specific compiler-generated memory layout.
+
+In Unity, lambdas can supply a short predicate for filtering enemies by health, a score multiplier, or a button callback. If a lambda captures scene objects or mutable state, keep its lifetime and references clear. For reusable or unsubscribable event handlers, a named method is often easier to manage.
+
+<Mistake n={1} title="A closure captures a variable, not a snapshot">If you need the value as it was at one moment, copy it into a separate local before creating a deferred callback.</Mistake>
+
+</Subtopic>
+</Part>
+
+<Part topic="stage-01-csharp/lambdas" n={2}>
+<Subtopic id="stage-01-csharp/lambdas/loop-capture">
+
+<Def>The <strong>loop-variable capture pitfall</strong> happens when several stored lambdas capture one changing loop variable and run only after the loop finishes.</Def>
+
+### Incorrect: deferred actions share the `for` variable
+
+Each lambda below is stored for later. The `for` loop has one variable `i`; after the loop its value is `3`. When the actions run, each reads that same current variable.
+
+<Visual kind="loopWrong" title="Three callbacks read one captured loop variable" />
+
+<Code kind="program" title="Program.cs · incorrect deferred capture">
+
+```csharp
+using System;
+using System.Collections.Generic;
+
+class Program
+{
+    static void Main()
+    {
+        List<Action> actions = new List<Action>();
+
+        for (int i = 0; i < 3; i++)
+        {
+            actions.Add(() => Console.WriteLine(i));
+        }
+
+        foreach (Action action in actions)
+            action();
+    }
+}
+```
+
+</Code>
+
+<Output text="3" />
+<Output text="3" />
+<Output text="3" />
+
+The loop runs first and stores the delegates; it does not run each delegate as an iteration occurs. Only afterward does `foreach` invoke them, at which point `i` is already `3`.
+
+### Correct: capture a local value per iteration
+
+Create a local inside the loop body and initialize it from `i`. Each iteration creates a distinct local variable for its callback to capture.
+
+<Visual kind="loopRight" title="Each stored callback has its own captured index" />
+
+<Code kind="program" title="Program.cs · correct deferred capture">
+
+```csharp
+using System;
+using System.Collections.Generic;
+
+class Program
+{
+    static void Main()
+    {
+        List<Action> actions = new List<Action>();
+
+        for (int i = 0; i < 3; i++)
+        {
+            int index = i;
+            actions.Add(() => Console.WriteLine(index));
+        }
+
+        foreach (Action action in actions)
+            action();
+    }
+}
+```
+
+</Code>
+
+<Output text="0" />
+<Output text="1" />
+<Output text="2" />
+
+Now each lambda reads its own `index`. The key question is whether the callback runs immediately or is stored for later. A lambda executed inside the loop before `i` changes may observe the current value; the surprising result appears when execution is deferred.
+
+### Unity callback use
+
+This same issue can occur when registering delayed callbacks for a list of buttons or objectives. Capture a local identifier or value for each callback. Avoid capturing temporary GameObjects or scene references longer than needed, and remove event listeners when their lifetime ends.
+
+<Mistake n={2} title="Do not confuse a stored callback with per-iteration execution">The loop itself runs once through its body per iteration. It is the saved lambda that runs later and sees the captured variable’s later value.</Mistake>
+
+</Subtopic>
+</Part>
+
+## Review Questions
+
+<Quiz>
+<Question n={1} q="What does `=>` separate in a lambda?" options={["Parameters and the body", "A class and its namespace", "A delegate and an event"]} answer={0}>The arrow introduces the lambda body after its parameter list.</Question>
+<Question n={2} q="What does `Func<int, int>` represent?" options={["A function that accepts an int and returns an int", "A function that accepts two ints and returns void", "A predicate with no parameters"]} answer={0}>Func’s final type argument is the result type.</Question>
+<Question n={3} q="What does a closure capture?" options={["Access to surrounding variables used by the lambda", "A guaranteed snapshot of each variable’s first value", "A copy of the entire Unity scene"]} answer={0}>Captured variables can be read later and their updated values are visible.</Question>
+<Question n={4} q="Why does the incorrect loop example print 3 three times?" options={["All stored lambdas read the same `i` after the loop ends", "The compiler repeats each line three times", "The foreach loop changes each value to 3"]} answer={0}>The delegates run after the `for` loop, and each captured the same loop variable.</Question>
+<Question n={5} q="How does a local `int index = i;` fix the deferred capture?" options={["It gives each iteration a separate variable for its lambda", "It changes the delegate type", "It forces the lambda to run immediately"]} answer={0}>Every loop body execution creates a local value that its callback captures.</Question>
+<Question n={6} q="When is a named method often better than a lambda?" options={["When behavior is reused or the handler must be removed clearly", "Never; lambdas are always better", "Only when there are no parameters"]} answer={0}>Named methods make reusable behavior and event unsubscription easier to understand.</Question>
+<Question n={7} q="Does an ordinary loop body automatically run once per rendered Unity frame?" options={["No; a loop runs as part of its current method call", "Yes, all C# loops are frame loops", "Only when the loop contains a lambda"]} answer={0}>Unity calls methods such as Update per frame; a normal C# loop runs when program flow reaches it.</Question>
+</Quiz>

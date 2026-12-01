@@ -1,0 +1,263 @@
+---
+topic: stage-07-gameplay/animation-code
+minutes: 32
+description: Drive Animator Controllers with code, blend related motions, time clip events, and tween simple values.
+level: intermediate
+---
+
+import Part from '../../../components/Part.astro';
+import Subtopic from '../../../components/Subtopic.astro';
+import Def from '../../../components/lesson/Def.astro';
+import Points from '../../../components/lesson/Points.astro';
+import Mistake from '../../../components/Mistake.astro';
+import Exercise from '../../../components/Exercise.astro';
+import Quiz from '../../../components/Quiz.astro';
+import Question from '../../../components/Question.astro';
+import Code from '../../../components/lesson/Code.astro';
+import Chapter11Visual from '../../../components/lesson/Chapter11Visual.astro';
+
+<Part topic="stage-07-gameplay/animation-code" n={1}>
+<Subtopic id="stage-07-gameplay/animation-code/parameters" flat>
+
+<Def>Animator parameters are values in an Animator Controller that scripts can read or change to control transitions and blend trees.</Def>
+
+### Choose the parameter type
+
+| Type | Typical use |
+|---|---|
+| Float | Speed or blend amount |
+| Bool | Grounded / crouching |
+| Trigger | One-shot request such as attack |
+| Integer | Weapon or mode index |
+
+**Filename:** <code>CharacterAnimatorDriver.cs</code>. Attach it to the character object with an Animator and connect movement code to the public methods. Add <code>Speed</code> (Float), <code>Grounded</code> (Bool), <code>Attack</code> (Trigger), and, if you call <code>SetWeapon</code>, <code>WeaponIndex</code> (Integer) in the Animator Controller.
+
+<Code kind="unity" title="CharacterAnimatorDriver.cs">
+
+~~~csharp
+using UnityEngine;
+
+[RequireComponent(typeof(Animator))]
+public class CharacterAnimatorDriver : MonoBehaviour
+{
+    private static readonly int SpeedId = Animator.StringToHash("Speed");
+    private static readonly int GroundedId = Animator.StringToHash("Grounded");
+    private static readonly int AttackId = Animator.StringToHash("Attack");
+    private Animator animator;
+
+    private void Awake() => animator = GetComponent<Animator>();
+
+    public void SetMovement(float speed, bool grounded)
+    {
+        animator.SetFloat(SpeedId, speed);
+        animator.SetBool(GroundedId, grounded);
+    }
+
+    public void PlayAttack() => animator.SetTrigger(AttackId);
+    public void SetWeapon(int index) => animator.SetInteger("WeaponIndex", index);
+}
+~~~
+
+</Code>
+
+<code>StringToHash</code> maps a parameter name to an integer ID; it does not make misspelled parameter names valid. Hash IDs can be reused with <code>SetFloat</code>, <code>SetBool</code>, and <code>SetTrigger</code> overloads.
+
+### Transition settings
+
+An Animator transition can use parameter conditions, **Has Exit Time**, and **Transition Duration**. Exit Time waits for a point in the current clip; duration controls how long the blend takes. Interruption settings determine whether another transition can interrupt a blend. Choose these in the Animator transition Inspector based on the action: a short attack may finish before returning to locomotion, while a responsiveness transition may need no exit time.
+
+Unity 6.3 references: [Animator window](https://docs.unity3d.com/6000.3/Documentation/Manual/AnimatorWindow.html), [Animator.SetFloat](https://docs.unity3d.com/6000.3/Documentation/ScriptReference/Animator.SetFloat.html), and [Animator.StringToHash](https://docs.unity3d.com/6000.3/Documentation/ScriptReference/Animator.StringToHash.html).
+
+<Chapter11Visual kind="animator" title="Change a parameter and see the illustrative Animator state" />
+
+<Mistake n={1} title="A code parameter without a matching Controller parameter">
+  <div slot="wrong">Call <code>SetFloat("Speed", value)</code> when the Controller has no Float parameter named Speed.</div>
+  <div slot="right">Add the parameter with the same spelling and type, then use its ID consistently in code and transition conditions.</div>
+</Mistake>
+
+</Subtopic>
+<Subtopic id="stage-07-gameplay/animation-code/string-to-hash" flat>
+
+### Parameter IDs
+
+Animator parameter setters accept either a string name or integer ID. Cache an ID once when the script loads instead of converting the same parameter name repeatedly. This is a small code-quality optimization; it does not change the transition logic.
+
+</Subtopic>
+<Subtopic id="stage-07-gameplay/animation-code/transition-settings" flat>
+
+### Editor practice: tune a transition
+
+1. Open the Animator window and select the arrow between Idle and Walk.
+2. Add a condition using <code>Speed</code> and choose a threshold that matches your movement scale.
+3. Compare **Has Exit Time** on and off.
+4. Adjust **Transition Duration** and test in Play Mode.
+
+Expected result: the condition determines when the transition can begin; exit time and duration shape when it starts and how long the blend lasts. Unity's exact playback depends on the clips, transition conditions, and Controller graph.
+
+<Exercise n={1} tier="warmup" title="Build a parameter-driven attack">
+  Add an <code>Attack</code> Trigger, make an Any State → Attack transition, and call <code>PlayAttack()</code> from a test button or temporary input handler. Add a return transition after the attack clip.
+  <div slot="hints">A Trigger is consumed by an eligible transition; it is not a Bool that stays true.</div>
+  <div slot="solution">The attack begins when its condition is met. The return transition can use exit time so the action reaches its authored end.</div>
+</Exercise>
+
+</Subtopic>
+</Part>
+
+<Part topic="stage-07-gameplay/animation-code" n={2}>
+<Subtopic id="stage-07-gameplay/animation-code/blend-trees" flat>
+
+<Def>A Blend Tree mixes related animation motions using one or two Animator parameters, such as speed or movement direction.</Def>
+
+### 1D and 2D blending
+
+~~~text
+1D Speed:  Idle (0) ───── Walk (1) ───── Run (2)
+2D input:  forward / back / left / right motions around a direction point
+~~~
+
+In 1D, one numeric parameter selects or blends motions along thresholds. In 2D, two parameters describe a point in a direction plane. Blend Trees are useful for related locomotion clips; transitions are still useful for distinct actions such as attack or falling.
+
+<Chapter11Visual kind="blend" title="Explore an illustrative locomotion blend parameter" />
+
+Unity 6.3 manual: [Blend Trees](https://docs.unity3d.com/6000.3/Documentation/Manual/class-BlendTree.html). The visual is a simplified teaching model; it does not reproduce Unity's actual blend weights or animation evaluation.
+
+<Points>
+
+- Create a Blend Tree inside an Animator state, then select its Blend Type.
+- Set motion thresholds or positions to match the parameter range your script sends.
+- Add a 2D tree when direction matters, not just speed.
+- Preview the tree in the Inspector before tuning transitions around it.
+
+</Points>
+
+</Subtopic>
+<Subtopic id="stage-07-gameplay/animation-code/animation-events" flat>
+
+### Animation Events
+
+An Animation Event calls a compatible method on a component attached to the animated object at a marked time in a clip. It can mark a footstep or a weapon contact point; gameplay still needs its own collision or hit validation where appropriate.
+
+**Filename:** <code>AnimationEventAudio.cs</code>. Attach it to the same GameObject as the Animator, add an AudioSource, and assign a footstep clip. Add an event marker to the clip that calls <code>PlayFootstep</code>.
+
+<Code kind="unity" title="AnimationEventAudio.cs">
+
+~~~csharp
+using UnityEngine;
+
+[RequireComponent(typeof(AudioSource))]
+public class AnimationEventAudio : MonoBehaviour
+{
+    [SerializeField] private AudioClip footstep;
+    private AudioSource source;
+
+    private void Awake() => source = GetComponent<AudioSource>();
+
+    // Called by an Animation Event on the same animated object.
+    public void PlayFootstep()
+    {
+        if (footstep != null) source.PlayOneShot(footstep);
+    }
+}
+~~~
+
+</Code>
+
+Animation Events support only compatible method signatures. Keep event methods public and simple, and check the Event Inspector for missing method warnings. Do not use a visual event marker as proof that a gameplay hit has landed.
+
+Unity 6.3 workflow: [Add an Animation Event](https://docs.unity3d.com/6000.3/Documentation/Manual/script-AnimationWindowEvent.html).
+
+<Mistake n={2} title="Event method is on the wrong GameObject">
+  <div slot="wrong">Put the receiver script on an unrelated manager and expect the clip event to find it.</div>
+  <div slot="right">Place the receiver on the animated GameObject, use a supported signature, and confirm the marker names the intended method.</div>
+</Mistake>
+
+<Exercise n={2} tier="warmup" title="Add a footstep event">
+  Add two event markers to a walk clip and call <code>PlayFootstep</code>. Assign an AudioSource and clip, then preview and test the animation.
+  <div slot="hints">If the event list is empty, first select the animated object and open its clip in the Animation window.</div>
+  <div slot="solution">The sound plays at the selected clip times. It will not play if the event method is missing or the AudioClip is unassigned.</div>
+</Exercise>
+
+<Quiz>
+  <Question n={1} q="Which parameter is a good fit for locomotion speed?" options={['Float','Trigger','Bool only']} answer={0}>A Float can drive thresholds in a 1D locomotion Blend Tree.</Question>
+  <Question n={2} q="What does a Blend Tree do?" options={['Blends related motions using parameter values','Adds a scene to Build Profiles','Automatically creates a state machine from code']} answer={0}>The tree combines motions according to its configured parameters.</Question>
+  <Question n={3} q="Where should a clip Animation Event receiver normally be found?" options={['On a component attached to the animated GameObject','Only on the Main Camera','In a ScriptableObject asset']} answer={0}>Unity invokes a compatible method on a component on the animated object.</Question>
+</Quiz>
+
+</Subtopic>
+</Part>
+
+<Part topic="stage-07-gameplay/animation-code" n={3}>
+<Subtopic id="stage-07-gameplay/animation-code/tweening" flat>
+
+<Def>Tweening changes a value from a start to a target over a chosen duration. Use it for simple scripted motion; use an Animator when authored clips, multiple properties, or state transitions are a better fit.</Def>
+
+### Move over a duration
+
+<code>Lerp</code> interpolates between endpoints with a parameter from 0 to 1. For duration-based movement, accumulate elapsed time and calculate normalized progress; passing <code>Time.deltaTime</code> directly as the Lerp parameter does not create a fixed-duration tween.
+
+**Filename:** <code>PositionTween.cs</code>. Attach to a Cube, set a target offset, then enter Play Mode. The script moves from its starting position to the offset once.
+
+<Code kind="unity" title="PositionTween.cs">
+
+~~~csharp
+using System.Collections;
+using UnityEngine;
+
+public class PositionTween : MonoBehaviour
+{
+    [SerializeField] private Vector3 targetOffset = new Vector3(0f, 2f, 0f);
+    [SerializeField, Min(0.01f)] private float duration = 1f;
+    [SerializeField] private AnimationCurve easing = AnimationCurve.EaseInOut(0f, 0f, 1f, 1f);
+
+    private IEnumerator Start()
+    {
+        Vector3 start = transform.position;
+        Vector3 end = start + targetOffset;
+        float elapsed = 0f;
+
+        while (elapsed < duration)
+        {
+            elapsed += Time.deltaTime;
+            float t = Mathf.Clamp01(elapsed / duration);
+            transform.position = Vector3.Lerp(start, end, easing.Evaluate(t));
+            yield return null;
+        }
+
+        transform.position = end;
+    }
+}
+~~~
+
+</Code>
+
+Use <code>Mathf.Lerp</code> for a scalar such as alpha or volume, and <code>Vector3.Lerp</code> for positions. A <code>CanvasGroup</code> alpha is a common UI target; ensure the UI tween uses the correct Canvas space and a lifecycle that can be canceled if the panel closes. See the [Unity 6.3 Mathf.Lerp API](https://docs.unity3d.com/6000.3/Documentation/ScriptReference/Mathf.Lerp.html).
+
+<Chapter11Visual kind="tween" title="Compare linear interpolation with smoothstep easing" />
+
+<Points>
+
+- Duration and interpolation are separate: time sets progress, easing shapes the progress.
+- This example uses scaled time, so it pauses when <code>Time.timeScale</code> is zero.
+- Starting another coroutine can overlap movement; stop or replace the current tween when necessary.
+- Use Animator clips for authored sequences and transitions among reusable motions.
+
+</Points>
+
+<Mistake n={3} title="Lerping forever with a frame delta">
+  <div slot="wrong">Set the position to <code>Lerp(current, target, Time.deltaTime)</code> every frame and expect a fixed duration.</div>
+  <div slot="right">Track elapsed time, divide by the duration, and clamp normalized progress from zero to one.</div>
+</Mistake>
+
+<Exercise n={3} tier="warmup" title="Tune a simple tween">
+  Run the Cube example, change the duration and target offset, then compare the default curve with a linear <code>AnimationCurve</code>.
+  <div slot="hints">The final position is assigned explicitly after the loop to avoid a small floating-point gap.</div>
+  <div slot="solution">A longer duration moves more slowly; easing changes the rate of progress but keeps the same endpoints.</div>
+</Exercise>
+
+<Quiz>
+  <Question n={1} q="How do you make an interpolation reach its target in a chosen duration?" options={['Use elapsed time divided by duration as normalized progress','Use deltaTime directly as the Lerp parameter forever','Use a larger Transform scale']} answer={0}>Normalized progress approaches one at the selected duration.</Question>
+  <Question n={2} q="When is an Animator usually a better fit than a small tween?" options={['For authored clips and state-driven animation','For every single float assignment','Only for camera movement']} answer={0}>Animator Controllers organize clips, transitions, and parameters.</Question>
+</Quiz>
+
+</Subtopic>
+</Part>
